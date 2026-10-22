@@ -1,0 +1,18 @@
+# Ortam ve yerel ayarlar
+.env
+.env.*
+!.env.example
+
+# Bağımlılıklar
+node_modules/
+vendor/
+
+# Editör ve işletim sistemi
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Claude Code yerel ayarları
+.claude/settings.local.json
