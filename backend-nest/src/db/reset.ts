@@ -15,9 +15,9 @@ async function main(): Promise<void> {
   if (process.env.NODE_ENV === 'production') {
     throw new Error('db:reset üretimde çalıştırılamaz.');
   }
-  // Güvenlik kilidi: eski Laravel veritabanı "anket" korunuyor, yanlışlıkla silinmesin.
-  if (/\/anket(\?|$)/.test(connectionString)) {
-    throw new Error('Bu komut "anket" veritabanında çalıştırılamaz (eski Laravel verisi). anket_nest kullan.');
+  // Güvenlik kilidi: yerel makine dışındaki bir veritabanına karşı çalıştırılamaz.
+  if (!/@(localhost|127\.0\.0\.1)[:/]/.test(connectionString)) {
+    throw new Error('db:reset yalnız localhost üzerinde çalışır. Uzak veritabanında veri silmez.');
   }
 
   const pool = new Pool({ connectionString });
