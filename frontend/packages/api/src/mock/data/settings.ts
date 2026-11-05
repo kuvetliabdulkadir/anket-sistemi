@@ -1,0 +1,68 @@
+// Ayarlar deposu (tanıtım): genel ayarlar, SMS, WhatsApp, doldurma ekranı, portal, saklama, mesaj şablonları,
+// rapor etiketleri ve anket kategorileri. Oluşturucu (eşik alt sınırı, etiketler, kategoriler) ve gönderim sihirbazı
+// (mesaj şablonları, WhatsApp) değerleri buradan okur; Ayarlar'da yapılan değişiklik o ekranlara yansır.
+import type {
+  FillScreenSettings, GeneralSettings, MessageTemplateFull, PortalSettings, ReportTag, RetentionSettings, SmsDriver, SmsSettings,
+} from '../../settings';
+import { CATEGORY_COLORS, type Category } from '../../surveys';
+import { seedCategories } from './surveys';
+import { DEFAULT_SMS } from './waves';
+
+const ago = (h: number) => new Date(Date.now() - h * 3600000).toISOString();
+
+export const general: GeneralSettings = {
+  companyName: 'Özbağ Kuyumculuk', logo: null, language: 'tr', timezone: 'Europe/Istanbul', thresholdFloor: 5,
+  supportContact: 'İnsan Kaynakları · dahili 1200',
+};
+
+export const SMS_DRIVERS: SmsDriver[] = [
+  { id: 'netgsm', name: 'NetGSM', balance: true },
+  { id: 'iletimerkezi', name: 'İleti Merkezi', balance: true },
+  { id: 'mutlucell', name: 'Mutlucell', balance: false },
+  { id: 'log', name: 'Sahte sürücü (log)', balance: false, devOnly: true },
+];
+
+export const sms: SmsSettings & { secret: string } = {
+  driver: 'log', apiUrl: 'https://api.ornek-sms.example/v1', username: 'ozbag', secret: 'demo-anahtar-7731', secretSet: true, secretLast4: '7731',
+  sender: 'OZBAG', lowBalanceAt: 2000,
+};
+export const smsState = { balance: 1250, lastSuccessAt: ago(2) };
+
+export const whatsapp = { enabled: false };
+
+export const fillScreen: FillScreenSettings = {
+  welcome: 'Görüşleriniz bizim için değerli. Anket birkaç dakika sürer.',
+  thanks: 'Katılımınız için teşekkür ederiz.',
+  logoPosition: 'left',
+};
+
+export const portal: PortalSettings & { secrets: Record<string, string> } = {
+  enabled: true,
+  portalUrl: 'https://portal.ozbag.example',
+  frameAncestors: ['https://portal.ozbag.example'],
+  keys: [{ id: 'k1', last4: 'Q8ZD', createdAt: ago(24 * 120), role: 'current' }],
+  secrets: { k1: 'tanitim-gizli-Q8ZD' },
+  lastLoginAt: ago(0.3),
+  errors24h: { expired: 3, badSignature: 0, replay: 1 },
+};
+
+export const retention: RetentionSettings = { people: 1, users: 1, surveys: 1, responses: 1, audit: 2 };
+
+export const messageTemplates: (MessageTemplateFull & { ownerId: string })[] = [
+  { id: 'mt-1', name: 'Standart davet', kind: 'invite', channel: 'sms', text: DEFAULT_SMS, corporate: true, isDefault: true, updatedAt: ago(24 * 30), updatedBy: 'Abdulkadir K.', ownerId: 'u-admin' },
+  { id: 'mt-2', name: 'Kısa davet', kind: 'invite', channel: 'sms', text: '{anket_adi}: {link}', corporate: true, isDefault: false, updatedAt: ago(24 * 12), updatedBy: 'Ayşe Kaya', ownerId: 'u-ik' },
+  { id: 'mt-3', name: 'Standart hatırlatma', kind: 'reminder', channel: 'sms', text: 'Hatırlatma: {anket_adi} anketi {son_tarih} tarihinde kapanıyor. {link}', corporate: true, isDefault: true, updatedAt: ago(24 * 30), updatedBy: 'Abdulkadir K.', ownerId: 'u-admin' },
+  { id: 'mt-4', name: 'Devralma kodu', kind: 'takeover', channel: 'sms', text: 'Anketinize başka cihazdan devam etmek için kodunuz: {kod}. Kodu kimseyle paylaşmayın.', corporate: true, isDefault: true, updatedAt: ago(24 * 60), updatedBy: 'Abdulkadir K.', ownerId: 'u-admin' },
+];
+
+const TAGS = ['Bağlılık', 'Yönetici', 'Çalışma ortamı', 'Yan haklar', 'İletişim', 'Eğitim', 'İş güvenliği'];
+export const reportTags: ReportTag[] = [
+  ...TAGS.map((name, i) => ({ id: `tag-${i + 1}`, name, active: true, questionCount: [9, 6, 5, 2, 4, 3, 4][i] })),
+  { id: 'tag-8', name: 'Ücret', active: false, questionCount: 1 },
+];
+
+/** Anket kategorileri: tek liste (oluşturucu, Anketlerim süzgeci, raporlar ve Ayarlar aynı listeyi kullanır) */
+export const categories: (Category & { createdBy: string })[] = [
+  ...seedCategories.map((c) => ({ ...c, active: true, createdBy: 'Sistem' })),
+  { id: 'cat-isg', name: 'Isg', color: CATEGORY_COLORS[2], active: true, createdBy: 'Mehmet Ak' },
+];

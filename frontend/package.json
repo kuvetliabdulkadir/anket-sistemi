@@ -1,0 +1,21 @@
+{
+  "name": "anket-frontend",
+  "private": true,
+  "description": "Özbağ Anket Sistemi arayüzü (panel + doldurma). npm workspaces ile tek klasörde birden çok paket.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:panel": "npm run dev --workspace @anket/panel",
+    "dev:fill": "npm run dev --workspace @anket/fill",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "msw": {
+    "workerDirectory": [
+      "apps\\fill\\public",
+      "apps\\panel\\public"
+    ]
+  }
+}

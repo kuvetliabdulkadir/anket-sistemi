@@ -1,0 +1,79 @@
+// Başarısız mesajlar: kişi, telefonun son 4 hanesi, neden; "Numarayı düzelt" (kişi kartı) / "Tekrar dene".
+// Yalnız operatör reddi tekrar denenebilir; geçersiz numara düzeltilmeli, izin yoksa gönderilemez.
+// Adreste #basarisiz varsa sayfa buraya kayar (Genel Bakış'tan gelir).
+import { useEffect, useRef } from 'react';
+import { Link } from 'react-router';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { wavesApi } from '@anket/api';
+import { useTranslation } from '@anket/i18n';
+import { Button } from '@anket/ui';
+import { DashCard } from '../../dashboard/DashCard';
+import { useToast } from '../../toast';
+import { wqk } from '../queries';
+
+export function FailedCard({ waveId, failed }: { waveId: string; failed: number }) {
+  const { t } = useTranslation('panel');
+  const qc = useQueryClient();
+  const toast = useToast();
+  const ref = useRef<HTMLDivElement>(null);
+  const { data = [], isLoading, isError, refetch } = useQuery({ queryKey: [...wqk.failed(waveId), failed], queryFn: () => wavesApi.failed(waveId) });
+  const rows = data.filter((r) => !r.retried);
+  const retryable = rows.filter((r) => r.reason === 'operator_rejected').map((r) => r.personId);
+
+  const retry = useMutation({
+    mutationFn: (ids: string[]) => wavesApi.retryFailed(waveId, ids),
+    onSuccess: ({ queued }) => {
+      toast(t('wave.failed.queued', { count: queued }));
+      qc.invalidateQueries({ queryKey: wqk.all });
+    },
+    onError: () => toast(t('surveys.toast.error')),
+  });
+
+  useEffect(() => {
+    if (location.hash === '#basarisiz' && !isLoading) ref.current?.scrollIntoView({ block: 'start' });
+  }, [isLoading]);
+
+  if (failed === 0 && rows.length === 0) return null;
+
+  return (
+    <div ref={ref} id="basarisiz">
+      <DashCard
+        title={t('wave.failed.title', { count: rows.length })}
+        loading={isLoading}
+        error={isError}
+        onRetry={refetch}
+        action={retryable.length > 1 ? <Button size="sm" variant="secondary" loading={retry.isPending} onClick={() => retry.mutate(retryable)}>{t('wave.failed.retryAll')}</Button> : undefined}
+      >
+        <div className="table-wrap">
+          <table className="table table--compact">
+            <thead>
+              <tr>
+                <th scope="col">{t('wave.failed.person')}</th>
+                <th scope="col">{t('wave.failed.phone')}</th>
+                <th scope="col">{t('wave.failed.reason')}</th>
+                <th scope="col"><span className="sr-only">{t('wave.failed.actions')}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.personId}>
+                  <td>{r.name}</td>
+                  <td className="table__num">{r.phoneLast4 ? `•• ${r.phoneLast4}` : '—'}</td>
+                  <td className="muted">{t(`wave.reason.${r.reason}`)}</td>
+                  <td className="table__actions">
+                    <div className="row-actions">
+                      <Link className="link-btn" to={`/kisiler?kisi=${r.personId}`}>{t('wave.failed.fix')}</Link>
+                      {r.reason === 'operator_rejected' && (
+                        <Button size="sm" variant="ghost" disabled={retry.isPending} onClick={() => retry.mutate([r.personId])}>{t('wave.failed.retry')}</Button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </DashCard>
+    </div>
+  );
+}

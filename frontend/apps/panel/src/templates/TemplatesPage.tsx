@@ -1,0 +1,157 @@
+// Şablonlar (tasarım 7.3, /sablonlar): Hazır şablonlar · Benim şablonlarım, kategori listesi, arama, kart ızgarası.
+// Sekme ve kategori adreste tutulur (?tur=benim&kategori=cat-2). Şablon sayısı az olduğu için
+// süzme tarayıcıda yapılır; liste büyürse sunucu tarafına alınır (templates.list parametreleri).
+//
+// Dosya haritası (templates/):
+//   TemplatesPage.tsx    bu sayfa          CategoryNav.tsx     sol kategori listesi (telefonda açılır liste)
+//   TemplateCard.tsx     şablon kartı      TemplateDrawer.tsx  önizleme çekmecesi
+//   UseTemplateModal.tsx "Kullan": ad sor → taslak → editör
+//   EditTemplateModal.tsx bilgileri düzenle useTemplateMenu.tsx ⋯ menüsü + sil / kurumsal yap
+import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { LayoutTemplate, Search, SearchX } from 'lucide-react';
+import { foldName, type Me, type TemplateSummary } from '@anket/api';
+import { useTranslation } from '@anket/i18n';
+import { Button, EmptyState, ErrorState, Skeleton } from '@anket/ui';
+import { can } from '../auth';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useCategories, useTemplates } from '../surveys/queries';
+import { CategoryNav } from './CategoryNav';
+import { TemplateCard } from './TemplateCard';
+import { TemplateDrawer } from './TemplateDrawer';
+import { UseTemplateModal } from './UseTemplateModal';
+import { useTemplateMenu } from './useTemplateMenu';
+import '../surveys/list/list.css';
+import './templates.css';
+
+type Scope = TemplateSummary['scope'];
+
+export function TemplatesPage({ me }: { me: Me }) {
+  const { t } = useTranslation('panel');
+  const [sp, setSp] = useSearchParams();
+  const wide = useMediaQuery('(min-width: 900px)');
+  const { data = [], isLoading, isError, refetch } = useTemplates();
+  const { data: cats = [] } = useCategories();
+  const menu = useTemplateMenu(me);
+  const [query, setQuery] = useState('');
+  const [preview, setPreview] = useState<TemplateSummary | null>(null);
+  const [using, setUsing] = useState<TemplateSummary | null>(null);
+  const canUse = can(me, 'survey.create');
+
+  const scope: Scope = sp.get('tur') === 'benim' ? 'mine' : 'corporate';
+  const catId = sp.get('kategori');
+  const setParam = (k: string, v: string | null) =>
+    setSp((prev) => {
+      const next = new URLSearchParams(prev);
+      if (v) next.set(k, v);
+      else next.delete(k);
+      if (k === 'tur') next.delete('kategori'); // sekme değişince kategori sıfırlanır
+      return next;
+    }, { replace: true });
+
+  // Sekmedeki şablonlar → kategori sayıları → kategori + arama süzgeci
+  const inScope = useMemo(() => data.filter((x) => x.scope === scope), [data, scope]);
+  const counts = useMemo(() => {
+    const m = new Map<string, number>();
+    inScope.forEach((x) => x.categoryId && m.set(x.categoryId, (m.get(x.categoryId) ?? 0) + 1));
+    return m;
+  }, [inScope]);
+  const q = foldName(query);
+  const shown = inScope.filter(
+    (x) => (!catId || x.categoryId === catId) && (!q || foldName(`${x.name} ${x.description}`).includes(q)),
+  );
+
+  const startUse = (tpl: TemplateSummary) => {
+    setPreview(null);
+    setUsing(tpl);
+  };
+
+  let body;
+  if (isLoading) {
+    body = <ul className="tgrid">{[1, 2, 3, 4, 5, 6].map((i) => <li key={i}><Skeleton height={210} /></li>)}</ul>;
+  } else if (isError) {
+    body = <ErrorState title={t('templates.loadError')} action={<Button variant="secondary" onClick={() => refetch()}>{t('error.retry')}</Button>} />;
+  } else if (inScope.length === 0) {
+    body =
+      scope === 'mine' ? (
+        <EmptyState icon={LayoutTemplate} title={t('templates.emptyMineTitle')} text={t('templates.emptyMineText')} />
+      ) : (
+        <EmptyState icon={LayoutTemplate} title={t('templates.emptyCorporate')} />
+      );
+  } else if (shown.length === 0) {
+    body = (
+      <EmptyState
+        icon={SearchX}
+        title={t('templates.noResults')}
+        action={query ? <Button variant="secondary" onClick={() => setQuery('')}>{t('templates.clearSearch')}</Button> : undefined}
+      />
+    );
+  } else {
+    body = (
+      <ul className="tgrid">
+        {shown.map((tpl) => (
+          <TemplateCard
+            key={tpl.id}
+            tpl={tpl}
+            cat={cats.find((c) => c.id === tpl.categoryId)}
+            canUse={canUse}
+            menu={menu.itemsFor(tpl)}
+            onPreview={() => setPreview(tpl)}
+            onUse={() => startUse(tpl)}
+          />
+        ))}
+      </ul>
+    );
+  }
+
+  return (
+    <>
+      <div className="page-head">
+        <h1 className="page-title">{t('menu.templates')}</h1>
+      </div>
+
+      <div className="stabs" role="tablist" aria-label={t('templates.tabsLabel')}>
+        {(['corporate', 'mine'] as Scope[]).map((s) => (
+          <button
+            key={s}
+            type="button"
+            role="tab"
+            aria-selected={scope === s}
+            className={'stabs__tab' + (scope === s ? ' is-active' : '')}
+            onClick={() => setParam('tur', s === 'mine' ? 'benim' : null)}
+          >
+            {t(`templates.${s}`)}
+            {!isLoading && <span className="stabs__count">{data.filter((x) => x.scope === s).length}</span>}
+          </button>
+        ))}
+      </div>
+
+      <div className="tlayout">
+        {inScope.length > 0 && (
+          <CategoryNav cats={cats} counts={counts} total={inScope.length} value={catId} onChange={(id) => setParam('kategori', id)} compact={!wide} />
+        )}
+        <div className="tlayout__main">
+          {inScope.length > 0 && (
+            <label className="fbar__search tsearch">
+              <Search size={16} aria-hidden="true" />
+              <span className="sr-only">{t('templates.search')}</span>
+              <input
+                className="ui-input"
+                type="search"
+                value={query}
+                maxLength={100}
+                placeholder={t('templates.searchPlaceholder')}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </label>
+          )}
+          {body}
+        </div>
+      </div>
+
+      <TemplateDrawer tpl={preview} canUse={canUse} onClose={() => setPreview(null)} onUse={startUse} />
+      <UseTemplateModal tpl={using} onClose={() => setUsing(null)} />
+      {menu.dialogs}
+    </>
+  );
+}

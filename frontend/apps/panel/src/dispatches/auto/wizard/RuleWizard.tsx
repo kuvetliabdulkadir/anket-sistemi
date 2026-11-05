@@ -1,0 +1,151 @@
+// Otomatik gönderim kural sihirbazı (tasarım 7.4.4): ① Anket ② Tetikleyici ③ Zamanlama ④ Kurallar ⑤ Kanal ve mesaj ⑥ Özet.
+// "/gonderimler/otomatik/yeni" yeni kural, "/gonderimler/otomatik/:id/duzenle" düzenleme. Taslak kaydet / Kuralı etkinleştir.
+//
+// Dosya haritası (dispatches/auto/):
+//   AutoListPage.tsx  liste       DispatchTabs.tsx  Planlı · Otomatik sekmeleri     queries.ts
+//   wizard/           bu sihirbaz: RuleWizard, StepsTrigger (①②), StepsTiming (③④), StepsMessage (⑤⑥)
+//   detail/           kural detayı: RuleDetailPage, EventLogTab, StatsTab, FollowUpTab
+//   auto.css
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { ApiError, automationsApi, type RuleConfig } from '@anket/api';
+import { useTranslation } from '@anket/i18n';
+import { Button, ErrorState, Skeleton } from '@anket/ui';
+import { Note } from '../../../components/formBits';
+import { useToast } from '../../../toast';
+import { useScope, useWizardMeta } from '../../queries';
+import { Stepper } from '../../wizard/Stepper';
+import { aqk, useAutoMeta, useRule } from '../queries';
+import { StepMessage, StepRuleSummary } from './StepsMessage';
+import { StepTiming, StepRules } from './StepsTiming';
+import { StepRuleSurvey, StepTrigger } from './StepsTrigger';
+import '../../../surveys/list/list.css';
+import '../../dispatches.css';
+import '../../wizard/wizard.css';
+import '../auto.css';
+
+const STEPS = ['survey', 'trigger', 'timing', 'rules', 'message', 'summary'] as const;
+
+/** Adım hataları (çeviri anahtarı: auto.err.* ; SMS için wizard.err.*) */
+function stepErrors(i: number, c: RuleConfig): Record<string, string> {
+  const e: Record<string, string> = {};
+  if (i === 0) {
+    if (!c.surveyId) e.surveyId = 'surveyRequired';
+    if (!c.name.trim()) e.name = 'nameRequired';
+  }
+  if (i === 3) {
+    if (c.frequencyDays !== null && c.frequencyDays < 1) e.frequencyDays = 'min1';
+    if (c.recentDays !== null && c.recentDays < 1) e.recentDays = 'min1';
+    if (c.linkDays < 1) e.linkDays = 'min1';
+    if (c.reminder.enabled && c.reminder.afterDays < 1) e.reminder = 'min1';
+  }
+  if (i === 4) {
+    if (!c.smsText.trim()) e.smsText = 'smsRequired';
+    else if (!c.smsText.includes('{link}')) e.smsText = 'smsNoLink';
+  }
+  return e;
+}
+
+export function RuleWizard() {
+  const { t } = useTranslation('panel');
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const meta = useAutoMeta();
+  const wmeta = useWizardMeta();
+  const scope = useScope();
+  const rule = useRule(id);
+  const [c, setC] = useState<RuleConfig | null>(null);
+  const [step, setStep] = useState(0);
+  const [reached, setReached] = useState(id ? STEPS.length - 1 : 0);
+  const [show, setShow] = useState(false);
+
+  // Başlangıç: düzenlemede kuralın ayarları, yenide sunucunun varsayılanları
+  useEffect(() => {
+    if (c) return;
+    if (id && rule.data) setC(structuredClone(rule.data.config));
+    if (!id && meta.data) setC(structuredClone(meta.data.defaults));
+  }, [rule.data, meta.data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const save = useMutation({
+    mutationFn: async (activate: boolean) => {
+      if (id) {
+        await automationsApi.update(id, c!, activate);
+        return id;
+      }
+      return (await automationsApi.create(c!, activate)).id;
+    },
+    onSuccess: (rid, activate) => {
+      qc.invalidateQueries({ queryKey: aqk.all });
+      toast(activate ? t('auto.toast.activated') : t('auto.toast.draftSaved'));
+      navigate(`/gonderimler/otomatik/${rid}`, { replace: true });
+    },
+  });
+
+  if (meta.isError || wmeta.isError || rule.isError) {
+    return <ErrorState title={t('auto.loadError')} action={<Button variant="secondary" onClick={() => navigate('/gonderimler/otomatik')}>{t('auto.backToList')}</Button>} />;
+  }
+  if (!c || !meta.data || !wmeta.data) return <div className="list-skeleton"><Skeleton height={40} /><Skeleton height={360} /></div>;
+
+  const errors = stepErrors(step, c);
+  const shown = show ? errors : {};
+  const patch = (p: Partial<RuleConfig>) => setC({ ...c, ...p });
+  const survey = wmeta.data.surveys.find((s) => s.id === c.surveyId);
+  const last = step === STEPS.length - 1;
+  const go = (i: number) => {
+    setStep(i);
+    setShow(false);
+    window.scrollTo({ top: 0 });
+  };
+  const next = () => {
+    if (Object.keys(errors).length) return setShow(true);
+    go(step + 1);
+    setReached((r) => Math.max(r, step + 1));
+  };
+  // Etkinleştirmeden önce tüm adımlar geçerli olmalı
+  const allValid = STEPS.every((_, i) => Object.keys(stepErrors(i, c)).length === 0);
+  const apiErr = save.error instanceof ApiError ? save.error : null;
+  // Etkin/duraklatılmış kural düzenlenirken durumu değişmez: yalnız "Kaydet"
+  const live = !!id && rule.data?.status !== 'draft';
+
+  const body = [
+    <StepRuleSurvey key="s" c={c} errors={shown} onChange={patch} surveys={wmeta.data.surveys} />,
+    <StepTrigger key="t" c={c} errors={shown} onChange={patch} meta={meta.data} scope={scope.data} />,
+    <StepTiming key="ti" c={c} errors={shown} onChange={patch} />,
+    <StepRules key="r" c={c} errors={shown} onChange={patch} meta={meta.data} />,
+    <StepMessage key="m" c={c} errors={shown} onChange={patch} surveyTitle={survey?.title ?? ''} />,
+    <StepRuleSummary key="su" c={c} meta={meta.data} surveyTitle={survey?.title} />,
+  ][step];
+
+  return (
+    <>
+      <div className="page-head">
+        <h1 className="page-title">{id ? t('auto.editTitle') : t('auto.new')}</h1>
+      </div>
+      <Stepper labels={STEPS.map((k) => t(`auto.step.${k}`))} current={step} reached={reached} onGo={go} />
+      <div className="wz-main rw-main">
+        {body}
+        {save.isError && (
+          <Note tone="error">{apiErr?.code === 'VALIDATION' ? t('auto.err.server') : t('wizard.apiErr.other')}</Note>
+        )}
+      </div>
+      <footer className="wz-foot">
+        {step > 0 && <Button variant="ghost" onClick={() => go(step - 1)}>{t('common:actions.back')}</Button>}
+        <span className="spacer" />
+        {live ? (
+          <Button variant={last ? 'primary' : 'secondary'} loading={save.isPending} disabled={!allValid} onClick={() => save.mutate(false)}>{t('auto.saveChanges')}</Button>
+        ) : (
+          <Button variant="secondary" loading={save.isPending && save.variables === false} disabled={!c.name.trim()} onClick={() => save.mutate(false)}>
+            {t('auto.saveDraft')}
+          </Button>
+        )}
+        {!last && <Button onClick={next}>{t('wizard.next')}</Button>}
+        {last && !live && (
+          <Button loading={save.isPending && save.variables === true} disabled={!allValid} onClick={() => save.mutate(true)}>{t('auto.activate')}</Button>
+        )}
+      </footer>
+    </>
+  );
+}

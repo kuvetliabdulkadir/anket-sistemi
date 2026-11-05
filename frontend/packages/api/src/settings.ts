@@ -1,0 +1,175 @@
+// Ayarlar API'si — tasarım 7.9. Admin tüm sekmeleri; "Mesaj şablonlarını yönet" yetkisi olan yalnız Mesaj şablonlarını yönetir.
+// Gizli değerler (SMS parolası/API anahtarı, portal gizli anahtarı) hiçbir zaman geri okunmaz: yalnız "ayarlı mı" ve son 4 hane gelir.
+// Her kaydetme sekme bazlıdır ve denetim kaydına önce/sonra farkıyla yazılır.
+import { apiFetch } from './client';
+import type { Category } from './surveys';
+
+/* ---------- Genel ---------- */
+export interface GeneralSettings {
+  companyName: string;
+  logo: string | null; // data: URL (PNG/SVG); gerçekte files.upload ile dosya kimliği
+  language: 'tr' | 'en';
+  timezone: string;
+  thresholdFloor: number; // eşik alt sınırı (K3): 3–10, varsayılan 5
+  supportContact: string; // doldurma ekranının yardım çekmecesinde görünür
+}
+
+/* ---------- SMS ---------- */
+export interface SmsDriver {
+  id: string;
+  name: string;
+  balance: boolean; // bakiye sorgulanabiliyor mu
+  devOnly?: boolean; // "Sahte sürücü (log)" yalnız geliştirme ortamında
+}
+
+export interface SmsSettings {
+  driver: string;
+  apiUrl: string;
+  username: string;
+  secretSet: boolean; // parola/API anahtarı girilmiş mi (değeri gelmez)
+  secretLast4: string | null;
+  sender: string; // SMS başlığı
+  lowBalanceAt: number; // düşük bakiye uyarı eşiği (SMS adedi)
+}
+
+export interface SmsStatus {
+  connected: boolean;
+  lastSuccessAt: string | null;
+  balance: number | null; // sağlayıcı destekliyorsa
+  errorCode: string | null;
+}
+
+/** Kaydetme gövdesi: secret boşsa mevcut değer korunur */
+export type SmsBody = Omit<SmsSettings, 'secretSet' | 'secretLast4'> & { secret: string };
+
+/* ---------- Mesaj şablonları ---------- */
+export type TemplateKind = 'invite' | 'reminder' | 'takeover';
+export interface MessageTemplateFull {
+  id: string;
+  name: string;
+  kind: TemplateKind;
+  channel: 'sms' | 'whatsapp';
+  text: string;
+  corporate: boolean; // kurumsal: herkes kullanır; değilse yalnız sahibi
+  isDefault: boolean; // türünün varsayılanı
+  updatedAt: string;
+  updatedBy: string;
+}
+export type MessageTemplateBody = Pick<MessageTemplateFull, 'name' | 'kind' | 'channel' | 'text' | 'corporate'>;
+
+/* ---------- Doldurma ekranı ---------- */
+export interface FillScreenSettings {
+  welcome: string;
+  thanks: string;
+  logoPosition: 'left' | 'center' | 'hidden';
+}
+
+/* ---------- Portal entegrasyonu ---------- */
+export interface PortalKey {
+  id: string;
+  last4: string;
+  createdAt: string;
+  role: 'current' | 'previous'; // geçiş döneminde ikisi birlikte geçerli
+}
+export interface PortalSettings {
+  enabled: boolean;
+  portalUrl: string;
+  frameAncestors: string[]; // paneli gömebilecek adresler (CSP frame-ancestors)
+  keys: PortalKey[];
+  lastLoginAt: string | null;
+  errors24h: { expired: number; badSignature: number; replay: number };
+}
+
+/* ---------- Saklama ---------- */
+export type RetentionKind = 'people' | 'users' | 'surveys' | 'responses' | 'audit';
+export type RetentionSettings = Record<RetentionKind, number>; // yıl; en az 1 (loglar varsayılan 2)
+export interface UpcomingPurge {
+  kind: RetentionKind;
+  label: string; // kayıt adı ("Yemekhane Anketi — Eylül 2025", "12 pasif kişi")
+  count: number;
+  purgeAt: string;
+}
+
+/* ---------- Rapor etiketleri ---------- */
+export interface ReportTag {
+  id: string;
+  name: string;
+  active: boolean;
+  questionCount: number; // bu etiketi kullanan soru sayısı
+}
+
+/* ---------- Anket kategorileri ---------- */
+export interface CategoryAdmin extends Category {
+  active: boolean;
+  builtIn: boolean; // hazır şablon kategorisi: pasife alınamaz
+  surveyCount: number;
+  templateCount: number;
+  createdBy: string;
+}
+
+/* ---------- Olay kaynağı (Excel ile işlem listesi) ---------- */
+export interface EventImportRow {
+  phone: string;
+  name: string;
+  dealer: string; // bayi adı veya kodu
+  date: string; // YYYY-AA-GG
+}
+export interface EventImportResult {
+  accepted: number;
+  skipped: { row: number; reason: 'no_phone' | 'unknown_dealer' | 'bad_date' | 'duplicate' }[];
+  matchedRules: number; // olayı işleyen aktif kural sayısı
+}
+
+export const settingsApi = {
+  general: () => apiFetch<GeneralSettings>('/settings/general'),
+  saveGeneral: (body: GeneralSettings) => apiFetch<GeneralSettings>('/settings/general', { method: 'PUT', body }),
+
+  smsDrivers: () => apiFetch<SmsDriver[]>('/settings/sms/drivers'),
+  sms: () => apiFetch<SmsSettings>('/settings/sms'),
+  saveSms: (body: SmsBody) => apiFetch<SmsSettings>('/settings/sms', { method: 'PUT', body }),
+  smsStatus: () => apiFetch<SmsStatus>('/settings/sms/status'),
+  /** Test SMS'i: sonuç satırı ("İletildi, 1,2 sn") ya da hata kodu */
+  smsTest: (phone: string) => apiFetch<{ ok: boolean; ms: number; errorCode: string | null }>('/settings/sms/test', { method: 'POST', body: { phone } }),
+
+  whatsapp: () => apiFetch<{ enabled: boolean }>('/settings/whatsapp'),
+  saveWhatsapp: (enabled: boolean) => apiFetch<{ enabled: boolean }>('/settings/whatsapp', { method: 'PUT', body: { enabled } }),
+
+  fill: () => apiFetch<FillScreenSettings>('/settings/fill'),
+  saveFill: (body: FillScreenSettings) => apiFetch<FillScreenSettings>('/settings/fill', { method: 'PUT', body }),
+
+  portal: () => apiFetch<PortalSettings>('/settings/portal'),
+  savePortal: (body: Pick<PortalSettings, 'enabled' | 'portalUrl' | 'frameAncestors'>) => apiFetch<PortalSettings>('/settings/portal', { method: 'PUT', body }),
+  /** Yeni anahtar üretir; değer YALNIZ bu cevapta bir kez gelir. Eski anahtar "previous" olarak geçerli kalır. */
+  rotatePortalKey: () => apiFetch<{ secret: string; settings: PortalSettings }>('/settings/portal/rotate', { method: 'POST' }),
+  removeOldPortalKey: () => apiFetch<PortalSettings>('/settings/portal/remove-old', { method: 'POST' }),
+
+  retention: () => apiFetch<RetentionSettings>('/settings/retention'),
+  saveRetention: (body: RetentionSettings) => apiFetch<RetentionSettings>('/settings/retention', { method: 'PUT', body }),
+  upcomingPurges: () => apiFetch<UpcomingPurge[]>('/settings/retention/upcoming'),
+
+  importEvents: (eventType: string, rows: EventImportRow[]) =>
+    apiFetch<EventImportResult>('/settings/events/import', { method: 'POST', body: { eventType, rows } }),
+};
+
+export const messageTemplatesApi = {
+  list: () => apiFetch<MessageTemplateFull[]>('/message-templates'),
+  create: (body: MessageTemplateBody) => apiFetch<MessageTemplateFull>('/message-templates', { method: 'POST', body }),
+  update: (id: string, body: MessageTemplateBody) => apiFetch<MessageTemplateFull>(`/message-templates/${id}`, { method: 'PUT', body }),
+  /** Varsayılan şablon silinemez (409 TEMPLATE_DEFAULT) */
+  remove: (id: string) => apiFetch<void>(`/message-templates/${id}`, { method: 'DELETE' }),
+  setDefault: (id: string) => apiFetch<void>(`/message-templates/${id}/default`, { method: 'POST' }),
+};
+
+export const reportTagsApi = {
+  list: () => apiFetch<ReportTag[]>('/report-tags'),
+  create: (name: string) => apiFetch<ReportTag>('/report-tags', { method: 'POST', body: { name } }),
+  update: (id: string, body: { name: string; active: boolean }) => apiFetch<ReportTag>(`/report-tags/${id}`, { method: 'PUT', body }),
+};
+
+export const categoryAdminApi = {
+  list: () => apiFetch<CategoryAdmin[]>('/settings/categories'),
+  update: (id: string, body: { name: string; color: Category['color'] }) => apiFetch<CategoryAdmin>(`/settings/categories/${id}`, { method: 'PUT', body }),
+  /** Kaynaktaki anket ve şablonlar hedefe taşınır, kaynak pasife alınır */
+  merge: (sourceId: string, targetId: string) => apiFetch<{ moved: number }>(`/settings/categories/${sourceId}/merge`, { method: 'POST', body: { targetId } }),
+  setActive: (id: string, active: boolean) => apiFetch<void>(`/settings/categories/${id}/active`, { method: 'POST', body: { active } }),
+};

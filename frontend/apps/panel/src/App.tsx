@@ -1,0 +1,141 @@
+// Panelin sayfa yönlendirmesi. Her yönetim sayfası yetki kontrolünden (Guard) geçer.
+// Yönetim yetkisi olmayan kişi ana sayfaya gelince Bekleyen Anketlerim'e yönlendirilir.
+import type { ReactNode } from 'react';
+import { Navigate, Route, Routes } from 'react-router';
+import { useTranslation } from '@anket/i18n';
+import { Button, ErrorState, LogoMark } from '@anket/ui';
+import { can, hasManagement, useMe } from './auth';
+import { DEMO } from './demo';
+import { DashboardPage } from './dashboard/DashboardPage';
+import { DispatchesPage } from './dispatches/list/DispatchesPage';
+import { WizardPage } from './dispatches/wizard/WizardPage';
+import { WaveDetailPage } from './dispatches/detail/WaveDetailPage';
+import { AutoListPage } from './dispatches/auto/AutoListPage';
+import { canAutomate } from './dispatches/auto/DispatchTabs';
+import { RuleDetailPage } from './dispatches/auto/detail/RuleDetailPage';
+import { RuleWizard } from './dispatches/auto/wizard/RuleWizard';
+import { ReportsPage } from './reports/list/ReportsPage';
+import { ReportPage } from './reports/report/ReportPage';
+import { PrintReport } from './reports/report/export/PrintReport';
+import { PeoplePage } from './people/list/PeoplePage';
+import { ImportWizard } from './people/import/ImportWizard';
+import { DeactivateWizard } from './people/import/DeactivateWizard';
+import { ImportsTab } from './people/import/ImportsTab';
+import { GroupsPage } from './people/groups/GroupsPage';
+import { UnitsPage } from './units/UnitsPage';
+import { ManagersPage } from './managers/list/ManagersPage';
+import { PendingUsersPage } from './managers/pending/PendingUsersPage';
+import { PackagesPage } from './managers/packages/PackagesPage';
+import { ManagerDetailPage } from './managers/detail/ManagerDetailPage';
+import { SettingsPage } from './settings/SettingsPage';
+import { LogsPage } from './logs/LogsPage';
+import { Shell } from './layout/Shell';
+import { MENU } from './menu';
+import { DemoPortal } from './pages/DemoPortal';
+import { PendingPage } from './pages/PendingPage';
+import { Guard, NotFound, Placeholder } from './pages/SimplePages';
+import { SurveyDetailPage } from './surveys/detail/SurveyDetailPage';
+import { SurveysPage } from './surveys/list/SurveysPage';
+import { SurveyEditorPage } from './surveys/SurveyEditorPage';
+import { TemplatesPage } from './templates/TemplatesPage';
+
+export function App() {
+  const { t } = useTranslation('panel');
+  const { data: me, isLoading, isError, refetch } = useMe();
+
+  // Örnek portal sayfası panel iskeleti olmadan açılır
+  if (DEMO && location.pathname === '/tanitim/portal') return <DemoPortal />;
+
+  if (isLoading) {
+    return (
+      <div className="boot-screen" role="status" aria-label={t('loading')}>
+        <LogoMark className="boot-screen__logo" />
+      </div>
+    );
+  }
+  if (isError || !me) {
+    return (
+      <div className="app-fallback">
+        <ErrorState
+          title={t('error.title')}
+          text={t('error.text')}
+          action={<Button onClick={() => refetch()}>{t('error.retry')}</Button>}
+        />
+      </div>
+    );
+  }
+
+  // Menüdeki yönetim sayfaları (henüz yapılmayanlar yer tutucu)
+  const managed = MENU.filter((m) => !['/bekleyen', '/', '/anketler', '/sablonlar', '/gonderimler', '/raporlar', '/kisiler', '/birimler', '/yoneticiler', '/ayarlar', '/loglar'].includes(m.to));
+  const surveysItem = MENU.find((m) => m.to === '/anketler')!;
+  const dispatchItem = MENU.find((m) => m.to === '/gonderimler')!;
+  const reportItem = MENU.find((m) => m.to === '/raporlar')!;
+  const peopleItem = MENU.find((m) => m.to === '/kisiler')!;
+  const directory = (el: ReactNode) => <Guard me={me} allow={peopleItem.visible}>{el}</Guard>;
+  const guarded = (el: ReactNode) => <Guard me={me} allow={surveysItem.visible}>{el}</Guard>;
+  const sender = (el: ReactNode) => <Guard me={me} allow={dispatchItem.visible}>{el}</Guard>;
+
+  return (
+    <Routes>
+      {/* PDF baskı görünümü panel iskeleti olmadan açılır */}
+      <Route path="raporlar/:id/yazdir" element={<Guard me={me} allow={reportItem.visible}><PrintReport /></Guard>} />
+      <Route element={<Shell me={me} />}>
+        <Route
+          index
+          element={
+            hasManagement(me) ? <DashboardPage me={me} /> : <Navigate to="/bekleyen" replace />
+          }
+        />
+        <Route path="bekleyen" element={<PendingPage />} />
+        {/* Anketlerim (Adım 4) + oluşturucu (Adım 3) */}
+        <Route path="anketler" element={guarded(<SurveysPage />)} />
+        <Route path="anketler/yeni" element={guarded(<SurveysPage startNew />)} />
+        <Route path="anketler/:id" element={guarded(<SurveyDetailPage />)} />
+        <Route path="sablonlar" element={guarded(<TemplatesPage me={me} />)} />
+        <Route path="anketler/:id/duzenle" element={guarded(<SurveyEditorPage />)} />
+        {/* Gönderimler (Adım 5) */}
+        <Route path="gonderimler" element={sender(<DispatchesPage me={me} />)} />
+        <Route path="gonderimler/yeni" element={<Guard me={me} allow={(m) => can(m, 'dispatch.send')}><WizardPage me={me} /></Guard>} />
+        <Route path="gonderimler/:id" element={sender(<WaveDetailPage />)} />
+        {/* Otomatik gönderimler: yönet + isimli gönderim yetkisi (her zaman isimli, K15-a) */}
+        <Route path="gonderimler/otomatik" element={<Guard me={me} allow={canAutomate}><AutoListPage me={me} /></Guard>} />
+        <Route path="gonderimler/otomatik/yeni" element={<Guard me={me} allow={canAutomate}><RuleWizard /></Guard>} />
+        <Route path="gonderimler/otomatik/:id" element={<Guard me={me} allow={canAutomate}><RuleDetailPage /></Guard>} />
+        <Route path="gonderimler/otomatik/:id/duzenle" element={<Guard me={me} allow={canAutomate}><RuleWizard /></Guard>} />
+        {/* Raporlar (Adım 6) */}
+        <Route path="raporlar" element={<Guard me={me} allow={reportItem.visible}><ReportsPage /></Guard>} />
+        <Route path="raporlar/:id" element={<Guard me={me} allow={reportItem.visible}><ReportPage /></Guard>} />
+        {/* Kişiler ve Gruplar (Adım 7) */}
+        <Route path="kisiler" element={directory(<PeoplePage canImport={can(me, 'people.import')} />)} />
+        <Route path="birimler" element={<Guard me={me} allow={MENU.find((m) => m.to === '/birimler')!.visible}><UnitsPage /></Guard>} />
+        <Route path="kisiler/gruplar" element={directory(<GroupsPage />)} />
+        <Route path="kisiler/ice-aktarmalar" element={directory(<ImportsTab canImport={can(me, 'people.import')} />)} />
+        <Route path="kisiler/ice-aktar" element={<Guard me={me} allow={(m) => can(m, 'people.import')}><ImportWizard /></Guard>} />
+        <Route path="kisiler/pasife-al" element={<Guard me={me} allow={(m) => can(m, 'people.import')}><DeactivateWizard /></Guard>} />
+        {/* Yöneticiler ve Yetkiler (Adım 8a, yalnız admin) */}
+        <Route path="yoneticiler" element={<Guard me={me} allow={(m) => m.isAdmin}><ManagersPage /></Guard>} />
+        <Route path="yoneticiler/bekleyen" element={<Guard me={me} allow={(m) => m.isAdmin}><PendingUsersPage /></Guard>} />
+        <Route path="yoneticiler/paketler" element={<Guard me={me} allow={(m) => m.isAdmin}><PackagesPage /></Guard>} />
+        <Route path="yoneticiler/:id" element={<Guard me={me} allow={(m) => m.isAdmin}><ManagerDetailPage /></Guard>} />
+        {/* Ayarlar (Adım 8b): admin tüm sekmeler; şablon yetkisi olan yalnız Mesaj şablonları */}
+        <Route path="ayarlar" element={<Guard me={me} allow={MENU.find((m) => m.to === '/ayarlar')!.visible}><SettingsPage /></Guard>} />
+        <Route path="ayarlar/:sekme" element={<Guard me={me} allow={MENU.find((m) => m.to === '/ayarlar')!.visible}><SettingsPage /></Guard>} />
+        {/* İşlem Logları (Adım 8c, yalnız admin) + Etkinliğim (herkes, yalnız kendi işlemleri; kullanıcı menüsünden) */}
+        <Route path="loglar" element={<Guard me={me} allow={(m) => m.isAdmin}><LogsPage /></Guard>} />
+        <Route path="etkinligim" element={<LogsPage mine />} />
+        {managed.map((m) => (
+          <Route
+            key={m.key}
+            path={m.to.slice(1) + '/*'}
+            element={
+              <Guard me={me} allow={m.visible}>
+                <Placeholder titleKey={m.key} step={m.step} />
+              </Guard>
+            }
+          />
+        ))}
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+  );
+}

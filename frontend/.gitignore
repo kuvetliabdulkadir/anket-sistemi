@@ -1,0 +1,5 @@
+# Git'e gönderilmeyecek dosyalar
+node_modules/
+dist/
+*.tsbuildinfo
+.vite/

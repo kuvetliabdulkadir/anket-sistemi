@@ -1,0 +1,130 @@
+// Kişiler API'si — tasarım 7.6.1 ve 7.6.4. Yönetici yalnız KENDİ kapsamındaki birimlerin kişilerini görür.
+// Telefon varsayılan maskeli gelir ("•••• 1234"); açık hali özel izinle istenir ve her açılış loglanır.
+// Kayıt bütünlüğü sunucuda uygulanır; arayüz "checkDuplicates" ile sonucu kaydetmeden önce gösterir.
+import { apiFetch } from './client';
+import type { PersonType } from './dispatchWizard';
+
+export type PersonSource = 'manual' | 'excel' | 'integration' | 'portal';
+
+export interface PersonListItem {
+  id: string;
+  firstName: string;
+  lastName: string;
+  type: PersonType;
+  unitId: string;
+  unitName: string;
+  phoneMasked: string | null; // "•••• 1234"; telefonu yoksa null
+  externalRef: string | null; // sicil no / cari kod
+  hasPortal: boolean;
+  smsOk: boolean;
+  source: PersonSource;
+  active: boolean;
+  updatedAt: string;
+}
+
+export interface PeopleQuery {
+  q?: string; // ad, sicil/cari kod, telefonun son 4 hanesi
+  type?: PersonType;
+  unitId?: string; // alt birimler dahil
+  source?: PersonSource;
+  status?: 'active' | 'inactive' | 'all'; // varsayılan aktif
+  phone?: 'yes' | 'no';
+  portal?: 'yes' | 'no';
+  page?: number;
+}
+
+export interface PeopleListResult {
+  items: PersonListItem[];
+  total: number;
+  pageSize: number;
+  canRevealPhone: boolean;
+  canManageUnits: boolean;
+}
+
+export interface PersonDetail extends PersonListItem {
+  email: string | null;
+  portalSub: string | null;
+  whatsappOk: boolean;
+  groupIds: string[];
+  version: string; // aynı anda düzenleme kontrolü
+  /** Entegrasyon/portal kaydında kimlik alanları kilitli; yalnız gruplar ve izinler düzenlenir */
+  locked: boolean;
+}
+
+/** Kaydetme gövdesi. Telefon serbest biçimde gelebilir; sunucu +905xxxxxxxxx biçimine çevirir. */
+export interface PersonBody {
+  type: PersonType;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  email: string;
+  externalRef: string;
+  unitId: string;
+  portalSub: string;
+  smsOk: boolean;
+  whatsappOk: boolean;
+  groupIds: string[];
+  version?: string;
+  reason?: string; // ad/soyad değişikliği veya "farklı kişi, yeni ekle" gerekçesi
+  mergeInto?: string; // "Mevcut kaydı güncelle" seçildiyse o kaydın kimliği
+}
+
+export interface PersonRef {
+  id: string;
+  name: string;
+  unit: string;
+  phoneLast4: string | null;
+  source: PersonSource;
+  active: boolean;
+}
+
+/** Kaydetmeden önceki kontrol (7.6.4) */
+export interface DuplicateCheck {
+  /** Kesin çakışma: kayıt engellenir */
+  conflicts: { field: 'phone' | 'externalRef' | 'portalSub'; person: PersonRef }[];
+  /** Olası tekrar: kullanıcı karar verir */
+  similar: PersonRef[];
+  /** Aynı kişi pasif olarak var: "aktifleştirilsin mi?" */
+  inactive: PersonRef | null;
+  /** Düzenlemede kimlik değişikliği: ad+telefon birlikte (engel), yalnız ad (gerekçe), tür değişimi (engel) */
+  identity: 'blocked' | 'typeChange' | 'reasonRequired' | null;
+  /** Ad Türkçe kurala göre düzeltildiyse yeni hali ("aHMET" → "Ahmet") */
+  normalized: { firstName: string; lastName: string; phone: string | null };
+  /** Telefon biçimi geçersiz */
+  phoneInvalid: boolean;
+}
+
+export interface HistoryRow {
+  at: string;
+  by: string;
+  field: string; // "Soyad", "Telefon", "Birim", "Durum"…
+  from: string;
+  to: string;
+  reason: string | null;
+}
+
+export type BulkAction = 'addToGroup' | 'changeUnit' | 'deactivate';
+
+const qs = (o: object) => {
+  const p = new URLSearchParams();
+  Object.entries(o).forEach(([k, v]) => { if (v !== undefined && v !== '' && v !== null) p.set(k, String(v)); });
+  const s = p.toString();
+  return s ? `?${s}` : '';
+};
+
+export const peopleApi = {
+  list: (q: PeopleQuery) => apiFetch<PeopleListResult>(`/people${qs(q)}`),
+  /** Dışa aktarma: süzgece uyan tüm satırlar (telefon maskeli) */
+  exportRows: (q: PeopleQuery) => apiFetch<{ items: PersonListItem[] }>(`/people/export${qs(q)}`),
+  get: (id: string) => apiFetch<PersonDetail>(`/people/${id}`),
+  checkDuplicates: (body: PersonBody, id?: string) => apiFetch<DuplicateCheck>(`/people/check${qs({ id })}`, { method: 'POST', body }),
+  create: (body: PersonBody) => apiFetch<PersonDetail>('/people', { method: 'POST', body }),
+  update: (id: string, body: PersonBody) => apiFetch<PersonDetail>(`/people/${id}`, { method: 'PUT', body }),
+  deactivate: (id: string) => apiFetch<void>(`/people/${id}/deactivate`, { method: 'POST' }),
+  reactivate: (id: string) => apiFetch<void>(`/people/${id}/reactivate`, { method: 'POST' }),
+  /** Telefonun açık hali: "Telefonu açık görme" izni; her açılış loglanır */
+  revealPhone: (id: string) => apiFetch<{ phone: string }>(`/people/${id}/reveal-phone`, { method: 'POST' }),
+  history: (id: string) => apiFetch<HistoryRow[]>(`/people/${id}/history`),
+  bulk: (action: BulkAction, ids: string[], value?: string) =>
+    apiFetch<{ done: number; skipped: number }>('/people/bulk', { method: 'POST', body: { action, ids, value } }),
+};

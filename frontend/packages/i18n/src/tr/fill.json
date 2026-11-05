@@ -1,0 +1,179 @@
+{
+  "loading": "Anket yükleniyor…",
+  "theme": {
+    "system": "Tema: sistem",
+    "light": "Tema: açık",
+    "dark": "Tema: koyu"
+  },
+  "help": {
+    "button": "Yardım",
+    "title": "Yardım",
+    "privacyTitle": "Gizliliğiniz",
+    "support": "Sorun yaşarsanız: {contact}",
+    "supportDefault": "İnsan Kaynakları ile iletişime geçebilirsiniz."
+  },
+  "intro": {
+    "anonymousTitle": "Bu anket anonimdir",
+    "anonymousP1": "Cevaplarınız adınızla, telefonunuzla veya bu linkle eşleştirilmez.",
+    "anonymousP2": "Anketi oluşturan dahil sistemi kullanan hiç kimse kimin ne cevap verdiğini göremez.",
+    "anonymousP3": "Sonuçlar yalnız en az {threshold} kişi katıldıktan sonra toplu olarak görülür.",
+    "anonymousP4": "Sistem yalnız anketi tamamlayıp tamamlamadığınızı bilir; bu bilgi linkin kapanması için kullanılır.",
+    "namedTitle": "Bu anket isimlidir",
+    "namedP1": "Anketi doldurup doldurmadığınız adınızla görülür.",
+    "namedP2": "Cevaplarınız tek tek kimseye gösterilmez, yalnız toplu raporda yer alır.",
+    "howProtected": "Nasıl korunuyor?",
+    "howTitle": "Cevaplarınız nasıl korunuyor?",
+    "how1": "Bu link yalnız size özeldir ve içinde adınız ya da telefonunuz yoktur.",
+    "how2": "Cevaplarınız davetten ayrı bir yerde saklanır; aralarında bağ kurulmaz.",
+    "how3": "Anketi hangi saatte doldurduğunuz tutulmaz.",
+    "how4": "Raporlarda az kişili gruplar gizlenir.",
+    "how5": "Açık uçlu cevaplarda isim ve telefon gibi bilgiler gizlenir.",
+    "minutes": "Yaklaşık {count} dakika",
+    "questions": "{count} soru",
+    "deadline": "Son gün: {date}",
+    "daysLeft": "{count, plural, =0 {bugün bitiyor} one {# gün kaldı} other {# gün kaldı}}",
+    "start": "Ankete Başla",
+    "resume": "Kaldığım Yerden Devam Et",
+    "restart": "Baştan başla",
+    "restartConfirmTitle": "Baştan başlansın mı?",
+    "restartConfirmText": "Daha önce verdiğiniz cevaplar silinecek.",
+    "restartConfirmOk": "Baştan başla",
+    "readMore": "Devamını oku"
+  },
+  "question": {
+    "progress": "{current}/{total}",
+    "requiredMark": "zorunlu",
+    "requiredError": "Bu soru zorunludur.",
+    "maxSelectInfo": "En fazla {count} seçebilirsiniz.",
+    "maxSelectError": "En fazla {count} seçenek seçebilirsiniz.",
+    "minSelectError": "En az {count} seçenek seçmelisiniz.",
+    "other": "Diğer (belirtiniz)",
+    "otherPlaceholder": "Lütfen belirtin",
+    "otherRequired": "Diğer seçeneği için açıklama yazın.",
+    "anonymousTextHint": "Kimliğinizi belli edecek bilgi (ad, telefon) yazmamanızı öneririz.",
+    "charCount": "{count}/{max}",
+    "listAdd": "Ekle",
+    "listItemN": "{n}. madde",
+    "listRemove": "{n}. maddeyi kaldır",
+    "listHint": "en fazla {max} madde · her biri {limit} karakter",
+    "listMinError": "En az {count} madde yazmalısınız.",
+    "listMaxError": "En fazla {count} madde yazabilirsiniz.",
+    "rankingHint": "Sıralamak için sürükleyin veya okları kullanın.",
+    "moveUp": "Yukarı taşı",
+    "moveDown": "Aşağı taşı",
+    "rankingConfirm": "Bu sıralamayı onaylıyorum",
+    "matrixProgress": "{done}/{total} satır cevaplandı",
+    "numberRange": "{min} ile {max} arasında bir sayı girin.",
+    "numberInvalid": "Geçerli bir sayı girin.",
+    "dateRange": "Geçerli bir tarih seçin.",
+    "datePlaceholder": "Tarih seçin",
+    "datePick": "Takvim",
+    "datePrevMonth": "Önceki ay",
+    "dateNextMonth": "Sonraki ay",
+    "datePrevYear": "Önceki yıl",
+    "dateNextYear": "Sonraki yıl",
+    "selectPlaceholder": "Seçiniz",
+    "saving": "Kaydediliyor…",
+    "saved": "Kaydedildi",
+    "offline": "Bağlantınız koptu. Cevaplarınız bu sayfada duruyor, bağlantı gelince kaydedilecek.",
+    "closingSoon": "Bu anket 10 dakika içinde kapanacak.",
+    "submit": "Anketi Gönder",
+    "submitting": "Gönderiliyor…",
+    "submitNote": "Gönderdikten sonra cevaplarınızı değiştiremezsiniz.",
+    "goReview": "Cevaplarımı Gözden Geçir",
+    "submitFailed": "Gönderilemedi. Cevaplarınız kaybolmadı, tekrar deneyin.",
+    "unknownType": "Bu soru görüntülenemiyor. Lütfen destek ile iletişime geçin.",
+    "section": "Bölüm {number}"
+  },
+  "consent": {
+    "text": "Bu değerlendirmeyle ilgili sizinle iletişime geçmemizi ister misiniz?",
+    "description": "Evet derseniz cevaplarınız adınızla birlikte yetkili ekibe iletilir.",
+    "yes": "Evet",
+    "no": "Hayır"
+  },
+  "review": {
+    "title": "Cevaplarınızı kontrol edin",
+    "notAnswered": "Cevaplanmadı",
+    "edit": "Düzenle",
+    "backToReview": "Özete dön",
+    "rowsAnswered": "{count} satır cevaplandı"
+  },
+  "thanks": {
+    "title": "Teşekkür ederiz.",
+    "saved": "Cevaplarınız kaydedildi.",
+    "anonymous": "Anonim olarak saklanıyor; kimse sizinle eşleştiremez.",
+    "close": "Bu sayfayı kapatabilirsiniz.",
+    "backToPortal": "Portala Dön"
+  },
+  "uncertain": {
+    "title": "Cevabınızın ulaştığını doğrulayamadık",
+    "text": "Cevaplarınız bu sayfada duruyor. Aşağıdaki butonla durumu kontrol edin.",
+    "check": "Durumu Kontrol Et"
+  },
+  "status": {
+    "expired": {
+      "title": "Bu anketin süresi doldu",
+      "text": "Bu anket {date} tarihinde kapandı. İlginiz için teşekkür ederiz."
+    },
+    "completed": {
+      "title": "Bu anketi zaten tamamladınız",
+      "text": "Cevaplarınız daha önce kaydedildi. Bir anket yalnız bir kez doldurulabilir."
+    },
+    "invalid": {
+      "title": "Bu link geçerli değil",
+      "text": "Link eksik kopyalanmış veya iptal edilmiş olabilir. Size gelen mesajdaki linki yeniden açmayı deneyin."
+    },
+    "locked_elsewhere": {
+      "title": "Bu anket başka bir cihazda açık",
+      "text": "Aynı anket aynı anda yalnız bir cihazda doldurulabilir. Diğer cihazı kapattıysanız birkaç dakika sonra tekrar deneyin ya da bu cihazda devam edin."
+    },
+    "moved": {
+      "title": "Anket başka bir cihazda devam ediyor",
+      "text": "Bu ankete başka bir cihazdan devam edildi. Cevaplarınız orada duruyor."
+    },
+    "not_started": {
+      "title": "Bu anket henüz açılmadı",
+      "text": "Anket {date} tarihinde açılacak."
+    },
+    "closed": {
+      "title": "Bu anket kapatıldı",
+      "text": "Anket, süresi dolmadan yayından kaldırıldı."
+    },
+    "network": {
+      "title": "Bağlantı kurulamadı",
+      "text": "İnternet bağlantınızı kontrol edip tekrar deneyin."
+    },
+    "server": {
+      "title": "Bir sorun oluştu",
+      "text": "Lütfen birkaç dakika sonra tekrar deneyin."
+    },
+    "supportCode": "Kod: {code}",
+    "continueHere": "Bu Cihazda Devam Et",
+    "tryAgain": "Tekrar Dene",
+    "portal_link": {
+      "title": "Bu bağlantı artık geçerli değil",
+      "text": "Portaldan açılan bağlantılar tek kullanımlıktır ve kısa süre geçerlidir. Anketi portaldaki Bekleyen Anketlerim sayfasından yeniden açın."
+    }
+  },
+  "takeover": {
+    "title": "Bu cihazda devam et",
+    "smsText": "Güvenliğiniz için ***{last4} ile biten numaranıza bir kod göndereceğiz.",
+    "sendCode": "Kodu Gönder",
+    "codeLabel": "6 haneli kod",
+    "verify": "Doğrula",
+    "resend": "Kodu yeniden gönder",
+    "resendIn": "{seconds} sn sonra yeniden gönderebilirsiniz",
+    "wrongCode": "Kod hatalı. Tekrar deneyin.",
+    "portalText": "Diğer cihazdaki oturum kapanacak. Devam edilsin mi?",
+    "portalOk": "Devam Et",
+    "locked": "Çok fazla hatalı deneme yapıldı. 15 dakika sonra tekrar deneyin."
+  },
+  "demo": {
+    "title": "Tanıtım senaryoları",
+    "text": "Her bağlantı doldurma ekranının bir durumunu açar. Veriler sayfa yenilenince başa döner.",
+    "portalCode": "Portaldan gelme (tek kullanımlık kod)"
+  },
+  "preview": {
+    "band": "Önizleme — cevaplar kaydedilmez."
+  }
+}

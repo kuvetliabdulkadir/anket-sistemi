@@ -1,0 +1,115 @@
+// Adım 2 — Hedef kitle: Kişiler · Gruplar · Birimler · Bayiler · Herkes sekmeleri, kişi türü süzgeci, hariç tutma.
+// Yalnız yöneticinin gönderim kapsamındaki birim/kişiler listelenir (K2). Sonuç özet panelinde canlı hesaplanır.
+import { useState } from 'react';
+import { Check, Users } from 'lucide-react';
+import type { AudienceScope, AudienceSpec, PersonType } from '@anket/api';
+import { useTranslation } from '@anket/i18n';
+import { EmptyState, Skeleton, Switch } from '@anket/ui';
+import { RadioCard } from '../../components/formBits';
+import { ExcludeBox } from './audience/ExcludeBox';
+import { PeoplePicker } from './audience/PeoplePicker';
+import { UnitTree } from './audience/UnitTree';
+import type { WizardState } from './state';
+
+const TABS = ['people', 'groups', 'units', 'dealers', 'everyone'] as const;
+type Tab = (typeof TABS)[number];
+const TYPES: PersonType[] = ['employee', 'customer', 'stakeholder'];
+
+interface Props {
+  s: WizardState;
+  scope?: AudienceScope;
+  error?: string;
+  onChange: (next: WizardState) => void;
+}
+
+const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+
+export function StepAudience({ s, scope, error, onChange }: Props) {
+  const { t } = useTranslation('panel');
+  const [tab, setTab] = useState<Tab>('units');
+  const a = s.audience;
+  const set = (patch: Partial<AudienceSpec>, names?: Record<string, string>) =>
+    onChange({ ...s, audience: { ...a, ...patch }, names: names ? { ...s.names, ...names } : s.names });
+
+  if (!scope) return <section className="st-card"><Skeleton height={320} /></section>;
+  if (scope.total === 0) return <section className="st-card"><EmptyState icon={Users} title={t('wizard.aud.scopeEmpty')} /></section>;
+
+  const count: Record<Tab, number> = {
+    people: a.people.length, groups: a.groups.length, units: a.units.length, dealers: a.dealers.length, everyone: a.everyone ? 1 : 0,
+  };
+
+  return (
+    <section className="st-card" aria-labelledby="wz-h2">
+      <h2 id="wz-h2" className="st-card__title">{t('wizard.step.audience')}</h2>
+
+      <div className="wz-types" role="group" aria-label={t('wizard.aud.typeFilter')}>
+        <span className="muted small">{t('wizard.aud.typeFilter')}</span>
+        {TYPES.map((ty) => (
+          <label key={ty} className="wz-typechip">
+            <input type="checkbox" checked={a.types.includes(ty)} onChange={() => set({ types: toggle(a.types, ty) as PersonType[] })} />
+            {t(`wizard.type.${ty}`)} <span className="muted">{scope.byType[ty]}</span>
+          </label>
+        ))}
+        {a.types.length === 0 && <span className="muted small">{t('wizard.aud.allTypes')}</span>}
+      </div>
+
+      <div className="stabs" role="tablist" aria-label={t('wizard.aud.tabsLabel')}>
+        {TABS.map((k) => (
+          <button key={k} type="button" role="tab" id={`wz-tab-${k}`} aria-selected={tab === k} aria-controls="wz-tabpanel"
+            className={'stabs__tab' + (tab === k ? ' is-active' : '')} onClick={() => setTab(k)}>
+            {t(`wizard.aud.tab.${k}`)}
+            {count[k] > 0 && <span className="stabs__count">{k === 'everyone' ? <Check size={12} aria-label={t('wizard.aud.selected')} /> : count[k]}</span>}
+          </button>
+        ))}
+      </div>
+
+      <div id="wz-tabpanel" role="tabpanel" aria-labelledby={`wz-tab-${tab}`} className="wz-tabpanel">
+        {tab === 'people' && (
+          <PeoplePicker selected={a.people} type={a.types.length === 1 ? a.types[0] : undefined}
+            onToggle={(id, name) => set({ people: toggle(a.people, id) }, { [id]: name })} />
+        )}
+        {tab === 'groups' && (
+          <ul className="wz-checklist">
+            {scope.groups.map((g) => (
+              <li key={g.id}>
+                <label className="utree__row">
+                  <input type="checkbox" checked={a.groups.includes(g.id)} onChange={() => set({ groups: toggle(a.groups, g.id) })} />
+                  <span className="utree__name">{g.name}</span>
+                  <span className="muted small">{t(`wizard.aud.groupKind.${g.kind}`)}</span>
+                  <span className="utree__count">{t('wizard.aud.members', { count: g.members })}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        )}
+        {tab === 'units' && (
+          <>
+            <Switch checked={a.withChildren} onChange={(v) => set({ withChildren: v })} label={t('wizard.aud.withChildren')} />
+            <UnitTree units={scope.units.filter((u) => u.kind === 'org')} selected={a.units} cascade={a.withChildren}
+              label={t('wizard.aud.tab.units')} onToggle={(id) => set({ units: toggle(a.units, id) })} />
+          </>
+        )}
+        {tab === 'dealers' && (
+          <>
+            <div className="radio-cards" role="radiogroup" aria-label={t('wizard.aud.dealerMode')}>
+              <RadioCard checked={a.dealerMode === 'customers'} onSelect={() => set({ dealerMode: 'customers' })} title={t('wizard.aud.dealerCustomers')} />
+              <RadioCard checked={a.dealerMode === 'employees'} onSelect={() => set({ dealerMode: 'employees' })} title={t('wizard.aud.dealerEmployees')} />
+            </div>
+            <UnitTree units={scope.units.filter((u) => u.kind !== 'org')} selected={a.dealers} cascade
+              label={t('wizard.aud.tab.dealers')} onToggle={(id) => set({ dealers: toggle(a.dealers, id) })} />
+          </>
+        )}
+        {tab === 'everyone' && (
+          <label className="utree__row wz-everyone">
+            <input type="checkbox" checked={a.everyone} onChange={(e) => set({ everyone: e.target.checked })} />
+            <span className="utree__name">{t('wizard.aud.everyone', { count: scope.total })}</span>
+          </label>
+        )}
+      </div>
+
+      {error && <p className="form-error" role="alert">{t(`wizard.err.${error}`)}</p>}
+
+      <ExcludeBox spec={a} scope={scope} names={s.names} onChange={set} />
+    </section>
+  );
+}

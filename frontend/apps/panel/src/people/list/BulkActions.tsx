@@ -1,0 +1,53 @@
+// Toplu işlem çubuğu (satır seçilince): Gruba ekle, Birim değiştir, Pasife al, Seçimi kaldır.
+// Sonuç "12 kişi güncellendi · 3 atlandı" olarak bildirilir (zaten pasif, kilitli kaynak, zaten grupta olanlar atlanır).
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { UserMinus, X } from 'lucide-react';
+import { peopleApi, type BulkAction, type UnitNode } from '@anket/api';
+import { useTranslation } from '@anket/i18n';
+import { Button } from '@anket/ui';
+import { UnitSelect } from '../../components/UnitSelect';
+import { ConfirmDialog } from '../../surveys/list/ActionDialogs';
+import { useToast } from '../../toast';
+import { refreshDirectory, useGroups } from '../queries';
+
+export function BulkActions({ ids, units, onDone }: { ids: string[]; units: UnitNode[]; onDone: () => void }) {
+  const { t } = useTranslation('panel');
+  const qc = useQueryClient();
+  const toast = useToast();
+  const groups = (useGroups().data ?? []).filter((g) => g.kind === 'static' && g.active);
+  const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+
+  async function run(action: BulkAction, value?: string) {
+    if (action !== 'deactivate' && !value) return;
+    setBusy(true);
+    try {
+      const r = await peopleApi.bulk(action, ids, value);
+      refreshDirectory(qc);
+      toast(t('people.bulk.result', { done: r.done, skipped: r.skipped }));
+      onDone();
+    } catch {
+      toast(t('people.err.save'));
+    } finally {
+      setBusy(false);
+      setConfirm(false);
+    }
+  }
+
+  return (
+    <div className="bulkbar" role="region" aria-label={t('people.bulk.selected', { count: ids.length })}>
+      <strong>{t('people.bulk.selected', { count: ids.length })}</strong>
+      <span className="spacer" />
+      <select className="ui-input bulkbar__select" aria-label={t('people.bulk.toGroup')} value="" disabled={busy || !groups.length} onChange={(e) => run('addToGroup', e.target.value)}>
+        <option value="">{t('people.bulk.toGroup')}</option>
+        {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+      </select>
+      <UnitSelect units={units} className="bulkbar__select" aria-label={t('people.bulk.toUnit')} value="" empty={t('people.bulk.toUnit')} disabled={busy} onChange={(v) => run('changeUnit', v)} />
+      <Button variant="secondary" size="sm" icon={UserMinus} disabled={busy} onClick={() => setConfirm(true)}>{t('people.bulk.deactivate')}</Button>
+      <Button variant="ghost" size="sm" icon={X} onClick={onDone}>{t('surveys.bulk.clear')}</Button>
+      <ConfirmDialog open={confirm} title={t('people.bulk.confirmTitle', { count: ids.length })} text={t('people.confirmDeactivateText')} okLabel={t('people.deactivate')} danger busy={busy}
+        onClose={() => setConfirm(false)} onOk={() => run('deactivate')} />
+    </div>
+  );
+}

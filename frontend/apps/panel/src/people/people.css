@@ -1,0 +1,63 @@
+/* Kişiler ve Gruplar: başlık düğmeleri, liste hücreleri, kişi çekmecesi, tekrar penceresi, geçmiş.
+   Tablo/kart, süzgeç çubuğu ve toplu çubuk list.css'ten gelir. */
+.page-head__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.page-head__acts > a { text-decoration: none; }
+.plist__count { margin: 0 0 8px; }
+.plist__pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; color: var(--text-2); font-size: 13px; }
+.bulkbar__select { width: auto; max-width: 200px; height: 32px; }
+
+/* Hücreler */
+.pphone { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.psource { display: inline-flex; align-items: center; gap: 4px; color: var(--text-2); font-size: 13px; white-space: nowrap; }
+.pyes { color: var(--success); display: inline-flex; }
+.pno { color: var(--text-3); display: inline-flex; }
+
+/* Kişi formu */
+.pform { display: flex; flex-direction: column; gap: 14px; }
+.pform__types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pform__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.pform .muted.small { margin: -6px 0 0; }
+.pform__groups { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: none; }
+.pform__groups legend { margin-bottom: 6px; color: var(--text-2); font-size: 13px; font-weight: 600; }
+.pform__groups label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.ui-drawer .stabs { margin-bottom: 16px; }
+.ui-drawer .ed-note { margin-bottom: 12px; }
+
+/* Geçmiş */
+.phist { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.phist li { display: flex; flex-direction: column; gap: 2px; padding-left: 12px; border-left: 2px solid var(--border); }
+
+/* Olası tekrar penceresi */
+.dupgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin: 12px 0; }
+.dupgrid__list { display: flex; flex-direction: column; gap: 8px; }
+.dupcard { display: flex; flex-direction: column; gap: 2px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--field); }
+.dupchoice { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+.dupchoice .dupcard { flex: 1; }
+.dupchoice.is-checked .dupcard { border-color: var(--primary); }
+
+@media (max-width: 599px) {
+  .pform__types, .pform__row, .dupgrid { grid-template-columns: minmax(0, 1fr); }
+  .page-head__acts { width: 100%; }
+}
+
+/* Gruplar */
+.table tr.is-dim td { color: var(--text-3); }
+.rules { display: flex; flex-direction: column; gap: 10px; }
+.rules__row { display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1.4fr) auto; align-items: center; gap: 8px; }
+.rules__and { color: var(--text-2); font-size: 12px; font-weight: 600; text-transform: uppercase; }
+.rules__count { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--field); }
+.rules__sample { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0 0 0 12px; list-style: none; font-size: 14px; }
+.mpick { display: flex; flex-direction: column; gap: 8px; }
+.mpick__list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); list-style: none; }
+.mpick__list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 6px; border-radius: 6px; }
+.mpick__list li:hover { background: var(--row-hover); }
+.mpick__chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; max-height: 220px; overflow: auto; }
+.mpick__chips li { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 10px; border-radius: 999px; background: var(--field); font-size: 13px; }
+@media (max-width: 599px) {
+  .rules__row { grid-template-columns: minmax(0, 1fr) auto; }
+  .rules__row .rules__and { grid-column: 1 / -1; }
+}
+.mpick .fbar__search { flex: none; }
+
+/* Grup adı düğmesi: iki satıra kırılınca ortalanmasın */
+.table__main > .table__link.link-btn { text-align: left; }

@@ -1,0 +1,97 @@
+// Yorumlar sekmesi: açık uçlu soru seçici, arama, sıralama, kart listesi (sayfalı).
+// Metinler maskeli gelir ([İSİM], [TELEFON]); maskeler vurgulanır. Anonimde tarih sırası yoktur, yalnız karışık sıra.
+// "Ham hali göster" yalnız "Ham yorum görme" yetkisiyle ve her açılış işlem loguna yazılır. Yapay zekâ özeti yakında.
+import { useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { useMutation } from '@tanstack/react-query';
+import { Eye, Search } from 'lucide-react';
+import { reportsApi, type CommentItem, type CommentSort, type ReportSummary } from '@anket/api';
+import { useTranslation } from '@anket/i18n';
+import { Badge, Button, EmptyState, ErrorState, Skeleton } from '@anket/ui';
+import { useDebounced } from '../../../hooks/useDebounced';
+import { useComments } from '../../queries';
+
+/** Maske parçalarını vurgular: "[İSİM] bey" → <mark>[İSİM]</mark> bey */
+function Masked({ text }: { text: string }) {
+  return <>{text.split(/(\[[A-ZÇĞİÖŞÜ-]+\])/u).map((part, i) => (/^\[[A-ZÇĞİÖŞÜ-]+\]$/u.test(part) ? <mark key={i} className="cmask">{part}</mark> : part))}</>;
+}
+
+function Comment({ c, surveyId, canRaw }: { c: CommentItem; surveyId: string; canRaw: boolean }) {
+  const { t } = useTranslation('panel');
+  const raw = useMutation({ mutationFn: () => reportsApi.commentRaw(surveyId, c.id) });
+  return (
+    <li className="ccard">
+      {c.field && <span className="muted small">{c.field}</span>}
+      <p className="ccard__text"><Masked text={c.text} /></p>
+      {c.masked && canRaw && (
+        raw.data ? (
+          <p className="ccard__raw"><span className="muted small">{t('reports.cm.rawLabel')}</span>{raw.data.text}</p>
+        ) : (
+          <Button variant="ghost" size="sm" icon={Eye} loading={raw.isPending} onClick={() => raw.mutate()} title={t('reports.cm.rawHint')}>{t('reports.cm.raw')}</Button>
+        )
+      )}
+      {raw.isError && <p className="ed-note is-error">{t('reports.cm.rawError')}</p>}
+    </li>
+  );
+}
+
+export function CommentsTab({ r }: { r: ReportSummary }) {
+  const { t } = useTranslation('panel');
+  const [sp, setSp] = useSearchParams();
+  const [q, setQ] = useState('');
+  const [sort, setSort] = useState<CommentSort>('random');
+  const [page, setPage] = useState(1);
+  const term = useDebounced(q, 300);
+  const questionId = sp.get('soru') ?? undefined;
+  const { data, isLoading, isError, refetch } = useComments(r.surveyId, { questionId, q: term || undefined, sort, page }, r.waveId);
+
+  const pickQuestion = (id: string) => {
+    setPage(1);
+    setSp((prev) => { const n = new URLSearchParams(prev); n.set('soru', id); return n; }, { replace: true });
+  };
+
+  if (isLoading) return <Skeleton height={300} />;
+  if (isError || !data) return <ErrorState title={t('reports.cm.loadError')} action={<Button variant="secondary" onClick={() => refetch()}>{t('error.retry')}</Button>} />;
+  const pages = Math.max(1, Math.ceil(data.total / data.pageSize));
+
+  return (
+    <div className="cm">
+      <div className="fbar">
+        <select className="ui-input fbar__select cm__q" aria-label={t('reports.cm.question')} value={data.questionId ?? ''} onChange={(e) => pickQuestion(e.target.value)}>
+          {data.questions.map((x) => <option key={x.id} value={x.id}>{t('reports.cm.option', { text: x.text, count: x.count })}</option>)}
+        </select>
+        <label className="fbar__search">
+          <Search size={16} aria-hidden="true" />
+          <span className="sr-only">{t('reports.cm.search')}</span>
+          <input className="ui-input" type="search" value={q} placeholder={t('reports.cm.search')} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
+        </label>
+        {data.sorts.length > 1 ? (
+          <select className="ui-input fbar__select" aria-label={t('reports.cm.sort')} value={sort} onChange={(e) => { setSort(e.target.value as CommentSort); setPage(1); }}>
+            {data.sorts.map((s) => <option key={s} value={s}>{t(`reports.cm.sorts.${s}`)}</option>)}
+          </select>
+        ) : (
+          <span className="muted small" title={t('reports.cm.anonSortHint')}>{t('reports.cm.anonSort')}</span>
+        )}
+      </div>
+
+      <p className="cm__ai">{t('reports.cm.ai')}<Badge>{t('reports.soon')}</Badge></p>
+      <p className="muted small">{t('reports.cm.maskNote')}</p>
+
+      {data.items.length === 0 ? (
+        <EmptyState title={t('reports.cm.empty')} />
+      ) : (
+        <ul className={data.compact ? 'cm__chips' : 'cm__list'}>
+          {data.items.map((c) => <Comment key={c.id} c={c} surveyId={r.surveyId} canRaw={r.canRawComments} />)}
+        </ul>
+      )}
+
+      {pages > 1 && (
+        <nav className="cm__pager" aria-label={t('reports.cm.pager')}>
+          <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t('reports.cm.prev')}</Button>
+          <span className="table__num">{t('reports.cm.page', { page, pages, total: data.total })}</span>
+          <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => setPage(page + 1)}>{t('reports.cm.next')}</Button>
+        </nav>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,81 @@
+/* Yöneticiler ve Yetkiler: liste hücreleri, hiyerarşi, yetki kutuları, kapsam ağacı, kaydet çubuğu, paket kartları.
+   Tablo/kart, süzgeç ve sekmeler list.css'ten; kv/detail-card detail.css'ten gelir. */
+.mgr-admin { display: inline-flex; align-items: center; gap: 4px; color: var(--primary); font-weight: 600; }
+.seg__btn { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Hiyerarşi */
+.mtree__wrap { padding: 12px 16px; }
+.mtree, .mtree__kids { margin: 0; padding: 0; list-style: none; }
+.mtree__kids { padding-left: 22px; border-left: 1px solid var(--border); margin-left: 7px; }
+.mtree__row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 40px; padding: 4px 0; }
+.mtree__row.is-dim .table__link { color: var(--text-3); }
+.mtree__arrow { color: var(--text-3); flex: none; }
+.mtree__pkg { font-size: 13px; color: var(--text-2); }
+
+/* Detay: başlık, durum kutusu, sekmeler, içerik ve kaydet çubuğu aynı ortalı sütunda */
+.mgr-detail { max-width: 960px; margin: 0 auto; }
+.mgr-detail .wave-head { margin-bottom: 20px; }
+.mgr-detail .stabs { margin-bottom: 20px; }
+.mgr-panel { padding-bottom: 8px; }
+.mgr-tab { display: flex; flex-direction: column; gap: 16px; }
+.mgr-taberr { color: var(--error); margin-left: 4px; vertical-align: -2px; }
+.mgr-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.mgr-list li { display: flex; align-items: center; gap: 8px; }
+.mgr-own { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.mgr-own > svg { color: var(--text-2); }
+
+/* Yetki kutuları: hassas satırlar sol kenarda uyarı çizgisi */
+.perms { columns: 2; column-gap: 32px; } /* gruplar sütunlara akar: kısa grubun altı boş kalmaz */
+.perms__group { display: flex; flex-direction: column; gap: 2px; margin: 0 0 18px; padding: 0; border: none; min-width: 0; break-inside: avoid; }
+.perms__group legend { margin-bottom: 6px; color: var(--text-2); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.perms__row { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 4px 8px; border-left: 2px solid transparent; border-radius: 0 6px 6px 0; cursor: pointer; }
+.perms__row:hover { background: var(--row-hover); }
+.perms__row.is-sensitive { border-left-color: var(--warning); }
+.perms__row.is-disabled { color: var(--text-3); cursor: not-allowed; }
+.perms__label { flex: 1; display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.perms__label svg { color: var(--warning); flex: none; }
+.perms__note { color: var(--text-3); font-size: 12px; text-align: right; }
+.perms__note.is-warn { color: var(--warning); }
+
+/* Kapsam */
+.mgr-scope { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.mgr-scope__side { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 16px; }
+.sctree { margin: 0 0 12px; padding: 0; list-style: none; }
+.sctree li label { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 2px 6px; border-radius: 6px; cursor: pointer; }
+.sctree li label:hover { background: var(--row-hover); }
+.sctree li label > span:first-of-type { flex: 1; }
+.sctree li.is-outside label, .pform__groups label.is-outside { color: var(--text-3); cursor: not-allowed; }
+.mgr-reach { display: flex; align-items: flex-start; gap: 10px; }
+.mgr-reach > svg { color: var(--primary); margin-top: 2px; flex: none; }
+.mgr-reach__types { display: flex; flex-direction: column; gap: 2px; margin: 6px 0 0; padding: 0; list-style: none; color: var(--text-2); font-size: 13px; }
+
+/* Kaydet çubuğu: değişiklik varken sütunun altında yüzen kart */
+.mgr-savebar { position: sticky; bottom: 16px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px;
+  padding: 12px 12px 12px 18px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--card);
+  box-shadow: var(--shadow-pop); animation: mgr-rise 160ms ease-out; }
+.mgr-savebar .ed-note { flex-basis: 100%; margin: 0; }
+.mgr-savebar__text { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 13px; }
+.mgr-savebar__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warning); }
+.mgr-savebar__dot.is-dirty { background: var(--primary); }
+@keyframes mgr-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .mgr-savebar { animation: none; } }
+
+/* Paketler */
+.pkg-sec { margin: 20px 0 10px; font-size: 15px; font-weight: 600; }
+.pkggrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.pkgcard { display: flex; flex-direction: column; gap: 8px; padding: 16px; }
+.pkgcard__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.pkgcard__head h3 { margin: 0; font-size: 15px; }
+.pkgcard p { margin: 0; }
+.pkgcard__facts { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--text-2); }
+.pkgcard__sens { display: inline-flex; align-items: center; gap: 4px; color: var(--warning); }
+.pkgcard__acts { display: flex; gap: 8px; margin-top: auto; padding-top: 4px; }
+
+
+@media (max-width: 899px) {
+  .mgr-scope { grid-template-columns: minmax(0, 1fr); }
+  .mgr-scope__side { position: static; }
+}
+@media (max-width: 699px) {
+  .perms { columns: 1; }
+}

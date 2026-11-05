@@ -1,0 +1,57 @@
+/* Gönderim detayı: başlık, bantlar, iki sütun, teslim hunisi, katılım, listeler, zaman çizelgesi.
+   Kart çerçevesi (.dcard) ve sütun yığını (.dash-grid__col) Genel Bakış'tan gelir. */
+.wave-head { align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+.wave-head__main { display: flex; flex-direction: column; gap: 8px; min-width: 0; max-width: 100%; }
+/* Başlık altındaki durum satırı dar ekranda alt satıra geçsin (tablo hücresindeki .wstatus tek satır kalır) */
+.wave-head__main .wstatus { flex-wrap: wrap; white-space: normal; row-gap: 4px; }
+.wave-head__main .page-title { margin: 0; }
+.wave-head__acts { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.wave-band { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; padding: 10px 14px; border-radius: var(--radius-sm); background: rgba(122, 128, 144, 0.18); color: var(--text-2); }
+.wave-band.is-info { background: rgba(107, 155, 209, 0.15); color: var(--info); }
+
+.wave-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+
+/* Teslim hunisi */
+.funnel { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.funnel__row { display: grid; grid-template-columns: 110px minmax(0, 1fr) 56px; align-items: center; gap: 10px; font-size: 14px; }
+.funnel__label { color: var(--text-2); }
+.funnel__track { height: 10px; border-radius: 5px; background: var(--field); overflow: hidden; }
+.funnel__track > span { display: block; height: 100%; border-radius: 5px; transition: width 0.4s ease; }
+.funnel__value { text-align: right; }
+.funnel__row--queued .funnel__track > span { background: var(--text-3); }
+.funnel__row--sent .funnel__track > span { background: var(--info); }
+.funnel__row--delivered .funnel__track > span { background: var(--success); }
+.funnel__row--failed .funnel__track > span { background: var(--error); }
+@media (prefers-reduced-motion: reduce) { .funnel__track > span { transition: none; } }
+
+/* Katılım */
+.wave-part { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: 20px; }
+.wave-locked, .wave-anon { display: flex; align-items: flex-start; gap: 8px; margin: 0; color: var(--text-2); }
+.wave-locked svg, .wave-anon svg { flex-shrink: 0; margin-top: 2px; }
+.wave-anon svg { color: var(--success); }
+.dcard > .ui-btn { align-self: flex-start; }
+
+/* İlerleme özeti: Gönderildi · Tamamladı · Kalan */
+.part-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 0; }
+.part-stats > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--field); }
+.part-stats dt { margin: 0; font-size: 12px; color: var(--text-2); }
+.part-stats dd { margin: 0; font-size: 20px; font-weight: 600; }
+
+/* Listeler */
+.wave-list { max-height: 420px; overflow: auto; }
+/* Süzgece kimse uymayınca gösterilen yazı: kenarda kalmasın, ortalansın */
+.wave-empty { text-align: center; padding: 24px 12px; }
+.wave-people__tools { display: flex; gap: 8px; align-items: center; }
+.wave-people__tools .ui-input { width: auto; height: 32px; }
+.row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; white-space: nowrap; }
+
+/* Hatırlatma zaman çizelgesi */
+.wave-timeline { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.wave-timeline__item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.wave-timeline__item.is-sent svg { color: var(--success); }
+.wave-timeline__item.is-planned svg { color: var(--text-3); }
+
+@media (max-width: 1099px) {
+  .wave-grid { grid-template-columns: 1fr; }
+}

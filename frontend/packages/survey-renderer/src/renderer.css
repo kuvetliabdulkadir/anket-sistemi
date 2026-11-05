@@ -1,0 +1,620 @@
+/*
+  Soru kartı ve soru tiplerinin stilleri (tasarım 4.3).
+  Renkler tokens.css'teki --f-* değişkenlerinden gelir. Sınıf adları "sr-" ile başlar.
+*/
+
+/* --- Soru kartı --- */
+.sr-card {
+  background: var(--f-card);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  border: 2px solid transparent;
+  outline: none;
+}
+.sr-card.is-invalid {
+  border-color: var(--f-required); /* zorunlu alan boşsa kırmızı çerçeve */
+}
+.sr-card__title {
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+.sr-card__no {
+  color: var(--text-2);
+}
+.sr-required {
+  color: var(--f-required);
+}
+.sr-card__desc {
+  color: var(--text-2);
+  margin: 0 0 16px;
+}
+.sr-card__title + :not(.sr-card__desc) {
+  margin-top: 16px;
+}
+@media (min-width: 640px) {
+  .sr-card {
+    padding: 28px;
+  }
+}
+
+/* Hata metni: 14px yarı kalın + ikon (renk tek başına bilgi taşımaz) */
+.sr-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 0;
+  color: var(--f-required);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sr-hint,
+.sr-count {
+  color: var(--text-2);
+  font-size: 14px;
+  margin: 0 0 8px;
+}
+.sr-count {
+  text-align: right;
+  margin: 6px 0 0;
+}
+
+/* --- Seçenek kutusu (tek/çoklu/evet-hayır) --- */
+.sr-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sr-option {
+  min-height: 52px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--f-option);
+  border: 2px solid transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.sr-option:hover {
+  border-color: var(--border);
+}
+.sr-option.is-selected {
+  border-color: var(--f-option-selected-border);
+  background: var(--f-option-selected-bg);
+}
+.sr-option.is-dimmed {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.sr-option--center {
+  justify-content: center;
+  font-weight: 500;
+}
+
+/* Radyo dairesi ve onay kutusu */
+.sr-radio,
+.sr-check {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border: 2px solid var(--text-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.sr-radio {
+  border-radius: 50%;
+}
+.sr-check {
+  border-radius: 4px;
+}
+.is-selected .sr-radio {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 4px var(--f-option), inset 0 0 0 10px var(--primary);
+}
+.is-selected .sr-check {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.sr-yesno {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.sr-yesno .sr-option {
+  min-height: 56px;
+}
+
+/* --- Metin alanları --- */
+.sr-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--f-option);
+  border: 2px solid transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px; /* iOS yakınlaştırmasını önler */
+}
+.sr-input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+.sr-textarea {
+  resize: vertical;
+  min-height: 120px;
+}
+.sr-select {
+  appearance: auto;
+}
+/* --- Özel tarih seçici (native <input type="date"> yerine) --- */
+.sr-dp {
+  position: relative;
+}
+.sr-dp__btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+.sr-dp__ph {
+  color: var(--text-2); /* yer tutucu rengi */
+}
+.sr-dp__icon {
+  flex-shrink: 0;
+  color: var(--text-2);
+}
+.sr-dp__pop {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  top: calc(100% + 6px);
+  width: 300px;
+  max-width: calc(100vw - 32px);
+  padding: 10px;
+  background: var(--f-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-pop);
+}
+.sr-dp__head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.sr-dp__nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.sr-dp__nav:hover {
+  background: var(--f-option);
+  color: var(--text);
+}
+.sr-dp__title {
+  flex: 1;
+  text-align: center;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.sr-dp__wd {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--text-2);
+  text-align: center;
+}
+.sr-dp__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.sr-dp__blank {
+  aspect-ratio: 1;
+}
+.sr-dp__day {
+  aspect-ratio: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.sr-dp__day:hover:not(:disabled) {
+  background: var(--f-option);
+}
+.sr-dp__day:disabled {
+  color: var(--text-3);
+  opacity: 0.4;
+  cursor: default;
+}
+.sr-dp__day.is-today {
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+.sr-dp__day.is-selected {
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
+}
+/* --- Özel açılır liste (native <select> yerine) --- */
+.sr-dd {
+  position: relative;
+}
+.sr-dd__btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+.sr-dd__ph {
+  color: var(--text-2); /* yer tutucu rengi */
+}
+.sr-dd__chevron {
+  flex-shrink: 0;
+  color: var(--text-2);
+}
+.sr-dd__list {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  max-height: 280px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--f-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-pop);
+}
+.sr-dd__opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  cursor: pointer;
+}
+.sr-dd__opt.is-active {
+  background: var(--f-option);
+}
+.sr-dd__opt.is-selected {
+  color: var(--primary);
+  font-weight: 500;
+}
+.sr-other {
+  margin-top: 4px;
+}
+.sr-textfoot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.sr-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sr-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sr-field__label {
+  font-size: 14px;
+  color: var(--text-2);
+}
+.sr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sr-list__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sr-list__add {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--f-option);
+  border: 2px solid transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sr-list__add:hover {
+  border-color: var(--border);
+}
+.sr-number {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 240px;
+}
+.sr-unit {
+  color: var(--text-2);
+}
+
+/* --- Puan butonları (ölçek, NPS, matris) --- */
+.sr-scale {
+  display: grid;
+  gap: 6px;
+}
+.sr-scale__btn {
+  min-height: 52px;
+  min-width: 0;
+  border-radius: var(--radius-sm);
+  background: var(--f-option);
+  border: 2px solid transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sr-scale__btn:hover {
+  border-color: var(--border);
+}
+.sr-scale__btn.is-selected {
+  border-color: var(--f-option-selected-border);
+  background: var(--f-option-selected-bg);
+}
+.sr-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.sr-ends span:last-child {
+  text-align: right;
+}
+.sr-ends--top {
+  margin: 0 0 10px;
+  font-weight: 500;
+  color: var(--text);
+}
+.sr-picked {
+  margin: 10px 0 0;
+  text-align: center;
+  color: var(--primary);
+  font-weight: 500;
+}
+
+/* NPS: telefonda iki satır, geniş ekranda tek satır */
+.sr-nps__narrow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sr-nps__wide {
+  display: none;
+}
+@media (min-width: 640px) {
+  .sr-nps__narrow {
+    display: none;
+  }
+  .sr-nps__wide {
+    display: block;
+  }
+}
+
+/* Anlamsal fark noktaları */
+.sr-dots {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+.sr-dot {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--f-option);
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+.sr-dot.is-selected {
+  border-color: var(--f-option-selected-border);
+  background: var(--primary);
+}
+
+/* Yıldız: 44px dokunma alanı */
+.sr-stars {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.sr-star {
+  width: 48px;
+  height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--f-option);
+  cursor: pointer;
+}
+.sr-star.is-on {
+  color: var(--primary);
+}
+
+/* --- Matris --- */
+.sr-matrix__row {
+  background: var(--f-option);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+.sr-matrix__label {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  background: none;
+  border: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sr-matrix__label:disabled {
+  cursor: default;
+}
+.sr-matrix__summary {
+  color: var(--primary);
+  white-space: nowrap;
+}
+.sr-matrix__btns {
+  display: grid;
+  /* Sütun sayısı ölçek nokta sayısından gelir (--mx-cols); 5'ten farklıysa (ör. 7) taşmaz */
+  grid-template-columns: repeat(var(--mx-cols, 5), 1fr);
+  gap: 6px;
+  padding: 0 12px 12px;
+}
+.sr-matrix__btns .sr-scale__btn {
+  background: var(--f-card);
+}
+.sr-matrix__btns .sr-scale__btn.is-selected {
+  background: var(--f-option-selected-bg);
+}
+/* Geniş ekran: tablo gibi hizalı (solda ifade, sağda 5 kutu) */
+@media (min-width: 640px) {
+  .sr-matrix__head,
+  .sr-matrix__row {
+    display: grid;
+    /* Sol ifade + ölçek nokta sayısı kadar kutu (--mx-cols); sabit 5 değil */
+    grid-template-columns: minmax(140px, 2fr) repeat(var(--mx-cols, 5), minmax(40px, 1fr));
+    align-items: center;
+  }
+  .sr-matrix__head {
+    gap: 6px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--text-2);
+    text-align: center;
+    margin-bottom: 8px;
+  }
+  .sr-matrix__btns {
+    display: contents;
+  }
+  .sr-matrix__btns .sr-scale__btn {
+    min-height: 40px;
+    margin: 6px 3px;
+  }
+}
+
+/* --- Sıralama --- */
+.sr-rank {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sr-rank__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 4px 6px 4px 4px;
+  border-radius: var(--radius-sm);
+  background: var(--f-option);
+  border: 2px solid transparent;
+}
+.sr-rank__item.is-dragging {
+  border-color: var(--primary);
+  opacity: 0.85;
+}
+.sr-rank__handle {
+  display: inline-flex;
+  padding: 10px 4px;
+  color: var(--text-2);
+  cursor: grab;
+  touch-action: none; /* parmakla sürüklerken sayfa kaymasın */
+}
+.sr-rank__no {
+  width: 24px;
+  text-align: center;
+  color: var(--primary);
+  font-weight: 600;
+}
+.sr-rank__label {
+  flex: 1;
+}
+.sr-icon-btn {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: none;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.sr-icon-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.sr-confirm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  color: var(--text-2);
+}
+.sr-confirm input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--primary);
+}

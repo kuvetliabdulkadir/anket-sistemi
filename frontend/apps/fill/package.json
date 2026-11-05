@@ -1,0 +1,34 @@
+{
+  "name": "@anket/fill",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Anket doldurma uygulaması (anket.ozbag.com). Hafif tutulur: telefonda hızlı açılmalı.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@anket/api": "*",
+    "@anket/i18n": "*",
+    "@anket/survey-renderer": "*",
+    "@anket/ui": "*",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.5.0",
+    "typescript": "~5.8.3",
+    "vite": "^6.3.5"
+  },
+  "msw": {
+    "workerDirectory": [
+      "public"
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "@anket/api",
+  "private": true,
+  "version": "0.1.0",
+  "description": "API tipleri, istek yardımcısı ve tanıtım için sahte API (MSW) + hayali veri.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./mock": "./src/mock/index.ts"
+  },
+  "dependencies": {
+    "msw": "^2.8.0"
+  }
+}

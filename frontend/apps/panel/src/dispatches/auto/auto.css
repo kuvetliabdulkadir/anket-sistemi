@@ -1,0 +1,28 @@
+/* Otomatik gönderimler: liste bandı, kural sihirbazı ek parçaları, detay sekmeleri, olay günlüğü, takip listesi.
+   Sihirbaz iskeleti (.wsteps, .wz-*) wizard.css'ten, kart ve bantlar detail.css ve dashboard.css'ten gelir. */
+.auto-band { margin-top: 0; }
+a.stabs__tab { text-decoration: none; } /* sekmeler sayfa bağlantısı (NavLink) */
+.rw-main { max-width: 860px; }
+.rw-tree { max-height: 320px; overflow: auto; padding: 4px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.rw-delay { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.rw-sentence { margin: 0; padding: 14px; border-radius: var(--radius-sm); background: var(--field); font-size: 15px; line-height: 1.5; }
+.rw-panel { display: flex; flex-direction: column; gap: 16px; }
+.rw-panel > .st-card { display: flex; flex-direction: column; gap: 14px; max-width: 860px; }
+.rw-stats { display: flex; flex-direction: column; gap: 14px; }
+.rw-stats > .seg { align-self: flex-start; }
+.rw-log .table tbody tr.is-skipped td { color: var(--text-2); }
+.rw-resp { display: flex; flex-direction: column; gap: 2px; }
+
+/* Takip listesi */
+.fu { display: flex; flex-direction: column; gap: 12px; }
+.fu > .seg { align-self: flex-start; }
+.fu-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.fu-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); }
+.fu-card.is-low { border-left: 3px solid var(--warning); }
+.fu-card__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.fu-card__status { width: auto; height: 32px; margin-left: auto; }
+.fu-card__scores { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; color: var(--text-2); }
+.fu-score strong { color: var(--text); }
+.fu-card__comment { margin: 0; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--field); font-size: 14px; }
+.fu-card__note { display: flex; gap: 8px; }
+.fu-card__note .ui-input { height: 32px; }

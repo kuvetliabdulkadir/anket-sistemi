@@ -1,0 +1,18 @@
+{
+  "appName": "Özbağ Anket",
+  "actions": {
+    "retry": "Tekrar dene",
+    "close": "Kapat",
+    "cancel": "Vazgeç",
+    "save": "Kaydet",
+    "back": "Geri",
+    "next": "İleri"
+  },
+  "errors": {
+    "NETWORK_ERROR": "Bağlantı kurulamadı.",
+    "SERVER_ERROR": "Bir sorun oluştu.",
+    "unknown": "Beklenmeyen bir hata oluştu."
+  },
+  "demoBadge": "TANITIM",
+  "soon": "Yakında"
+}

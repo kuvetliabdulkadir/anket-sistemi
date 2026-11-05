@@ -1,0 +1,41 @@
+/* Birimler ve Bayiler: iki panel (sol ağaç 360px, sağ detay), telefonda tek panel. */
+/* page-head'den sonra alt başlık/sekme olmadığı için üst boşluğu burada veriyoruz (butonlar içeriğe bitişmesin) */
+.ulayout { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 20px; }
+.upanel { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+
+/* Ağaç */
+.utree__list, .utree__list ul { margin: 0; padding: 0; list-style: none; }
+.utree__row { display: flex; align-items: center; gap: 2px; min-height: 34px; padding-right: 8px; border-radius: 6px; }
+.utree__row:hover { background: var(--row-hover); }
+.utree__row.is-selected { background: rgba(214, 176, 146, 0.14); }
+.utree__row.is-selected .utree__name { color: var(--primary); font-weight: 600; }
+.utree__row.is-inactive .utree__name { color: var(--text-3); }
+.utree__row.is-over { outline: 2px dashed var(--primary); outline-offset: -2px; }
+.utree__row[draggable='true'] { cursor: grab; }
+.utree__pad { display: inline-block; width: 28px; flex: none; }
+.utree__name { flex: 1; display: inline-flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 4px; border: none; background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.utree__name > span:first-of-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.utree__name svg { flex: none; color: var(--text-2); }
+.utree__hit { color: var(--primary); font-weight: 600; }
+.utree__count { color: var(--text-3); font-size: 12px; }
+
+/* Detay */
+.udetail__head { display: flex; align-items: flex-start; gap: 12px; }
+.udetail__head > svg { flex: none; margin-top: 4px; color: var(--text-2); }
+.udetail__head > div { flex: 1; min-width: 0; }
+.udetail__head h2 { margin: 0; font-size: 20px; }
+.udetail__head p { margin: 2px 0 0; }
+.udetail__acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.udetail__people { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; }
+.udetail__kids { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; }
+.udetail .wz-sub { margin-top: 4px; }
+
+/* Birim türleri */
+.utypes .ui-input { min-width: 140px; }
+.utypes__icon { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); }
+
+@media (max-width: 899px) {
+  .ulayout { grid-template-columns: minmax(0, 1fr); }
+}
+/* Süzgeç çubuğu dışında (dikey panelde) arama kutusu esnemesin */
+.upanel .fbar__search { flex: none; }

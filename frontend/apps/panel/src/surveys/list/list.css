@@ -1,0 +1,143 @@
+/* Anketlerim listesi: sekmeler, süzgeç çubuğu, katılım/kilit hücreleri, kart görünümü, toplu işlem çubuğu. */
+
+/* --- Durum sekmeleri --- */
+.stabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 18px 0 14px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.stabs::-webkit-scrollbar { display: none; }
+.stabs__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  cursor: pointer;
+}
+.stabs__tab:hover { color: var(--text); }
+.stabs__tab.is-active { color: var(--text); border-bottom-color: var(--primary); font-weight: 600; }
+.stabs__tab--archive { color: var(--text-3); }
+.stabs__count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.stabs__tab.is-active .stabs__count { background: rgba(214, 176, 146, 0.15); color: var(--primary); }
+
+/* --- Süzgeç çubuğu --- */
+.fbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.fbar__search {
+  position: relative;
+  flex: 1 1 220px;
+  min-width: 180px;
+}
+.fbar__search svg {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-3);
+  pointer-events: none;
+}
+.fbar__search .ui-input { width: 100%; padding-left: 34px; }
+.fbar__select { width: auto; flex: 0 1 auto; max-width: 200px; }
+.fbar .seg__btn { display: inline-flex; align-items: center; padding: 0 9px; }
+
+/* --- Toplu işlem çubuğu --- */
+.bulkbar {
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  box-shadow: var(--shadow-pop);
+}
+
+/* --- Tablo eklentileri --- */
+.table__check { width: 40px; padding-right: 0 !important; }
+.table__check input,
+.scard__check { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
+.table tbody tr.is-selected { background: rgba(214, 176, 146, 0.07); }
+.list-skeleton { display: flex; flex-direction: column; gap: 8px; }
+
+/* --- Katılım + kilit --- */
+.part { display: flex; flex-direction: column; gap: 6px; min-width: 120px; }
+.part__text { font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.part__bar { display: block; height: 4px; border-radius: 2px; background: var(--field); overflow: hidden; }
+.part__bar > span { display: block; height: 100%; border-radius: 2px; background: var(--primary); }
+.locked-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.deadline { display: flex; flex-direction: column; gap: 2px; white-space: nowrap; }
+.deadline__left { font-size: 12px; color: var(--text-3); }
+.deadline__left.is-soon { color: var(--warning); font-weight: 600; }
+
+/* --- Kart görünümü --- */
+.scards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.scard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+}
+.scard.is-selected { border-color: var(--primary); }
+.scard__stripe { position: absolute; inset: 0 0 auto 0; height: 3px; }
+.scard__head { display: flex; align-items: flex-start; gap: 10px; }
+.scard__head .table__main { flex: 1; min-width: 0; }
+.scard__check { margin-top: 3px; flex-shrink: 0; }
+.scard__badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.scard__foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; font-size: 13px; }
+.scard__updated { color: var(--text-3); }
+
+@media (max-width: 639px) {
+  .fbar__select { flex: 1 1 calc(50% - 4px); max-width: none; }
+  .scards { grid-template-columns: 1fr; }
+}

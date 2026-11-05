@@ -1,0 +1,155 @@
+/*
+  Renk ve ölçü tokenları (tasarım belgesi bölüm 2).
+  Bileşenler hex renk yazmaz, yalnız bu değişkenleri kullanır.
+  Renk değişecekse yalnız bu dosya değişir.
+*/
+
+/* Inter yazı tipi kendi sunucumuzdan gelir (dış CDN yok, güvenlik bölüm 11.1) */
+@import '@fontsource-variable/inter';
+
+/*
+  Tema: varsayılan paletler KOYU (:root). Açık tema :root[data-theme="light"] ile gelir.
+  "Sistem/otomatik" seçimi çalışma anında (theme.ts) prefers-color-scheme'e bakıp
+  data-theme'i açık/koyu olarak işaretler; index.html'deki satır içi betik ilk boyamada
+  ekranı doğru renge boyar (koyu/açık geçişinde titreme olmaz).
+*/
+:root {
+  /* Tarayıcıya koyu tema olduğunu söyler: kaydırma çubukları, açılır listeler, tarih seçici koyu çizilir */
+  color-scheme: dark;
+
+  /* --- Yönetim paneli --- */
+  --bg: #181b24;            /* sayfa zemini */
+  --sidebar: #14161e;       /* sol menü, üst bar */
+  --card: #222736;          /* kart, modal */
+  --field: #2c303d;         /* input, tablo satırı */
+  --row-hover: #323849;     /* satır üzerine gelince */
+  --border: #363b4a;        /* kenarlık */
+  --border-strong: #4a5063; /* üzerine gelince kenarlık */
+  --primary: #d6b092;       /* ana buton, vurgu */
+  --primary-hover: #c59c7b;
+  --on-primary: #181b24;    /* ana buton yazısı */
+  --text: #ffffff;
+  --text-2: #b4b8c5;        /* ikincil metin */
+  --text-3: #7a8090;        /* pasif metin (küçük yazıda kullanma, kontrast düşük) */
+  --success: #4caf7d;
+  --warning: #e0a458;
+  --error: #d9534f;
+  --info: #6b9bd1;
+
+  /* Grafik serileri, bu sırayla kullanılır */
+  --chart-1: #d6b092;
+  --chart-2: #6b9bd1;
+  --chart-3: #4caf7d;
+  --chart-4: #e0a458;
+  --chart-5: #a78bcf;
+  --chart-6: #d9534f;
+
+  /* --- Anket doldurma --- */
+  --f-bg: linear-gradient(160deg, #181b24 0%, #292929 100%);
+  --f-footer-base: 24, 27, 36; /* alttaki sabit buton şeridinin fade zemini (RGB; sayfa zeminiyle uyumlu) */
+  --f-glow: radial-gradient(circle at 100% 0%, rgba(197, 170, 108, 0.18), transparent 55%);
+  --f-card: #272d3e;
+  --f-option: #373e52;
+  --f-option-selected-border: #d6b092;
+  --f-option-selected-bg: rgba(214, 176, 146, 0.15);
+  --f-progress-empty: #373e52;
+  --f-progress-fill: linear-gradient(90deg, #d6b092, #f0d5a7);
+  --f-required: #d9534f;
+
+  /* --- Yazı ve ölçüler --- */
+  --font: 'Inter Variable', system-ui, sans-serif;
+  --radius-sm: 8px;   /* input, buton */
+  --radius-md: 12px;  /* kart */
+  --radius-lg: 16px;  /* modal */
+  --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.4); /* açılır menü, modal */
+}
+
+/*
+  Açık tema (Ubold tarzı): beyaz kart + açık gri sayfa zemini, koyu metin.
+  Altın vurgu korunur ama beyaz üzerinde kontrast için koyulaştırılır (#9a6f45).
+  Yalnız renk tokenları değişir; ölçü/yazı tokenları ortaktır.
+*/
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  /* --- Yönetim paneli --- */
+  --bg: #f5f6fa;            /* sayfa zemini (açık gri) */
+  --sidebar: #ffffff;       /* sol menü, üst bar (beyaz) */
+  --card: #ffffff;          /* kart, modal */
+  --field: #eef0f6;         /* input, tablo satırı */
+  --row-hover: #f0f2f8;     /* satır üzerine gelince */
+  --border: #e3e6ef;        /* kenarlık */
+  --border-strong: #cdd2df; /* üzerine gelince kenarlık */
+  --primary: #9a6f45;       /* ana buton, vurgu (koyu altın) */
+  --primary-hover: #855f3a;
+  --on-primary: #ffffff;    /* ana buton yazısı */
+  --text: #1b1f2a;
+  --text-2: #5a6072;        /* ikincil metin */
+  --text-3: #8a90a0;        /* pasif metin */
+  --success: #2e9e6b;
+  --warning: #c0831d;
+  --error: #cc4b47;
+  --info: #3b7fc4;
+
+  /* Grafik serileri (açık zeminde okunur tonlar) */
+  --chart-1: #9a6f45;
+  --chart-2: #3b7fc4;
+  --chart-3: #2e9e6b;
+  --chart-4: #c0831d;
+  --chart-5: #7c5fb0;
+  --chart-6: #cc4b47;
+
+  /* --- Anket doldurma --- */
+  --f-bg: linear-gradient(160deg, #f5f6fa 0%, #eceef4 100%);
+  --f-footer-base: 236, 238, 244; /* açık temada footer fade zemini (#eceef4) */
+  --f-glow: radial-gradient(circle at 100% 0%, rgba(154, 111, 69, 0.12), transparent 55%);
+  --f-card: #ffffff;
+  --f-option: #f2f3f8;
+  --f-option-selected-border: #9a6f45;
+  --f-option-selected-bg: rgba(154, 111, 69, 0.12);
+  --f-progress-empty: #e3e6ef;
+  --f-progress-fill: linear-gradient(90deg, #9a6f45, #c59c7b);
+  --f-required: #cc4b47;
+
+  --shadow-pop: 0 8px 24px rgba(16, 20, 40, 0.14); /* açık zeminde yumuşak gölge */
+}
+
+/* Temel sıfırlama: tüm sayfalarda ortak */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* İnce, koyu kaydırma çubukları (Chrome, Edge, Firefox) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+/* Klavyeyle gezinirken odak halkası her zaman görünür (erişilebilirlik) */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Hareket azaltma tercihi açıksa animasyonları kapat */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

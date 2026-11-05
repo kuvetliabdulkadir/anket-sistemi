@@ -1,0 +1,19 @@
+{
+  "name": "@anket/i18n",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Ekran metinleri (önce Türkçe). Metinler kodda değil burada durur; İngilizce aynı yapıyla eklenir.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "i18next": "^25.2.0",
+    "i18next-icu": "^2.3.0",
+    "intl-messageformat": "^10.7.0",
+    "react-i18next": "^15.5.0"
+  },
+  "peerDependencies": {
+    "react": "^19.1.0"
+  }
+}

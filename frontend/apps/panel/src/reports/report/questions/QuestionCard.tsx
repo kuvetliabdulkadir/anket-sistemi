@@ -1,0 +1,60 @@
+// Soru kartı: numara, soru metni, "32 cevap · 2 boş geçti", grafik. ⋯ menüsü: "Grafiği PNG indir", "Tablo olarak gör"
+// (erişilebilirlik ve sayıları kopyalamak için). Cevap yoksa veya cevaplayan eşik altındaysa grafik yerine not.
+import { useState } from 'react';
+import { Download, Table2 } from 'lucide-react';
+import type { QuestionResult } from '@anket/api';
+import { useTranslation } from '@anket/i18n';
+import { downloadChartPng } from '../../../lib/chartPng';
+import { Menu } from '../../../surveys/editor/Menu';
+import { QuestionChart } from './QuestionChart';
+import { tableOf } from './tableOf';
+
+interface Props {
+  q: QuestionResult;
+  surveyId: string;
+  surveyTitle: string;
+  waveId: string | null;
+  onComments: (questionId: string) => void;
+}
+
+export function QuestionCard({ q, surveyId, surveyTitle, waveId, onComments }: Props) {
+  const { t } = useTranslation('panel');
+  const [asTable, setAsTable] = useState(false);
+  const table = q.data ? tableOf(q.data, t) : null;
+  const counts = [t('reports.q.answered', { count: q.answered }), ...(q.skipped ? [t('reports.q.skipped', { count: q.skipped })] : [])].join(' · ');
+  const hasChart = table && q.data?.kind !== 'text';
+  const titleId = `q-${q.id}`;
+
+  return (
+    <article className="ui-card qcard" aria-labelledby={titleId}>
+      <header className="qcard__head">
+        <span className="qcard__no table__num">{q.no}</span>
+        <div className="qcard__title">
+          <h3 id={titleId}>{q.text}</h3>
+          <p className="muted small">{t(`qtype.${q.type}`)} · {counts}</p>
+        </div>
+        {hasChart && (
+          <Menu label={t('reports.q.menu', { no: q.no })} backLabel={t('surveys.actions.back')} items={[
+            { label: t('reports.q.png'), icon: Download, onSelect: () => downloadChartPng(`${q.no}. ${q.text}`, `${surveyTitle} · ${counts}`, table, `${surveyId}-soru-${q.no}.png`) },
+            { label: t(asTable ? 'reports.q.asChart' : 'reports.q.asTable'), icon: Table2, onSelect: () => setAsTable(!asTable) },
+          ]} />
+        )}
+      </header>
+
+      {q.insufficient ? (
+        <p className="qcard__note">{t('reports.q.insufficient')}</p>
+      ) : !q.data ? (
+        <p className="qcard__note">{t('reports.q.noAnswer')}{q.conditional && ` ${t('reports.q.conditional')}`}</p>
+      ) : asTable && table ? (
+        <div className="table-wrap">
+          <table className="table qtable">
+            <thead><tr>{table.head.map((h, i) => <th key={i} scope="col" className={i ? 'num' : undefined}>{h}</th>)}</tr></thead>
+            <tbody>{table.rows.map((r, i) => <tr key={i}>{r.map((c, j) => (j ? <td key={j} className="num table__num">{c}</td> : <th key={j} scope="row">{c}</th>))}</tr>)}</tbody>
+          </table>
+        </div>
+      ) : (
+        <QuestionChart q={q} surveyId={surveyId} waveId={waveId} onComments={onComments} />
+      )}
+    </article>
+  );
+}

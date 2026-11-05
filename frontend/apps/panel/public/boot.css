@@ -1,0 +1,45 @@
+/*
+  Yükleme ekranı: yalnız Özbağ logosu, hafif zoom (nefes alma) efekti. Altında çizgi/spinner yok.
+  React çizilince React onu siler. Ayrı dosya: güvenlik ayarı (CSP) satır içi stile izin vermez.
+  theme-init.js ilk boyamadan önce data-theme'i kurar.
+*/
+html,
+body {
+  margin: 0;
+  background: #181b24;
+  color-scheme: dark;
+}
+html[data-theme='light'],
+html[data-theme='light'] body {
+  background: #f5f6fa;
+  color-scheme: light;
+}
+
+.boot-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* Logo: React'te inline SVG (currentColor), ilk statik açılışta <img>. İkisi de zoom yapar. */
+.boot-screen__logo {
+  color: #d6b092;
+  animation: boot-zoom 1.6s ease-in-out infinite;
+}
+html[data-theme='light'] .boot-screen__logo {
+  color: #9a6f45;
+}
+.boot-screen .boot-screen__logo svg,
+.boot-screen .boot-screen__logo img {
+  height: 54px;
+  width: auto;
+  display: block;
+}
+
+@keyframes boot-zoom {
+  0%, 100% { transform: scale(0.9); opacity: 0.72; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot-screen__logo { animation: none; opacity: 1; }
+}

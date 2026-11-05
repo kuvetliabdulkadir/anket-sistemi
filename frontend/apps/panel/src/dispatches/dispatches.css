@@ -1,0 +1,39 @@
+/* Gönderim ekranları: liste hücreleri, canlı nokta, kart bilgileri. Sihirbaz ve detay stilleri kendi dosyalarında. */
+
+/* --- Hücreler --- */
+.wstatus { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.wdate { white-space: nowrap; }
+.wchannels { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); }
+.wchannels__item { display: inline-flex; }
+.wdelivery { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.wdelivery__failed { color: var(--error); font-weight: 600; }
+.wfilter__survey { max-width: 280px; }
+.survey-waves__head { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+
+/* Gönderiliyor: yanıp sönen nokta */
+.live-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 2px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: live-pulse 1.2s ease-in-out infinite;
+}
+@keyframes live-pulse {
+  50% { opacity: 0.25; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-dot { animation: none; }
+}
+
+/* --- Kart görünümü (telefon) --- */
+.wcard__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+.wcard__facts dt { color: var(--text-3); font-size: 12px; }
+.wcard__facts dd { margin: 2px 0 0; }

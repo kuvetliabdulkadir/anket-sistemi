@@ -1,0 +1,66 @@
+// Dinamik grup kural kurucusu (tasarım 7.6.3): [Birim ▾] [şunun altında ▾] [Üretim Tesisi] VE [Tür] [=] [Çalışan].
+// Koşullar VE ile bağlanır. Canlı "Şu an 214 kişi" sayacı ve "Kişileri gör" (ilk 20 kişi).
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Plus, Trash2 } from 'lucide-react';
+import { groupsApi, type GroupRule, type UnitNode } from '@anket/api';
+import { useTranslation } from '@anket/i18n';
+import { Button } from '@anket/ui';
+import { UnitSelect } from '../../components/UnitSelect';
+import { useDebounced } from '../../hooks/useDebounced';
+
+const FIELDS: GroupRule['field'][] = ['unit', 'type', 'source', 'portal'];
+const OPS: Record<GroupRule['field'], GroupRule['op'][]> = { unit: ['under', 'eq', 'neq'], type: ['eq', 'neq'], source: ['eq', 'neq'], portal: ['eq'] };
+const VALUES: Record<'type' | 'source' | 'portal', string[]> = {
+  type: ['employee', 'customer', 'stakeholder'], source: ['manual', 'excel', 'integration', 'portal'], portal: ['yes', 'no'],
+};
+const blank = (field: GroupRule['field']): GroupRule => ({ field, op: OPS[field][0], value: field === 'unit' ? '' : VALUES[field][0] });
+
+export function RuleBuilder({ rules, set, units }: { rules: GroupRule[]; set: (r: GroupRule[]) => void; units: UnitNode[] }) {
+  const { t } = useTranslation('panel');
+  const f = (k: string, o?: Record<string, unknown>) => t(`people.grp.rule.${k}`, o);
+  const [show, setShow] = useState(false);
+  const ready = rules.length > 0 && rules.every((r) => r.value);
+  const debounced = useDebounced(rules, 300);
+  const preview = useQuery({ queryKey: ['groups', 'preview', debounced], queryFn: () => groupsApi.previewRule(debounced), enabled: ready, placeholderData: (p) => p });
+  const patch = (i: number, p: Partial<GroupRule>) => set(rules.map((r, j) => (j === i ? { ...r, ...p } : r)));
+  const valueLabel = (field: GroupRule['field'], v: string) => (field === 'type' ? t(`people.type.${v}`) : field === 'source' ? t(`people.source.${v}`) : f(`portal.${v}`));
+
+  return (
+    <div className="rules">
+      {rules.map((r, i) => (
+        <div key={i} className="rules__row">
+          <span className="rules__and">{i === 0 ? f('where') : f('and')}</span>
+          <select className="ui-input" aria-label={f('field')} value={r.field} onChange={(e) => patch(i, blank(e.target.value as GroupRule['field']))}>
+            {FIELDS.map((x) => <option key={x} value={x}>{f(`field.${x}`)}</option>)}
+          </select>
+          <select className="ui-input" aria-label={f('op')} value={r.op} onChange={(e) => patch(i, { op: e.target.value as GroupRule['op'] })}>
+            {OPS[r.field].map((x) => <option key={x} value={x}>{f(`op.${x}`)}</option>)}
+          </select>
+          {r.field === 'unit' ? (
+            <UnitSelect units={units} aria-label={f('value')} value={r.value} empty={f('pick')} onChange={(v) => patch(i, { value: v })} />
+          ) : (
+            <select className="ui-input" aria-label={f('value')} value={r.value} onChange={(e) => patch(i, { value: e.target.value })}>
+              {VALUES[r.field].map((x) => <option key={x} value={x}>{valueLabel(r.field, x)}</option>)}
+            </select>
+          )}
+          <button type="button" className="icon-btn" aria-label={f('remove')} onClick={() => set(rules.filter((_, j) => j !== i))}><Trash2 size={16} /></button>
+        </div>
+      ))}
+      <Button variant="ghost" size="sm" icon={Plus} onClick={() => set([...rules, blank(rules.length ? 'type' : 'unit')])}>{f('add')}</Button>
+      {ready && (
+        <div className="rules__count">
+          <strong className="table__num">{preview.data ? f('count', { count: preview.data.count }) : '…'}</strong>
+          {preview.data && preview.data.count > 0 && <button type="button" className="link-btn" onClick={() => setShow(!show)}>{f(show ? 'hide' : 'show')}</button>}
+        </div>
+      )}
+      {show && preview.data && (
+        <ul className="rules__sample">
+          {preview.data.sample.map((m) => <li key={m.id}>{m.name} <span className="muted small">· {m.unit}</span></li>)}
+          {preview.data.count > preview.data.sample.length && <li className="muted small">{f('more', { count: preview.data.count - preview.data.sample.length })}</li>}
+        </ul>
+      )}
+      <p className="muted small">{f('note')}</p>
+    </div>
+  );
+}

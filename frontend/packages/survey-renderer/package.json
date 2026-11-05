@@ -1,0 +1,19 @@
+{
+  "name": "@anket/survey-renderer",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Soru tipleri (doldurma bileşeni + doğrulama + koşul). Doldurma ekranı ve panel önizlemesi aynı kodu kullanır.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./renderer.css": "./src/renderer.css"
+  },
+  "dependencies": {
+    "@anket/api": "*",
+    "@anket/i18n": "*",
+    "lucide-react": "^0.511.0"
+  },
+  "peerDependencies": {
+    "react": "^19.1.0"
+  }
+}

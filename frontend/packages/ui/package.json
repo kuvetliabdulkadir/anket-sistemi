@@ -1,0 +1,19 @@
+{
+  "name": "@anket/ui",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Ortak tasarım: renk tokenları, yazı tipi, temel bileşenler. Panel ve doldurma uygulaması kullanır.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens.css": "./src/tokens.css",
+    "./ui.css": "./src/ui.css"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.2.5",
+    "lucide-react": "^0.511.0"
+  },
+  "peerDependencies": {
+    "react": "^19.1.0"
+  }
+}

@@ -1,0 +1,879 @@
+{
+  "perm": {
+    "survey": {
+      "create": "Anket oluştur ve düzenle",
+      "import": "Excel'den soru içe aktar"
+    },
+    "template": {
+      "save": "Şablon olarak kaydet"
+    },
+    "dispatch": {
+      "send": "Gönderim yap",
+      "named": "İsimli gönderim"
+    },
+    "automation": {
+      "manage": "Otomatik gönderim yönet"
+    },
+    "customer": {
+      "followup": "Müşteri takibi"
+    },
+    "channel": {
+      "sms": "SMS kanalı",
+      "portal": "Portal kanalı",
+      "whatsapp": "WhatsApp kanalı"
+    },
+    "report": {
+      "view": "Rapor görüntüle",
+      "export": "Excel çıktısı",
+      "rawComments": "Ham yorumları görme"
+    },
+    "people": {
+      "manage": "Kişileri yönet",
+      "import": "Excel ile kişi içe aktar / pasife al",
+      "revealPhone": "Telefonu açık görme"
+    },
+    "groups": {
+      "manage": "Grupları yönet"
+    },
+    "units": {
+      "manage": "Birimleri yönet"
+    },
+    "messageTemplates": {
+      "manage": "Mesaj şablonlarını yönet"
+    }
+  },
+  "permGroup": {
+    "survey": "Anket",
+    "dispatch": "Gönderim",
+    "report": "Rapor",
+    "directory": "Rehber",
+    "org": "Organizasyon",
+    "settings": "Ayarlar"
+  },
+  "ptype": {
+    "employee": "Çalışan",
+    "customer": "Müşteri",
+    "stakeholder": "Paydaş"
+  },
+  "audit": {
+    "action": {
+      "managerCreated": "Yönetici önceden kaydedildi",
+      "managerApproved": "Yetki verildi",
+      "managerRejected": "Portal kullanıcısı reddedildi",
+      "permissionsChanged": "Yetki değiştirildi",
+      "sensitiveGranted": "Hassas izin verildi",
+      "managerDeactivated": "Yönetici pasife alındı",
+      "managerReactivated": "Yönetici aktifleştirildi",
+      "surveysTransferred": "Anketler devredildi",
+      "packageCreated": "Yetki paketi oluşturuldu",
+      "packageChanged": "Yetki paketi değiştirildi",
+      "settingChanged": "Ayar değiştirildi",
+      "smsTest": "Test SMS'i gönderildi",
+      "portalKeyRotated": "Portal anahtarı yenilendi",
+      "portalKeyRemoved": "Eski portal anahtarı kaldırıldı",
+      "eventsImported": "İşlem listesi yüklendi",
+      "templateCreated": "Mesaj şablonu oluşturuldu",
+      "templateChanged": "Mesaj şablonu değiştirildi",
+      "templateDeleted": "Mesaj şablonu silindi",
+      "templateDefault": "Varsayılan şablon değişti",
+      "tagCreated": "Rapor etiketi eklendi",
+      "tagChanged": "Rapor etiketi değiştirildi",
+      "categoryChanged": "Kategori değiştirildi",
+      "categoryMerged": "Kategoriler birleştirildi",
+      "categoryActivated": "Kategori aktifleştirildi",
+      "categoryDeactivated": "Kategori pasife alındı",
+      "login": "Panele giriş yapıldı",
+      "loginDenied": "Giriş reddedildi",
+      "surveyCreated": "Anket oluşturuldu",
+      "surveyPublished": "Anket yayınlandı",
+      "surveyArchived": "Anket arşivlendi",
+      "dispatchStarted": "Gönderim başladı",
+      "dispatchScheduled": "Gönderim planlandı",
+      "dispatchStopped": "Gönderim durduruldu",
+      "reminderSent": "Hatırlatma gönderildi",
+      "reportViewed": "Rapor görüntülendi",
+      "reportExported": "Rapor çıktısı alındı",
+      "peopleExported": "Kişi listesi dışa aktarıldı",
+      "auditExported": "Loglar Excel'e aktarıldı",
+      "personCreated": "Kişi eklendi",
+      "personChanged": "Kişi bilgisi değiştirildi",
+      "peopleImported": "Kişiler içe aktarıldı",
+      "peopleDeactivated": "Kişiler pasife alındı",
+      "phoneRevealed": "Telefon görüntülendi",
+      "rawCommentOpened": "Ham yorum açıldı",
+      "followupViewed": "Müşteri takibi açıldı"
+    },
+    "category": {
+      "login": "Giriş",
+      "survey": "Anket",
+      "dispatch": "Gönderim",
+      "reportView": "Rapor görüntüleme",
+      "export": "Excel / PDF çıktısı",
+      "people": "Kişi",
+      "permission": "Yetki",
+      "setting": "Ayar",
+      "sensitive": "Hassas izin kullanımı"
+    },
+    "meta": {
+      "reason": "Gerekçe",
+      "version": "Sürüm",
+      "recipients": "Alıcı sayısı",
+      "channel": "Kanal",
+      "format": "Biçim",
+      "rows": "Satır sayısı",
+      "unit": "Birim",
+      "added": "Eklenen",
+      "updated": "Güncellenen",
+      "count": "Sayı",
+      "phone": "Telefon",
+      "range": "Tarih aralığı",
+      "survey": "Anket"
+    },
+    "field": {
+      "parent": "Üst yönetici",
+      "admin": "Admin",
+      "package": "Yetki paketi",
+      "permissions": "Özellik yetkileri",
+      "units": "Birim kapsamı",
+      "types": "Kişi türleri",
+      "status": "Durum",
+      "phone": "Telefon",
+      "name": "Ad",
+      "active": "Aktif",
+      "text": "Metin",
+      "kind": "Tür",
+      "channel": "Kanal",
+      "corporate": "Kurumsal",
+      "companyName": "Şirket adı",
+      "logo": "Logo",
+      "language": "Dil",
+      "timezone": "Saat dilimi",
+      "thresholdFloor": "Sonuç eşiği alt sınırı",
+      "supportContact": "Destek iletişimi",
+      "welcome": "Karşılama metni",
+      "thanks": "Teşekkür metni",
+      "logoPosition": "Logo konumu",
+      "enabled": "Açık",
+      "portalUrl": "Portal adresi",
+      "frameAncestors": "İzinli alan adları",
+      "people": "Kişiler (yıl)",
+      "users": "Kullanıcılar (yıl)",
+      "surveys": "Anketler (yıl)",
+      "responses": "Cevaplar (yıl)",
+      "audit": "Loglar (yıl)",
+      "driver": "Sağlayıcı",
+      "sender": "Gönderen adı",
+      "username": "Kullanıcı adı",
+      "secret": "Parola / anahtar"
+    }
+  },
+  "mgr": {
+    "title": "Yöneticiler ve Yetkiler",
+    "tabsLabel": "Yönetici sekmeleri",
+    "tab": {
+      "list": "Yöneticiler",
+      "pending": "Onay bekleyenler",
+      "packages": "Yetki paketleri"
+    },
+    "pendingCount": "{count} kişi onay bekliyor",
+    "admin": "Admin",
+    "noPackage": "Paket yok",
+    "never": "Hiç giriş yapmadı",
+    "scopeAll": "Tüm şirket",
+    "scopeNone": "Kapsam yok",
+    "scopeMore": "{name} +{more}",
+    "menu": "{name} için eylemler",
+    "back": "Geri",
+    "cancel": "Vazgeç",
+    "save": "Kaydet",
+    "discard": "Değişiklikleri geri al",
+    "retry": "Tekrar dene",
+    "unsaved": "Kaydedilmemiş değişiklikler var.",
+    "loadError": "Yöneticiler yüklenemedi.",
+    "notFound": "Yönetici bulunamadı.",
+    "empty": "Henüz yönetici yok.",
+    "filteredEmpty": "Süzgece uyan yönetici yok.",
+    "count": "{count, plural, one {# yönetici} other {# yönetici}}",
+    "inactiveTitle": "Bu yönetici pasif",
+    "inactiveBand": "Panele giremez; kayıtları ve geçmişi saklanır. Sağ üstten aktifleştirebilirsiniz.",
+    "saveBar": "Kaydetme çubuğu",
+    "detailTabs": "Yönetici detayı sekmeleri",
+    "dtab": {
+      "general": "Genel",
+      "permissions": "Özellik yetkileri",
+      "scope": "Gönderim kapsamı",
+      "children": "Alt yöneticiler",
+      "surveys": "Anketler",
+      "activity": "Etkinlik"
+    },
+    "status": {
+      "active": "Aktif",
+      "pending": "Onay bekliyor",
+      "inactive": "Pasif"
+    },
+    "col": {
+      "name": "Ad",
+      "portal": "Portal kimliği",
+      "parent": "Üst yönetici",
+      "package": "Yetki paketi",
+      "scope": "Gönderim kapsamı",
+      "status": "Durum",
+      "lastLogin": "Son giriş",
+      "actions": "Eylemler"
+    },
+    "view": {
+      "label": "Görünüm",
+      "table": "Tablo",
+      "tree": "Hiyerarşi"
+    },
+    "filter": {
+      "label": "Yönetici süzgeçleri",
+      "search": "Ara",
+      "searchPh": "Ad, e-posta veya portal kimliği",
+      "package": "Yetki paketi",
+      "packageAll": "Tüm paketler",
+      "status": "Durum",
+      "statusAll": "Tümü",
+      "parent": "Üst yönetici",
+      "parentAll": "Tüm üst yöneticiler",
+      "clear": "Süzgeçleri temizle"
+    },
+    "row": {
+      "edit": "Düzenle",
+      "deactivate": "Pasife al",
+      "reactivate": "Aktifleştir",
+      "selfHint": "Kendinizi pasife alamazsınız"
+    },
+    "add": {
+      "button": "Yönetici ekle",
+      "title": "Yönetici ekle",
+      "note": "Kişiler normalde portaldan ilk girişte kendiliğinden oluşur. Henüz giriş yapmamış biri için önceden kayıt açabilirsiniz; ardından yetkisini verirsiniz.",
+      "portalSub": "Portal kimliği",
+      "portalSubHint": "Portaldaki kullanıcı kimliği (ör. P-0420). Girişte bu kimlikle eşleşir.",
+      "name": "Ad soyad",
+      "email": "E-posta",
+      "emailHint": "İsteğe bağlı. Bildirimler için kullanılır.",
+      "save": "Kaydet ve yetki ver",
+      "err": {
+        "name": {
+          "required": "Ad soyad gerekli."
+        },
+        "portalSub": {
+          "required": "Portal kimliği gerekli.",
+          "taken": "Bu portal kimliğiyle kayıtlı bir yönetici var."
+        },
+        "email": {
+          "invalid": "Geçerli bir e-posta adresi yazın.",
+          "taken": "Bu e-posta başka bir yöneticide kayıtlı."
+        }
+      }
+    },
+    "pending": {
+      "intro": "Portaldan ilk kez gelen ve henüz yetki verilmemiş kişiler. Yetki verilene kadar yalnız Bekleyen Anketlerim sayfasını görürler.",
+      "empty": "Onay bekleyen kullanıcı yok.",
+      "portalInfo": "Portaldaki unvan / birim",
+      "firstLogin": "İlk giriş",
+      "notYet": "Henüz giriş yapmadı",
+      "grant": "Yetki ver",
+      "reject": "Reddet",
+      "rejectTitle": "Kullanıcı reddedilsin mi",
+      "rejectText": "{name} pasife alınır ve panelde yönetim yetkisi almaz. Daha sonra Yöneticiler listesinden aktifleştirebilirsiniz.",
+      "bandTitle": "Henüz yetki verilmedi",
+      "band": "Portaldan ilk kez giriş yaptı. Yetki paketi ve gönderim kapsamını seçip kaydedince aktif olur.",
+      "saveHint": "Yetki paketi ve kapsamı seçip kaydedin.",
+      "saveGrant": "Yetki ver ve kaydet"
+    },
+    "gen": {
+      "identity": "Kimlik",
+      "email": "E-posta",
+      "fromPortal": "Ad, e-posta ve portal kimliği portaldan gelir; burada değiştirilemez.",
+      "hierarchy": "Kademe",
+      "noParent": "Üst yönetici yok",
+      "parentNote": "Üst yönetici, alt yöneticinin anketlerini görmez; yalnız alt yöneticinin yetki ve kapsamı üstününkini aşamaz.",
+      "adminSwitch": "Admin yetkisi",
+      "adminHint": "Admin tüm ekranlara, tüm yetkilere ve tüm şirkete erişir.",
+      "selfAdmin": "Kendi admin yetkinizi kaldıramazsınız.",
+      "lastAdmin": "Sistemdeki son admin. Admin yetkisi kaldırılamaz."
+    },
+    "perm": {
+      "package": "Yetki paketi",
+      "packageHint": "Paket değişirse pakete ek ve paketten çıkarılan ayarlar korunur. Paketleri yönetmek için:",
+      "pickPackage": "Paket seçin",
+      "legend": "Paketteki yetkiler işaretli gelir. İşaret kaldırılan \"paketten çıkarıldı\", paket dışında işaretlenen \"pakete ek\" olarak kaydedilir.",
+      "adminAll": "Admin tüm yetkilere sahiptir. Yetki ayarı için önce Genel sekmesinde admin yetkisini kapatın.",
+      "extra": "Pakete ek",
+      "removed": "Paketten çıkarıldı",
+      "parentLacks": "Üst yöneticide yok",
+      "parentLacksOn": "Üst yöneticide yok, kaldırın",
+      "until": "{date} tarihine kadar",
+      "sensitive": "Hassas izin",
+      "sensitiveTitle": "Hassas izin verilsin mi",
+      "sensitiveText": "Bu izin loglanır. İzin her kullanıldığında İşlem Loglarına kayıt düşer.",
+      "untilLabel": "Bitiş günü",
+      "untilHint": "İsteğe bağlı. Boş bırakılırsa süresizdir; seçilirse o günün sonunda kendiliğinden kalkar.",
+      "grant": "İzni ver"
+    },
+    "scope": {
+      "units": "Birimler ve bayiler",
+      "types": "Kişi türleri",
+      "childrenNote": "Seçilen birim alt birimlerini de kapsar; sonradan eklenen alt birimler kendiliğinden kapsama girer.",
+      "outside": "Üst yöneticinin kapsamı dışında",
+      "reach": "{count, plural, one {Bu yönetici # kişiye gönderebilir.} other {Bu yönetici # kişiye gönderebilir.}}",
+      "adminAll": "Admin tüm şirkete gönderebilir. Kapsam ayarı için önce Genel sekmesinde admin yetkisini kapatın."
+    },
+    "kids": {
+      "empty": "Bu yöneticinin altında kimse yok.",
+      "note": "Alt yöneticiler bu kişinin yetki ve kapsamını aşamaz. Alt yöneticinin üstü kendi detayından değiştirilir."
+    },
+    "surveys": {
+      "title": "Sahip olduğu anketler",
+      "count": "{count, plural, one {# anket} other {# anket}}, {active} aktif",
+      "none": "Bu yöneticinin anketi yok.",
+      "note": "Devredilen anketler, gönderimleri, otomatik kuralları ve raporlarıyla yeni sahibe geçer. Eski sahip artık göremez.",
+      "history": "Devir geçmişi",
+      "noHistory": "Devir yapılmadı.",
+      "moved": "{count, plural, one {# anket} other {# anket}}: {from} → {to}"
+    },
+    "transfer": {
+      "button": "Anketleri devret",
+      "title": "Anketleri devret",
+      "intro": "{name} adlı yöneticinin {count} anketi ({active} aktif) yeni sahibe geçecek.",
+      "to": "Yeni sahip",
+      "toHint": "Yalnız anket oluşturma yetkisi olan aktif yöneticiler listelenir.",
+      "pick": "Yönetici seçin",
+      "narrowerOpt": "{name} (kapsamı daha dar)",
+      "narrower": "{name} adlı yöneticinin gönderim kapsamı daha dar. Devralınan anketleri kapsamı dışındaki kişilere yeniden gönderemez.",
+      "confirm": "{count, plural, one {# anket ve raporları} other {# anket ve raporları}} {to} adlı yöneticiye geçecek. Eski sahip artık göremeyecek. İşlem loglanır.",
+      "ok": "Devret"
+    },
+    "deact": {
+      "title": "Yönetici pasife alınsın mı",
+      "text": "{name} panele giremeyecek. Kayıtları ve geçmişi saklanır; daha sonra aktifleştirebilirsiniz.",
+      "hasSurveys": "{name} adlı yöneticinin {count} anketi var ({active} aktif). Pasife almadan önce anketler başka bir yöneticiye devredilmelidir.",
+      "okTransfer": "Devret ve pasife al"
+    },
+    "activity": {
+      "empty": "Bu yönetici için kayıt yok.",
+      "note": "Yalnız işlem bilgisi gösterilir; anket içeriği ve cevaplar yer almaz."
+    },
+    "leave": {
+      "title": "Değişiklikler kaydedilmedi",
+      "text": "Sayfadan çıkarsanız kaydedilmemiş değişiklikler kaybolur.",
+      "ok": "Kaydetmeden çık"
+    },
+    "toast": {
+      "saved": "{name} için değişiklikler kaydedildi.",
+      "granted": "{name} için yetki verildi.",
+      "rejected": "{name} reddedildi.",
+      "deactivated": "{name} pasife alındı.",
+      "deactivatedTransfer": "Anketler devredildi, {name} pasife alındı.",
+      "reactivated": "{name} aktifleştirildi.",
+      "transferred": "{count, plural, one {# anket devredildi.} other {# anket devredildi.}}"
+    },
+    "err": {
+      "save": "Kaydedilemedi. Lütfen tekrar deneyin.",
+      "fields": "Bazı alanlarda sorun var. İşaretli sekmeleri kontrol edin.",
+      "tabHas": "Bu sekmede hata var",
+      "packageRequired": "Bir yetki paketi seçin.",
+      "permExceeds": "Bazı yetkiler üst yöneticide yok. Uyarılı satırların işaretini kaldırın ya da üst yöneticiyi değiştirin.",
+      "parentCycle": "Bu kişi seçilemez: kendisi ya da kendi alt yöneticisi üst olamaz.",
+      "VERSION_CONFLICT": "Bu kayıt bu arada başka biri tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.",
+      "SELF_ADMIN": "Kendi admin yetkinizi kaldıramazsınız.",
+      "LAST_ADMIN": "Sistemdeki son admin. Önce başka birine admin yetkisi verin.",
+      "SELF": "Kendinizi pasife alamazsınız.",
+      "scope": {
+        "units": {
+          "required": "En az bir birim seçin.",
+          "exceedsParent": "Seçili birimlerin bir kısmı üst yöneticinin kapsamı dışında."
+        },
+        "types": {
+          "required": "En az bir kişi türü seçin.",
+          "exceedsParent": "Seçili kişi türlerinin bir kısmı üst yöneticinin kapsamı dışında."
+        }
+      }
+    },
+    "pkg": {
+      "new": "Yeni paket",
+      "newTitle": "Yeni yetki paketi",
+      "editTitle": "Yetki paketini düzenle",
+      "name": "Paket adı",
+      "desc": "Açıklama",
+      "builtIn": "Hazır",
+      "builtInTitle": "Hazır paketler",
+      "customTitle": "Özel paketler",
+      "noCustom": "Özel paket yok. Hazır bir paketi kopyalayarak başlayabilirsiniz.",
+      "empty": "Yetki paketi yok.",
+      "edit": "Düzenle",
+      "copy": "Kopyala",
+      "permCount": "{count, plural, one {# yetki} other {# yetki}}",
+      "sensCount": "{count} hassas",
+      "userCount": "{count, plural, =0 {Kullanan yok} one {# yönetici kullanıyor} other {# yönetici kullanıyor}}",
+      "sensitiveNote": "Kilit işaretli izinler hassastır: pakete eklenirse paketi kullanan herkes bu izni alır ve kullanımı loglanır.",
+      "affects": "{count, plural, one {Bu değişiklik paketi kullanan # yöneticiyi etkiler.} other {Bu değişiklik paketi kullanan # yöneticiyi etkiler.}}",
+      "confirmOk": "Kaydet ({count} yönetici etkilenir)",
+      "err": {
+        "required": "Paket adı gerekli.",
+        "taken": "Bu adda bir paket var."
+      },
+      "toast": {
+        "created": "{name} paketi oluşturuldu.",
+        "saved": "{name} paketi kaydedildi.",
+        "copied": "{name} oluşturuldu."
+      }
+    }
+  },
+  "set": {
+    "title": "Ayarlar",
+    "navLabel": "Ayar sekmeleri",
+    "soon": "Yakında",
+    "save": "Kaydet",
+    "cancel": "Vazgeç",
+    "close": "Kapat",
+    "discard": "Geri al",
+    "retry": "Tekrar dene",
+    "unsaved": "Kaydedilmemiş değişiklik var",
+    "inactive": "Pasif",
+    "activate": "Aktifleştir",
+    "deactivate": "Pasife al",
+    "err": {
+      "save": "Kaydedilemedi. Lütfen tekrar deneyin.",
+      "load": "Ayarlar yüklenemedi.",
+      "required": "Bu alan gerekli."
+    },
+    "leave": {
+      "title": "Değişiklikler kaydedilmedi",
+      "text": "Bu sekmede kaydedilmemiş değişiklikler var. Devam ederseniz kaybolur.",
+      "ok": "Kaydetmeden devam et"
+    },
+    "tab": {
+      "genel": "Genel",
+      "sms": "SMS sağlayıcı",
+      "whatsapp": "WhatsApp",
+      "mesaj-sablonlari": "Mesaj şablonları",
+      "doldurma": "Doldurma ekranı",
+      "portal": "Portal entegrasyonu",
+      "kisi-kaynagi": "Kişi kaynağı",
+      "olay-kaynagi": "Olay kaynağı",
+      "saklama": "Saklama süreleri",
+      "rapor-etiketleri": "Rapor etiketleri",
+      "kategoriler": "Anket kategorileri"
+    },
+    "gen": {
+      "company": "Şirket",
+      "companyDesc": "Panelde ve anket doldurma ekranında görünen ad ve logo.",
+      "companyName": "Şirket adı",
+      "logo": "Logo",
+      "logoHint": "PNG veya SVG, en çok 512 KB. Açık zemin üzerinde gösterilir.",
+      "logoPreview": "Logo önizlemesi",
+      "logoAlt": "{name} logosu",
+      "logoUpload": "Logo yükle",
+      "logoChange": "Logoyu değiştir",
+      "logoRemove": "Kaldır",
+      "logoType": "Yalnız PNG veya SVG yüklenebilir.",
+      "logoSize": "Dosya 512 KB'tan büyük.",
+      "language": "Varsayılan dil",
+      "english": "İngilizce (yakında)",
+      "timezone": "Saat dilimi",
+      "timezoneHint": "Tüm tarih ve saatler bu dilime göre gösterilir.",
+      "threshold": "Sonuç eşiği alt sınırı",
+      "thresholdDesc": "Anonim anketlerde sonuçların açılması için gereken en az katılım. Anket sahipleri bu sayının altına inemez.",
+      "thresholdLabel": "Alt sınır",
+      "thresholdUnit": "kişi (3 ile 10 arası)",
+      "thresholdHint": "Varsayılan 5. Anket sahibi alt sınır ile 50 arasında seçer.",
+      "thresholdRange": "3 ile 10 arasında bir sayı girin.",
+      "thresholdLow": "Küçük gruplarda cevaplar tahmin edilebilir. Anonimliği korumak için 5 ve üzeri önerilir.",
+      "thresholdNote": "Mevcut anketler etkilenmez; yeni anketlerde geçerli olur. Değişiklik loglanır.",
+      "support": "Destek iletişimi",
+      "supportDesc": "Anket dolduran kişinin yardım bölümünde görünür.",
+      "supportLabel": "İletişim bilgisi",
+      "supportHint": "Ör. birim adı ve dahili numara. Kişisel telefon yazmayın."
+    },
+    "sms": {
+      "provider": "Sağlayıcı",
+      "providerDesc": "Davet, hatırlatma ve devralma kodları bu sağlayıcı üzerinden gönderilir.",
+      "driver": "Sağlayıcı",
+      "apiUrl": "API adresi",
+      "username": "Kullanıcı adı",
+      "secret": "Parola / API anahtarı",
+      "secretNone": "Girilmedi",
+      "secretChange": "Değiştir",
+      "secretHint": "Boş bırakırsanız mevcut değer korunur. Kayıtlı değer hiçbir zaman gösterilmez.",
+      "sender": "SMS başlığı",
+      "senderHint": "Sağlayıcıda onaylı başlık; 3–11 karakter, Türkçe karakter yok.",
+      "lowBalance": "Düşük bakiye uyarısı",
+      "lowBalanceHint": "Bakiye bu adedin altına inince adminlere bildirim gider.",
+      "fakeNote": "Sahte sürücü SMS göndermez, yalnız loga yazar. Yalnız geliştirme ve tanıtım içindir.",
+      "err": {
+        "driver": "Bir sağlayıcı seçin.",
+        "apiUrl": "https:// ile başlayan geçerli bir adres yazın.",
+        "username": "Kullanıcı adı gerekli.",
+        "sender": "3–11 karakter; harf, rakam, boşluk, nokta veya tire.",
+        "lowBalanceAt": "0 veya daha büyük bir sayı girin."
+      },
+      "status": "Bağlantı durumu",
+      "refresh": "Yenile",
+      "connection": "Bağlantı",
+      "connected": "Bağlı",
+      "disconnected": "Bağlantı yok",
+      "lastSuccess": "Son başarılı gönderim",
+      "balance": "Bakiye",
+      "balanceNone": "Sağlayıcı bakiye bilgisi vermiyor",
+      "balanceValue": "{n} SMS",
+      "connError": "Sağlayıcıya bağlanılamadı (hata kodu: {code}). Kullanıcı adı ve anahtarı kontrol edin.",
+      "lowNote": "Bakiye uyarı eşiğinin ({n} SMS) altında.",
+      "test": "Test SMS'i",
+      "testDesc": "Ayarların çalıştığını görmek için kendi numaranıza kısa bir deneme mesajı gönderin.",
+      "testPhone": "Telefon numarası",
+      "testSend": "Gönder",
+      "testInvalid": "Geçerli bir cep telefonu numarası yazın.",
+      "testOk": "İletildi, {s} sn.",
+      "testFail": "İletilemedi (hata kodu: {code})."
+    },
+    "wa": {
+      "title": "WhatsApp kanalı",
+      "desc": "Açılırsa gönderimlerde WhatsApp kanalı seçilebilir.",
+      "switch": "WhatsApp kanalını aç",
+      "switchHint": "Entegrasyon tamamlanana kadar yalnız tanıtım içindir.",
+      "connection": "Bağlantı bilgileri",
+      "phoneId": "Telefon numarası kimliği",
+      "token": "Erişim anahtarı",
+      "soonTitle": "WhatsApp Business entegrasyonu sonraki sürümde eklenecek."
+    },
+    "tpl": {
+      "title": "Mesaj şablonları",
+      "desc": "Gönderim sihirbazında hazır metin olarak çıkar. Her türün bir varsayılan şablonu vardır.",
+      "new": "Yeni şablon",
+      "empty": "Henüz şablon yok.",
+      "newTitle": "Yeni mesaj şablonu",
+      "editTitle": "Mesaj şablonunu düzenle",
+      "name": "Şablon adı",
+      "kind": "Tür",
+      "channel": "Kanal",
+      "waOff": "WhatsApp kanalı Ayarlar'da kapalı.",
+      "kindName": {
+        "invite": "Davet",
+        "reminder": "Hatırlatma",
+        "takeover": "Devralma kodu"
+      },
+      "corporate": "Kurumsal şablon",
+      "corporateHint": "Açıksa gönderim yapan herkes kullanabilir; kapalıysa yalnız siz.",
+      "corporateShort": "Kurumsal",
+      "personal": "Kişisel",
+      "text": "Metin",
+      "vars": "Değişkenler",
+      "count": "{chars} karakter · {sms} SMS",
+      "unicode": "Türkçe karakter var (70 karakter/SMS)",
+      "unicodeVars": "Örnekteki ad ve anket adında Türkçe karakter var (70 karakter/SMS). Gerçek sayı kişiye göre değişir.",
+      "simplifyNote": "Türkçe karakterler SMS sayısını artırır.",
+      "simplify": "Türkçe karakterleri sadeleştir",
+      "preview": "Telefon önizlemesi",
+      "previewEmpty": "Metin yazınca burada görünür.",
+      "previewNote": "Örnek değerlerle gösterilir. Gerçek link aynı uzunluktadır.",
+      "updated": "{when} · {by}",
+      "default": "Varsayılan",
+      "makeDefault": "Varsayılan yap",
+      "defaultHint": "Varsayılan şablon silinemez",
+      "edit": "Düzenle",
+      "delete": "Sil",
+      "menu": "{name} için eylemler",
+      "deleteTitle": "Şablon silinsin mi",
+      "deleteText": "{name} şablonu silinecek. Daha önce gönderilmiş mesajlar etkilenmez.",
+      "err": {
+        "name": {
+          "required": "Şablon adı gerekli.",
+          "taken": "Bu türde aynı adlı bir şablon var."
+        },
+        "text": {
+          "required": "Metin gerekli.",
+          "noLink": "Metinde '{link}' olmalı; yoksa kişi ankete ulaşamaz.",
+          "noCode": "Metinde '{kod}' olmalı.",
+          "tooLong": "Metin en çok 600 karakter olabilir."
+        },
+        "kind": {
+          "default": "Varsayılan şablonun türü değiştirilemez."
+        },
+        "isDefault": "Varsayılan şablon silinemez. Önce başka bir şablonu varsayılan yapın."
+      },
+      "toast": {
+        "created": "{name} şablonu oluşturuldu.",
+        "saved": "{name} şablonu kaydedildi.",
+        "default": "Varsayılan şablon değişti.",
+        "deleted": "Şablon silindi."
+      }
+    },
+    "fill": {
+      "texts": "Varsayılan metinler",
+      "textsDesc": "Yeni anketlerde karşılama ve teşekkür metni olarak gelir.",
+      "welcome": "Karşılama metni",
+      "thanks": "Teşekkür metni",
+      "chars": "{n}/400",
+      "length": "1 ile 400 karakter arasında olmalı.",
+      "logoPos": "Logo konumu",
+      "pos": {
+        "left": "Sol üstte",
+        "center": "Ortada",
+        "hidden": "Gösterme"
+      },
+      "perSurvey": "Anket sahipleri bu metinleri kendi anketlerinde değiştirebilir.",
+      "preview": "Önizleme",
+      "previewDesc": "Anketin giriş ve teşekkür ekranı kabaca böyle görünür.",
+      "fixed": "Gizlilik metni sabittir ve değiştirilemez; anonimlik vaadi anket sahibine bırakılmaz."
+    },
+    "portal": {
+      "status": "Durum",
+      "lastLogin": "Son başarılı giriş",
+      "expired": "Süresi geçmiş istek (24 saat)",
+      "badSig": "Hatalı imza (24 saat)",
+      "replay": "Tekrar kullanılan istek (24 saat)",
+      "statusNote": "Hatalı imza sayısı artıyorsa anahtar portal tarafında yanlış olabilir.",
+      "keys": "Gizli anahtar",
+      "keysDesc": "Portal, giriş isteklerini bu anahtarla imzalar. Anahtar yalnız üretildiği an bir kez gösterilir.",
+      "rotate": "Yeni anahtar üret",
+      "role": {
+        "current": "Geçerli",
+        "previous": "Eski (geçiş dönemi)"
+      },
+      "created": "{date} tarihinde üretildi",
+      "oldNote": "Eski anahtar hâlâ geçerli. Portal yeni anahtara geçtikten sonra kaldırın.",
+      "removeOld": "Eski anahtarı kaldır",
+      "removeTitle": "Eski anahtar kaldırılsın mı",
+      "removeText": "Eski anahtarla imzalanan istekler artık reddedilir. Portalın yeni anahtara geçtiğinden emin olun.",
+      "removed": "Eski anahtar kaldırıldı.",
+      "newKey": "Yeni gizli anahtar",
+      "onceNote": "Bu anahtar bir daha gösterilmeyecek. Şimdi kopyalayıp portal ekibine güvenli bir yoldan iletin.",
+      "copy": "Kopyala",
+      "copied": "Anahtar kopyalandı.",
+      "copyFail": "Kopyalanamadı. Anahtarı seçip elle kopyalayın.",
+      "done": "Kopyaladım, kapat",
+      "newKeyNext": "Eski anahtar portal geçiş yapana kadar geçerli kalır.",
+      "embed": "Gömme ve giriş",
+      "embedDesc": "Panel portalın içinde açılır. Yalnız izin verilen adresler paneli gömebilir.",
+      "enabled": "Portal ile giriş açık",
+      "enabledHint": "Kapatılırsa kimse panele giremez; yalnız bakım için kullanın.",
+      "disabledNote": "Portal girişi kapalıyken panele hiç kimse giremez.",
+      "url": "Portal adresi",
+      "urlHint": "\"Portala dön\" düğmeleri bu adrese gider.",
+      "frames": "Paneli gömebilecek adresler",
+      "framesHint": "Yalnız https adresleri. Joker karakter (*) kullanılamaz.",
+      "addFrame": "Ekle",
+      "removeFrame": "{url} adresini kaldır",
+      "err": {
+        "https": "https:// ile başlayan geçerli bir adres yazın.",
+        "required": "En az bir adres gerekli."
+      },
+      "docs": "Test aracı ve doküman",
+      "docsDesc": "Portal ekibi entegrasyonu bu doküman ve örnek imzalama sayfasıyla dener.",
+      "docDownload": "Entegrasyon dokümanını indir",
+      "testTool": "Örnek portal sayfasını aç"
+    },
+    "src": {
+      "people": "Kişi kaynağı",
+      "peopleDesc": "Kişi listesinin şirket veritabanından otomatik gelmesi.",
+      "peopleSoon": "Şirket veritabanından otomatik kişi senkronizasyonu",
+      "peoplePlanned": [
+        "Bağlantı türü (veritabanı görünümü veya API)",
+        "Alan eşleme (ad, telefon, sicil, birim)",
+        "Senkron sıklığı",
+        "Son senkron raporu ve hatalar"
+      ],
+      "peopleNow": "Şimdilik kişiler Kişiler ve Gruplar ekranından elle veya Excel ile eklenir.",
+      "events": "Olay kaynağı",
+      "eventsDesc": "Otomatik gönderimleri tetikleyen işlem bildirimleri (satış, servis teslimi…).",
+      "eventsSoon": "Şirket sisteminden işlem bildirimi",
+      "eventsPlanned": [
+        "Bağlantı durumu",
+        "Olay türleri ve alanları",
+        "İmza anahtarı",
+        "Son alınan olaylar ve hata sayıları"
+      ]
+    },
+    "ev": {
+      "title": "Excel ile işlem listesi yükle",
+      "desc": "Bağlantı gelene kadar işlem listesini dosyayla yükleyin. Her satır bir olay olarak otomatik kurallara gider.",
+      "type": "Olay türü",
+      "pickType": "Olay türü seçin",
+      "file": "Dosya",
+      "fileHint": ".xlsx veya CSV. İlk sayfa okunur.",
+      "choose": "Dosya seç",
+      "change": "Başka dosya seç",
+      "fileInfo": "{name} · {count} satır",
+      "mapping": "Sütun eşleme",
+      "optional": "isteğe bağlı",
+      "noCol": "Sütun seçin",
+      "colN": "Sütun {n}",
+      "col": {
+        "phone": "Telefon",
+        "name": "Müşteri adı",
+        "dealer": "Bayi",
+        "date": "İşlem tarihi"
+      },
+      "send": "{count} satırı yükle",
+      "sendEmpty": "Yükle",
+      "read": {
+        "unreadable": "Dosya okunamadı.",
+        "xls": "Eski .xls biçimi okunamıyor. Dosyayı .xlsx veya CSV olarak kaydedin.",
+        "empty": "Dosya boş.",
+        "tooBig": "Dosya çok büyük (en çok 10 MB)."
+      },
+      "result": "{accepted} olay işlendi, {skipped} satır atlandı.",
+      "skip": {
+        "no_phone": "Telefon geçersiz",
+        "unknown_dealer": "Bayi bulunamadı",
+        "bad_date": "Tarih anlaşılamadı",
+        "duplicate": "Aynı kişi ve tarih tekrar ediyor"
+      },
+      "matched": "{count, plural, one {# aktif kural bu olayları işleyecek.} other {# aktif kural bu olayları işleyecek.}}",
+      "noRule": "Bu olay türünü dinleyen aktif kural yok; olaylar kayda alındı ama davet oluşmaz.",
+      "toRules": "Otomatik gönderimlere git",
+      "again": "Başka dosya yükle"
+    },
+    "ret": {
+      "title": "Saklama süreleri",
+      "desc": "Pasife alınan kayıtlar bu süre dolunca kalıcı olarak silinir. Silinmeden 30 gün önce aşağıdaki listede görünür.",
+      "years": "yıl",
+      "kind": {
+        "surveys": "Anketler",
+        "responses": "Cevaplar",
+        "people": "Kişiler",
+        "users": "Yöneticiler",
+        "audit": "İşlem logları"
+      },
+      "what": {
+        "surveys": "Arşivlenen anket, gönderim ve raporları",
+        "responses": "Bitmiş anketlerin cevapları ve rapor görüntüleri",
+        "people": "Pasife alınan kişiler (kimliksizleştirilir)",
+        "users": "Pasife alınan yöneticiler (kimliksizleştirilir)",
+        "audit": "En az 1 yıl; önerilen 2 yıl"
+      },
+      "shorter": "Süreyi kısaltırsanız bazı kayıtlar daha erken silinir. Kaydettikten sonra Silinecekler listesini kontrol edin.",
+      "how": "Kişi ve yönetici kayıtları silinmez, kimliksizleştirilir: ad, telefon ve e-posta kalıcı olarak temizlenir; toplu raporlar etkilenmez.",
+      "upcoming": "Silinecekler",
+      "upcomingDesc": "Önümüzdeki 30 gün içinde kalıcı olarak silinecek kayıtlar.",
+      "none": "30 gün içinde silinecek kayıt yok.",
+      "records": "{n} kayıt",
+      "on": "{date} tarihinde silinecek"
+    },
+    "tags": {
+      "title": "Rapor etiketleri",
+      "desc": "Sorulara verilen boyutlar (Bağlılık, Yönetici…). Raporlarda boyut bazında özet için kullanılır.",
+      "new": "Yeni etiket",
+      "add": "Ekle",
+      "empty": "Henüz etiket yok.",
+      "used": "{count, plural, =0 {Kullanılmıyor} one {# soruda} other {# soruda}}",
+      "rename": "Etiket adı",
+      "renameN": "{name} etiketini yeniden adlandır",
+      "taken": "Bu adda bir etiket var.",
+      "added": "{name} etiketi eklendi.",
+      "saved": "{name} kaydedildi."
+    },
+    "cat": {
+      "title": "Anket kategorileri",
+      "desc": "Anketleri ve şablonları gruplar. Benzer kategorileri birleştirebilir, kullanılmayanları pasife alabilirsiniz.",
+      "empty": "Kategori yok.",
+      "surveys": "{count, plural, =0 {Anket yok} one {# anket} other {# anket}}",
+      "templates": "{count, plural, =0 {Şablon yok} one {# şablon} other {# şablon}}",
+      "by": "Oluşturan: {name}",
+      "builtIn": "Hazır",
+      "builtInHint": "Hazır şablon kategorisi",
+      "edit": "Düzenle",
+      "merge": "Birleştir",
+      "menu": "{name} için eylemler",
+      "editTitle": "Kategoriyi düzenle",
+      "name": "Kategori adı",
+      "color": "Renk",
+      "colorN": "Renk {n}",
+      "customColor": "Özel renk",
+      "taken": "Bu adda aktif bir kategori var.",
+      "mergeTitle": "{name} kategorisini birleştir",
+      "mergeInto": "Hangi kategoriye taşınsın",
+      "pick": "Kategori seçin",
+      "mergeNote": "{surveys} anket ve {templates} şablon {from} kategorisinden {to} kategorisine taşınacak. {from} pasife alınır. İşlem loglanır.",
+      "merged": "{count} kayıt taşındı.",
+      "saved": "{name} kaydedildi.",
+      "deactivated": "{name} pasife alındı. Yeni anketlerde seçilemez.",
+      "activated": "{name} aktifleştirildi.",
+      "err": {
+        "CATEGORY_BUILTIN": "Hazır şablon kategorisi pasife alınamaz veya birleştirilemez.",
+        "CATEGORY_EXISTS": "Aynı adda aktif bir kategori var.",
+        "VALIDATION": "Geçersiz seçim."
+      }
+    }
+  },
+  "log": {
+    "title": "İşlem Logları",
+    "intro": "Kim, ne zaman, ne yaptı. Kayıtlar değiştirilemez ve silinemez; anket cevapları ve kişisel veriler burada yer almaz.",
+    "mineTitle": "Etkinliğim",
+    "mineIntro": "Panelde yaptığınız işlemlerin kaydı. Kayıtlar değiştirilemez ve silinemez.",
+    "filter": {
+      "label": "Log süzgeci",
+      "period": "Tarih aralığı",
+      "p7": "Son 7 gün",
+      "p30": "Son 30 gün",
+      "p90": "Son 90 gün",
+      "custom": "Özel aralık",
+      "from": "Başlangıç",
+      "to": "Bitiş",
+      "user": "Kullanıcı",
+      "userAll": "Tüm kullanıcılar",
+      "category": "İşlem türü",
+      "categoryAll": "Tüm işlemler",
+      "search": "Nesne ara",
+      "searchPh": "Anket, kişi veya birim ara",
+      "result": "Sonuç",
+      "resultAll": "Tüm sonuçlar",
+      "sensitive": "Hassas işlemler",
+      "clear": "Süzgeci temizle"
+    },
+    "col": {
+      "time": "Zaman",
+      "user": "Kullanıcı",
+      "action": "İşlem",
+      "target": "Nesne",
+      "ip": "IP / cihaz",
+      "result": "Sonuç"
+    },
+    "result": {
+      "ok": "Başarılı",
+      "denied": "Reddedildi"
+    },
+    "sensitiveTag": "Hassas",
+    "count": "{count, plural, one {# kayıt} other {# kayıt}}",
+    "page": "Sayfa {page} / {pages}",
+    "prev": "Önceki",
+    "next": "Sonraki",
+    "pager": "Log sayfaları",
+    "empty": "Bu aralıkta kayıt yok",
+    "emptyHint": "Tarih aralığını genişletin veya süzgeçleri temizleyin.",
+    "mineEmpty": "Bu aralıkta işleminiz yok",
+    "truncatedTitle": "İlk {limit} kayıt gösteriliyor",
+    "truncatedText": "Sonuç çok büyük. Tarih aralığını veya süzgeçleri daraltın.",
+    "expiredTitle": "Bu tarihten eski kayıtlar silindi",
+    "expiredText": "Saklama kuralı gereği {date} öncesindeki loglar tutulmuyor. Süre Ayarlar > Saklama süreleri bölümünden değiştirilir.",
+    "rangeError": "Başlangıç tarihi bitiş tarihinden sonra olamaz.",
+    "loadError": "Loglar yüklenemedi",
+    "retry": "Tekrar dene",
+    "export": "Excel'e aktar",
+    "exportDone": "{count, plural, one {# kayıt} other {# kayıt}} Excel'e aktarıldı. Bu işlem de loglandı.",
+    "exportError": "Excel dosyası hazırlanamadı",
+    "exportSheet": "Loglar",
+    "drawer": {
+      "title": "Kayıt ayrıntısı",
+      "close": "Kapat",
+      "when": "Zaman",
+      "user": "Kullanıcı",
+      "action": "İşlem",
+      "target": "Nesne",
+      "category": "İşlem türü",
+      "result": "Sonuç",
+      "ip": "IP adresi",
+      "device": "Cihaz",
+      "meta": "Ek bilgiler",
+      "diff": "Değişiklik",
+      "field": "Alan",
+      "before": "Önce",
+      "after": "Sonra",
+      "privacy": "Anket cevapları ve kişisel veriler loga yazılmaz; telefon numaraları maskeli tutulur. Kayıtlar değiştirilemez ve silinemez.",
+      "unknownUser": "Bilinmeyen"
+    }
+  }
+}

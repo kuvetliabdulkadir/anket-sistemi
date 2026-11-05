@@ -1,0 +1,139 @@
+/* Genel Bakış: başlık + dönem, KPI kartları, eğilim, kart ızgarası, karşılama. */
+.dash-head { align-items: flex-start; margin-bottom: 18px; }
+.dash-head .page-subtitle { margin: 4px 0 0; }
+.dash-head__right { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+
+/* --- Dönem seçici --- */
+.period { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.period__select { width: auto; }
+.period__range { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.period__range .ui-input { width: auto; }
+.period__error { flex-basis: 100%; color: var(--error); font-size: 13px; }
+
+/* --- KPI kartları --- */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.12s;
+}
+.kpi:hover { border-color: var(--border-strong); }
+.kpi__label { color: var(--text-2); font-size: 13px; }
+.kpi__value { display: inline-flex; align-items: center; gap: 8px; font-size: 32px; line-height: 40px; font-weight: 600; }
+.kpi__value svg { color: var(--text-2); }
+.kpi__delta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; color: var(--text-2); font-size: 12px; }
+.kpi__delta.is-up { color: var(--success); }
+.kpi__delta.is-down { color: var(--error); }
+.kpi__vs { color: var(--text-3); }
+
+/* --- Kart çerçevesi --- */
+.dcard { display: flex; flex-direction: column; gap: 12px; padding: 18px; min-width: 0; }
+.dcard__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.dcard__title { margin: 0; font-size: 16px; font-weight: 600; }
+.dcard__sub { margin: -6px 0 0; font-size: 13px; }
+.dcard__empty { margin: 0; padding: 12px 0; font-size: 14px; }
+.dcard__error { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 0; color: var(--text-2); }
+.dcard__error svg { color: var(--error); }
+
+/* --- Eğilim --- */
+.trend { margin-bottom: 16px; }
+.trend__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.trend__scope { width: auto; max-width: 260px; }
+.trend__charts { display: flex; flex-direction: column; }
+.trend__axis-title { margin: 4px 0 0 4px; color: var(--text-2); font-size: 12px; }
+/* Yığılı sütun açıklaması: dolu = tamamlanan, tüm çubuk = gönderilen davet */
+.trend__legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0 0; padding: 0 0 0 4px; list-style: none; color: var(--text-2); font-size: 12px; }
+.trend__legend li { display: inline-flex; align-items: center; gap: 6px; }
+.trend__sw { width: 12px; height: 12px; border-radius: 3px; }
+.trend__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+.trend__table { max-height: 320px; overflow-y: auto; }
+.ctip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  color: var(--text-2);
+  font-size: 13px;
+  box-shadow: var(--shadow-pop);
+}
+.ctip strong { color: var(--text); font-weight: 600; }
+
+/* --- Kart ızgarası (2 sütun) --- */
+.dash-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.dash-grid__col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+.dlist { margin: 0; padding: 0; list-style: none; }
+.dlist__row { padding: 10px 0; border-top: 1px solid var(--border); }
+.dlist__row:first-child { border-top: none; padding-top: 0; }
+.dactive { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(110px, 1fr) minmax(90px, auto) auto; gap: 12px; align-items: center; }
+.dactive__main { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.dactive__acts { display: flex; gap: 2px; }
+.dup { display: flex; align-items: flex-start; gap: 10px; color: var(--text-2); }
+.dup__main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dup__title { color: var(--text); font-weight: 600; text-decoration: none; }
+.dup__title:hover { color: var(--primary); }
+.dup__at { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
+.dstats { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.dstats > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dstats dt { color: var(--text-2); font-size: 14px; }
+.dstats dd { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 600; }
+.dwaves { overflow-x: auto; }
+.table--compact th, .table--compact td { padding: 10px 8px; }
+.table .num { text-align: right; }
+.dwaves__failed { color: var(--error); font-weight: 600; }
+
+/* --- Karşılama --- */
+.welcome { padding: 32px; text-align: center; }
+.welcome__title { margin: 0 0 6px; font-size: 22px; }
+.welcome__actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 18px 0 28px; }
+.welcome__steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.welcome__step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-2);
+  font-size: 14px;
+}
+.welcome__step strong { color: var(--text); }
+.welcome__num { position: absolute; top: 10px; left: 12px; color: var(--text-3); font-size: 12px; font-weight: 600; }
+
+@media (max-width: 1099px) {
+  .dash-grid { grid-template-columns: 1fr; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 639px) {
+  .dash-head__right { width: 100%; }
+  .kpi__value { font-size: 26px; line-height: 32px; }
+  .dactive { grid-template-columns: minmax(0, 1fr) auto; }
+  .dactive .part { grid-column: 1 / -1; }
+  .welcome { padding: 20px; }
+  .welcome__steps { grid-template-columns: 1fr; }
+}

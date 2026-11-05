@@ -1,0 +1,113 @@
+// Gönderim sihirbazının durumu: tek nesne, adımlar bunu okur/değiştirir. Taslak olarak aynen saklanır.
+// Doğrulama adım adım yapılır; son adımdaki engeller (eşik, ulaşılamayan) sunucuda da tekrar kontrol edilir.
+import type { AudiencePreview, AudienceSpec, Channel, PrivacyMode, WaveBody, WizardMeta, WizardSurvey } from '@anket/api';
+
+export const STEPS = ['survey', 'audience', 'channel', 'schedule', 'review'] as const;
+export type StepKey = (typeof STEPS)[number];
+
+export interface WizardState {
+  surveyId: string | null;
+  name: string;
+  audience: AudienceSpec;
+  channels: Channel[];
+  smsTemplateId: string;
+  smsText: string;
+  startMode: 'now' | 'later';
+  startAt: string; // tarih-saat kutusu biçimi: YYYY-AA-GGTSS:DD (yerel saat)
+  endAt: string;
+  reminder: { enabled: boolean; everyDays: number; maxCount: number; templateId: string };
+  privacy: PrivacyMode;
+  singleDevice: boolean;
+  takeover: 'sms' | 'none';
+  ack: boolean; // anonimde "mod değiştirilemez" onayı
+  names: Record<string, string>; // seçilen/hariç tutulan kişilerin adları (yalnız ekranda; sunucuya gitmez)
+}
+
+export const emptyAudience = (): AudienceSpec => ({
+  people: [], groups: [], units: [], withChildren: true, dealers: [], dealerMode: 'customers',
+  everyone: false, types: [], excludePeople: [], excludeGroups: [],
+});
+
+const pad = (n: number) => String(n).padStart(2, '0');
+/** Date → tarih-saat kutusu değeri (yerel) */
+export function toLocalInput(d: Date): string {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+export const fromLocalInput = (v: string) => (v ? new Date(v).toISOString() : '');
+
+export function initialState(meta: WizardMeta): WizardState {
+  const tomorrow = new Date(Date.now() + 86400000);
+  tomorrow.setHours(9, 0, 0, 0);
+  const invite = meta.templates.find((x) => x.kind === 'invite');
+  return {
+    surveyId: null, name: '', audience: emptyAudience(),
+    channels: meta.features.smsProvider ? ['sms'] : ['portal'],
+    smsTemplateId: invite?.id ?? '', smsText: invite?.text ?? '',
+    startMode: 'now', startAt: toLocalInput(tomorrow), endAt: '',
+    reminder: { enabled: false, everyDays: 3, maxCount: 2, templateId: meta.templates.find((x) => x.kind === 'reminder')?.id ?? '' },
+    privacy: 'anonymous', singleDevice: true, takeover: 'sms', ack: false, names: {},
+  };
+}
+
+/** Anket seçilince: ad, gizlilik, bitiş ve link kuralları anketin varsayılanlarıyla dolar */
+export function applySurvey(s: WizardState, sv: WizardSurvey): WizardState {
+  const end = new Date(Date.now() + sv.defaultDays * 86400000);
+  end.setHours(23, 0, 0, 0);
+  const date = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+  const named = sv.privacy === 'named';
+  return {
+    ...s, surveyId: sv.id, name: `${sv.title} — ${date}`, privacy: sv.privacy, endAt: toLocalInput(end),
+    singleDevice: sv.singleDevice, takeover: sv.takeover, reminder: { ...s.reminder, enabled: named }, ack: false,
+  };
+}
+
+export const audienceEmpty = (a: AudienceSpec) => !a.everyone && !a.people.length && !a.groups.length && !a.units.length && !a.dealers.length;
+
+/** Adımın alan hataları: alan adı → çeviri anahtarı (panel:wizard.err.*) */
+export function stepErrors(step: StepKey, s: WizardState, meta: WizardMeta, pv?: AudiencePreview): Record<string, string> {
+  const e: Record<string, string> = {};
+  const sv = meta.surveys.find((x) => x.id === s.surveyId);
+  if (step === 'survey') {
+    if (!sv) e.survey = 'surveyRequired';
+    else if (sv.status === 'draft') e.survey = 'surveyDraft';
+    if (!s.name.trim()) e.name = 'nameRequired';
+  }
+  if (step === 'audience') {
+    if (audienceEmpty(s.audience)) e.audience = 'audienceEmpty';
+    else if (pv && pv.total === 0) e.audience = 'audienceZero';
+  }
+  if (step === 'channel') {
+    if (!s.channels.length) e.channels = 'channelRequired';
+    if (s.channels.includes('sms') && !s.smsText.trim()) e.smsText = 'smsRequired';
+    else if (s.channels.includes('sms') && !s.smsText.includes('{link}')) e.smsText = 'smsNoLink';
+  }
+  if (step === 'schedule') {
+    const start = s.startMode === 'later' ? Date.parse(s.startAt) : Date.now();
+    if (s.startMode === 'later' && !(start > Date.now())) e.startAt = 'startPast';
+    if (!s.endAt || !(Date.parse(s.endAt) > start)) e.endAt = 'endAfterStart';
+    if (s.privacy === 'named' && s.reminder.enabled && !(s.reminder.everyDays >= 1 && s.reminder.maxCount >= 1)) e.reminder = 'reminderRange';
+  }
+  return e;
+}
+
+/** Son adımın engelleri (Gönderimi başlat kilitli) */
+export function blockers(s: WizardState, meta: WizardMeta, pv?: AudiencePreview): { key: string; values?: Record<string, number> }[] {
+  const out: { key: string; values?: Record<string, number> }[] = [];
+  const sv = meta.surveys.find((x) => x.id === s.surveyId);
+  if (!pv || !sv) return out;
+  if (s.privacy === 'anonymous' && pv.total < sv.threshold) out.push({ key: 'belowThreshold', values: { min: sv.threshold, count: pv.total } });
+  if (pv.total - pv.unreachable <= 0) out.push({ key: 'noneReachable' });
+  if (s.channels.length === 1 && s.channels[0] === 'sms' && !meta.features.smsProvider) out.push({ key: 'noProvider' });
+  return out;
+}
+
+export function toBody(s: WizardState, draftId?: string): WaveBody {
+  return {
+    surveyId: s.surveyId!, name: s.name.trim(), audience: s.audience, channels: s.channels,
+    smsText: s.channels.includes('sms') ? s.smsText : null,
+    startAt: s.startMode === 'later' ? fromLocalInput(s.startAt) : null,
+    endAt: fromLocalInput(s.endAt),
+    reminder: s.privacy === 'named' && s.reminder.enabled ? { everyDays: s.reminder.everyDays, maxCount: s.reminder.maxCount, templateId: s.reminder.templateId } : null,
+    privacy: s.privacy, singleDevice: s.singleDevice, takeover: s.takeover, draftId,
+  };
+}

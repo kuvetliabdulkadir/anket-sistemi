@@ -1,0 +1,60 @@
+/* İşlem Logları / Etkinliğim. fbar ve plist__* ortak liste stillerinden (list.css, people.css) gelir. */
+.logpage { display: flex; flex-direction: column; gap: 16px; }
+.logpage > .page-head { align-items: flex-start; }
+.logpage__intro { max-width: 640px; margin: 4px 0 0; line-height: 1.5; }
+.logpage .pnote { margin: 0; }
+.logpage .plist__count { margin: 0 0 -8px; }
+
+/* Süzgeç */
+.logbar { margin: 0; }
+.logbar__range { display: inline-flex; align-items: center; gap: 6px; color: var(--text-3); }
+.logbar__range .ui-input { width: 150px; }
+.logbar__chip { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 1px solid var(--border);
+  border-radius: 999px; background: var(--field); color: var(--text-2); font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; }
+.logbar__chip:hover { border-color: var(--border-strong); color: var(--text); }
+.logbar__chip.is-on { border-color: var(--primary); background: rgba(214, 176, 146, 0.12); color: var(--primary); font-weight: 600; }
+
+/* Tablo */
+.logrow { cursor: pointer; }
+.logrow:hover td { background: var(--row-hover); }
+.logrow__open { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
+.logrow__open svg { color: var(--warning); flex: none; }
+.logtable__target { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Kartlar (telefon) */
+.logcards { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.logcard { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 12px 14px; border: 1px solid var(--border); color: var(--text);
+  font: inherit; text-align: left; cursor: pointer; }
+.logcard__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.logcard__top strong { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; }
+.logcard__top svg { color: var(--warning); }
+.logcard__target { color: var(--text-2); font-size: 14px; overflow-wrap: anywhere; }
+
+/* Ayrıntı çekmecesi */
+.logdet { display: flex; flex-direction: column; gap: 20px; }
+.logdet__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.logdet__action { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 18px; font-weight: 600; }
+.logdet__action svg { color: var(--warning); }
+.logdet__sub { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
+.logdet__privacy { margin: 0; padding-top: 16px; border-top: 1px solid var(--border); line-height: 1.5; }
+.logkv { display: flex; flex-direction: column; margin: 0; }
+.logkv > div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+.logkv > div:first-child { border-top: none; padding-top: 0; }
+.logkv dt { color: var(--text-2); font-size: 14px; }
+.logkv dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Önce / sonra farkı */
+.logdiff__table { width: 100%; border-collapse: collapse; font-size: 14px; table-layout: fixed; }
+.logdiff__table th, .logdiff__table td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.logdiff__table thead th { color: var(--text-2); font-size: 12px; font-weight: 500; }
+.logdiff__table tbody th { width: 32%; font-weight: 500; }
+.logdiff__del, .logdiff__add { display: inline-block; padding: 2px 6px; border-radius: 4px; overflow-wrap: anywhere; }
+.logdiff__del { background: rgba(229, 72, 77, 0.12); color: var(--error); text-decoration: line-through; text-decoration-thickness: 1px; }
+.logdiff__add { background: rgba(70, 167, 88, 0.12); color: var(--success); }
+
+@media (max-width: 599px) {
+  .logbar__range { flex: 1 1 100%; }
+  .logbar__range .ui-input { flex: 1; width: auto; }
+  .logbar__chip { flex: 1 1 calc(50% - 4px); justify-content: center; }
+  .logkv > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
