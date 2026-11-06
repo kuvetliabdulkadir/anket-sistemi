@@ -1,0 +1,115 @@
+// Davet ve parola sıfırlama uçları.
+//
+// Bağlantıyla gelen uçlar oturum İSTEMEZ: kullanıcının henüz parolası yok ya da unutmuş.
+// Güvenlik bağlantının kendisinden gelir (32 bayt rastgele, 24 saat, tek kullanımlık).
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Logger,
+  Param,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import type { Request } from 'express';
+import { ApiError } from '../../common/api-error.js';
+import { LoginRateLimitGuard } from '../../common/rate-limit.guard.js';
+import type { SessionUser } from './auth.repository.js';
+import { CurrentUser } from './current-user.decorator.js';
+import { ForgotPasswordDto, InviteUserDto, SetPasswordDto } from './dto/password-token.dto.js';
+import { PasswordTokenService, type TokenBilgisi } from './password-token.service.js';
+import { SessionGuard } from './session.guard.js';
+
+@Controller()
+export class PasswordTokenController {
+  private readonly log = new Logger('Davet');
+
+  constructor(private readonly service: PasswordTokenService) {}
+
+  // ---------- Bağlantıyla gelen (oturumsuz) uçlar ----------
+
+  /** Bağlantı geçerli mi, kime ait. Ekran "Merhaba X, parolanı belirle" diyebilsin. */
+  @Get('auth/password-token/:token')
+  @UseGuards(LoginRateLimitGuard)
+  inspect(@Param('token') token: string): Promise<TokenBilgisi> {
+    return this.service.inspect(token);
+  }
+
+  /** Parolayı kurar (davet veya sıfırlama). */
+  @Post('auth/password-token/:token')
+  @HttpCode(204)
+  @UseGuards(LoginRateLimitGuard)
+  async setPassword(
+    @Param('token') token: string,
+    @Body() dto: SetPasswordDto,
+    @Req() req: Request,
+  ): Promise<void> {
+    await this.service.setPassword(token, dto.password, istekIp(req));
+  }
+
+  /**
+   * Parolamı unuttum. Kullanıcı olsa da olmasa da 204 döner: dışarıdan
+   * "bu e-posta kayıtlı mı" sorusu sorulamasın.
+   */
+  @Post('auth/forgot-password')
+  @HttpCode(204)
+  @UseGuards(LoginRateLimitGuard)
+  async forgot(@Body() dto: ForgotPasswordDto, @Req() req: Request): Promise<void> {
+    const sonuc = await this.service.requestReset(dto.email.trim(), istekIp(req));
+    // SMTP gelene kadar bağlantı sunucu kaydına düşer; e-posta bağlanınca bu satır kalkar.
+    if (sonuc) this.log.log(`Sıfırlama bağlantısı: ${sonuc.link}`);
+  }
+
+  // ---------- Yönetici uçları (oturum + admin) ----------
+
+  /**
+   * Yeni yönetici kullanıcı davet eder. Parola ALINMAZ.
+   * Yanıttaki bağlantı şimdilik panelde gösteriliyor; SMTP bağlanınca e-postayla gider.
+   */
+  @Post('users/invite')
+  @HttpCode(201)
+  @UseGuards(SessionGuard)
+  async invite(
+    @CurrentUser() user: SessionUser,
+    @Body() dto: InviteUserDto,
+    @Req() req: Request,
+  ): Promise<{ userId: string; link: string; expiresAt: string }> {
+    // Kullanıcı yönetimi şimdilik yalnız süper adminde (Yöneticiler ekranı gelince
+    // managers.* izinleriyle değişecek).
+    if (!user.isSuperAdmin) throw new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN');
+
+    const sonuc = await this.service.inviteNewUser(
+      user.tenantId,
+      dto.name.trim(),
+      dto.email.trim(),
+      user.userId,
+      istekIp(req),
+    );
+    return { userId: sonuc.userId, link: sonuc.link, expiresAt: sonuc.expiresAt.toISOString() };
+  }
+
+  /** Daveti yeniler (süresi dolmuşsa veya e-posta ulaşmadıysa). */
+  @Post('users/:id/invite')
+  @HttpCode(200)
+  @UseGuards(SessionGuard)
+  async reinvite(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<{ userId: string; link: string; expiresAt: string }> {
+    if (!user.isSuperAdmin) throw new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN');
+
+    const sonuc = await this.service.reinvite(id, user.tenantId, user.userId, istekIp(req));
+    return { userId: sonuc.userId, link: sonuc.link, expiresAt: sonuc.expiresAt.toISOString() };
+  }
+}
+
+/** İstemci IP'si (TRUST_PROXY açıksa X-Forwarded-For). */
+function istekIp(req: Request): string | null {
+  const iletilen = req.headers['x-forwarded-for'];
+  if (typeof iletilen === 'string' && iletilen.length > 0) return iletilen.split(',')[0]!.trim();
+  return req.ip ?? null;
+}

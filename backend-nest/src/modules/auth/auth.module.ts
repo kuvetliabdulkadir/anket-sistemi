@@ -5,6 +5,9 @@ import { LoginRateLimitGuard } from '../../common/rate-limit.guard.js';
 import { AuthController } from './auth.controller.js';
 import { AuthRepository } from './auth.repository.js';
 import { AuthService } from './auth.service.js';
+import { PasswordTokenController } from './password-token.controller.js';
+import { PasswordTokenRepository } from './password-token.repository.js';
+import { PasswordTokenService } from './password-token.service.js';
 import { PermissionGuard } from './permission.guard.js';
 import { PermissionsService } from './permissions.service.js';
 import { SessionGuard } from './session.guard.js';
@@ -14,7 +17,7 @@ import { TotpRepository } from './totp.repository.js';
 import { TotpService } from './totp.service.js';
 
 @Module({
-  controllers: [AuthController, TotpController],
+  controllers: [AuthController, TotpController, PasswordTokenController],
   providers: [
     AuthService,
     AuthRepository,
@@ -25,6 +28,8 @@ import { TotpService } from './totp.service.js';
     TotpService,
     TotpRepository,
     StepUpGuard,
+    PasswordTokenService,
+    PasswordTokenRepository,
   ],
   exports: [
     AuthRepository,
@@ -34,6 +39,7 @@ import { TotpService } from './totp.service.js';
     StepUpGuard,
     TotpService,
     TotpRepository,
+    PasswordTokenService,
   ],
 })
 export class AuthModule {}

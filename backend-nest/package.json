@@ -12,6 +12,7 @@
     "db:migrate": "nest build && node --env-file=.env dist/db/migrator.js",
     "db:reset": "nest build && node --env-file=.env dist/db/reset.js",
     "seed:admin": "nest build && node --env-file=.env dist/db/seed-admin.js",
+    "invite:user": "nest build && node --env-file=.env dist/db/invite-user.js",
     "seed:permissions": "nest build && node --env-file=.env dist/db/seed-permissions.js",
     "db:cleanup-sessions": "nest build && node --env-file=.env dist/db/cleanup-sessions.js",
     "db:types": "kysely-codegen --dialect postgres --out-file src/db/types.generated.ts",

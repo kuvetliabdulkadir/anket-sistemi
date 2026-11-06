@@ -98,7 +98,47 @@ export const authApi = {
   /** Hassas işlem öncesi yeniden doğrulama; gerekçe denetim kaydına yazılır. */
   stepUp: (code: string, reason?: string) =>
     apiFetch<void>('/auth/totp/stepup', { method: 'POST', body: reason ? { code, reason } : { code } }),
+
+  // --- Davet / parola sıfırlama (oturum gerektirmez) ---
+
+  /** Bağlantı geçerli mi, kime ait. */
+  inspectPasswordToken: (token: string) =>
+    apiFetch<PasswordTokenInfo>(`/auth/password-token/${encodeURIComponent(token)}`),
+
+  /** Bağlantıyla parola kurar (ilk parola veya sıfırlama). */
+  setPasswordWithToken: (token: string, password: string) =>
+    apiFetch<void>(`/auth/password-token/${encodeURIComponent(token)}`, {
+      method: 'POST',
+      body: { password },
+    }),
+
+  /** Parolamı unuttum. Hesap olsa da olmasa da başarılı döner (hesap var mı sızmasın). */
+  forgotPassword: (email: string) =>
+    apiFetch<void>('/auth/forgot-password', { method: 'POST', body: { email } }),
 };
+
+/** Davet/sıfırlama bağlantısının sahibi. */
+export interface PasswordTokenInfo {
+  name: string;
+  email: string | null;
+  /** invite: ilk parola · reset: parolamı unuttum */
+  purpose: 'invite' | 'reset';
+}
+
+/** Yeni kullanıcı daveti. Parola alanı YOK: parolayı kullanıcı kendi kurar. */
+export const usersApi = {
+  invite: (name: string, email: string) =>
+    apiFetch<InviteResult>('/users/invite', { method: 'POST', body: { name, email } }),
+  reinvite: (userId: string) =>
+    apiFetch<InviteResult>(`/users/${userId}/invite`, { method: 'POST' }),
+};
+
+export interface InviteResult {
+  userId: string;
+  /** Kullanıcıya iletilecek bağlantı. SMTP bağlanınca e-postayla da gidecek. */
+  link: string;
+  expiresAt: string;
+}
 
 export const meApi = {
   /** Oturumdaki çalışanın bekleyen davetleri */

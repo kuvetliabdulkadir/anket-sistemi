@@ -6,7 +6,9 @@ import { ApiError } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, ErrorState, LogoMark } from '@anket/ui';
 import { can, hasManagement, useMe } from './auth';
+import { ForgotPasswordPage } from './auth/ForgotPasswordPage';
 import { LoginPage } from './auth/LoginPage';
+import { SetPasswordPage } from './auth/SetPasswordPage';
 import { PasswordChangePage } from './auth/PasswordChangePage';
 import { TotpPage } from './auth/TotpPage';
 import { TotpSetupPage } from './auth/TotpSetupPage';
@@ -52,6 +54,19 @@ export function App() {
 
   // Örnek portal sayfası panel iskeleti olmadan açılır
   if (DEMO && location.pathname === '/tanitim/portal') return <DemoPortal />;
+
+  // Parola sayfaları oturum İSTEMEZ: kullanıcının ya parolası yok ya da unutmuş.
+  // Bu yüzden /api/me beklenmeden, kontrollerden önce açılırlar.
+  if (location.pathname.startsWith('/parola/')) {
+    return (
+      <Routes>
+        <Route path="parola/unuttum" element={<ForgotPasswordPage />} />
+        <Route path="parola/davet/:token" element={<SetPasswordPage />} />
+        <Route path="parola/sifirla/:token" element={<SetPasswordPage />} />
+        <Route path="*" element={<LoginPage />} />
+      </Routes>
+    );
+  }
 
   if (isLoading) {
     return (

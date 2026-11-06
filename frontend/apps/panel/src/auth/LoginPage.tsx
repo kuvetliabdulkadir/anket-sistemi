@@ -3,6 +3,7 @@
 // (kod bekleniyorsa TotpPage, geçici parola varsa PasswordChangePage).
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router';
 import { authApi } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, Field } from '@anket/ui';
@@ -13,6 +14,7 @@ import { authErrorText, fieldError } from './errors';
 export function LoginPage() {
   const { t } = useTranslation('panel');
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -26,7 +28,15 @@ export function LoginPage() {
   const eksik = email.trim().length === 0 || password.length === 0;
 
   return (
-    <AuthLayout title={t('auth.login.title')} subtitle={t('auth.login.subtitle')}>
+    <AuthLayout
+      title={t('auth.login.title')}
+      subtitle={t('auth.login.subtitle')}
+      footer={
+        <button type="button" className="link-btn" onClick={() => navigate('/parola/unuttum')}>
+          {t('auth.login.forgot')}
+        </button>
+      }
+    >
       <form
         className="authp__form"
         onSubmit={(e) => {

@@ -2254,7 +2254,8 @@
       "subtitle": "Panele girmek için e-posta adresinizi ve parolanızı yazın.",
       "email": "E-posta",
       "password": "Parola",
-      "submit": "Giriş yap"
+      "submit": "Giriş yap",
+      "forgot": "Parolamı unuttum"
     },
     "totp": {
       "title": "Doğrulama kodu",
@@ -2333,7 +2334,32 @@
       "NETWORK_ERROR": "Sunucuya ulaşılamadı. Bağlantınızı kontrol edin.",
       "SERVER_ERROR": "Bir sorun oluştu. Tekrar deneyin.",
       "emailInvalid": "Geçerli bir e-posta adresi yazın.",
-      "unknown": "Beklenmeyen bir hata oluştu."
+      "unknown": "Beklenmeyen bir hata oluştu.",
+      "TOKEN_INVALID": "Bu bağlantı artık geçerli değil.",
+      "EMAIL_TAKEN": "Bu e-posta adresi zaten kullanılıyor."
+    },
+    "setPassword": {
+      "title": "Parola belirleme",
+      "loading": "Bağlantı kontrol ediliyor…",
+      "greeting": "Merhaba {name}, panele girmek için bir parola belirleyin.",
+      "inviteTitle": "Parolanızı belirleyin",
+      "resetTitle": "Yeni parolanızı belirleyin",
+      "submit": "Parolayı kaydet",
+      "invalidTitle": "Bağlantı geçersiz",
+      "invalidText": "Bağlantının süresi dolmuş veya daha önce kullanılmış olabilir. Yöneticinizden yeni bir bağlantı isteyin ya da giriş ekranından \"Parolamı unuttum\" seçeneğini kullanın.",
+      "doneTitle": "Parolanız kaydedildi",
+      "doneText": "Artık e-posta adresiniz ve bu parolayla giriş yapabilirsiniz.",
+      "toLogin": "Giriş ekranına git"
+    },
+    "forgot": {
+      "title": "Parolamı unuttum",
+      "subtitle": "E-posta adresinizi yazın, parola belirleme bağlantısı gönderelim.",
+      "submit": "Bağlantı gönder",
+      "back": "Giriş ekranına dön",
+      "sentTitle": "Bağlantı gönderildi",
+      "sentText": "E-posta adresiniz kayıtlıysa parola belirleme bağlantısı gönderildi.",
+      "checkTitle": "Posta kutunuzu kontrol edin",
+      "checkText": "Bağlantı 24 saat geçerlidir ve bir kez kullanılabilir. E-posta birkaç dakika içinde gelmezse istenmeyen (spam) klasörüne bakın."
     }
   }
 }

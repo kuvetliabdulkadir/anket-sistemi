@@ -202,6 +202,20 @@ export interface DistWaves {
   version_id: Int8;
 }
 
+export interface IamPasswordTokens {
+  created_at: Generated<Timestamp>;
+  created_by: Int8 | null;
+  expires_at: Timestamp;
+  id: Generated<Int8>;
+  /**
+   * invite: ilk parola kurulumu · reset: parolamı unuttum
+   */
+  purpose: string;
+  token_hash: Buffer;
+  used_at: Timestamp | null;
+  user_id: Int8;
+}
+
 export interface IamPermissions {
   id: Generated<Int8>;
   is_sensitive: Generated<boolean>;
@@ -288,7 +302,7 @@ export interface IamUsers {
   must_change_password: Generated<boolean>;
   name: string;
   /**
-   * bcrypt/argon2 özeti; zorunlu (yalnız temizlenmiş kayıtta NULL)
+   * argon2 özeti; NULL = davet bağlantısı henüz kullanılmadı (hesap etkin değil)
    */
   password: string | null;
   password_changed_at: Timestamp | null;
@@ -716,6 +730,7 @@ export interface DB {
   "dist.messages": DistMessages;
   "dist.suppressions": DistSuppressions;
   "dist.waves": DistWaves;
+  "iam.password_tokens": IamPasswordTokens;
   "iam.permissions": IamPermissions;
   "iam.role_assignments": IamRoleAssignments;
   "iam.role_permissions": IamRolePermissions;
