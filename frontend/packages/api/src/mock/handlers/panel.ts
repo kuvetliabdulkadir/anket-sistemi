@@ -6,13 +6,16 @@ import { effectivePerms, managers, packageNameOf } from '../data/managers';
 
 /** Tanıtım rolleri: admin/ik/birim yönetici deposundaki kişilerdir (yetkileri Yöneticiler ekranından değişir) */
 const ROLE_USER: Record<Exclude<DemoRole, 'calisan'>, string> = { admin: 'u-admin', ik: 'u-ik', birim: 'u-birim' };
-const CALISAN: Omit<Me, 'pendingCount'> = { id: 'u-calisan', name: 'Ali Veli', packageName: null, isAdmin: false, permissions: [] };
+/** Tanıtımda oturum ve 2FA akışları yok: bu alanlar hep "sorun yok" değerinde. */
+const OTURUM_DURUMU = { totpEnabled: false, mustChangePassword: false, totpRequired: false, needsTotp: false } as const;
+
+const CALISAN: Omit<Me, 'pendingCount'> = { id: 'u-calisan', name: 'Ali Veli', packageName: null, isAdmin: false, permissions: [], ...OTURUM_DURUMU };
 
 function roleUser(r: DemoRole): Omit<Me, 'pendingCount'> {
   const m = r === 'calisan' ? undefined : managers.find((x) => x.id === ROLE_USER[r]);
   if (!m) return CALISAN;
   const active = m.status === 'active';
-  return { id: m.id, name: m.name, packageName: active ? packageNameOf(m) : null, isAdmin: active && m.isAdmin, permissions: effectivePerms(m) };
+  return { id: m.id, name: m.name, packageName: active ? packageNameOf(m) : null, isAdmin: active && m.isAdmin, permissions: effectivePerms(m), ...OTURUM_DURUMU };
 }
 
 const days = (n: number) => new Date(Date.now() + n * 86400000).toISOString();

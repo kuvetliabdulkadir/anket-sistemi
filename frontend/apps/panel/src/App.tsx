@@ -1,10 +1,15 @@
 // Panelin sayfa yönlendirmesi. Her yönetim sayfası yetki kontrolünden (Guard) geçer.
 // Yönetim yetkisi olmayan kişi ana sayfaya gelince Bekleyen Anketlerim'e yönlendirilir.
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
+import { ApiError } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, ErrorState, LogoMark } from '@anket/ui';
 import { can, hasManagement, useMe } from './auth';
+import { LoginPage } from './auth/LoginPage';
+import { PasswordChangePage } from './auth/PasswordChangePage';
+import { TotpPage } from './auth/TotpPage';
+import { TotpSetupPage } from './auth/TotpSetupPage';
 import { DEMO } from './demo';
 import { DashboardPage } from './dashboard/DashboardPage';
 import { DispatchesPage } from './dispatches/list/DispatchesPage';
@@ -41,7 +46,9 @@ import { TemplatesPage } from './templates/TemplatesPage';
 
 export function App() {
   const { t } = useTranslation('panel');
-  const { data: me, isLoading, isError, refetch } = useMe();
+  const { data: me, isLoading, isError, error, refetch } = useMe();
+  // Zorunlu olmayan 2FA kurulumunu kullanıcı "sonra" diyerek geçebilir (oturum boyunca).
+  const [setupErtelendi, setSetupErtelendi] = useState(false);
 
   // Örnek portal sayfası panel iskeleti olmadan açılır
   if (DEMO && location.pathname === '/tanitim/portal') return <DemoPortal />;
@@ -53,6 +60,9 @@ export function App() {
       </div>
     );
   }
+  // 401: oturum yok veya düşmüş → giriş ekranı. (Hata ekranı yalnız gerçek arıza için.)
+  if (isError && error instanceof ApiError && error.status === 401) return <LoginPage />;
+
   if (isError || !me) {
     return (
       <div className="app-fallback">
@@ -63,6 +73,15 @@ export function App() {
         />
       </div>
     );
+  }
+
+  // Oturum açıldı ama yarım kalmış durumlar. Sıra önemli: önce girişin tamamlanması,
+  // sonra geçici parola, en sonda 2FA kurulumu.
+  if (me.needsTotp) return <TotpPage />;
+  if (me.mustChangePassword) return <PasswordChangePage forced />;
+  // Hassas izni olup 2FA kurmayan kullanıcı o izinleri kullanamaz: kurulum ekranı açılır.
+  if (me.totpRequired && !setupErtelendi) {
+    return <TotpSetupPage required onCancel={() => setSetupErtelendi(true)} />;
   }
 
   // Menüdeki yönetim sayfaları (henüz yapılmayanlar yer tutucu)

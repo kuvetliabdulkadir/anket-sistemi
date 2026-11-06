@@ -11,6 +11,8 @@ export type Permission =
   | 'dispatch.send' | 'automation.manage' | 'channel.sms' | 'channel.portal' | 'channel.whatsapp'
   | 'dispatch.named' | 'customer.followup'
   | 'report.view' | 'report.export' | 'report.rawComments'
+  // Faz 5 için sunucu kataloğunda tanımlı hassas izinler (uçları sonra gelecek)
+  | 'report.respondentList' | 'report.questionRespondents' | 'report.revealIdentity'
   | 'people.manage' | 'people.import' | 'people.revealPhone' | 'groups.manage'
   | 'units.manage'
   | 'messageTemplates.manage';
@@ -23,6 +25,10 @@ export interface Me {
   isAdmin: boolean;
   permissions: Permission[];
   pendingCount: number; // menüdeki "Bekleyen Anketlerim" rozeti
+  totpEnabled: boolean; // iki adımlı doğrulama kurulu mu
+  mustChangePassword: boolean; // geçici parola: önce parola değiştirilir
+  totpRequired: boolean; // hassas izni var ama 2FA kurulu değil: kurulum zorunlu
+  needsTotp: boolean; // giriş yarım: kod bekleniyor
 }
 
 /** Bekleyen anket kartı (tasarım 8.3). Tamamlananlar ve zaman bilgisi gelmez. */
@@ -45,9 +51,53 @@ export interface Notification {
   href?: string;
 }
 
+/** Girişin sonucu: ekran buna göre yönlendirir. */
+export interface LoginResult {
+  mustChangePassword: boolean;
+  needsTotp: boolean;
+}
+
+/** Girişin ikinci adımının sonucu. */
+export interface TotpVerifyResult {
+  usedRecoveryCode: boolean;
+  remainingRecoveryCodes: number;
+}
+
+/** 2FA kurulumu: QR görüntüsü sunucuda üretilir, elle girmek için secret da gelir. */
+export interface TotpSetup {
+  qrDataUrl: string;
+  secret: string;
+}
+
 export const authApi = {
   me: () => apiFetch<Me>('/me'),
   logout: () => apiFetch<void>('/auth/logout', { method: 'POST' }),
+
+  /** E-posta + parola. Başarılıysa oturum çerezi yazılır. */
+  login: (email: string, password: string) =>
+    apiFetch<LoginResult>('/auth/login', { method: 'POST', body: { email, password } }),
+
+  /** Parola değiştirme (geçici parola akışı da bunu kullanır). */
+  changePassword: (currentPassword: string, newPassword: string) =>
+    apiFetch<void>('/auth/password', { method: 'POST', body: { currentPassword, newPassword } }),
+
+  /** Girişin ikinci adımı: 6 haneli kod veya kurtarma kodu. */
+  totpVerify: (code: string) =>
+    apiFetch<TotpVerifyResult>('/auth/totp', { method: 'POST', body: { code } }),
+
+  /** 2FA kurulumunu başlatır (henüz onaylanmaz). */
+  totpSetup: () => apiFetch<TotpSetup>('/auth/totp/setup', { method: 'POST' }),
+
+  /** Kurulumu onaylar; kurtarma kodları yalnız bu yanıtta gelir. */
+  totpConfirm: (code: string) =>
+    apiFetch<{ recoveryCodes: string[] }>('/auth/totp/confirm', { method: 'POST', body: { code } }),
+
+  /** 2FA'yı kaldırır (hassas izni olan kullanıcıda sunucu reddeder). */
+  totpRemove: () => apiFetch<void>('/auth/totp', { method: 'DELETE' }),
+
+  /** Hassas işlem öncesi yeniden doğrulama; gerekçe denetim kaydına yazılır. */
+  stepUp: (code: string, reason?: string) =>
+    apiFetch<void>('/auth/totp/stepup', { method: 'POST', body: reason ? { code, reason } : { code } }),
 };
 
 export const meApi = {

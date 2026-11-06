@@ -2246,5 +2246,94 @@
       "folder": "Klasör",
       "briefcase": "Şirket"
     }
+  },
+  "auth": {
+    "retry": "Tekrar dene",
+    "login": {
+      "title": "Giriş",
+      "subtitle": "Panele girmek için e-posta adresinizi ve parolanızı yazın.",
+      "email": "E-posta",
+      "password": "Parola",
+      "submit": "Giriş yap"
+    },
+    "totp": {
+      "title": "Doğrulama kodu",
+      "subtitle": "Doğrulama uygulamanızdaki 6 haneli kodu yazın.",
+      "recoverySubtitle": "Kurulumda aldığınız kurtarma kodlarından birini yazın.",
+      "codeLabel": "Kod",
+      "codeHint": "Kod 30 saniyede bir değişir.",
+      "recoveryLabel": "Kurtarma kodu",
+      "recoveryHint": "Her kod yalnız bir kez kullanılabilir.",
+      "submit": "Doğrula",
+      "useRecovery": "Telefonuma erişemiyorum, kurtarma kodu kullanacağım",
+      "useCode": "Doğrulama uygulamasındaki kodu kullanacağım",
+      "cancel": "Vazgeç ve çıkış yap"
+    },
+    "setup": {
+      "title": "İki adımlı doğrulama",
+      "subtitle": "Hesabınızı korumak için doğrulama uygulaması bağlayın.",
+      "requiredSubtitle": "Hassas yetkileriniz olduğu için bu yetkileri kullanabilmeniz adına iki adımlı doğrulama gerekiyor.",
+      "loading": "Kurulum hazırlanıyor…",
+      "step1": "Telefonunuzda bir doğrulama uygulaması açın (Google Authenticator, Microsoft Authenticator).",
+      "step2": "Aşağıdaki kare kodu okutun.",
+      "step3": "Uygulamada görünen 6 haneli kodu yazın.",
+      "qrAlt": "Doğrulama uygulaması için kare kod",
+      "manual": "Kare kodu okutamıyorsanız bu anahtarı elle girin:",
+      "codeLabel": "Uygulamadaki kod",
+      "codeHint": "Kod 30 saniyede bir değişir.",
+      "submit": "Doğrula ve kur",
+      "later": "Sonra kuracağım",
+      "laterRequired": "Şimdi kurmayacağım (hassas yetkileri kullanamam)",
+      "codesTitle": "Kurtarma kodlarınız",
+      "codesSubtitle": "İki adımlı doğrulama kuruldu.",
+      "codesWarnTitle": "Bu kodlar bir daha gösterilmeyecek",
+      "codesWarnText": "Telefonunuza erişemediğinizde giriş yapmanın tek yolu bu kodlar. Güvenli bir yere kaydedin; her kod bir kez kullanılır.",
+      "copy": "Kodları kopyala",
+      "copied": "Kopyalandı",
+      "done": "Kaydettim, panele geç"
+    },
+    "password": {
+      "title": "Parola değiştirme",
+      "subtitle": "Yeni parolanızı yazın.",
+      "forcedSubtitle": "Geçici bir parolayla giriş yaptınız. Devam etmek için parolanızı değiştirin.",
+      "current": "Mevcut parola",
+      "new": "Yeni parola",
+      "repeat": "Yeni parola (tekrar)",
+      "rule": "En az 10 karakter; harf ve rakam içermeli.",
+      "mismatch": "İki parola aynı değil.",
+      "submit": "Parolayı değiştir",
+      "cancel": "Vazgeç"
+    },
+    "stepup": {
+      "title": "Kimliğinizi doğrulayın",
+      "text": "Bu bilgiyi açmak için doğrulama kodunuzu yeniden yazmanız gerekiyor. Doğrulama 5 dakika geçerli olur.",
+      "codeLabel": "Doğrulama kodu",
+      "reasonLabel": "Gerekçe (isteğe bağlı)",
+      "reasonHint": "Bu bilgiyi neden açtığınız işlem kaydına yazılır.",
+      "submit": "Doğrula",
+      "cancel": "Vazgeç",
+      "close": "Kapat"
+    },
+    "errors": {
+      "INVALID_CREDENTIALS": "E-posta veya parola yanlış.",
+      "ACCOUNT_LOCKED": "Çok sayıda hatalı deneme yapıldı. {minutes} dakika sonra tekrar deneyin.",
+      "ACCOUNT_DISABLED": "Bu hesap kapatılmış. Yöneticinizle görüşün.",
+      "RATE_LIMITED": "Çok fazla deneme yapıldı. {minutes} dakika sonra tekrar deneyin.",
+      "WEAK_PASSWORD": "Parola kurallara uymuyor: en az 10 karakter, harf ve rakam.",
+      "TOTP_INVALID": "Kod doğru değil. Uygulamadaki güncel kodu yazın.",
+      "TOTP_NOT_STARTED": "Kurulum başlatılmamış. Sayfayı yenileyip tekrar deneyin.",
+      "TOTP_NOT_ENABLED": "Bu hesapta iki adımlı doğrulama kurulu değil.",
+      "TOTP_ALREADY_ENABLED": "İki adımlı doğrulama zaten kurulu.",
+      "TOTP_REQUIRED": "Bu işlem için iki adımlı doğrulama kurmanız gerekiyor.",
+      "TOTP_REQUIRED_BY_PERMISSION": "Hassas yetkileriniz olduğu için iki adımlı doğrulamayı kaldıramazsınız.",
+      "TOTP_PENDING": "Giriş tamamlanmadı. Doğrulama kodunuzu yazın.",
+      "STEPUP_REQUIRED": "Devam etmek için kimliğinizi yeniden doğrulamanız gerekiyor.",
+      "PASSWORD_CHANGE_REQUIRED": "Devam etmek için parolanızı değiştirmeniz gerekiyor.",
+      "VALIDATION_FAILED": "Girilen bilgiler geçerli değil.",
+      "NETWORK_ERROR": "Sunucuya ulaşılamadı. Bağlantınızı kontrol edin.",
+      "SERVER_ERROR": "Bir sorun oluştu. Tekrar deneyin.",
+      "emailInvalid": "Geçerli bir e-posta adresi yazın.",
+      "unknown": "Beklenmeyen bir hata oluştu."
+    }
   }
 }

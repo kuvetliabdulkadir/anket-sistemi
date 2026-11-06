@@ -1,11 +1,16 @@
 // Oturumdaki kişi ve yetki kontrolü.
 // Arayüzdeki gizleme yalnız kolaylıktır; asıl kontrol sunucuda yapılır.
 import { useQuery } from '@tanstack/react-query';
-import { authApi, type Me, type Permission } from '@anket/api';
+import { ApiError, authApi, type Me, type Permission } from '@anket/api';
 
 /** Oturumdaki kişiyi getirir (tüm sayfalar paylaşır) */
 export function useMe() {
-  return useQuery({ queryKey: ['me'], queryFn: authApi.me });
+  return useQuery({
+    queryKey: ['me'],
+    queryFn: authApi.me,
+    // 401 "oturum yok" demektir, geçici bir arıza değil: tekrar denemek giriş ekranını geciktirir.
+    retry: (deneme, hata) => !(hata instanceof ApiError && hata.status === 401) && deneme < 1,
+  });
 }
 
 /** Kişinin bu yetkisi var mı (admin her şeyi yapabilir) */

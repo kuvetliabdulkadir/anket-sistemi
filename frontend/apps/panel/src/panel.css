@@ -944,3 +944,117 @@ a { text-decoration: none; }
   .pnote { flex-wrap: wrap; }
   .pnote__action { width: 100%; }
 }
+
+/* ---------------------------------------------------------------
+   Giriş ekranları (auth/*). Panel iskeleti yok: tek ortalı sütun.
+   --------------------------------------------------------------- */
+.authp {
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  padding: 32px 16px 16px;
+  background: var(--bg);
+}
+.authp__box {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: center;
+}
+.authp__logo { height: 36px; margin-bottom: 20px; }
+.authp__title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text);
+}
+.authp__subtitle {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-2);
+  text-align: center;
+}
+.authp__card {
+  width: 100%;
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+.authp__footer { margin-top: 14px; text-align: center; }
+.authp__brand {
+  margin: 24px 0 0;
+  font-size: 12px;
+  color: var(--text-2);
+}
+/* Form: alanlar alt alta, buton tam genişlik. */
+.authp__form { display: flex; flex-direction: column; gap: 14px; }
+.authp__submit { width: 100%; justify-content: center; }
+.authp__switch { align-self: center; text-align: center; }
+.authp__hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+/* Doğrulama kodu alanı: haneler okunur dursun. */
+.authp__code {
+  text-align: center;
+  font-size: 22px;
+  letter-spacing: 6px;
+  font-variant-numeric: tabular-nums;
+}
+/* Kurulum adımları */
+.authp__steps {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+.authp__qr {
+  display: block;
+  width: 200px;
+  height: 200px;
+  margin: 0 auto 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff; /* kare kod her temada beyaz zeminde okunur */
+}
+.authp__secret {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--field);
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+  letter-spacing: 1px;
+  word-break: break-all;
+}
+/* Kurtarma kodları: iki sütun, tek aralıklı yazı. */
+.authp__codes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 16px;
+  margin: 16px 0;
+  padding: 12px;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  font-family: ui-monospace, monospace;
+  font-size: 15px;
+  letter-spacing: 1px;
+  text-align: center;
+}
+.authp__actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+@media (max-width: 480px) {
+  .authp__codes { grid-template-columns: 1fr; }
+}

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Bell, ChevronDown, Menu, Monitor, Moon, Sun } from 'lucide-react';
-import { demoApi, type DemoRole, type Me } from '@anket/api';
+import { authApi, demoApi, type DemoRole, type Me } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { useThemePref, type ThemePref } from '@anket/ui';
 import { DEMO, getDemoRole, saveDemoRole } from '../demo';
@@ -70,6 +70,7 @@ function UserMenu({ me, open, setOpen }: { me: Me; open: boolean; setOpen: (v: b
   const { t } = useTranslation('panel');
   const ref = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const initials = me.name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase();
 
   // Dışarı tıklayınca kapat
@@ -94,7 +95,27 @@ function UserMenu({ me, open, setOpen }: { me: Me; open: boolean; setOpen: (v: b
           </div>
           <button type="button" role="menuitem" className="popover__item" onClick={() => { setOpen(false); navigate('/etkinligim'); }}>{t('topbar.myActivity')}</button>
           <span className="popover__item is-static">{t('topbar.language')}</span>
-          <button type="button" role="menuitem" className="popover__item">{t('topbar.logout')}</button>
+          <button
+            type="button"
+            role="menuitem"
+            className="popover__item"
+            onClick={async () => {
+              setOpen(false);
+              // Sunucu hatası olsa bile yerel önbellek boşaltılır: kullanıcı dışarıda kalsın.
+              try {
+                await authApi.logout();
+              } finally {
+                // Önce diğer sayfaların verisi silinir; 'me' silinmez çünkü silinen sorgu
+                // yeniden çalışmaz ve ekran eski haliyle kalırdı. 'me' yeniden okunur,
+                // 401 gelince App giriş ekranına döner.
+                queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' });
+                navigate('/');
+                await queryClient.invalidateQueries({ queryKey: ['me'] });
+              }
+            }}
+          >
+            {t('topbar.logout')}
+          </button>
         </div>
       )}
     </div>
