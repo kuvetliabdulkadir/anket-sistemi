@@ -1,14 +1,16 @@
 // Uygulama açılışı: güvenlik başlıkları, çerez okuma, CORS, /api öneki ve DTO doğrulama.
 // Panel ve anket ayrı alan adlarında (Karar 13), bu yüzden CORS listesi ortamdan okunur.
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationPipe, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module.js';
+import { ApiExceptionFilter } from './common/api-exception.filter.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
   const cfg = app.get(ConfigService);
 
   // Güvenlik başlıkları. CSP burada kapalı: panel ve anket statiklerini Nginx servis ediyor,
@@ -29,6 +31,12 @@ async function bootstrap() {
       transform: true,
     }),
   );
+
+  // Her hata sözleşmedeki { code, fields? } biçiminde çıksın.
+  app.useGlobalFilters(new ApiExceptionFilter());
+
+  // Nginx arkasında çalışacak: istemci IP'si X-Forwarded-For'dan okunsun.
+  app.set('trust proxy', true);
 
   // Virgülle ayrılmış köken listesi. credentials: true → çerez yalnız bu kökenlere gider.
   const origins = (cfg.get<string>('CORS_ORIGINS') ?? '')

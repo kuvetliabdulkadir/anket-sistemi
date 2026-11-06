@@ -1,0 +1,57 @@
+// Oturum doğrulama. Çerezdeki oturum id'si iam.sessions'ta geçerli mi diye bakar ve
+// kullanıcıyı isteğe yazar; sonraki katmanlar (controller, Adım 7'deki permission.guard)
+// bunu kullanır.
+//
+// Geçici parolayla girenler (must_change_password) yalnız @AllowPasswordChange() işaretli
+// uçlara girebilir; kural burada tek yerde durur.
+import {
+  CanActivate,
+  Injectable,
+  SetMetadata,
+  type ExecutionContext,
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import type { Request } from 'express';
+import { errors } from '../../common/api-error.js';
+import { AuthRepository, type SessionUser } from './auth.repository.js';
+import { SESSION_COOKIE } from './cookie.js';
+
+/** Geçici parolalı kullanıcının da girebileceği uçlar (çıkış, parola değiştirme, /me). */
+export const ALLOW_PASSWORD_CHANGE = 'allowPasswordChange';
+export const AllowPasswordChange = () => SetMetadata(ALLOW_PASSWORD_CHANGE, true);
+
+/** İstek nesnesine eklenen kullanıcı. */
+export interface RequestWithUser extends Request {
+  user?: SessionUser;
+}
+
+@Injectable()
+export class SessionGuard implements CanActivate {
+  constructor(
+    private readonly repo: AuthRepository,
+    private readonly reflector: Reflector,
+  ) {}
+
+  async canActivate(ctx: ExecutionContext): Promise<boolean> {
+    const req = ctx.switchToHttp().getRequest<RequestWithUser>();
+
+    const sessionId = req.cookies?.[SESSION_COOKIE] as string | undefined;
+    if (!sessionId) throw errors.unauthenticated();
+
+    const kullanici = await this.repo.touchSession(sessionId);
+    if (!kullanici) throw errors.unauthenticated();
+
+    req.user = kullanici;
+
+    // Geçici parola: başka hiçbir uç açılmaz.
+    if (kullanici.mustChangePassword) {
+      const izinli = this.reflector.getAllAndOverride<boolean>(ALLOW_PASSWORD_CHANGE, [
+        ctx.getHandler(),
+        ctx.getClass(),
+      ]);
+      if (!izinli) throw errors.passwordChangeRequired();
+    }
+
+    return true;
+  }
+}

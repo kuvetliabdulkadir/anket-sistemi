@@ -1,15 +1,21 @@
 // Kök modül. Faz ilerledikçe modules/ altındaki modüller buraya eklenir.
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { AuditModule } from './audit/audit.module.js';
 import { DbModule } from './db/db.module.js';
 import { HealthModule } from './health/health.module.js';
+import { AuthModule } from './modules/auth/auth.module.js';
+import { MeModule } from './modules/me/me.module.js';
 
 @Module({
   imports: [
     // .env dosyasını okur, ConfigService'i her yerde kullanılabilir yapar.
     ConfigModule.forRoot({ isGlobal: true, cache: true }),
     DbModule,
+    AuditModule,
     HealthModule,
+    AuthModule,
+    MeModule,
   ],
 })
 export class AppModule {}

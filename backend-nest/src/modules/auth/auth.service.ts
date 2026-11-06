@@ -1,0 +1,170 @@
+// Girişin iş kuralları. Kural: service yalnız işi bilir; HTTP ve SQL ayrı katmanlarda.
+//
+// ÖNEMLİ — transaction ve hata: başarısız giriş de iz bırakmak zorunda (sayaç + denetim kaydı).
+// Hata transaction'ın İÇİNDE fırlatılırsa transaction geri alınır ve o iz silinir; bu yüzden
+// başarısızlık kaydı kendi transaction'ında yazılıp commit edilir, hata ondan SONRA fırlatılır.
+import { Injectable, Logger } from '@nestjs/common';
+import { AuditService } from '../../audit/audit.service.js';
+import { errors } from '../../common/api-error.js';
+import { AuthRepository, type LoginUser } from './auth.repository.js';
+import { SESSION_TTL_MS } from './cookie.js';
+import { hashPassword, isStrongEnough, verifyPassword } from './password.js';
+
+/** Hatalı deneme sınırı ve kilit süresi (şemadaki yoruma göre: 10 deneme → 15 dk). */
+const HATALI_DENEME_SINIRI = 10;
+const KILIT_DAKIKA = 15;
+
+export interface LoginSonucu {
+  sessionId: string;
+  expiresAt: Date;
+  mustChangePassword: boolean;
+  /** Adım 8'de TOTP gelince dolacak; şimdilik her zaman false. */
+  needsTotp: boolean;
+}
+
+@Injectable()
+export class AuthService {
+  private readonly log = new Logger('Auth');
+
+  constructor(
+    private readonly repo: AuthRepository,
+    private readonly audit: AuditService,
+  ) {}
+
+  /**
+   * E-posta + parola ile giriş.
+   * Hatanın sebebi istemciye söylenmez (kullanıcı var mı sorusu sızmasın); yalnız kilit
+   * durumu ayrı kodla bildirilir, çünkü kullanıcının ne kadar bekleyeceğini bilmesi gerekir.
+   */
+  async login(
+    email: string,
+    parola: string,
+    ip: string | null,
+    userAgent: string | null,
+  ): Promise<LoginSonucu> {
+    const kullanici = await this.repo.findUserByEmail(email);
+
+    // Kullanıcı yok: yazılacak kiracı da yok, bu yüzden yalnız sunucu kaydına düşer.
+    if (!kullanici) {
+      this.log.warn(`Giriş denemesi — kullanıcı bulunamadı (${ip ?? 'ip yok'})`);
+      throw errors.invalidCredentials();
+    }
+
+    if (kullanici.status !== 'active') {
+      await this.basarisizKaydet(kullanici, ip, 'disabled', false);
+      throw errors.accountDisabled();
+    }
+
+    // Kilit sürüyor: parola doğru olsa bile denenmez.
+    if (kullanici.locked_until && kullanici.locked_until > new Date()) {
+      await this.basarisizKaydet(kullanici, ip, 'locked', false);
+      throw errors.accountLocked(kullanici.locked_until);
+    }
+
+    if (!(await verifyPassword(parola, kullanici.password))) {
+      const kilit = await this.basarisizKaydet(kullanici, ip, 'bad_password', true);
+      // Bu denemeyle kilit düştüyse kullanıcıya bekleme süresi söylenir.
+      if (kilit && kilit > new Date()) throw errors.accountLocked(kilit);
+      throw errors.invalidCredentials();
+    }
+
+    // Buradan sonrası başarı yolu: tek transaction, hata yoksa commit.
+    const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
+    const sessionId = await this.repo.transaction(async (trx) => {
+      await this.repo.registerSuccessfulLogin(trx, kullanici.id);
+      const id = await this.repo.createSession(trx, kullanici.id, expiresAt, ip, userAgent);
+      await this.audit.append(trx, {
+        tenantId: kullanici.tenant_id,
+        actorId: kullanici.id,
+        action: 'auth.login',
+        subjectType: 'session',
+        subjectId: id,
+        ip,
+      });
+      return id;
+    });
+
+    return {
+      sessionId,
+      expiresAt,
+      mustChangePassword: kullanici.must_change_password,
+      needsTotp: false,
+    };
+  }
+
+  /**
+   * Başarısız denemeyi kalıcı yazar (kendi transaction'ı, commit edilir).
+   * @param sayacArt Yalnız parola yanlışsa true; kilitli veya pasif hesapta sayaç artırılmaz.
+   * @returns Varsa kilidin bittiği an.
+   */
+  private async basarisizKaydet(
+    kullanici: LoginUser,
+    ip: string | null,
+    sebep: string,
+    sayacArt: boolean,
+  ): Promise<Date | null> {
+    return this.repo.transaction(async (trx) => {
+      const kilit = sayacArt
+        ? await this.repo.registerFailedLogin(trx, kullanici.id, HATALI_DENEME_SINIRI, KILIT_DAKIKA)
+        : null;
+
+      await this.audit.append(trx, {
+        tenantId: kullanici.tenant_id,
+        actorId: kullanici.id,
+        action: 'auth.login_failed',
+        meta: { reason: sebep, locked: kilit != null },
+        ip,
+      });
+
+      return kilit;
+    });
+  }
+
+  /** Çıkış: oturum kapatılır ve denetime yazılır. */
+  async logout(sessionId: string, userId: string, tenantId: string, ip: string | null): Promise<void> {
+    await this.repo.transaction(async (trx) => {
+      await this.repo.revokeSession(trx, sessionId);
+      await this.audit.append(trx, {
+        tenantId,
+        actorId: userId,
+        action: 'auth.logout',
+        subjectType: 'session',
+        subjectId: sessionId,
+        ip,
+      });
+    });
+  }
+
+  /**
+   * Parola değiştirme. Mevcut parola doğrulanır, yeni parola kurallara bakılır ve
+   * kullanıcının **diğer** oturumları kapatılır (parola sızdıysa diğer cihazlar düşer).
+   */
+  async changePassword(
+    userId: string,
+    tenantId: string,
+    sessionId: string,
+    mevcut: string,
+    yeni: string,
+    ip: string | null,
+  ): Promise<void> {
+    // Doğrulamalar transaction dışında: hata durumunda geri alınacak bir şey olmasın.
+    const ozet = await this.repo.getPasswordHash(userId);
+    if (!(await verifyPassword(mevcut, ozet))) throw errors.invalidCredentials();
+    if (!isStrongEnough(yeni)) throw errors.weakPassword();
+
+    const yeniOzet = await hashPassword(yeni);
+
+    await this.repo.transaction(async (trx) => {
+      await this.repo.updatePassword(trx, userId, yeniOzet);
+      await this.repo.revokeOtherSessions(trx, userId, sessionId);
+      await this.audit.append(trx, {
+        tenantId,
+        actorId: userId,
+        action: 'auth.password_changed',
+        subjectType: 'user',
+        subjectId: userId,
+        ip,
+      });
+    });
+  }
+}
