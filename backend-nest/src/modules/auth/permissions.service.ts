@@ -20,6 +20,12 @@ export interface EtkinYetki {
   sensitiveUntil: Record<string, string | null>;
 }
 
+/** Kullanıcının rol adları, tekilleştirilmiş ve birleştirilmiş. */
+function rolAdlari(roller: readonly { rolAdi: string }[]): string | null {
+  const adlar = [...new Set(roller.map((r) => r.rolAdi).filter(Boolean))];
+  return adlar.length > 0 ? adlar.join(', ') : null;
+}
+
 @Injectable()
 export class PermissionsService {
   constructor(private readonly repo: AuthRepository) {}
@@ -52,7 +58,8 @@ export class PermissionsService {
 
     return {
       permissions: [...kodlar],
-      packageName: roller.find((r) => r.rolAdi)?.rolAdi ?? null,
+      // İki rolü olan kullanıcıda ikincisi kaybolmasın: adlar birleştirilir.
+      packageName: rolAdlari(roller),
       scope: buildScope(kapsamSatirlari, false),
       sensitiveUntil,
     };

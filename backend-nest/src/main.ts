@@ -35,8 +35,10 @@ async function bootstrap() {
   // Her hata sözleşmedeki { code, fields? } biçiminde çıksın.
   app.useGlobalFilters(new ApiExceptionFilter());
 
-  // Nginx arkasında çalışacak: istemci IP'si X-Forwarded-For'dan okunsun.
-  app.set('trust proxy', true);
+  // İstemci IP'si: yalnız ters vekil arkasında X-Forwarded-For'a güvenilir.
+  // Doğrudan erişilebilen bir sunucuda bu açık olursa istemci başlığı uydurup
+  // denetim kaydına yanlış IP yazdırabilir, bu yüzden varsayılan KAPALI.
+  if (cfg.get('TRUST_PROXY') === 'true') app.set('trust proxy', true);
 
   // Virgülle ayrılmış köken listesi. credentials: true → çerez yalnız bu kökenlere gider.
   const origins = (cfg.get<string>('CORS_ORIGINS') ?? '')

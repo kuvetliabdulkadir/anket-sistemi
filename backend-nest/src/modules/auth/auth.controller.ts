@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
+import { LoginRateLimitGuard } from '../../common/rate-limit.guard.js';
 import { AuthService } from './auth.service.js';
 import { CurrentUser } from './current-user.decorator.js';
 import { SESSION_COOKIE, sessionCookieOptions } from './cookie.js';
@@ -32,6 +33,8 @@ export class AuthController {
    */
   @Post('login')
   @HttpCode(200)
+  // IP bazlı fren: hesap kilidi tek hesabı korur, bu da e-posta listesi denemeyi durdurur.
+  @UseGuards(LoginRateLimitGuard)
   async login(
     @Body() dto: LoginDto,
     @Req() req: Request,

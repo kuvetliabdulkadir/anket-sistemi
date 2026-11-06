@@ -1,0 +1,85 @@
+// IP bazlı hız sınırı. Hesap başına kilit (iam.users.locked_until) tek hesaba yapılan
+// saldırıyı durdurur ama saldırgan her denemede başka e-posta yazarsa hiçbir fren olmaz;
+// bu guard o açığı kapatır.
+//
+// Sayaç süreç belleğinde tutulur. Tek API süreci için yeterli; birden fazla süreç
+// çalıştırıldığında sınır süreç başına uygulanır (o noktada Nginx limit_req veya
+// paylaşımlı sayaç gerekir — Faz 7 dağıtım işi).
+import {
+  CanActivate,
+  HttpStatus,
+  Injectable,
+  type ExecutionContext,
+} from '@nestjs/common';
+import type { Request } from 'express';
+import { ApiError } from './api-error.js';
+
+/** Bir IP'nin penceredeki denemeleri. */
+interface Pencere {
+  sayi: number;
+  /** Pencerenin bittiği an (ms). */
+  bitis: number;
+}
+
+export interface RateLimitAyar {
+  /** Pencere uzunluğu (ms). */
+  pencereMs: number;
+  /** Pencerede kabul edilen en fazla istek. */
+  enFazla: number;
+}
+
+/**
+ * Sayaçları tutan temel guard. Alt sınıf ayarları verir.
+ * Bellek sızmaması için her çağrıda süresi geçmiş kayıtlar ayıklanır.
+ */
+export abstract class RateLimitGuard implements CanActivate {
+  private readonly pencereler = new Map<string, Pencere>();
+  protected abstract ayar(): RateLimitAyar;
+
+  canActivate(ctx: ExecutionContext): boolean {
+    const req = ctx.switchToHttp().getRequest<Request>();
+    const anahtar = req.ip ?? 'bilinmeyen';
+    const { pencereMs, enFazla } = this.ayar();
+    const simdi = Date.now();
+
+    this.temizle(simdi);
+
+    const mevcut = this.pencereler.get(anahtar);
+    if (!mevcut || mevcut.bitis <= simdi) {
+      this.pencereler.set(anahtar, { sayi: 1, bitis: simdi + pencereMs });
+      return true;
+    }
+
+    mevcut.sayi += 1;
+    if (mevcut.sayi > enFazla) {
+      const kalanSaniye = Math.ceil((mevcut.bitis - simdi) / 1000);
+      throw new ApiError(HttpStatus.TOO_MANY_REQUESTS, 'RATE_LIMITED', {
+        retryAfter: String(kalanSaniye),
+      });
+    }
+    return true;
+  }
+
+  /** Testlerde sayaçları sıfırlamak için. */
+  sifirla(): void {
+    this.pencereler.clear();
+  }
+
+  private temizle(simdi: number): void {
+    for (const [k, v] of this.pencereler) {
+      if (v.bitis <= simdi) this.pencereler.delete(k);
+    }
+  }
+}
+
+/**
+ * Giriş uçları için sınır: 10 dakikada 30 deneme.
+ * Normal kullanıcı parolasını birkaç kez yanlış yazar; 30 deneme onu etkilemez ama
+ * e-posta listesi deneyen bir saldırganı durdurur.
+ */
+@Injectable()
+export class LoginRateLimitGuard extends RateLimitGuard {
+  protected ayar(): RateLimitAyar {
+    return { pencereMs: 10 * 60 * 1000, enFazla: 30 };
+  }
+}

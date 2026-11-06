@@ -13,6 +13,7 @@
     "db:reset": "nest build && node --env-file=.env dist/db/reset.js",
     "seed:admin": "nest build && node --env-file=.env dist/db/seed-admin.js",
     "seed:permissions": "nest build && node --env-file=.env dist/db/seed-permissions.js",
+    "db:cleanup-sessions": "nest build && node --env-file=.env dist/db/cleanup-sessions.js",
     "db:types": "kysely-codegen --dialect postgres --out-file src/db/types.generated.ts",
     "docs:db": "node --env-file=.env tools/db-doc/1-dump.cjs .db-doc.json && node tools/db-doc/2-build.cjs .db-doc.json \"../docs/Anket Sistemi — Veritabanı Dokümantasyonu.md\"",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
@@ -25,7 +26,7 @@
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
-    "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
+    "test:e2e": "node --env-file=.env ./node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
