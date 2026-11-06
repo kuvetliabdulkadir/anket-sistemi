@@ -23,6 +23,9 @@ export const errors = {
   /** Oturum yok, süresi geçmiş veya kapatılmış. */
   unauthenticated: () => new ApiError(HttpStatus.UNAUTHORIZED, 'UNAUTHENTICATED'),
 
+  /** Parola doğru ama TOTP kodu bekleniyor: giriş henüz tamamlanmadı. */
+  totpPending: () => new ApiError(HttpStatus.FORBIDDEN, 'TOTP_PENDING'),
+
   /** Geçici parolayla girildi: parola değiştirilmeden başka iş yapılamaz. */
   passwordChangeRequired: () =>
     new ApiError(HttpStatus.FORBIDDEN, 'PASSWORD_CHANGE_REQUIRED'),

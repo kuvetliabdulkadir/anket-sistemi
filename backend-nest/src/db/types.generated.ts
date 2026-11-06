@@ -247,6 +247,10 @@ export interface IamSessions {
    * hassas işlem öncesi TOTP yeniden doğrulaması; 5 dakika geçerli
    */
   stepup_at: Timestamp | null;
+  /**
+   * true: parola doğru ama TOTP kodu bekleniyor; oturum yalnız kod doğrulama ve çıkış için geçerli
+   */
+  totp_pending: Generated<boolean>;
   user_agent: string | null;
   user_id: Int8;
 }

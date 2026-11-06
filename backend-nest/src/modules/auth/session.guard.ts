@@ -21,6 +21,13 @@ import { SESSION_COOKIE } from './cookie.js';
 export const ALLOW_PASSWORD_CHANGE = 'allowPasswordChange';
 export const AllowPasswordChange = () => SetMetadata(ALLOW_PASSWORD_CHANGE, true);
 
+/**
+ * "TOTP bekliyor" durumundaki oturumun girebileceği uçlar: kod doğrulama, çıkış ve /me.
+ * Başka her yerde 403 TOTP_PENDING döner — parola doğru olsa bile giriş tamamlanmamıştır.
+ */
+export const ALLOW_TOTP_PENDING = 'allowTotpPending';
+export const AllowTotpPending = () => SetMetadata(ALLOW_TOTP_PENDING, true);
+
 /** İstek nesnesine eklenen kullanıcı ve (PermissionGuard çalıştıysa) etkin yetkisi. */
 export interface RequestWithUser extends Request {
   user?: SessionUser;
@@ -44,6 +51,15 @@ export class SessionGuard implements CanActivate {
     if (!kullanici) throw errors.unauthenticated();
 
     req.user = kullanici;
+
+    // Giriş yarım: parola doğru ama TOTP kodu girilmemiş.
+    if (kullanici.totpPending) {
+      const izinli = this.reflector.getAllAndOverride<boolean>(ALLOW_TOTP_PENDING, [
+        ctx.getHandler(),
+        ctx.getClass(),
+      ]);
+      if (!izinli) throw errors.totpPending();
+    }
 
     // Geçici parola: başka hiçbir uç açılmaz.
     if (kullanici.mustChangePassword) {

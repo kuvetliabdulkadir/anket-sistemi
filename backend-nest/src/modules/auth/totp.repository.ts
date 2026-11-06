@@ -1,0 +1,137 @@
+// TOTP ve kurtarma kodlarının SQL'i.
+import { Inject, Injectable } from '@nestjs/common';
+import type { Kysely } from 'kysely';
+import { DATABASE } from '../../db/db.module.js';
+import type { Database } from '../../db/kysely.js';
+import type { DB } from '../../db/types.generated.js';
+
+export interface TotpKayit {
+  secretEnc: Buffer;
+  confirmedAt: Date | null;
+  lastStep: string | null;
+}
+
+@Injectable()
+export class TotpRepository {
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  transaction<T>(is: (trx: Kysely<DB>) => Promise<T>): Promise<T> {
+    return this.db.transaction().execute((trx) => is(trx));
+  }
+
+  async get(userId: string): Promise<TotpKayit | null> {
+    const satir = await this.db
+      .selectFrom('iam.user_totp')
+      .select(['secret_enc as secretEnc', 'confirmed_at as confirmedAt', 'last_step as lastStep'])
+      .where('user_id', '=', userId)
+      .executeTakeFirst();
+
+    return satir ?? null;
+  }
+
+  /**
+   * Kurulumu yazar. Yarım kalmış (onaylanmamış) kurulum varsa üzerine yazılır:
+   * kullanıcı QR'ı okumayı bırakıp baştan başlayabilsin.
+   */
+  async upsertSetup(trx: Kysely<DB>, userId: string, secretEnc: Buffer): Promise<void> {
+    await trx
+      .insertInto('iam.user_totp')
+      .values({ user_id: userId, secret_enc: secretEnc })
+      .onConflict((oc) =>
+        oc.column('user_id').doUpdateSet({
+          secret_enc: secretEnc,
+          confirmed_at: null,
+          last_step: null,
+        }),
+      )
+      .execute();
+  }
+
+  /** Kurulumu onaylar (artık giriş sırasında kod istenecek). */
+  async confirm(trx: Kysely<DB>, userId: string, timeStep: number): Promise<void> {
+    await trx
+      .updateTable('iam.user_totp')
+      .set({ confirmed_at: new Date(), last_step: String(timeStep) })
+      .where('user_id', '=', userId)
+      .execute();
+  }
+
+  /** Kabul edilen zaman adımını kaydeder: aynı kod ikinci kez kullanılamaz. */
+  async setLastStep(trx: Kysely<DB>, userId: string, timeStep: number): Promise<void> {
+    await trx
+      .updateTable('iam.user_totp')
+      .set({ last_step: String(timeStep) })
+      .where('user_id', '=', userId)
+      .execute();
+  }
+
+  /** TOTP'yi tamamen kaldırır (kurtarma kodları dahil). */
+  async remove(trx: Kysely<DB>, userId: string): Promise<void> {
+    await trx.deleteFrom('iam.totp_recovery_codes').where('user_id', '=', userId).execute();
+    await trx.deleteFrom('iam.user_totp').where('user_id', '=', userId).execute();
+  }
+
+  /** Kurtarma kodlarını baştan yazar (eskiler geçersiz olur). */
+  async replaceRecoveryCodes(trx: Kysely<DB>, userId: string, ozetler: Buffer[]): Promise<void> {
+    await trx.deleteFrom('iam.totp_recovery_codes').where('user_id', '=', userId).execute();
+    if (ozetler.length === 0) return;
+    await trx
+      .insertInto('iam.totp_recovery_codes')
+      .values(ozetler.map((code_hash) => ({ user_id: userId, code_hash })))
+      .execute();
+  }
+
+  /** Kullanılmamış kurtarma kodlarının özetleri. */
+  async unusedRecoveryCodes(userId: string): Promise<{ id: string; codeHash: Buffer }[]> {
+    return this.db
+      .selectFrom('iam.totp_recovery_codes')
+      .select(['id', 'code_hash as codeHash'])
+      .where('user_id', '=', userId)
+      .where('used_at', 'is', null)
+      .execute();
+  }
+
+  /**
+   * Kurtarma kodunu harcar. Aynı kod iki istekte birden kullanılmasın diye
+   * "yalnız kullanılmamışsa güncelle" koşulu var; etkilenen satır 0 ise kod zaten harcanmış.
+   */
+  async useRecoveryCode(trx: Kysely<DB>, id: string): Promise<boolean> {
+    const sonuc = await trx
+      .updateTable('iam.totp_recovery_codes')
+      .set({ used_at: new Date() })
+      .where('id', '=', id)
+      .where('used_at', 'is', null)
+      .executeTakeFirst();
+
+    return Number(sonuc.numUpdatedRows) === 1;
+  }
+
+  async countUnusedRecoveryCodes(userId: string): Promise<number> {
+    const satir = await this.db
+      .selectFrom('iam.totp_recovery_codes')
+      .select((eb) => eb.fn.countAll<string>().as('n'))
+      .where('user_id', '=', userId)
+      .where('used_at', 'is', null)
+      .executeTakeFirst();
+
+    return Number(satir?.n ?? 0);
+  }
+
+  /** Girişi tamamlar: oturum artık yetkili, step-up da tazelenir. */
+  async completeSession(trx: Kysely<DB>, sessionId: string): Promise<void> {
+    await trx
+      .updateTable('iam.sessions')
+      .set({ totp_pending: false, stepup_at: new Date() })
+      .where('id', '=', sessionId)
+      .execute();
+  }
+
+  /** Hassas işlem öncesi yeniden doğrulama zamanını tazeler (Adım 9 bunu kullanacak). */
+  async touchStepup(trx: Kysely<DB>, sessionId: string): Promise<void> {
+    await trx
+      .updateTable('iam.sessions')
+      .set({ stepup_at: new Date() })
+      .where('id', '=', sessionId)
+      .execute();
+  }
+}

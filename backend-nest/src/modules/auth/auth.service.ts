@@ -18,7 +18,7 @@ export interface LoginSonucu {
   sessionId: string;
   expiresAt: Date;
   mustChangePassword: boolean;
-  /** Adım 8'de TOTP gelince dolacak; şimdilik her zaman false. */
+  /** true: parola doğru ama TOTP kodu bekleniyor (oturum henüz yetkili değil). */
   needsTotp: boolean;
 }
 
@@ -69,16 +69,19 @@ export class AuthService {
     }
 
     // Buradan sonrası başarı yolu: tek transaction, hata yoksa commit.
+    // TOTP onaylıysa oturum "bekliyor" açılır: kod girilene kadar yetkili değil.
+    const needsTotp = kullanici.totpConfirmed;
     const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
     const sessionId = await this.repo.transaction(async (trx) => {
       await this.repo.registerSuccessfulLogin(trx, kullanici.id);
-      const id = await this.repo.createSession(trx, kullanici.id, expiresAt, ip, userAgent);
+      const id = await this.repo.createSession(trx, kullanici.id, expiresAt, ip, userAgent, needsTotp);
       await this.audit.append(trx, {
         tenantId: kullanici.tenant_id,
         actorId: kullanici.id,
         action: 'auth.login',
         subjectType: 'session',
         subjectId: id,
+        meta: needsTotp ? { pending: 'totp' } : null,
         ip,
       });
       return id;
@@ -88,7 +91,7 @@ export class AuthService {
       sessionId,
       expiresAt,
       mustChangePassword: kullanici.must_change_password,
-      needsTotp: false,
+      needsTotp,
     };
   }
 

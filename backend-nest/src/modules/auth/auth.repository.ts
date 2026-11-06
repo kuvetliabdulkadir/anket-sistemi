@@ -19,6 +19,8 @@ export interface LoginUser {
   locked_until: Date | null;
   is_super_admin: boolean;
   status: 'active' | 'passive';
+  /** TOTP kurulu ve onaylı mı (girişte kod istenecek mi). */
+  totpConfirmed: boolean;
 }
 
 /** Oturum doğrulandığında guard'ın elde ettiği kullanıcı. */
@@ -27,10 +29,15 @@ export interface SessionUser {
   userId: string;
   tenantId: string;
   name: string;
+  /** QR etiketinde kullanılır; temizlenmiş kayıtta null olabilir. */
+  email: string | null;
   isSuperAdmin: boolean;
   mustChangePassword: boolean;
   stepupAt: Date | null;
+  /** TOTP kurulu ve onaylı mı. */
   totpConfirmed: boolean;
+  /** Parola doğru ama kod bekleniyor: oturum henüz yetkili değil. */
+  totpPending: boolean;
 }
 
 @Injectable()
@@ -64,6 +71,18 @@ export class AuthRepository {
         'is_super_admin',
         'status',
       ])
+      // TOTP onaylı mı: girişin ikinci adımının gerekip gerekmediği buna bağlı.
+      .select((eb) =>
+        eb
+          .exists(
+            eb
+              .selectFrom('iam.user_totp as t')
+              .select('t.user_id')
+              .whereRef('t.user_id', '=', 'iam.users.id')
+              .where('t.confirmed_at', 'is not', null),
+          )
+          .as('totpConfirmed'),
+      )
       .where(sql<boolean>`lower(email) = lower(${email})`)
       .where('purged_at', 'is', null)
       .limit(2)
@@ -102,17 +121,27 @@ export class AuthRepository {
       .execute();
   }
 
-  /** Yeni oturum açar, çerezde duracak id'yi döner. */
+  /**
+   * Yeni oturum açar, çerezde duracak id'yi döner.
+   * @param totpPending true ise oturum yalnız kod doğrulama ve çıkış için geçerli.
+   */
   async createSession(
     trx: Kysely<DB>,
     userId: string,
     expiresAt: Date,
     ip: string | null,
     userAgent: string | null,
+    totpPending = false,
   ): Promise<string> {
     const satir = await trx
       .insertInto('iam.sessions')
-      .values({ user_id: userId, expires_at: expiresAt, ip, user_agent: userAgent })
+      .values({
+        user_id: userId,
+        expires_at: expiresAt,
+        ip,
+        user_agent: userAgent,
+        totp_pending: totpPending,
+      })
       .returning('id')
       .executeTakeFirstOrThrow();
 
@@ -130,7 +159,12 @@ export class AuthRepository {
       .where('s.id', '=', sessionId)
       .where('s.revoked_at', 'is', null)
       .where('s.expires_at', '>', new Date())
-      .returning(['s.id as sessionId', 's.user_id as userId', 's.stepup_at as stepupAt'])
+      .returning([
+        's.id as sessionId',
+        's.user_id as userId',
+        's.stepup_at as stepupAt',
+        's.totp_pending as totpPending',
+      ])
       .executeTakeFirst();
 
     if (!satir) return null;
@@ -143,6 +177,7 @@ export class AuthRepository {
       .select([
         'u.tenant_id as tenantId',
         'u.name as name',
+        'u.email as email',
         'u.is_super_admin as isSuperAdmin',
         'u.must_change_password as mustChangePassword',
         't.user_id as totpUserId',
@@ -159,10 +194,12 @@ export class AuthRepository {
       userId: satir.userId,
       tenantId: kullanici.tenantId,
       name: kullanici.name,
+      email: kullanici.email,
       isSuperAdmin: kullanici.isSuperAdmin,
       mustChangePassword: kullanici.mustChangePassword,
       stepupAt: satir.stepupAt,
       totpConfirmed: kullanici.totpUserId != null,
+      totpPending: satir.totpPending,
     };
   }
 

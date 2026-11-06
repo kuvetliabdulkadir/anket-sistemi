@@ -101,6 +101,17 @@ afterAll(async () => {
 // Her testten önce kullanıcı durumunu sıfırla: önceki testin kilidi sonrakini etkilemesin.
 beforeEach(async () => {
   hizSiniri.sifirla();
+  // TOTP kayıtları bu dosyanın konusu değil; kalmışsa giriş iki aşamalı olur ve testler bozulur.
+  await pool.query(
+    `DELETE FROM iam.totp_recovery_codes
+      WHERE user_id IN (SELECT id FROM iam.users WHERE email = ANY($1::text[]))`,
+    [[ADMIN, KULLANICI]],
+  );
+  await pool.query(
+    `DELETE FROM iam.user_totp
+      WHERE user_id IN (SELECT id FROM iam.users WHERE email = ANY($1::text[]))`,
+    [[ADMIN, KULLANICI]],
+  );
   await pool.query(
     `UPDATE iam.users SET failed_login_count = 0, locked_until = NULL, must_change_password = false,
             status = 'active', deactivated_at = NULL

@@ -15,7 +15,7 @@ import { LoginRateLimitGuard } from '../../common/rate-limit.guard.js';
 import { AuthService } from './auth.service.js';
 import { CurrentUser } from './current-user.decorator.js';
 import { SESSION_COOKIE, sessionCookieOptions } from './cookie.js';
-import { AllowPasswordChange, SessionGuard } from './session.guard.js';
+import { AllowPasswordChange, AllowTotpPending, SessionGuard } from './session.guard.js';
 import type { SessionUser } from './auth.repository.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { LoginDto } from './dto/login.dto.js';
@@ -52,6 +52,8 @@ export class AuthController {
   @HttpCode(204)
   @UseGuards(SessionGuard)
   @AllowPasswordChange()
+  // Kod ekranında "vazgeç" diyen kullanıcı çıkış yapabilmeli.
+  @AllowTotpPending()
   async logout(
     @CurrentUser() user: SessionUser,
     @Req() req: Request,

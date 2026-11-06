@@ -8,7 +8,7 @@ import { SENSITIVE_CODES } from '../../common/permissions.js';
 import { PermissionsService } from '../auth/permissions.service.js';
 import type { SessionUser } from '../auth/auth.repository.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
-import { AllowPasswordChange, SessionGuard } from '../auth/session.guard.js';
+import { AllowPasswordChange, AllowTotpPending, SessionGuard } from '../auth/session.guard.js';
 
 /** Sözleşmedeki Me tipi + sonradan eklenen iki alan. */
 interface Me {
@@ -24,6 +24,8 @@ interface Me {
   mustChangePassword: boolean;
   /** Hassas izni var mı: varsa panel 2FA kurulumunu zorunlu gösterir. */
   totpRequired: boolean;
+  /** Giriş yarım: TOTP kodu bekleniyor. Ekran kod sayfasına yönlendirir. */
+  needsTotp: boolean;
 }
 
 @Controller('me')
@@ -34,6 +36,8 @@ export class MeController {
   @UseGuards(SessionGuard)
   // Geçici parolalı kullanıcı da kendini okuyabilmeli, yoksa ekran kimi yönlendireceğini bilemez.
   @AllowPasswordChange()
+  // Sayfa yenilenince ekranın "kod bekleniyor" durumunu öğrenebilmesi için.
+  @AllowTotpPending()
   async me(@CurrentUser() user: SessionUser): Promise<Me> {
     const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
 
@@ -50,6 +54,7 @@ export class MeController {
       mustChangePassword: user.mustChangePassword,
       // Hassas izni olup TOTP kurmamış kullanıcı o izinleri kullanamaz (permission.guard).
       totpRequired: hassasVarMi(yetki.permissions) && !user.totpConfirmed,
+      needsTotp: user.totpPending,
     };
   }
 }

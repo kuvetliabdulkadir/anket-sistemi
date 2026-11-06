@@ -26,10 +26,12 @@ const kullanici = (ekler: Partial<SessionUser> = {}): SessionUser => ({
   userId: '5',
   tenantId: '1',
   name: 'Test',
+  email: 'test@ornek.com',
   isSuperAdmin: false,
   mustChangePassword: false,
   stepupAt: null,
   totpConfirmed: false,
+  totpPending: false,
   ...ekler,
 });
 

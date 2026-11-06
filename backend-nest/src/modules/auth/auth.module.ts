@@ -8,10 +8,22 @@ import { AuthService } from './auth.service.js';
 import { PermissionGuard } from './permission.guard.js';
 import { PermissionsService } from './permissions.service.js';
 import { SessionGuard } from './session.guard.js';
+import { TotpController } from './totp.controller.js';
+import { TotpRepository } from './totp.repository.js';
+import { TotpService } from './totp.service.js';
 
 @Module({
-  controllers: [AuthController],
-  providers: [AuthService, AuthRepository, PermissionsService, SessionGuard, PermissionGuard, LoginRateLimitGuard],
-  exports: [AuthRepository, PermissionsService, SessionGuard, PermissionGuard],
+  controllers: [AuthController, TotpController],
+  providers: [
+    AuthService,
+    AuthRepository,
+    PermissionsService,
+    SessionGuard,
+    PermissionGuard,
+    LoginRateLimitGuard,
+    TotpService,
+    TotpRepository,
+  ],
+  exports: [AuthRepository, PermissionsService, SessionGuard, PermissionGuard, TotpService, TotpRepository],
 })
 export class AuthModule {}
