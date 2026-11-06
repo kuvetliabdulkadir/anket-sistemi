@@ -2303,7 +2303,9 @@
       "rule": "En az 10 karakter; harf ve rakam içermeli.",
       "mismatch": "İki parola aynı değil.",
       "submit": "Parolayı değiştir",
-      "cancel": "Vazgeç"
+      "cancel": "Vazgeç",
+      "show": "Parolayı göster",
+      "hide": "Parolayı gizle"
     },
     "stepup": {
       "title": "Kimliğinizi doğrulayın",
@@ -2348,7 +2350,7 @@
       "invalidTitle": "Bağlantı geçersiz",
       "invalidText": "Bağlantının süresi dolmuş veya daha önce kullanılmış olabilir. Yöneticinizden yeni bir bağlantı isteyin ya da giriş ekranından \"Parolamı unuttum\" seçeneğini kullanın.",
       "doneTitle": "Parolanız kaydedildi",
-      "doneText": "Artık e-posta adresiniz ve bu parolayla giriş yapabilirsiniz.",
+      "doneText": "Artık e-posta adresiniz ve belirlediğiniz parolayla giriş yapabilirsiniz.",
       "toLogin": "Giriş ekranına git"
     },
     "forgot": {

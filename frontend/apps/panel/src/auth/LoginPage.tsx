@@ -3,18 +3,22 @@
 // (kod bekleniyorsa TotpPage, geçici parola varsa PasswordChangePage).
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { authApi } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, Field } from '@anket/ui';
 import { PageNote } from '../components/PageNote';
 import { AuthLayout } from './AuthLayout';
 import { authErrorText, fieldError } from './errors';
+import { PasswordInput } from './PasswordInput';
 
 export function LoginPage() {
   const { t } = useTranslation('panel');
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const location = useLocation();
+  // Parola belirleme ekranından gelindiyse kısa bir bilgi notu gösterilir.
+  const parolaKaydedildi = (location.state as { passwordSet?: boolean } | null)?.passwordSet === true;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -44,6 +48,12 @@ export function LoginPage() {
           if (!eksik) giris.mutate();
         }}
       >
+        {parolaKaydedildi && !giris.isError && (
+          <PageNote tone="info" title={t('auth.setPassword.doneTitle')}>
+            {t('auth.setPassword.doneText')}
+          </PageNote>
+        )}
+
         {giris.isError && (
           <PageNote tone="error" title={authErrorText(giris.error, t)} />
         )}
@@ -66,14 +76,11 @@ export function LoginPage() {
         </Field>
 
         <Field label={t('auth.login.password')} htmlFor="login-password">
-          <input
+          <PasswordInput
             id="login-password"
-            className="ui-input"
-            type="password"
-            autoComplete="current-password"
-            required
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={setPassword}
+            autoComplete="current-password"
           />
         </Field>
 

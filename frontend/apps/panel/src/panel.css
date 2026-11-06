@@ -1053,7 +1053,30 @@ a { text-decoration: none; }
   letter-spacing: 1px;
   text-align: center;
 }
-.authp__actions { display: flex; gap: 8px; justify-content: flex-end; }
+/* Düğme sırası ortalanır: kartta tek düğme varken sağa yaslı durması düzensiz görünüyordu. */
+.authp__actions { display: flex; gap: 8px; justify-content: center; margin-top: 4px; }
+
+/* Parola alanı: sağ kenarda göster/gizle düğmesi. */
+.pwfield { position: relative; display: block; }
+.pwfield__input { padding-right: 40px; width: 100%; }
+.pwfield__toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.pwfield__toggle:hover { color: var(--text); background: var(--row-hover); }
 
 @media (max-width: 480px) {
   .authp__codes { grid-template-columns: 1fr; }

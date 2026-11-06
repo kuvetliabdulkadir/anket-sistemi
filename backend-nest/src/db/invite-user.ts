@@ -3,18 +3,32 @@
 // Kullanım:
 //   npm run invite:user -- "ad@ornek.com" "Ad Soyad"
 //
+// WINDOWS NOTU: npm, Windows'ta betiği cmd.exe üzerinden çalıştırır ve argümanları
+// '^' ile kaçışlar; bu karakterler ada yapışabiliyor ("^Ad^ Soyad^"). Aşağıdaki
+// temizleyici bunu alıyor. Kaçışın hiç olmaması için komut doğrudan da çalıştırılabilir:
+//   node --env-file=.env dist/db/invite-user.js "ad@ornek.com" "Ad Soyad"
+//
 // Komut bir bağlantı yazdırır; şimdilik bu bağlantıyı kullanıcıya elle iletiyorsun.
 // SMTP bağlandığında aynı bağlantı e-postayla gidecek, bu komut yerinde kalacak
 // (yöneticinin "bağlantıyı tekrar üret" ihtiyacı için).
 import { Pool } from 'pg';
 import { buildPasswordLink, createPasswordToken } from '../modules/auth/password-token.js';
 
+/**
+ * npm'in Windows'ta eklediği '^' kaçış karakterlerini temizler ve baştaki/sondaki
+ * boşlukları atar. İnsan adlarında ve e-postalarda '^' kullanılmadığı için güvenli.
+ */
+function temizle(deger: string): string {
+  return deger.replace(/\^/g, '').trim();
+}
+
 async function main(): Promise<void> {
   const [email, adArg] = process.argv.slice(2);
   if (!email || !email.includes('@')) {
     throw new Error('Kullanım: npm run invite:user -- <e-posta> [ad]');
   }
-  const ad = adArg ?? email.split('@')[0]!;
+  const ad = temizle(adArg ?? email.split('@')[0]!);
+  const temizEmail = temizle(email);
 
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error('DATABASE_URL tanımlı değil (.env dosyasına bak).');
@@ -32,7 +46,7 @@ async function main(): Promise<void> {
     // Kullanıcı varsa yeniden davet edilir (parolası sıfırlanmaz, yalnız yeni bağlantı).
     const mevcut = await client.query<{ id: string; password: string | null }>(
       'SELECT id, password FROM iam.users WHERE tenant_id = $1 AND lower(email) = lower($2)',
-      [tenantId, email],
+      [tenantId, temizEmail],
     );
 
     let userId: string;
@@ -41,13 +55,13 @@ async function main(): Promise<void> {
       userId = mevcut.rows[0].id;
       console.log(
         mevcut.rows[0].password
-          ? `Kullanıcı zaten var ve parolası kurulu: ${email} (yeni bağlantı parolayı değiştirir)`
-          : `Kullanıcı zaten var, henüz parola kurmamış: ${email}`,
+          ? `Kullanıcı zaten var ve parolası kurulu: ${temizEmail} (yeni bağlantı parolayı değiştirir)`
+          : `Kullanıcı zaten var, henüz parola kurmamış: ${temizEmail}`,
       );
     } else {
       const yeni = await client.query<{ id: string }>(
         'INSERT INTO iam.users (tenant_id, name, email) VALUES ($1,$2,$3) RETURNING id',
-        [tenantId, ad, email],
+        [tenantId, ad, temizEmail],
       );
       userId = yeni.rows[0]!.id;
       yeniKullanici = true;
@@ -68,7 +82,8 @@ async function main(): Promise<void> {
 
     await client.query('COMMIT');
 
-    console.log(yeniKullanici ? `Kullanıcı oluşturuldu: ${ad} <${email}> (id=${userId})` : '');
+    // Ne kaydedildiğini açıkça göster: kaçış karakteri gibi sürprizler gözden kaçmasın.
+    console.log(yeniKullanici ? `Kullanıcı oluşturuldu: "${ad}" <${temizEmail}> (id=${userId})` : '');
     console.log('');
     console.log('  Parola belirleme bağlantısı (24 saat geçerli):');
     console.log(`  ${buildPasswordLink(panelUrl, 'invite', uretilen.token)}`);

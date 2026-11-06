@@ -8,6 +8,7 @@ import { Button, Field } from '@anket/ui';
 import { PageNote } from '../components/PageNote';
 import { AuthLayout } from './AuthLayout';
 import { authErrorText } from './errors';
+import { PasswordInput } from './PasswordInput';
 
 /** Sunucudaki kuralın aynısı: 10+ karakter, en az bir harf ve bir rakam. */
 const EN_AZ_UZUNLUK = 10;
@@ -58,28 +59,11 @@ export function PasswordChangePage({ forced, onCancel }: Props) {
         {degistir.isError && <PageNote tone="error" title={authErrorText(degistir.error, t)} />}
 
         <Field label={t('auth.password.current')} htmlFor="pw-current">
-          <input
-            id="pw-current"
-            className="ui-input"
-            type="password"
-            autoComplete="current-password"
-            autoFocus
-            required
-            value={mevcut}
-            onChange={(e) => setMevcut(e.target.value)}
-          />
+          <PasswordInput id="pw-current" value={mevcut} onChange={setMevcut} autoComplete="current-password" autoFocus />
         </Field>
 
         <Field label={t('auth.password.new')} htmlFor="pw-new" hint={t('auth.password.rule')}>
-          <input
-            id="pw-new"
-            className="ui-input"
-            type="password"
-            autoComplete="new-password"
-            required
-            value={yeni}
-            onChange={(e) => setYeni(e.target.value)}
-          />
+          <PasswordInput id="pw-new" value={yeni} onChange={setYeni} autoComplete="new-password" />
         </Field>
 
         <Field
@@ -87,15 +71,7 @@ export function PasswordChangePage({ forced, onCancel }: Props) {
           htmlFor="pw-repeat"
           error={esitDegil ? t('auth.password.mismatch') : undefined}
         >
-          <input
-            id="pw-repeat"
-            className="ui-input"
-            type="password"
-            autoComplete="new-password"
-            required
-            value={tekrar}
-            onChange={(e) => setTekrar(e.target.value)}
-          />
+          <PasswordInput id="pw-repeat" value={tekrar} onChange={setTekrar} autoComplete="new-password" />
         </Field>
 
         <Button

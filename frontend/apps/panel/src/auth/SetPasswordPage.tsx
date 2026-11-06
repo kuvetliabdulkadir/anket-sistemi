@@ -10,6 +10,7 @@ import { Button, Field } from '@anket/ui';
 import { PageNote } from '../components/PageNote';
 import { AuthLayout } from './AuthLayout';
 import { authErrorText } from './errors';
+import { PasswordInput } from './PasswordInput';
 
 /** Sunucudaki kuralın aynısı: 10+ karakter, en az bir harf ve bir rakam. */
 function yeterliMi(parola: string): boolean {
@@ -22,7 +23,6 @@ export function SetPasswordPage() {
   const { token = '' } = useParams();
   const [yeni, setYeni] = useState('');
   const [tekrar, setTekrar] = useState('');
-  const [bitti, setBitti] = useState(false);
 
   // Bağlantı geçerli mi: ekran "Merhaba X" diyebilsin ve geçersizse form hiç açılmasın.
   const bilgi = useQuery({
@@ -35,7 +35,9 @@ export function SetPasswordPage() {
 
   const kur = useMutation({
     mutationFn: () => authApi.setPasswordWithToken(token, yeni),
-    onSuccess: () => setBitti(true),
+    // Araya "kaydedildi" ekranı konmuyor: kullanıcı doğrudan giriş ekranına gider,
+    // orada kısa bir bilgi notu görür (kullanıcı isteği, 2026-11-06).
+    onSuccess: () => navigate('/', { replace: true, state: { passwordSet: true } }),
   });
 
   const esitDegil = tekrar.length > 0 && yeni !== tekrar;
@@ -64,16 +66,6 @@ export function SetPasswordPage() {
     );
   }
 
-  if (bitti) {
-    return (
-      <AuthLayout title={t('auth.setPassword.doneTitle')} subtitle={t('auth.setPassword.doneText')}>
-        <div className="authp__actions">
-          <Button onClick={() => navigate('/')}>{t('auth.setPassword.toLogin')}</Button>
-        </div>
-      </AuthLayout>
-    );
-  }
-
   return (
     <AuthLayout
       title={davet ? t('auth.setPassword.inviteTitle') : t('auth.setPassword.resetTitle')}
@@ -89,16 +81,7 @@ export function SetPasswordPage() {
         {kur.isError && <PageNote tone="error" title={authErrorText(kur.error, t)} />}
 
         <Field label={t('auth.password.new')} htmlFor="set-new" hint={t('auth.password.rule')}>
-          <input
-            id="set-new"
-            className="ui-input"
-            type="password"
-            autoComplete="new-password"
-            autoFocus
-            required
-            value={yeni}
-            onChange={(e) => setYeni(e.target.value)}
-          />
+          <PasswordInput id="set-new" value={yeni} onChange={setYeni} autoComplete="new-password" autoFocus />
         </Field>
 
         <Field
@@ -106,15 +89,7 @@ export function SetPasswordPage() {
           htmlFor="set-repeat"
           error={esitDegil ? t('auth.password.mismatch') : undefined}
         >
-          <input
-            id="set-repeat"
-            className="ui-input"
-            type="password"
-            autoComplete="new-password"
-            required
-            value={tekrar}
-            onChange={(e) => setTekrar(e.target.value)}
-          />
+          <PasswordInput id="set-repeat" value={tekrar} onChange={setTekrar} autoComplete="new-password" />
         </Field>
 
         <Button
