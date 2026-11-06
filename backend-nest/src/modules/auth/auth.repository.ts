@@ -5,6 +5,7 @@ import { sql, type Kysely } from 'kysely';
 import { DATABASE } from '../../db/db.module.js';
 import type { Database } from '../../db/kysely.js';
 import type { DB } from '../../db/types.generated.js';
+import type { ScopeRow } from './scope.js';
 
 /** Girişte parola doğrulamak için gereken alanlar. */
 export interface LoginUser {
@@ -210,13 +211,9 @@ export class AuthRepository {
     return satir?.password ?? null;
   }
 
-  /**
-   * Kullanıcının etkin izinleri ve yetki paketi adı.
-   * Adım 6'da yalnız rol atamaları okunur; süreli ek izinler (special_grants) ve kapsam
-   * uygulaması Adım 7'de eklenecek.
-   */
-  async getEffectivePermissions(userId: string): Promise<{ kodlar: string[]; paketAdi: string | null }> {
-    const satirlar = await this.db
+  /** Rol atamalarından gelen izinler (ve rol adı). Süresi geçmiş atama sayılmaz. */
+  async getRolePermissions(userId: string): Promise<{ rolAdi: string; kod: string | null }[]> {
+    return this.db
       .selectFrom('iam.role_assignments as ra')
       .innerJoin('iam.roles as r', 'r.id', 'ra.role_id')
       .leftJoin('iam.role_permissions as rp', 'rp.role_id', 'r.id')
@@ -225,12 +222,36 @@ export class AuthRepository {
       .select(['r.name as rolAdi', 'p.name as kod'])
       .where('ra.user_id', '=', userId)
       .where('r.status', '=', 'active')
-      // Süresi geçmiş rol ataması sayılmaz.
+      .where((eb) => eb.or([eb('ra.expires_at', 'is', null), eb('ra.expires_at', '>', new Date())]))
+      .execute();
+  }
+
+  /** Süreli ek izinler (iam.special_grants). Süresi geçmiş olanlar atlanır. */
+  async getSpecialGrants(userId: string): Promise<{ kod: string; expiresAt: Date | null }[]> {
+    return this.db
+      .selectFrom('iam.special_grants as sg')
+      .innerJoin('iam.permissions as p', 'p.id', 'sg.permission_id')
+      .select(['p.name as kod', 'sg.expires_at as expiresAt'])
+      .where('sg.user_id', '=', userId)
+      .where((eb) => eb.or([eb('sg.expires_at', 'is', null), eb('sg.expires_at', '>', new Date())]))
+      .execute();
+  }
+
+  /** Kapsam satırları: hangi birim, alt birimler dahil mi, anket sınırı var mı. */
+  async getScopeRows(userId: string): Promise<ScopeRow[]> {
+    const satirlar = await this.db
+      .selectFrom('iam.role_assignments as ra')
+      .innerJoin('iam.roles as r', 'r.id', 'ra.role_id')
+      .select(['ra.unit_path as unitPath', 'ra.include_descendants as includeDescendants', 'ra.survey_scope as surveyScope'])
+      .where('ra.user_id', '=', userId)
+      .where('r.status', '=', 'active')
       .where((eb) => eb.or([eb('ra.expires_at', 'is', null), eb('ra.expires_at', '>', new Date())]))
       .execute();
 
-    const kodlar = [...new Set(satirlar.map((s) => s.kod).filter((k): k is string => k != null))];
-    const paketAdi = satirlar[0]?.rolAdi ?? null;
-    return { kodlar, paketAdi };
+    return satirlar.map((s) => ({
+      unitPath: s.unitPath,
+      includeDescendants: s.includeDescendants,
+      surveyScope: s.surveyScope,
+    }));
   }
 }

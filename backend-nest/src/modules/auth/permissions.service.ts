@@ -1,0 +1,60 @@
+// Kullanıcının etkin izinleri ve kapsamı. Tek kaynak: guard da, /api/me de buradan okur.
+//
+// Etkin izin üç yerden toplanır:
+//   1. Süper admin → kataloğun tamamı
+//   2. Rol atamaları (iam.role_assignments → role_permissions → permissions)
+//   3. Süreli ek izinler (iam.special_grants) — "bu kişiye bir süre şu izni ver" yolu
+import { Injectable } from '@nestjs/common';
+import { PERMISSION_CODES } from '../../common/permissions.js';
+import { AuthRepository } from './auth.repository.js';
+import { buildScope, type Scope } from './scope.js';
+
+export interface EtkinYetki {
+  /** İzin kodları (tekilleştirilmiş). */
+  permissions: string[];
+  /** Yetki paketi (rol) adı; yoksa null. */
+  packageName: string | null;
+  /** Hangi birimleri görebiliyor. */
+  scope: Scope;
+  /** Hassas izinlerin bitiş günü: kod → ISO tarih veya null (süresiz). */
+  sensitiveUntil: Record<string, string | null>;
+}
+
+@Injectable()
+export class PermissionsService {
+  constructor(private readonly repo: AuthRepository) {}
+
+  async forUser(userId: string, isSuperAdmin: boolean): Promise<EtkinYetki> {
+    if (isSuperAdmin) {
+      return {
+        permissions: [...PERMISSION_CODES],
+        packageName: 'Süper yönetici',
+        scope: buildScope([], true),
+        sensitiveUntil: {},
+      };
+    }
+
+    const [roller, ekIzinler, kapsamSatirlari] = await Promise.all([
+      this.repo.getRolePermissions(userId),
+      this.repo.getSpecialGrants(userId),
+      this.repo.getScopeRows(userId),
+    ]);
+
+    const kodlar = new Set<string>();
+    for (const r of roller) if (r.kod) kodlar.add(r.kod);
+
+    // Ek izinler rol izinlerine eklenir; bitiş tarihi varsa not edilir.
+    const sensitiveUntil: Record<string, string | null> = {};
+    for (const g of ekIzinler) {
+      kodlar.add(g.kod);
+      sensitiveUntil[g.kod] = g.expiresAt ? g.expiresAt.toISOString() : null;
+    }
+
+    return {
+      permissions: [...kodlar],
+      packageName: roller.find((r) => r.rolAdi)?.rolAdi ?? null,
+      scope: buildScope(kapsamSatirlari, false),
+      sensitiveUntil,
+    };
+  }
+}

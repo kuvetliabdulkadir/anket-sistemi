@@ -14,15 +14,17 @@ import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { errors } from '../../common/api-error.js';
 import { AuthRepository, type SessionUser } from './auth.repository.js';
+import type { EtkinYetki } from './permissions.service.js';
 import { SESSION_COOKIE } from './cookie.js';
 
 /** Geçici parolalı kullanıcının da girebileceği uçlar (çıkış, parola değiştirme, /me). */
 export const ALLOW_PASSWORD_CHANGE = 'allowPasswordChange';
 export const AllowPasswordChange = () => SetMetadata(ALLOW_PASSWORD_CHANGE, true);
 
-/** İstek nesnesine eklenen kullanıcı. */
+/** İstek nesnesine eklenen kullanıcı ve (PermissionGuard çalıştıysa) etkin yetkisi. */
 export interface RequestWithUser extends Request {
   user?: SessionUser;
+  yetki?: EtkinYetki;
 }
 
 @Injectable()

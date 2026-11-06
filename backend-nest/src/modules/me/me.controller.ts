@@ -1,12 +1,16 @@
 // GET /api/me — oturumdaki kişi. Yanıt biçimi sözleşmedeki Me tipine birebir uyar
 // (frontend/packages/api/src/panel.ts). Ekranlar menüyü ve butonları buna göre gösterir.
+//
+// İzinler PermissionsService'ten gelir: guard da aynı kaynağı kullanır, böylece ekranın
+// gördüğü izinle sunucunun uyguladığı izin ayrışmaz.
 import { Controller, Get, UseGuards } from '@nestjs/common';
-import { PERMISSIONS } from '../../common/permissions.js';
-import { AuthRepository, type SessionUser } from '../auth/auth.repository.js';
+import { SENSITIVE_CODES } from '../../common/permissions.js';
+import { PermissionsService } from '../auth/permissions.service.js';
+import type { SessionUser } from '../auth/auth.repository.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { AllowPasswordChange, SessionGuard } from '../auth/session.guard.js';
 
-/** Sözleşmedeki Me tipi. */
+/** Sözleşmedeki Me tipi + sonradan eklenen iki alan. */
 interface Me {
   id: string;
   name: string;
@@ -14,48 +18,43 @@ interface Me {
   isAdmin: boolean;
   permissions: string[];
   pendingCount: number;
-  /** Sözleşmeye eklenen alan: 2FA kurulu mu (Adım 8'de ekranlarda kullanılacak). */
+  /** 2FA kurulu mu (Adım 8'de ekranlarda kullanılacak). */
   totpEnabled: boolean;
   /** Geçici parola: ekran parola değiştirmeye yönlendirir. */
   mustChangePassword: boolean;
+  /** Hassas izni var mı: varsa panel 2FA kurulumunu zorunlu gösterir. */
+  totpRequired: boolean;
 }
 
 @Controller('me')
 export class MeController {
-  constructor(private readonly repo: AuthRepository) {}
+  constructor(private readonly perms: PermissionsService) {}
 
   @Get()
   @UseGuards(SessionGuard)
   // Geçici parolalı kullanıcı da kendini okuyabilmeli, yoksa ekran kimi yönlendireceğini bilemez.
   @AllowPasswordChange()
   async me(@CurrentUser() user: SessionUser): Promise<Me> {
-    // Süper admin her izne sahiptir; kontrol tek yerde dursun diye katalog buradan veriliyor.
-    if (user.isSuperAdmin) {
-      return {
-        id: user.userId,
-        name: user.name,
-        packageName: 'Süper yönetici',
-        isAdmin: true,
-        permissions: [...PERMISSIONS],
-        pendingCount: 0,
-        totpEnabled: user.totpConfirmed,
-        mustChangePassword: user.mustChangePassword,
-      };
-    }
-
-    const { kodlar, paketAdi } = await this.repo.getEffectivePermissions(user.userId);
+    const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
 
     return {
       id: user.userId,
       name: user.name,
-      packageName: paketAdi,
-      isAdmin: false,
-      permissions: kodlar,
+      packageName: yetki.packageName,
+      isAdmin: user.isSuperAdmin,
+      permissions: yetki.permissions,
       // Bekleyen anket sayısı: iam.users ile people.persons arasında bağ olmadığı için
       // şimdilik 0. "Bekleyen Anketlerim" sonraki fazda bağlanacak.
       pendingCount: 0,
       totpEnabled: user.totpConfirmed,
       mustChangePassword: user.mustChangePassword,
+      // Hassas izni olup TOTP kurmamış kullanıcı o izinleri kullanamaz (permission.guard).
+      totpRequired: hassasVarMi(yetki.permissions) && !user.totpConfirmed,
     };
   }
+}
+
+/** Kullanıcının izinleri arasında hassas olan var mı? */
+function hassasVarMi(kodlar: readonly string[]): boolean {
+  return kodlar.some((k) => SENSITIVE_CODES.has(k));
 }

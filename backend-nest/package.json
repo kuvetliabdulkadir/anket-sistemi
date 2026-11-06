@@ -12,6 +12,7 @@
     "db:migrate": "nest build && node --env-file=.env dist/db/migrator.js",
     "db:reset": "nest build && node --env-file=.env dist/db/reset.js",
     "seed:admin": "nest build && node --env-file=.env dist/db/seed-admin.js",
+    "seed:permissions": "nest build && node --env-file=.env dist/db/seed-permissions.js",
     "db:types": "kysely-codegen --dialect postgres --out-file src/db/types.generated.ts",
     "docs:db": "node --env-file=.env tools/db-doc/1-dump.cjs .db-doc.json && node tools/db-doc/2-build.cjs .db-doc.json \"../docs/Anket Sistemi — Veritabanı Dokümantasyonu.md\"",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",

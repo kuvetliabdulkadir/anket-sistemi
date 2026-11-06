@@ -1,0 +1,65 @@
+// İzin kontrolü. Controller'da @RequirePermission('report.view') yazılır; guard izni
+// kullanıcının etkin izinleri arasında arar.
+//
+// İKİ AYRI KURAL:
+//   1. İzin yok  → 403 FORBIDDEN
+//   2. İzin hassas ve kullanıcının TOTP'si onaylı değil → 403 TOTP_REQUIRED
+//
+// İkinci kural burada duruyor çünkü "hassas izni olan 2FA kurmak zorunda" kuralının
+// tek doğru yeri burası: hassas izni olmayan kimse zorlanmaz, hassas izni olan da
+// 2FA kurmadan o izni kullanamaz. (Adım 8: kurulum uçları.)
+import {
+  CanActivate,
+  HttpStatus,
+  Injectable,
+  SetMetadata,
+  type ExecutionContext,
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { ApiError } from '../../common/api-error.js';
+import { isSensitive } from '../../common/permissions.js';
+import { PermissionsService } from './permissions.service.js';
+import type { RequestWithUser } from './session.guard.js';
+
+const REQUIRED_PERMISSION = 'requiredPermission';
+
+/** Bu uç için gereken izin. Birden fazla verilirse biri yetmez — **hepsi** gerekir. */
+export const RequirePermission = (...codes: string[]) => SetMetadata(REQUIRED_PERMISSION, codes);
+
+@Injectable()
+export class PermissionGuard implements CanActivate {
+  constructor(
+    private readonly perms: PermissionsService,
+    private readonly reflector: Reflector,
+  ) {}
+
+  async canActivate(ctx: ExecutionContext): Promise<boolean> {
+    const gerekli = this.reflector.getAllAndOverride<string[]>(REQUIRED_PERMISSION, [
+      ctx.getHandler(),
+      ctx.getClass(),
+    ]);
+    if (!gerekli || gerekli.length === 0) return true;
+
+    const req = ctx.switchToHttp().getRequest<RequestWithUser>();
+    const user = req.user;
+    // SessionGuard'ın önce çalışması gerekir; çalışmadıysa bu bir programlama hatasıdır.
+    if (!user) throw new Error('PermissionGuard için SessionGuard önce çalışmalı');
+
+    const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
+
+    const eksik = gerekli.filter((k) => !yetki.permissions.includes(k));
+    if (eksik.length > 0) {
+      throw new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN', { permission: eksik[0]! });
+    }
+
+    // Hassas izin kullanılıyorsa 2FA kurulu olmak zorunda.
+    const hassas = gerekli.filter(isSensitive);
+    if (hassas.length > 0 && !user.totpConfirmed) {
+      throw new ApiError(HttpStatus.FORBIDDEN, 'TOTP_REQUIRED', { permission: hassas[0]! });
+    }
+
+    // Sonraki katmanlar (controller, Adım 9'daki stepup.guard) tekrar sorgulamasın.
+    req.yetki = yetki;
+    return true;
+  }
+}
