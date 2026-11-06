@@ -14,7 +14,7 @@ import QRCode from 'qrcode';
 import { LoginRateLimitGuard } from '../../common/rate-limit.guard.js';
 import type { SessionUser } from './auth.repository.js';
 import { CurrentUser } from './current-user.decorator.js';
-import { TotpCodeDto } from './dto/totp.dto.js';
+import { StepUpDto, TotpCodeDto } from './dto/totp.dto.js';
 import { AllowPasswordChange, AllowTotpPending, SessionGuard } from './session.guard.js';
 import { TotpService } from './totp.service.js';
 
@@ -98,10 +98,17 @@ export class TotpController {
   @UseGuards(SessionGuard, LoginRateLimitGuard)
   async stepup(
     @CurrentUser() user: SessionUser,
-    @Body() dto: TotpCodeDto,
+    @Body() dto: StepUpDto,
     @Req() req: Request,
   ): Promise<void> {
-    await this.totp.stepUp(user.userId, user.tenantId, user.sessionId, dto.code, istekIp(req));
+    await this.totp.stepUp(
+      user.userId,
+      user.tenantId,
+      user.sessionId,
+      dto.code,
+      istekIp(req),
+      dto.reason,
+    );
   }
 }
 

@@ -8,6 +8,7 @@ import { AuthService } from './auth.service.js';
 import { PermissionGuard } from './permission.guard.js';
 import { PermissionsService } from './permissions.service.js';
 import { SessionGuard } from './session.guard.js';
+import { StepUpGuard } from './stepup.guard.js';
 import { TotpController } from './totp.controller.js';
 import { TotpRepository } from './totp.repository.js';
 import { TotpService } from './totp.service.js';
@@ -23,7 +24,16 @@ import { TotpService } from './totp.service.js';
     LoginRateLimitGuard,
     TotpService,
     TotpRepository,
+    StepUpGuard,
   ],
-  exports: [AuthRepository, PermissionsService, SessionGuard, PermissionGuard, TotpService, TotpRepository],
+  exports: [
+    AuthRepository,
+    PermissionsService,
+    SessionGuard,
+    PermissionGuard,
+    StepUpGuard,
+    TotpService,
+    TotpRepository,
+  ],
 })
 export class AuthModule {}

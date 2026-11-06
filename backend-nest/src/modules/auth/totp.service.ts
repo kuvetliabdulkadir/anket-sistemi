@@ -221,13 +221,18 @@ export class TotpService {
     });
   }
 
-  /** Hassas işlem öncesi yeniden doğrulama (Adım 9 bunu kullanacak). */
+  /**
+   * Hassas işlem öncesi yeniden doğrulama. Doğruysa oturumun stepup_at'i tazelenir ve
+   * StepUpGuard 5 dakika boyunca geçirir.
+   * @param gerekce Kullanıcının yazdığı gerekçe; denetim kaydına meta olarak yazılır.
+   */
   async stepUp(
     userId: string,
     tenantId: string,
     sessionId: string,
     kod: string,
     ip: string | null,
+    gerekce?: string,
   ): Promise<void> {
     const kayit = await this.repo.get(userId);
     if (!kayit?.confirmedAt) throw new ApiError(HttpStatus.BAD_REQUEST, 'TOTP_NOT_ENABLED');
@@ -246,6 +251,7 @@ export class TotpService {
         action: 'auth.stepup',
         subjectType: 'session',
         subjectId: sessionId,
+        meta: gerekce ? { reason: gerekce } : null,
         ip,
       });
     });
