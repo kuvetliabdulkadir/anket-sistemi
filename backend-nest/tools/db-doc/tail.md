@@ -1,0 +1,120 @@
+## 6. Veritabanının kendiliğinden engellediği şeyler
+
+Bu kuralların hepsi **veritabanında** duruyor. Yani NestJS tarafında bir kontrol yazılmayı
+unutsa bile veritabanı yine de izin vermez. Her satırın yanında kuralı uygulayan nesne var.
+
+| Engellenen şey | Nerede |
+| --- | --- |
+| Yayındaki anketin soruları, bölümleri veya mantık kuralları değiştirilemez; değişiklik yeni sürüm açar | `survey.lock_published` + `questions_lock`, `sections_lock`, `logic_lock` |
+| Gönderim başladıktan sonra anonim / isimli ayarı değiştirilemez | `dist.lock_privacy_mode` + `waves_lock_privacy` |
+| Denetim kaydı güncellenemez ve silinemez | `audit.no_mutation` + `audit_log_immutable` |
+| Kalıcı temizlenmiş kişi veya kullanıcı yeniden aktifleştirilemez | `sys.block_reactivate_purged` + `users_no_reactivate`, `persons_no_reactivate` |
+| Pasife alınmamış kişi, kullanıcı veya rol temizlenemez | `people.purge_person`, `iam.purge_user`, `iam.purge_role` içindeki kontrol |
+| Aynı telefon numarası iki **aktif** kişide olamaz (pasif kişi yeniden eklenebilir) | `persons_phone_uq` (kısmi tekil indeks) |
+| Bir yanıtta aynı soru (ve matris satırı / seçenek) iki kez yanıtlanamaz | `answers_once_uq` |
+| Boş cevap kaydedilemez: seçenek, sayı, tarih veya yorumdan en az biri dolu olmalı | `answers_check` |
+| Bir kişiye bir gönderimde iki davet çıkarılamaz | `invitations_wave_id_person_id_key` |
+| **Bir kişi bir gönderimde iki kez yanıt veremez** | `responses_wave_person_uq` *(015 ile eklendi)* |
+| **Kişiye bağlı olmayan yanıt kaydedilemez** | `resp.responses.person_id NOT NULL` *(015 ile)* |
+| Raporda gösterilecek en küçük grup 5'in altına çekilemez, 10'un üstüne çıkarılamaz | `waves_min_group_check` |
+| Müşteri olmayan kişiye bayi atanamaz | `persons_check` |
+| Pasif kayıt, pasife alınma tarihi olmadan pasif olamaz (ve tersi) | Her tabloda `..._check`: `status = passive` ⇔ `deactivated_at` dolu |
+| Temizlenmiş kişide telefon, e-posta ve dış referans kalamaz | `persons_check2` |
+| **E-postası veya parolası olmayan kullanıcı oluşturulamaz** | `users_login_required_chk` *(014 ile)* |
+| Aynı kiracıda aynı e-posta iki kullanıcıda olamaz (büyük/küçük harf farkı sayılmaz) | `users_tenant_email_uq` |
+
+### Veritabanının engellemediği, uygulamada tutulan kurallar
+
+Bunlar NestJS tarafında yazılır; veritabanı tek başına engelleyemez:
+
+- **Kapsam (hangi yönetici neyi görür):** `iam.role_assignments.unit_path` ile sorgularda
+  uygulanır (`unit_path <@ ANY(...)`). Veritabanı kapsamı kendiliğinden daraltmaz.
+- **İzin kontrolü:** `permission.guard` içinde. Hassas (`is_sensitive`) izinlerde TOTP zorunluluğu
+  da burada.
+- **Telefon şifreleme ve kör indeks üretimi:** uygulama anahtarıyla uygulama katmanında.
+- **Denetim kaydı hash zinciri:** satırı yazan uygulama `prev_hash` ve `hash` değerlerini hesaplar.
+- **Anonim ankette kimlik gizliliği:** veritabanında bağlantı **var**; gizleme kuralı panelde
+  (izin + step-up doğrulama + denetim kaydı) uygulanır.
+
+---
+
+## 7. Faz 1 şema değişiklikleri
+
+Şemanın ilk hâli `001`–`013` dosyalarında duruyor ve **değiştirilmiyor**. 2026-11-05/06
+tarihlerinde alınan kararların şemaya yansıması üç ayrı dosyayla yapıldı:
+
+### `014_remove_portal.sql` — portal kaldırıldı
+
+Karar: sistem portalın içine gömülmüyor, ayrı çalışıyor ve kendi giriş paneli var.
+
+| İşlem | Ayrıntı |
+| --- | --- |
+| Düşen kolon | `iam.users.portal_sub` |
+| Düşen kısıtlar | `users_tenant_id_portal_sub_key` (UNIQUE), `users_check2`, `users_check3` |
+| Eklenen kısıtlar | `users_login_required_chk` (e-posta **ve** parola zorunlu), `users_purged_chk` |
+| Yeniden yazılan | `iam.purge_user` (artık `portal_sub` satırı yok) |
+
+### `015_named_link_in_anonymous.sql` — anonim ankette kişi bağlantısı
+
+Karar: anonim ankette de kişi ↔ soru ↔ cevap bağlantısı tutulur; kimliği yalnız 🔒 izinli çözer
+ve her çözme denetim kaydına yazılır. Frontend'e kişi kimliği gitmez, `resp.responses.id`
+(rastgele uuid) anket bazlı token olarak kullanılır.
+
+| İşlem | Ayrıntı |
+| --- | --- |
+| Düşen kısıtlar | `responses_check` (`named` ⇔ kişi dolu), `responses_check1` (anonimde saat yok) |
+| Değişen kolon | `resp.responses.person_id` → **NOT NULL** |
+| Eklenen kısıt | `responses_wave_person_uq` — UNIQUE (`wave_id`, `person_id`) |
+| Düşen tetikleyici | `invitations_anon_guard` ve `dist.guard_anon_invitation()` |
+| Dokunulmayan | `dist.lock_privacy_mode`, `waves_min_group_check` |
+
+> **Neden tek kolon yeterli:** `responses.id` rastgele uuid olduğu için sıra veya zaman
+> sızdırmaz; `(wave_id, person_id)` tekil olduğu için her kişinin her gönderimde tek ve
+> değişmez bir token'ı olur. Ayrı bir "hash tablosu" tutulmasına gerek kalmadı.
+
+### `016_auth_tables.sql` — oturum ve 2FA
+
+| Yeni tablo | Ne tutar |
+| --- | --- |
+| `iam.sessions` | Açık oturumlar. Çerezde yalnız `id` durur; JWT yok. `stepup_at` hassas işlem öncesi kod doğrulaması. |
+| `iam.user_totp` | TOTP kurulumu. `secret_enc` şifreli; `last_step` aynı kodun ikinci kez kullanılmasını engeller. |
+| `iam.totp_recovery_codes` | Telefon kaybında kullanılan 8 tek kullanımlık kod (yalnız özetleri saklanır). |
+
+---
+
+## 8. Migration düzeni ve komutlar
+
+### Düzen
+
+- SQL dosyaları: `backend-nest/src/db/sql/NNN_ad.sql`, ada göre sırayla uygulanır.
+- Uygulanmışlar `public.schema_migrations (filename, applied_at)` tablosunda tutulur,
+  bu yüzden komut tekrar çalıştırılabilir; uygulanmış dosya ikinci kez çalışmaz.
+- Her dosya **kendi transaction'ında** çalışır: hata olursa o dosya tamamen geri alınır.
+- **Uygulanmış bir dosya değiştirilmez.** Düzeltme de değişiklik de yeni numaralı dosyayla yapılır.
+  Nedeni: dosya zaten uygulanmış sayıldığı için düzeltilse bile kimsenin veritabanına geçmez.
+
+### Komutlar
+
+| Komut | Ne yapar |
+| --- | --- |
+| `npm run db:migrate` | Uygulanmamış SQL dosyalarını sırayla uygular. |
+| `npm run db:types` | Veritabanından TypeScript tiplerini üretir → `src/db/types.generated.ts`. |
+| `npm run db:reset` | Veritabanını sıfırdan kurar. **Yalnız localhost'ta çalışır** (kilit var). |
+
+Şema değişikliğinden sonra `db:migrate` ve ardından `db:types` çalıştırılır; ikincisi atlanırsa
+kod yeni tabloları görmez.
+
+### Yeni bir şema değişikliği yazma sırası
+
+1. Yeni dosya: `src/db/sql/0NN_kisa_ad.sql`, dosya başına Türkçe açıklama ve kararın gerekçesi.
+2. Gerçek kısıt adlarını veritabanından oku (`pg_constraint`) — PostgreSQL'in otomatik verdiği
+   adlar (`users_check2` gibi) tahmin edilmez.
+3. Uygulamadan önce dene: `BEGIN;` → dosya → `ROLLBACK;`. Hata varsa veritabanı etkilenmez.
+4. `npm run db:migrate`, sonra `npm run db:types`.
+5. Bu dokümanı yeniden üret (aşağıya bak).
+
+### Bu doküman nasıl güncellenir
+
+Tablo / kolon / kural listeleri canlı veritabanından üretildi. Şema değiştiğinde elle
+düzeltilmez, yeniden üretilir; elle yazılan kısımlar (şema anlatımları, 6.–8. bölümler)
+üretici betiğin içinde durur.

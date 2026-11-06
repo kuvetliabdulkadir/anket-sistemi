@@ -21,3 +21,6 @@ Thumbs.db
 
 # Claude Code yerel ayarları
 .claude/settings.local.json
+
+# veritabanı dokümanı üretiminin ara dosyası
+backend-nest/.db-doc.json
