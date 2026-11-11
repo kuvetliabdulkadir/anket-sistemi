@@ -81,7 +81,8 @@ export function LogsPage({ mine = false }: { mine?: boolean }) {
         </div>
       </div>
 
-      <LogFilterBar f={f} mine={mine} users={data?.users ?? []} set={set} clear={clear} />
+      {/* Yükleme hatasında süzgeç çubuğu gizlenir. Kayıt yokken KALIR: varsayılan aralık son 7 gün, kullanıcı aralığı genişletebilmeli. */}
+      {!list.isError && <LogFilterBar f={f} mine={mine} users={data?.users ?? []} set={set} clear={clear} />}
 
       {f.rangeInvalid && <PageNote tone="error" title={t('log.rangeError')} />}
       {expired && <PageNote title={t('log.expiredTitle')}>{t('log.expiredText', { date: formatDate(data.keptSince) })}</PageNote>}

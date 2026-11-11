@@ -110,7 +110,8 @@ export function TemplatesPage({ me }: { me: Me }) {
         <h1 className="page-title">{t('menu.templates')}</h1>
       </div>
 
-      <div className="stabs" role="tablist" aria-label={t('templates.tabsLabel')}>
+      {/* Yükleme hatasında sekmeler de gizlenir (sayılar yanlış 0 görünürdü) */}
+      {!isError && <div className="stabs" role="tablist" aria-label={t('templates.tabsLabel')}>
         {(['corporate', 'mine'] as Scope[]).map((s) => (
           <button
             key={s}
@@ -124,7 +125,7 @@ export function TemplatesPage({ me }: { me: Me }) {
             {!isLoading && <span className="stabs__count">{data.filter((x) => x.scope === s).length}</span>}
           </button>
         ))}
-      </div>
+      </div>}
 
       <div className="tlayout">
         {inScope.length > 0 && (

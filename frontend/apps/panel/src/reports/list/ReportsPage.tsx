@@ -30,13 +30,16 @@ export function ReportsPage() {
   const cats = useCategories().data ?? [];
   const { data, isLoading, isError, refetch } = useReportList(p.query);
   const items = data?.items ?? [];
+  // Süzgeçler yalnız süzülecek bir liste varken görünür: yükleme hatasında ve hiç kayıt yokken gizlenir
+  // (süzgeç sonucu boşsa görünür kalır, yoksa süzgeç temizlenemezdi).
+  const showFilters = !isError && !(data && items.length === 0 && !p.filtered);
 
   return (
     <>
       <div className="page-head">
         <h1 className="page-title">{t('menu.reports')}</h1>
       </div>
-      <ReportFilters p={p} categories={cats} />
+      {showFilters && <ReportFilters p={p} categories={cats} />}
       {isLoading ? (
         <div className="list-skeleton" aria-busy="true">
           {Array.from({ length: 5 }, (_, i) => <Skeleton key={i} height={56} />)}

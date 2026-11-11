@@ -79,7 +79,8 @@ export function PeoplePage({ canImport }: { canImport: boolean }) {
         </div>
       </div>
       <PeopleTabs />
-      <PeopleFilters p={p} units={tree.data?.units ?? []} />
+      {/* Süzgeçler yalnız süzülecek bir liste varken görünür: yükleme hatasında ve hiç kayıt yokken gizlenir */}
+      {!isError && !(data && data.items.length === 0 && !p.filtered) && <PeopleFilters p={p} units={tree.data?.units ?? []} />}
       {selected.size > 0 && <BulkActions ids={[...selected]} units={tree.data?.units ?? []} onDone={() => setSelected(new Set())} />}
 
       {isLoading ? (

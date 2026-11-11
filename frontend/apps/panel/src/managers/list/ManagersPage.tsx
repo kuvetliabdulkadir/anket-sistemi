@@ -76,7 +76,8 @@ export function ManagersPage() {
       </div>
       <ManagersTabs />
 
-      <div className="fbar" role="search" aria-label={f('label')}>
+      {/* Süzgeçler yalnız süzülecek bir liste varken görünür: yükleme hatasında ve hiç kayıt yokken gizlenir */}
+      {!isError && !(data && items.length === 0 && !filtered) && <div className="fbar" role="search" aria-label={f('label')}>
         <label className="fbar__search">
           <Search size={16} aria-hidden="true" />
           <span className="sr-only">{f('search')}</span>
@@ -97,7 +98,7 @@ export function ManagersPage() {
           {all.filter((m) => all.some((c) => c.parentId === m.id)).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select>
         {filtered && <Button variant="ghost" size="sm" onClick={clear}>{f('clear')}</Button>}
-      </div>
+      </div>}
 
       {isLoading ? (
         <div className="list-skeleton" aria-busy="true">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} height={52} />)}</div>

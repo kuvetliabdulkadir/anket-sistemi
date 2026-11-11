@@ -96,6 +96,10 @@ export function SurveysPage({ startNew = false }: { startNew?: boolean }) {
   const newBtn = <Button icon={Plus} onClick={() => setNewOpen(true)}>{t('surveys.new')}</Button>;
   const noSurveysAtAll = data && !p.filtered && Object.values(data.counts).every((n) => n === 0);
 
+  // Süzgeçler yalnız süzülecek bir liste varken görünür: yükleme hatasında ve hiç kayıt yokken gizlenir
+  // (süzgeç sonucu boşsa görünür kalır, yoksa süzgeç temizlenemezdi).
+  const showFilters = !isError && !noSurveysAtAll;
+
   return (
     <>
       <div className="page-head">
@@ -103,8 +107,8 @@ export function SurveysPage({ startNew = false }: { startNew?: boolean }) {
         {newBtn}
       </div>
 
-      <StatusTabs value={p.query.status} counts={data?.counts} onChange={p.setStatus} />
-      <FilterBar p={p} showViewToggle={wide} />
+      {showFilters && <StatusTabs value={p.query.status} counts={data?.counts} onChange={p.setStatus} />}
+      {showFilters && <FilterBar p={p} showViewToggle={wide} />}
 
       {selected.size > 0 && (
         <BulkBar
