@@ -37,6 +37,8 @@ export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
 export type Numeric = ColumnType<string, number | string, number | string>;
 
+export type PeoplePersonSource = "excel" | "integration" | "manual";
+
 export type PeoplePersonType = "customer" | "employee" | "stakeholder";
 
 export type SurveyPrivacyMode = "anonymous" | "named";
@@ -323,6 +325,9 @@ export interface OrgUnitHistory {
   changed_by: Int8 | null;
   id: Generated<Int8>;
   name: string;
+  /**
+   * olayın okunabilir özeti (arayüzdeki geçmiş satırı); NULL = eski kayıt
+   */
   note: string | null;
   parent_id: Int8 | null;
   path: string;
@@ -409,10 +414,20 @@ export interface PeopleImportRows {
   row_no: number;
 }
 
+export interface PeoplePersonHistory {
+  changed_at: Generated<Timestamp>;
+  changed_by: Int8 | null;
+  field: string;
+  id: Generated<Int8>;
+  new_value: string | null;
+  old_value: string | null;
+  person_id: Int8;
+  reason: string | null;
+}
+
 export interface PeoplePersons {
   created_at: Generated<Timestamp>;
   deactivated_at: Timestamp | null;
-  dealer_unit_id: Int8 | null;
   email_enc: Buffer | null;
   external_ref: string | null;
   first_name: string;
@@ -423,11 +438,19 @@ export interface PeoplePersons {
   phone_last4: string | null;
   purged_at: Timestamp | null;
   sms_ok: Generated<boolean>;
+  /**
+   * kaydın kaynağı; integration = kimlik alanları panelden düzenlenemez
+   */
+  source: Generated<PeoplePersonSource>;
   status: Generated<SysRecordStatus>;
   tenant_id: Int8;
   type: PeoplePersonType;
   unit_id: Int8;
   updated_at: Generated<Timestamp>;
+  /**
+   * bu kişinin panel kullanıcısı; NULL = panele girmiyor (Bekleyen Anketlerim bağı)
+   */
+  user_id: Int8 | null;
   wa_ok: Generated<boolean>;
 }
 
@@ -764,6 +787,7 @@ export interface DB {
   "people.groups": PeopleGroups;
   "people.import_batches": PeopleImportBatches;
   "people.import_rows": PeopleImportRows;
+  "people.person_history": PeoplePersonHistory;
   "people.persons": PeoplePersons;
   "people.unit_assignments": PeopleUnitAssignments;
   "report.agg_participation": ReportAggParticipation;

@@ -6,6 +6,7 @@ import { DbModule } from './db/db.module.js';
 import { HealthModule } from './health/health.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { MeModule } from './modules/me/me.module.js';
+import { PeopleModule } from './modules/people/people.module.js';
 import { PermissionsModule } from './modules/permissions/permissions.module.js';
 import { UnitsModule } from './modules/units/units.module.js';
 
@@ -18,6 +19,7 @@ import { UnitsModule } from './modules/units/units.module.js';
     HealthModule,
     AuthModule,
     MeModule,
+    PeopleModule,
     PermissionsModule,
     UnitsModule,
   ],

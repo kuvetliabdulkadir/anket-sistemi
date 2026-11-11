@@ -1,0 +1,177 @@
+// Kişi uçları (okuma + ekleme/düzenleme). Sözleşme: frontend/packages/api/src/people.ts.
+//
+// Guard dizilişi: SessionGuard + PermissionGuard. Hepsi "Kişileri yönet" izni ister
+// (tanıtım sürümündeki sahte API de böyle davranıyor).
+//
+// Kalan uçlar sonraki adımda: pasife al/aktifleştir, geçmiş, toplu işlem ve telefonu
+// açma (ona ayrıca @RequireStepUp() takılacak).
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Put,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import type { Request } from 'express';
+import { istekIp } from '../../common/request-ip.js';
+import type { SessionUser } from '../auth/auth.repository.js';
+import { CurrentUser } from '../auth/current-user.decorator.js';
+import { PermissionGuard, RequirePermission } from '../auth/permission.guard.js';
+import { SessionGuard } from '../auth/session.guard.js';
+import { BulkDto } from './dto/bulk.dto.js';
+import { PeopleQueryDto } from './dto/people-query.dto.js';
+import { PersonBodyDto } from './dto/person-body.dto.js';
+import { PeopleService } from './people.service.js';
+import type {
+  BulkResult,
+  DuplicateCheck,
+  HistoryRow,
+  PeopleListResult,
+  PersonDetail,
+  PersonListItem,
+} from './people.types.js';
+
+@Controller()
+@UseGuards(SessionGuard, PermissionGuard)
+export class PeopleController {
+  constructor(private readonly people: PeopleService) {}
+
+  /** Liste. Süzgeçler sorgu dizesinde; sayfa boyutu sunucuda sabit (25). */
+  @Get('people')
+  @RequirePermission('people.manage')
+  list(
+    @CurrentUser() user: SessionUser,
+    @Query() query: PeopleQueryDto,
+  ): Promise<PeopleListResult> {
+    return this.people.list(user, query);
+  }
+
+  /**
+   * Dışa aktarma: süzgece uyan tüm satırlar (telefon maskeli). Excel dosyasını ekran
+   * üretir; burada yalnız satırlar verilir ve işlem denetim günlüğüne yazılır.
+   * Rota sırası önemli: ':id' bu yolu yakalamasın diye önce tanımlı.
+   */
+  @Get('people/export')
+  @RequirePermission('people.manage')
+  exportRows(
+    @CurrentUser() user: SessionUser,
+    @Query() query: PeopleQueryDto,
+    @Req() req: Request,
+  ): Promise<{ items: PersonListItem[] }> {
+    return this.people.exportRows(user, query, istekIp(req));
+  }
+
+  /**
+   * Kaydetmeden önceki kontrol: tekrar, benzerlik, kimlik değişikliği. Hiçbir şey yazmaz.
+   * Düzenlemede kaydın kimliği sorgu dizesinde gelir (?id=...), gövde aynı kalır.
+   * Rota sırası önemli: ':id' bu yolu yakalamasın diye önce tanımlı.
+   */
+  @Post('people/check')
+  // Hiçbir şey oluşturmuyor: POST'un varsayılan 201'i yerine 200.
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('people.manage')
+  check(
+    @CurrentUser() user: SessionUser,
+    @Body() body: PersonBodyDto,
+    @Query('id') id?: string,
+  ): Promise<DuplicateCheck> {
+    return this.people.check(user, body, id);
+  }
+
+  /** Kişi çekmecesi. Kapsam dışı kişi "bulunamadı" sayılır. */
+  @Get('people/:id')
+  @RequirePermission('people.manage')
+  detail(@CurrentUser() user: SessionUser, @Param('id') id: string): Promise<PersonDetail> {
+    return this.people.detail(user, id);
+  }
+
+  /** Yeni kişi. Gövdede mergeInto varsa yeni kayıt açılmaz, o kayıt güncellenir. */
+  @Post('people')
+  @RequirePermission('people.manage')
+  create(
+    @CurrentUser() user: SessionUser,
+    @Body() body: PersonBodyDto,
+    @Req() req: Request,
+  ): Promise<PersonDetail> {
+    return this.people.create(user, body, istekIp(req));
+  }
+
+  /** Düzenleme. Kilitli kayıtta yalnız e-posta, izin kutuları ve gruplar değişir. */
+  @Put('people/:id')
+  @RequirePermission('people.manage')
+  update(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Body() body: PersonBodyDto,
+    @Req() req: Request,
+  ): Promise<PersonDetail> {
+    return this.people.update(user, id, body, istekIp(req));
+  }
+
+  /** Toplu işlem: gruba ekle, birim değiştir, pasife al. Yapılamayanlar sayılır. */
+  @Post('people/bulk')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('people.manage')
+  bulk(
+    @CurrentUser() user: SessionUser,
+    @Body() body: BulkDto,
+    @Req() req: Request,
+  ): Promise<BulkResult> {
+    return this.people.bulk(user, body, istekIp(req));
+  }
+
+  /** Kişi geçmişi: ne zaman, kim, hangi alan, neyden neye, gerekçe. */
+  @Get('people/:id/history')
+  @RequirePermission('people.manage')
+  history(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+  ): Promise<HistoryRow[]> {
+    return this.people.history(user, id);
+  }
+
+  /** Pasife alma. Kişi silinmez; eski cevapları kişiye bağlı kalır. */
+  @Post('people/:id/deactivate')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermission('people.manage')
+  deactivate(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<void> {
+    return this.people.deactivate(user, id, istekIp(req));
+  }
+
+  /**
+   * Telefonun açık hâli. İzin + 2FA + step-up kontrolleri ve denetim kaydı SERVİSTE:
+   * guard reddederse "kim denedi" kaydı tutulamazdı (bkz. PeopleService.revealPhone).
+   */
+  @Post('people/:id/reveal-phone')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermission('people.manage')
+  revealPhone(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<{ phone: string }> {
+    return this.people.revealPhone(user, id, istekIp(req));
+  }
+
+  /** Yeniden aktifleştirme. Numara başkasına geçmişse ya da birimi pasifse engellenir. */
+  @Post('people/:id/reactivate')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermission('people.manage')
+  reactivate(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<void> {
+    return this.people.reactivate(user, id, istekIp(req));
+  }
+}

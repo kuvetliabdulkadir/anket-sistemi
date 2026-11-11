@@ -26,5 +26,15 @@ export const fold = (s: string): string =>
     .replace(/ş/g, 's')
     .replace(/ü/g, 'u');
 
+/**
+ * Ad/soyad yazımı: her kelimenin baş harfi Türkçe kurala göre büyük, kalanı küçük
+ * ("aHMET yILMAZ" → "Ahmet Yılmaz"). Kullanıcı nasıl yazarsa yazsın kayıt tek biçimde durur.
+ */
+export const titleCase = (s: string): string =>
+  squash(s)
+    .split(' ')
+    .map((w) => (w ? w.charAt(0).toLocaleUpperCase('tr') + w.slice(1).toLocaleLowerCase('tr') : w))
+    .join(' ');
+
 /** Kod/sicil gibi referanslar: boşluksuz ve büyük harf ("ab 12" → "AB12"). */
 export const normRef = (s: string): string => s.replace(/\s+/g, '').toLocaleUpperCase('tr');

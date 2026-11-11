@@ -2,7 +2,22 @@
 // (frontend/packages/api/src/mock/data/normalize.ts): ekran "bu ad zaten var" dediğinde
 // sunucu da aynı kararı vermeli. Örnekler o dosyadaki kurallardan alındı.
 import { describe, expect, it } from 'vitest';
-import { fold, normRef, squash, trLower } from './text.js';
+import { fold, normRef, squash, titleCase, trLower } from './text.js';
+
+describe('titleCase', () => {
+  it('Türkçe kurala göre baş harfleri büyütür', () => {
+    expect(titleCase('aHMET yILMAZ')).toBe('Ahmet Yılmaz');
+  });
+
+  it('I ve İ ayrımını korur', () => {
+    expect(titleCase('ışıl IŞIK')).toBe('Işıl Işık');
+    expect(titleCase('İNCİ ileri')).toBe('İnci İleri');
+  });
+
+  it('fazla boşlukları sadeleştirir', () => {
+    expect(titleCase('  ali   veli  ')).toBe('Ali Veli');
+  });
+});
 
 describe('squash', () => {
   it('baş/son boşluğu atar, aradakileri teke indirir', () => {

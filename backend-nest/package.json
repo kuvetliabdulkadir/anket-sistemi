@@ -18,6 +18,7 @@
     "invite:user": "nest build && node --env-file=.env dist/db/invite-user.js",
     "seed:permissions": "nest build && node --env-file=.env dist/db/seed-permissions.js",
     "seed:units": "nest build && node --env-file=.env dist/db/seed-units.js",
+    "seed:people": "nest build && node --env-file=.env dist/db/seed-people.js",
     "seed:demo-users": "nest build && node --env-file=.env dist/db/seed-demo-users.js",
     "db:cleanup-sessions": "nest build && node --env-file=.env dist/db/cleanup-sessions.js",
     "audit:verify": "nest build && node --env-file=.env dist/db/verify-audit.js",
