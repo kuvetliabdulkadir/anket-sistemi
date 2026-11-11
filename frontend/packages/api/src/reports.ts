@@ -155,6 +155,8 @@ export interface CommentQuery {
   q?: string;
   sort: CommentSort;
   page: number;
+  /** 1: metinler maskesiz (ham) gelir. Yalnız "Ham yorum görme" yetkisiyle, dışa aktarma içindir; loglanır. */
+  raw?: 1;
 }
 
 export interface CommentItem {
@@ -244,6 +246,8 @@ export interface ExportJob {
   parts: ExportPart[];
   waveId: string | null;
   surveyId: string;
+  /** true: yorumlar ve açık uçlu cevaplar dosyada maskesiz (yalnız "Ham yorum görme" yetkisiyle) */
+  raw: boolean;
 }
 
 /* ---------- İstekler ---------- */
@@ -273,11 +277,12 @@ export const reportsApi = {
   /** Bir kişinin tüm cevapları; her açılış işlem loguna yazılır */
   respondent: (id: string, respondentId: string) => apiFetch<RespondentDetail>(`/reports/${id}/respondents/${respondentId}`),
   /** Kişi bazlı tablonun tamamı (Excel çıktısı için); tek açılış olarak loglanır */
-  respondentTable: (id: string, waveId?: string | null) => apiFetch<RespondentTable>(`/reports/${id}/respondent-table${qs({ wave: waveId })}`),
+  respondentTable: (id: string, waveId?: string | null, raw?: boolean) =>
+    apiFetch<RespondentTable>(`/reports/${id}/respondent-table${qs({ wave: waveId, raw: raw ? 1 : undefined })}`),
   /** Soru bazlı döküm (kapalı uçlu sorular; yalnız isimli anket + "Soru bazlı döküm" yetkisi); açılış loglanır */
   questionRespondents: (id: string, questionId: string, waveId?: string | null) =>
     apiFetch<QuestionRespondents>(`/reports/${id}/questions/${questionId}/respondents${qs({ wave: waveId })}`),
-  createExport: (id: string, body: { format: ExportFormat; parts: ExportPart[]; waveId: string | null }) =>
+  createExport: (id: string, body: { format: ExportFormat; parts: ExportPart[]; waveId: string | null; raw?: boolean }) =>
     apiFetch<ExportJob>(`/reports/${id}/exports`, { method: 'POST', body }),
   getExport: (jobId: string) => apiFetch<ExportJob>(`/reports/exports/${jobId}`),
 };

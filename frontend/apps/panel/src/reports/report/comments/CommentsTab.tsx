@@ -1,10 +1,11 @@
 // Yorumlar sekmesi: açık uçlu soru seçici, arama, sıralama, kart listesi (sayfalı).
 // Metinler maskeli gelir ([İSİM], [TELEFON]); maskeler vurgulanır. Anonimde tarih sırası yoktur, yalnız karışık sıra.
 // "Ham hali göster" yalnız "Ham yorum görme" yetkisiyle ve her açılış işlem loguna yazılır. Yapay zekâ özeti yakında.
+// Açılan ham metin "Yeniden maskele" ile kapatılır; aynı yorumu yeniden açmak sunucuya gitmez (yeni log düşmez).
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useMutation } from '@tanstack/react-query';
-import { Eye, Search } from 'lucide-react';
+import { Eye, EyeOff, Search } from 'lucide-react';
 import { reportsApi, type CommentItem, type CommentSort, type ReportSummary } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Badge, Button, EmptyState, ErrorState, Skeleton } from '@anket/ui';
@@ -19,15 +20,19 @@ function Masked({ text }: { text: string }) {
 function Comment({ c, surveyId, canRaw }: { c: CommentItem; surveyId: string; canRaw: boolean }) {
   const { t } = useTranslation('panel');
   const raw = useMutation({ mutationFn: () => reportsApi.commentRaw(surveyId, c.id) });
+  const [open, setOpen] = useState(true); // ham metin geldikten sonra görünür mü
   return (
     <li className="ccard">
       {c.field && <span className="muted small">{c.field}</span>}
       <p className="ccard__text"><Masked text={c.text} /></p>
       {c.masked && canRaw && (
-        raw.data ? (
-          <p className="ccard__raw"><span className="muted small">{t('reports.cm.rawLabel')}</span>{raw.data.text}</p>
+        raw.data && open ? (
+          <>
+            <p className="ccard__raw"><span className="muted small">{t('reports.cm.rawLabel')}</span>{raw.data.text}</p>
+            <Button variant="ghost" size="sm" icon={EyeOff} onClick={() => setOpen(false)}>{t('reports.cm.remask')}</Button>
+          </>
         ) : (
-          <Button variant="ghost" size="sm" icon={Eye} loading={raw.isPending} onClick={() => raw.mutate()} title={t('reports.cm.rawHint')}>{t('reports.cm.raw')}</Button>
+          <Button variant="ghost" size="sm" icon={Eye} loading={raw.isPending} onClick={() => (raw.data ? setOpen(true) : raw.mutate())} title={t('reports.cm.rawHint')}>{t('reports.cm.raw')}</Button>
         )
       )}
       {raw.isError && <p className="ed-note is-error">{t('reports.cm.rawError')}</p>}

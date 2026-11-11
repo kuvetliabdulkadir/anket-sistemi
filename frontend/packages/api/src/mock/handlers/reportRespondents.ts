@@ -9,7 +9,7 @@ import { delay, http, HttpResponse } from 'msw';
 import type { AnswerGroup, QuestionRespondents, RespondentTable, RespondentAnswer, RespondentDetail, RespondentItem, RespondentResult } from '../../reports';
 import type { AnswerValue, Question } from '../../types';
 import { record } from '../data/audit';
-import { masked } from '../data/commentPool';
+import { masked, raw } from '../data/commentPool';
 import { units } from '../data/org';
 import { people } from '../data/people';
 import type { RespondentType, StoredResponse } from '../data/responses';
@@ -65,11 +65,15 @@ const item = (r: StoredResponse, w: Who, sel: Selection): RespondentItem => ({
   wave: sel.all.find((x) => x.id === r.sourceId)?.name ?? '', completedAt: r.day,
 });
 
-/** Cevabı okunur satırlara çevirir; boş geçildiyse null. Açık uçlu metinler yorumlardaki gibi maskelidir. */
-function lines(q: Question, v: AnswerValue | undefined, other: string | undefined): string[] | null {
+/**
+ * Cevabı okunur satırlara çevirir; boş geçildiyse null. Açık uçlu metinler yorumlardaki gibi maskelidir.
+ * @param ham true: metinler maskesiz (yalnız "Ham yorum görme" yetkisiyle istenen dışa aktarmada).
+ */
+function lines(q: Question, v: AnswerValue | undefined, other: string | undefined, ham = false): string[] | null {
+  const mask = ham ? raw : masked;
   if (v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0)) return null;
-  const opt = (id: string) => (id === 'other' ? `Diğer${other ? `: ${masked(other)}` : ''}` : q.options?.find((o) => o.id === id)?.label ?? id);
-  const text = (x: unknown) => (TEXT_TYPES.includes(q.type) ? masked(String(x)) : String(x));
+  const opt = (id: string) => (id === 'other' ? `Diğer${other ? `: ${mask(other)}` : ''}` : q.options?.find((o) => o.id === id)?.label ?? id);
+  const text = (x: unknown) => (TEXT_TYPES.includes(q.type) ? mask(String(x)) : String(x));
   switch (q.type) {
     case 'single':
     case 'dropdown':
@@ -190,15 +194,19 @@ export const reportRespondentHandlers = [
   // Excel'in "Kişiler" sayfası: tüm kişiler × tüm sorular tek istekte (kişi başına ayrı log düşmesin diye)
   http.get('/api/reports/:id/respondent-table', async ({ params, request }) => {
     await delay(400);
-    const sel = open(String(params.id), new URL(request.url).searchParams.get('wave'));
+    const sp = new URL(request.url).searchParams;
+    const sel = open(String(params.id), sp.get('wave'));
     if (sel instanceof Response) return sel;
+    // Maskesiz metin ayrıca "Ham yorum görme" yetkisi ister
+    const ham = sp.get('raw') === '1';
+    if (ham && !(currentUser().isAdmin || currentUser().permissions.includes('report.rawComments'))) return forbidden();
     const who = whoOf(sel);
     const qs = sel.survey.sections.flatMap((x) => x.questions);
-    record({ ...actor(), category: 'sensitive', action: 'respondentTableExported', target: sel.survey.title });
+    record({ ...actor(), category: 'sensitive', action: 'respondentTableExported', target: sel.survey.title, ...(ham ? { meta: { metin: 'maskesiz' } } : {}) });
     const body: RespondentTable = {
       questions: qs.map((q, i) => ({ no: i + 1, text: q.text })),
       rows: sel.responses
-        .map((r) => ({ ...item(r, who.get(r.id)!, sel), answers: qs.map((q) => (q.id in r.answers ? lines(q, r.answers[q.id], r.other[q.id])?.join(' | ') ?? null : null)) }))
+        .map((r) => ({ ...item(r, who.get(r.id)!, sel), answers: qs.map((q) => (q.id in r.answers ? lines(q, r.answers[q.id], r.other[q.id], ham)?.join(' | ') ?? null : null)) }))
         .sort((a, b) => a.name.localeCompare(b.name, 'tr')),
     };
     return HttpResponse.json(body);

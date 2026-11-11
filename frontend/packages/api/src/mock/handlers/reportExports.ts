@@ -32,19 +32,22 @@ export const reportExportHandlers = [
     if (!can()) return forbidden();
     const s = ownReport(String(params.id));
     if (!s) return notFound();
-    const body = (await request.json()) as { format: 'xlsx' | 'pdf'; parts: ExportPart[]; waveId: string | null };
+    const body = (await request.json()) as { format: 'xlsx' | 'pdf'; parts: ExportPart[]; waveId: string | null; raw?: boolean };
     const sel = select(s, body.waveId);
     if (sel.locked) return HttpResponse.json({ code: 'REPORT_LOCKED' }, { status: 409 });
     // Kişi bazlı sayfa: yalnız isimli ankette, Excel'de ve "Kişi bazlı döküm" yetkisiyle
     const named = body.parts.includes('respondents');
     if (named && (sel.anonymous || body.format !== 'xlsx' || !canRespondentList())) return forbidden();
+    // Maskesiz metin: yalnız "Ham yorum görme" yetkisiyle
+    const ham = body.raw === true;
+    if (ham && !(currentUser().isAdmin || currentUser().permissions.includes('report.rawComments'))) return forbidden();
     const slug = s.title.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
     const job = {
       id: crypto.randomUUID(), status: 'running' as const, format: body.format, fileName: `${slug}_${new Date().toISOString().slice(0, 10)}.${body.format}`,
-      at: Date.now(), surveyId: s.id, parts: body.parts, waveId: body.waveId,
+      at: Date.now(), surveyId: s.id, parts: body.parts, waveId: body.waveId, raw: ham,
     };
     jobs.set(job.id, job);
-    record({ ...actor(), category: 'export', action: 'reportExported', target: s.title, meta: { format: body.format === 'pdf' ? 'PDF' : named ? 'Excel (kişi bazlı cevaplarla)' : 'Excel' } });
+    record({ ...actor(), category: 'export', action: 'reportExported', target: s.title, meta: { format: body.format === 'pdf' ? 'PDF' : named ? 'Excel (kişi bazlı cevaplarla)' : 'Excel', ...(ham ? { metin: 'maskesiz' } : {}) } });
     const { at: _a, ...out } = job;
     return HttpResponse.json<ExportJob>(out, { status: 202 });
   }),

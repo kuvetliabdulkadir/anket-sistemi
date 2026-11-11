@@ -107,7 +107,8 @@
       "respondentListOpened": "Kişi bazlı döküm açıldı",
       "respondentAnswersOpened": "Kişinin cevapları açıldı",
       "questionRespondentsOpened": "Soru bazlı döküm açıldı",
-      "respondentTableExported": "Kişi bazlı cevaplar dışa aktarıldı"
+      "respondentTableExported": "Kişi bazlı cevaplar dışa aktarıldı",
+      "rawCommentsExported": "Ham yorumlar dışa aktarıldı"
     },
     "category": {
       "login": "Giriş",

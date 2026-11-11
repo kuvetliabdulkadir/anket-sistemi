@@ -9,8 +9,9 @@ import { downloadBlob } from '../../../lib/xlsx';
 import { useToast } from '../../../toast';
 import { buildWorkbook } from './buildWorkbook';
 
-export const printUrl = (job: Pick<ExportJob, 'surveyId' | 'waveId' | 'parts'>) => {
+export const printUrl = (job: Pick<ExportJob, 'surveyId' | 'waveId' | 'parts'> & { raw?: boolean }) => {
   const p = new URLSearchParams({ parcalar: job.parts.join(',') });
+  if (job.raw) p.set('ham', '1'); // yorumlar maskesiz
   if (job.waveId) p.set('gonderim', job.waveId);
   return `/raporlar/${job.surveyId}/yazdir?${p}`;
 };
@@ -34,8 +35,8 @@ export function useExport() {
     }
   }, [t, toast]);
 
-  const start = useCallback(async (surveyId: string, format: ExportFormat, parts: ExportPart[], waveId: string | null) => {
-    const job = await reportsApi.createExport(surveyId, { format, parts, waveId });
+  const start = useCallback(async (surveyId: string, format: ExportFormat, parts: ExportPart[], waveId: string | null, raw = false) => {
+    const job = await reportsApi.createExport(surveyId, { format, parts, waveId, raw });
     toast(t('reports.export.preparing'));
     if (timer.current) window.clearInterval(timer.current);
     timer.current = window.setInterval(async () => {

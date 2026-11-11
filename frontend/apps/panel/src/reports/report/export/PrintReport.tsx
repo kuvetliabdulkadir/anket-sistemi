@@ -19,7 +19,8 @@ import './print.css';
 const nf = new Intl.NumberFormat('tr-TR');
 const nf1 = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-async function loadAll(id: string, w: string | null, parts: ExportPart[]) {
+async function loadAll(id: string, w: string | null, parts: ExportPart[], raw: boolean) {
+  const ham = raw ? { raw: 1 as const } : {}; // ?ham=1: yorumlar maskesiz (sunucu yetkiyi denetler)
   const summary = await reportsApi.summary(id, w);
   const questions = parts.includes('questions') ? (await reportsApi.questions(id, w)).items : [];
   const breakdowns = [];
@@ -29,8 +30,8 @@ async function loadAll(id: string, w: string | null, parts: ExportPart[]) {
   }
   const comments = [];
   if (parts.includes('comments') && summary.hasComments) {
-    const head = await reportsApi.comments(id, { sort: 'random', page: 1 }, w);
-    for (const q of head.questions) comments.push({ q, items: (await reportsApi.comments(id, { questionId: q.id, sort: 'random', page: 1 }, w)).items });
+    const head = await reportsApi.comments(id, { sort: 'random', page: 1, ...ham }, w);
+    for (const q of head.questions) comments.push({ q, items: (await reportsApi.comments(id, { questionId: q.id, sort: 'random', page: 1, ...ham }, w)).items });
   }
   return { summary, questions, breakdowns, comments };
 }
@@ -41,7 +42,7 @@ export function PrintReport() {
   const [sp] = useSearchParams();
   const w = sp.get('gonderim');
   const parts = (sp.get('parcalar') ?? 'summary,questions,breakdowns,comments').split(',') as ExportPart[];
-  const { data, isError } = useQuery({ queryKey: ['reports', 'print', id, w, parts], queryFn: () => loadAll(id, w, parts), retry: false });
+  const { data, isError } = useQuery({ queryKey: ['reports', 'print', id, w, parts, sp.get('ham')], queryFn: () => loadAll(id, w, parts, sp.get('ham') === '1'), retry: false });
   const [printed, setPrinted] = useState(false);
 
   // Baskı görünümü açık temada çizilir (grafik renkleri de buradan okunur)

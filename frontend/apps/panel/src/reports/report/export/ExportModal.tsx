@@ -10,7 +10,7 @@ import { RadioCard } from '../../../components/formBits';
 
 const PARTS: ExportPart[] = ['summary', 'questions', 'breakdowns', 'comments', 'respondents'];
 
-type Start = (surveyId: string, format: ExportFormat, parts: ExportPart[], waveId: string | null) => Promise<void>;
+type Start = (surveyId: string, format: ExportFormat, parts: ExportPart[], waveId: string | null, raw?: boolean) => Promise<void>;
 
 /** start: sayfadaki useExport'tan gelir (pencere kapansa da iş takibi sürsün diye) */
 export function ExportModal({ r, format, start, onClose }: { r: ReportSummary; format: ExportFormat; start: Start; onClose: () => void }) {
@@ -21,6 +21,10 @@ export function ExportModal({ r, format, start, onClose }: { r: ReportSummary; f
   // PDF'e geçilince kişi bazlı sayfa seçili kalmasın
   const chosen = parts.filter((p) => available.includes(p));
   const named = chosen.includes('respondents');
+  // Maskesiz (ham) metin: yalnız "Ham yorum görme" yetkisiyle ve dosyada metin olacaksa; varsayılan KAPALI
+  const canRaw = r.canRawComments && (chosen.includes('comments') || named);
+  const [rawOn, setRawOn] = useState(false);
+  const raw = canRaw && rawOn;
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const toggle = (p: ExportPart) => setParts(parts.includes(p) ? parts.filter((x) => x !== p) : PARTS.filter((x) => x === p || parts.includes(x)));
@@ -30,7 +34,7 @@ export function ExportModal({ r, format, start, onClose }: { r: ReportSummary; f
     setBusy(true);
     setFailed(false);
     try {
-      await start(r.surveyId, fmt, chosen, r.waveId);
+      await start(r.surveyId, fmt, chosen, r.waveId, raw);
       onClose();
     } catch {
       setFailed(true);
@@ -58,8 +62,15 @@ export function ExportModal({ r, format, start, onClose }: { r: ReportSummary; f
               <span>{t(`reports.export.part.${p}`)}</span>
             </label>
           ))}
+          {canRaw && (
+            <label className="check">
+              <input type="checkbox" checked={rawOn} onChange={() => setRawOn(!rawOn)} />
+              <span>{t('reports.export.raw')}</span>
+            </label>
+          )}
         </fieldset>
         <p className="muted small">{t('reports.export.wave', { name: wave })}</p>
+        {raw && <p className="ed-note is-warn">{t('reports.export.rawNote')}</p>}
         {named ? (
           <p className="ed-note is-warn">{t('reports.export.namedNote')}</p>
         ) : (

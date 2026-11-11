@@ -144,7 +144,11 @@ export const reportHandlers = [
     const sorts: CommentSort[] = sel.anonymous ? ['random'] : ['random', 'newest'];
     const sort = sorts.includes(sp.get('sort') as CommentSort) ? (sp.get('sort') as CommentSort) : 'random';
     const term = (sp.get('q') ?? '').toLocaleLowerCase('tr');
-    let items = (group?.items ?? []).map((x) => ({ ...x, shown: masked(x.text) }));
+    // Ham (maskesiz) liste: yalnız özel izinle, dışa aktarma için. İlk istekte bir kez loglanır.
+    const wantRaw = sp.get('raw') === '1';
+    if (wantRaw && !can('report.rawComments')) return forbidden();
+    if (wantRaw && !qid) record({ ...actor(), category: 'sensitive', action: 'rawCommentsExported', target: s.title });
+    let items = (group?.items ?? []).map((x) => ({ ...x, shown: wantRaw ? raw(x.text) : masked(x.text) }));
     if (term) items = items.filter((x) => x.shown.toLocaleLowerCase('tr').includes(term));
     if (sort === 'newest') items.sort((a, b) => b.day.localeCompare(a.day));
     else {
@@ -156,7 +160,7 @@ export const reportHandlers = [
       questions: groups.map((g) => ({ id: g.q.id, text: g.q.text, count: g.items.length })),
       questionId: group?.q.id ?? null,
       compact: group?.q.type === 'short_text',
-      items: items.slice((page - 1) * PAGE, page * PAGE).map((x): CommentItem => ({ id: x.id, text: x.shown, field: x.field, masked: hasPersonal(x.text) })),
+      items: items.slice((page - 1) * PAGE, page * PAGE).map((x): CommentItem => ({ id: x.id, text: x.shown, field: x.field, masked: !wantRaw && hasPersonal(x.text) })),
       total: items.length, pageSize: PAGE, sorts,
     };
     return HttpResponse.json(body);

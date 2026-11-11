@@ -64,12 +64,14 @@ export async function buildWorkbook(job: ExportJob, t: TFunction): Promise<Blob>
   }
 
   if (job.parts.includes('comments') && r.hasComments) {
-    const rows: Cell[][] = [[t('reports.cm.maskNote')], []];
-    const head = await reportsApi.comments(id, { sort: 'random', page: 1 }, w);
+    // job.raw: maskesiz (ham) metin; sunucu yetkiyi ayrıca denetler ve loglar
+    const ham = job.raw ? { raw: 1 as const } : {};
+    const rows: Cell[][] = [[job.raw ? x('rawNote') : t('reports.cm.maskNote')], []];
+    const head = await reportsApi.comments(id, { sort: 'random', page: 1, ...ham }, w);
     for (const q of head.questions) {
       rows.push([q.text]);
       for (let page = 1; ; page += 1) {
-        const res = await reportsApi.comments(id, { questionId: q.id, sort: 'random', page }, w);
+        const res = await reportsApi.comments(id, { questionId: q.id, sort: 'random', page, ...ham }, w);
         res.items.forEach((c) => rows.push([c.field ? `${c.field}: ${c.text}` : c.text]));
         if (page * res.pageSize >= res.total) break;
       }
@@ -79,10 +81,10 @@ export async function buildWorkbook(job: ExportJob, t: TFunction): Promise<Blob>
   }
   // Kişiler: yalnız isimli ankette ve yetkiyle (sunucu da ayrıca denetler)
   if (job.parts.includes('respondents') && r.canRespondents) {
-    const tb = await reportsApi.respondentTable(id, w);
+    const tb = await reportsApi.respondentTable(id, w, job.raw);
     const c = (k: string) => t(`reports.pp.col.${k}`);
     const rows: Cell[][] = [
-      [x('respondentsNote')], [],
+      [x('respondentsNote')], ...(job.raw ? [[x('rawNote')]] : []), [],
       [c('name'), c('unit'), c('type'), c('wave'), c('date'), ...tb.questions.map((q) => `${q.no}. ${q.text}`)],
       ...tb.rows.map((p): Cell[] => [p.name, p.unit, t(`reports.pp.type.${p.personType}`), p.wave, formatDate(p.completedAt), ...p.answers]),
     ];

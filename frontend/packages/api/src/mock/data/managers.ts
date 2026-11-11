@@ -30,7 +30,7 @@ export const SENSITIVE = new Set<Permission>(CATALOG.groups.flatMap((g) => g.per
 export type StoredPackage = Omit<RolePackage, 'userCount'>;
 
 const IK: Permission[] = ['survey.create', 'template.save', 'survey.import', 'dispatch.send', 'automation.manage', 'channel.sms', 'channel.portal',
-  'dispatch.named', 'customer.followup', 'report.view', 'report.export', 'report.respondentList', 'report.questionRespondents', 'people.manage', 'people.import', 'groups.manage'];
+  'dispatch.named', 'customer.followup', 'report.view', 'report.export', 'report.rawComments', 'report.respondentList', 'report.questionRespondents', 'people.manage', 'people.import', 'groups.manage'];
 
 export const packages: StoredPackage[] = [
   { id: 'pkg-full', name: 'Tam yönetici', description: 'Anket, gönderim, rapor ve rehberin tamamı. Hassas izinler dahil değil.', builtIn: true,
