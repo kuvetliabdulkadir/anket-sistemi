@@ -17,6 +17,7 @@ import {
 import type { Request } from 'express';
 import { ApiError } from '../../common/api-error.js';
 import { LoginRateLimitGuard } from '../../common/rate-limit.guard.js';
+import { istekIp } from '../../common/request-ip.js';
 import type { SessionUser } from './auth.repository.js';
 import { CurrentUser } from './current-user.decorator.js';
 import { ForgotPasswordDto, InviteUserDto, SetPasswordDto } from './dto/password-token.dto.js';
@@ -59,8 +60,18 @@ export class PasswordTokenController {
   @UseGuards(LoginRateLimitGuard)
   async forgot(@Body() dto: ForgotPasswordDto, @Req() req: Request): Promise<void> {
     const sonuc = await this.service.requestReset(dto.email.trim(), istekIp(req));
-    // SMTP gelene kadar bağlantı sunucu kaydına düşer; e-posta bağlanınca bu satır kalkar.
-    if (sonuc) this.log.log(`Sıfırlama bağlantısı: ${sonuc.link}`);
+    // SMTP gelene kadar bağlantı sunucu kaydına YALNIZ açıkça istenirse düşer
+    // (LOG_RESET_LINKS=true, geliştirme için). Varsayılan kapalı: ayar unutulursa bağlantı
+    // yazılmaz, çünkü günlüğü okuyabilen herkes o hesabın parolasını belirleyebilirdi.
+    // Üretimde ayar açık olsa bile yazılmaz. SMTP bağlanana dek bağlantıyı yönetici
+    // üretir: POST /users/:id/invite.
+    if (
+      sonuc &&
+      process.env.LOG_RESET_LINKS === 'true' &&
+      process.env.NODE_ENV !== 'production'
+    ) {
+      this.log.log(`Sıfırlama bağlantısı: ${sonuc.link}`);
+    }
   }
 
   // ---------- Yönetici uçları (oturum + admin) ----------
@@ -105,11 +116,4 @@ export class PasswordTokenController {
     const sonuc = await this.service.reinvite(id, user.tenantId, user.userId, istekIp(req));
     return { userId: sonuc.userId, link: sonuc.link, expiresAt: sonuc.expiresAt.toISOString() };
   }
-}
-
-/** İstemci IP'si (TRUST_PROXY açıksa X-Forwarded-For). */
-function istekIp(req: Request): string | null {
-  const iletilen = req.headers['x-forwarded-for'];
-  if (typeof iletilen === 'string' && iletilen.length > 0) return iletilen.split(',')[0]!.trim();
-  return req.ip ?? null;
 }

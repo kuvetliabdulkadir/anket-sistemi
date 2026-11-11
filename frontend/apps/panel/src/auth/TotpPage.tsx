@@ -2,7 +2,7 @@
 // Telefonunu kaybeden kullanıcı aynı alana kurtarma kodunu yazabilir (sunucu ikisini de kabul eder).
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { authApi } from '@anket/api';
+import { ApiError, authApi } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, Field } from '@anket/ui';
 import { PageNote } from '../components/PageNote';
@@ -19,6 +19,13 @@ export function TotpPage() {
   const dogrula = useMutation({
     mutationFn: () => authApi.totpVerify(code.trim()),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['me'] }),
+    // Çok fazla yanlış kodda sunucu oturumu kapatır (UNAUTHENTICATED): /me yenilenir,
+    // o da 401 döner ve giriş ekranı açılır.
+    onError: (err) => {
+      if (err instanceof ApiError && err.code === 'UNAUTHENTICATED') {
+        queryClient.invalidateQueries({ queryKey: ['me'] });
+      }
+    },
   });
 
   const cikis = useMutation({

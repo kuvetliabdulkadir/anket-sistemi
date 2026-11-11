@@ -12,6 +12,7 @@ import {
 import type { Request } from 'express';
 import QRCode from 'qrcode';
 import { LoginRateLimitGuard } from '../../common/rate-limit.guard.js';
+import { istekIp } from '../../common/request-ip.js';
 import type { SessionUser } from './auth.repository.js';
 import { CurrentUser } from './current-user.decorator.js';
 import { StepUpDto, TotpCodeDto } from './dto/totp.dto.js';
@@ -59,12 +60,21 @@ export class TotpController {
     return this.totp.confirm(user.userId, user.tenantId, dto.code, istekIp(req));
   }
 
-  /** TOTP'yi kaldırır. Hassas izni olan kullanıcıda reddedilir. */
+  /**
+   * TOTP'yi kaldırır. Hassas izni olan kullanıcıda reddedilir; son 5 dakikada kod
+   * doğrulanmamışsa 403 STEPUP_REQUIRED döner (ekran kod sorup yeniden dener).
+   */
   @Delete()
   @HttpCode(204)
   @UseGuards(SessionGuard)
   async remove(@CurrentUser() user: SessionUser, @Req() req: Request): Promise<void> {
-    await this.totp.remove(user.userId, user.tenantId, user.isSuperAdmin, istekIp(req));
+    await this.totp.remove(
+      user.userId,
+      user.tenantId,
+      user.isSuperAdmin,
+      user.stepupAt,
+      istekIp(req),
+    );
   }
 
   /**
@@ -110,11 +120,4 @@ export class TotpController {
       dto.reason,
     );
   }
-}
-
-/** İstemci IP'si. Nginx arkasında X-Forwarded-For öncelikli (TRUST_PROXY açıksa). */
-function istekIp(req: Request): string | null {
-  const iletilen = req.headers['x-forwarded-for'];
-  if (typeof iletilen === 'string' && iletilen.length > 0) return iletilen.split(',')[0]!.trim();
-  return req.ip ?? null;
 }

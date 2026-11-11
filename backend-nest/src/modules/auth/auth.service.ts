@@ -11,8 +11,8 @@ import { SESSION_TTL_MS } from './cookie.js';
 import { hashPassword, isStrongEnough, verifyPassword } from './password.js';
 
 /** Hatalı deneme sınırı ve kilit süresi (şemadaki yoruma göre: 10 deneme → 15 dk). */
-const HATALI_DENEME_SINIRI = 10;
-const KILIT_DAKIKA = 15;
+export const HATALI_DENEME_SINIRI = 10;
+export const KILIT_DAKIKA = 15;
 
 export interface LoginSonucu {
   sessionId: string;
@@ -46,13 +46,19 @@ export class AuthService {
 
     // Kullanıcı yok: yazılacak kiracı da yok, bu yüzden yalnız sunucu kaydına düşer.
     if (!kullanici) {
+      // Olmayan hesapta da bir parola doğrulaması yapılır: yanıt süresi "bu e-posta
+      // kayıtlı mı" sorusunu ele vermesin.
+      await verifyPassword(parola, await this.sahteOzet());
       this.log.warn(`Giriş denemesi — kullanıcı bulunamadı (${ip ?? 'ip yok'})`);
       throw errors.invalidCredentials();
     }
 
     if (kullanici.status !== 'active') {
+      // "Hesap kapatılmış" bilgisi yalnız parolayı bilen kişiye söylenir; parola yanlışsa
+      // olmayan hesapla aynı yanıt döner (dışarıdan hesap varlığı sorulamasın).
+      const parolaDogru = await verifyPassword(parola, kullanici.password);
       await this.basarisizKaydet(kullanici, ip, 'disabled', false);
-      throw errors.accountDisabled();
+      throw parolaDogru ? errors.accountDisabled() : errors.invalidCredentials();
     }
 
     // Kilit sürüyor: parola doğru olsa bile denenmez.
@@ -73,7 +79,8 @@ export class AuthService {
     const needsTotp = kullanici.totpConfirmed;
     const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
     const sessionId = await this.repo.transaction(async (trx) => {
-      await this.repo.registerSuccessfulLogin(trx, kullanici.id);
+      // 2FA bekleniyorsa hatalı deneme sayacı burada sıfırlanmaz (kod doğrulanınca sıfırlanır).
+      await this.repo.registerSuccessfulLogin(trx, kullanici.id, !needsTotp);
       const id = await this.repo.createSession(trx, kullanici.id, expiresAt, ip, userAgent, needsTotp);
       await this.audit.append(trx, {
         tenantId: kullanici.tenant_id,
@@ -93,6 +100,13 @@ export class AuthService {
       mustChangePassword: kullanici.must_change_password,
       needsTotp,
     };
+  }
+
+  /** Olmayan hesaplar için bir kez üretilen özet (yalnız yanıt süresini eşitlemek için). */
+  private sahte: Promise<string> | null = null;
+  private sahteOzet(): Promise<string> {
+    this.sahte ??= hashPassword('yok-boyle-bir-parola-0');
+    return this.sahte;
   }
 
   /**

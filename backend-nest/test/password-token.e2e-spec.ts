@@ -333,3 +333,37 @@ describe('denetim kaydı', () => {
     expect(eylemler).toContain('user.activated');
   });
 });
+
+describe('güvenlik düzeltmeleri', () => {
+  it('olmayan kullanıcıya yeniden davet 404 USER_NOT_FOUND', async () => {
+    const c = await adminGiris();
+    const res = await sunucu.post('/api/users/999999999/invite').set('Cookie', c).expect(404);
+    expect(res.body.code).toBe('USER_NOT_FOUND');
+    await sunucu.post('/api/users/sayi-degil/invite').set('Cookie', c).expect(404);
+  });
+
+  it('başka kiracıdaki kullanıcıya bağlantı üretilemez', async () => {
+    const c = await adminGiris();
+    const baska = await pool.query<{ id: string }>(
+      `SELECT id::text AS id FROM iam.users
+        WHERE tenant_id <> (SELECT tenant_id FROM iam.users WHERE email = $1)
+          AND status = 'active' AND purged_at IS NULL
+        ORDER BY id LIMIT 1`,
+      [ADMIN],
+    );
+    // Veritabanında başka kiracı yoksa sınanacak hedef de yok (temiz kurulum).
+    if (!baska.rows[0]) return;
+    const hedef = baska.rows[0].id;
+
+    const once = await pool.query<{ n: string }>(
+      'SELECT count(*) AS n FROM iam.password_tokens WHERE user_id = $1',
+      [hedef],
+    );
+    await sunucu.post(`/api/users/${hedef}/invite`).set('Cookie', c).expect(404);
+    const sonra = await pool.query<{ n: string }>(
+      'SELECT count(*) AS n FROM iam.password_tokens WHERE user_id = $1',
+      [hedef],
+    );
+    expect(sonra.rows[0]!.n).toBe(once.rows[0]!.n);
+  });
+});

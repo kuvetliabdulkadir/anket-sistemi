@@ -92,7 +92,11 @@ export const authApi = {
   totpConfirm: (code: string) =>
     apiFetch<{ recoveryCodes: string[] }>('/auth/totp/confirm', { method: 'POST', body: { code } }),
 
-  /** 2FA'yı kaldırır (hassas izni olan kullanıcıda sunucu reddeder). */
+  /**
+   * 2FA'yı kaldırır (hassas izni olan kullanıcıda sunucu reddeder).
+   * Son 5 dakikada kod doğrulanmamışsa 403 STEPUP_REQUIRED döner: StepUpDialog açılıp
+   * doğrulamadan sonra bu çağrı yeniden yapılır.
+   */
   totpRemove: () => apiFetch<void>('/auth/totp', { method: 'DELETE' }),
 
   /** Hassas işlem öncesi yeniden doğrulama; gerekçe denetim kaydına yazılır. */

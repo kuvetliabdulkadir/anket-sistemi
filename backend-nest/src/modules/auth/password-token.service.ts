@@ -91,6 +91,12 @@ export class PasswordTokenService {
     davetEdenId: string,
     ip: string | null,
   ): Promise<DavetSonucu> {
+    // GÜVENLİK: hedef kullanıcı çağıranın kiracısında olmalı. Bu kontrol yokken başka
+    // kiracıdaki bir hesaba parola kurma bağlantısı üretilebiliyordu.
+    if (!(await this.repo.invitable(tenantId, userId))) {
+      throw new ApiError(HttpStatus.NOT_FOUND, 'USER_NOT_FOUND');
+    }
+
     const uretilen = createPasswordToken();
 
     await this.repo.transaction(async (trx) => {

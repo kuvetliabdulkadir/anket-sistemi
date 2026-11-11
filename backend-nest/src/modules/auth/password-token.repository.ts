@@ -115,6 +115,23 @@ export class PasswordTokenRepository {
     return satirlar.length === 1 ? satirlar[0]! : null;
   }
 
+  /**
+   * Yeniden davet edilebilir mi: kullanıcı BU kiracıda, aktif ve temizlenmemiş olmalı.
+   * id sayı değilse de false döner (bigint dönüşümü 500 üretmesin).
+   */
+  async invitable(tenantId: string, userId: string): Promise<boolean> {
+    if (!/^\d{1,18}$/.test(userId)) return false;
+    const satir = await this.db
+      .selectFrom('iam.users')
+      .select('id')
+      .where('tenant_id', '=', tenantId)
+      .where('id', '=', userId)
+      .where('status', '=', 'active')
+      .where('purged_at', 'is', null)
+      .executeTakeFirst();
+    return satir != null;
+  }
+
   /** Yeni kullanıcı (parolasız). Davet bağlantısı ayrıca üretilir. */
   async createUser(
     trx: Kysely<DB>,

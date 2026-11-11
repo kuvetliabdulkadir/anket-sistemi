@@ -12,6 +12,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
 import { LoginRateLimitGuard } from '../../common/rate-limit.guard.js';
+import { istekIp, istekUA } from '../../common/request-ip.js';
 import { AuthService } from './auth.service.js';
 import { CurrentUser } from './current-user.decorator.js';
 import { SESSION_COOKIE, sessionCookieOptions } from './cookie.js';
@@ -86,18 +87,4 @@ export class AuthController {
   private cerezAyarlari() {
     return sessionCookieOptions(this.cfg.get('NODE_ENV') === 'production');
   }
-}
-
-/** İstemci IP'si. Nginx arkasında çalışacağı için X-Forwarded-For öncelikli. */
-function istekIp(req: Request): string | null {
-  const iletilen = req.headers['x-forwarded-for'];
-  if (typeof iletilen === 'string' && iletilen.length > 0) {
-    return iletilen.split(',')[0]!.trim();
-  }
-  return req.ip ?? null;
-}
-
-function istekUA(req: Request): string | null {
-  const ua = req.headers['user-agent'];
-  return typeof ua === 'string' ? ua.slice(0, 500) : null;
 }

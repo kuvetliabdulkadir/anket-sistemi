@@ -1,6 +1,6 @@
 // TOTP ve kurtarma kodlarının SQL'i.
 import { Inject, Injectable } from '@nestjs/common';
-import type { Kysely } from 'kysely';
+import { sql, type Kysely } from 'kysely';
 import { DATABASE } from '../../db/db.module.js';
 import type { Database } from '../../db/kysely.js';
 import type { DB } from '../../db/types.generated.js';
@@ -33,17 +33,76 @@ export class TotpRepository {
    * Kurulumu yazar. Yarım kalmış (onaylanmamış) kurulum varsa üzerine yazılır:
    * kullanıcı QR'ı okumayı bırakıp baştan başlayabilsin.
    */
-  async upsertSetup(trx: Kysely<DB>, userId: string, secretEnc: Buffer): Promise<void> {
-    await trx
+  async upsertSetup(trx: Kysely<DB>, userId: string, secretEnc: Buffer): Promise<boolean> {
+    // GÜVENLİK: onaylı kurulumun üzerine YAZILMAZ (where confirmed_at is null). Yoksa açık
+    // oturumu ele geçiren biri kod sormadan 2FA'yı sıfırlayıp kendi telefonunu tanımlardı.
+    // Servis bunu önceden kontrol ediyor; buradaki koşul yarış durumuna karşı ikinci kilit.
+    // @returns false: onaylı kurulum var, hiçbir şey yazılmadı.
+    const sonuc = await trx
       .insertInto('iam.user_totp')
       .values({ user_id: userId, secret_enc: secretEnc })
       .onConflict((oc) =>
-        oc.column('user_id').doUpdateSet({
-          secret_enc: secretEnc,
-          confirmed_at: null,
-          last_step: null,
-        }),
+        oc
+          .column('user_id')
+          .doUpdateSet({ secret_enc: secretEnc, confirmed_at: null, last_step: null })
+          .where('iam.user_totp.confirmed_at', 'is', null),
       )
+      .returning('user_id')
+      .executeTakeFirst();
+    return sonuc != null;
+  }
+
+  /** Bu oturumda kaç kez yanlış kod girildi (denetim kaydından sayılır; oturum ömrü 8 saat). */
+  async countFailedCodes(tenantId: string, sessionId: string): Promise<number> {
+    const satir = await this.db
+      .selectFrom('audit.log')
+      .select((eb) => eb.fn.countAll<string>().as('n'))
+      .where('tenant_id', '=', tenantId)
+      .where('action', 'in', ['auth.totp_failed', 'auth.stepup_failed'])
+      .where('subject_type', '=', 'session')
+      .where('subject_id', '=', sessionId)
+      .where('created_at', '>', new Date(Date.now() - 8 * 60 * 60 * 1000))
+      .executeTakeFirst();
+    return Number(satir?.n ?? 0);
+  }
+
+  /**
+   * Yanlış kodu hesabın hatalı deneme sayacına işler; sınıra gelince hesabı kilitler.
+   * Parola hatasıyla AYNI sayaç ve aynı kilit (auth.repository.registerFailedLogin).
+   */
+  async registerFailedCode(
+    trx: Kysely<DB>,
+    userId: string,
+    sinir: number,
+    kilitDakika: number,
+  ): Promise<void> {
+    await trx
+      .updateTable('iam.users')
+      .set({
+        failed_login_count: sql<number>`failed_login_count + 1`,
+        locked_until: sql<Date | null>`CASE WHEN failed_login_count + 1 >= ${sinir}
+          THEN now() + (${kilitDakika} || ' minutes')::interval ELSE locked_until END`,
+      })
+      .where('id', '=', userId)
+      .execute();
+  }
+
+  /** Kod doğrulandı: hatalı deneme sayacı ve kilit sıfırlanır. */
+  async resetFailedCount(trx: Kysely<DB>, userId: string): Promise<void> {
+    await trx
+      .updateTable('iam.users')
+      .set({ failed_login_count: 0, locked_until: null })
+      .where('id', '=', userId)
+      .execute();
+  }
+
+  /** Oturumu kapatır (çok fazla yanlış kod). */
+  async revokeSession(trx: Kysely<DB>, sessionId: string): Promise<void> {
+    await trx
+      .updateTable('iam.sessions')
+      .set({ revoked_at: new Date() })
+      .where('id', '=', sessionId)
+      .where('revoked_at', 'is', null)
       .execute();
   }
 

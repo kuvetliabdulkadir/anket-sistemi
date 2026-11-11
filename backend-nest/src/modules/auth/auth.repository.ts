@@ -112,11 +112,24 @@ export class AuthRepository {
     return satir?.locked_until ?? null;
   }
 
-  /** Giriş başarılı: sayaç ve kilit sıfırlanır, son giriş zamanı yazılır. */
-  async registerSuccessfulLogin(trx: Kysely<DB>, userId: string): Promise<void> {
+  /**
+   * Giriş başarılı: son giriş zamanı yazılır; sayaç ve kilit sıfırlanır.
+   * @param sayaciSifirla false: parola doğru ama 2FA kodu bekleniyor. Sayaç o zaman
+   *   SIFIRLANMAZ (kod doğrulanınca sıfırlanır); yoksa parolayı bilen biri her girişte
+   *   sayacı sıfırlayıp 2FA kodunu sınırsız deneyebilirdi.
+   */
+  async registerSuccessfulLogin(
+    trx: Kysely<DB>,
+    userId: string,
+    sayaciSifirla = true,
+  ): Promise<void> {
     await trx
       .updateTable('iam.users')
-      .set({ failed_login_count: 0, locked_until: null, last_login_at: new Date() })
+      .set(
+        sayaciSifirla
+          ? { failed_login_count: 0, locked_until: null, last_login_at: new Date() }
+          : { last_login_at: new Date() },
+      )
       .where('id', '=', userId)
       .execute();
   }

@@ -513,3 +513,130 @@ describe('denetim kaydı', () => {
     expect(eylemler).toContain('auth.totp_verified');
   });
 });
+
+describe('güvenlik düzeltmeleri', () => {
+  it('onaylı kurulum varken yeniden kurulum başlatılamaz (2FA kod sorulmadan sıfırlanamaz)', async () => {
+    const { c } = await giris(ADMIN);
+    await totpKur(c);
+    const once = await pool.query<{ secret_enc: Buffer }>(
+      'SELECT secret_enc FROM iam.user_totp WHERE user_id = $1',
+      [adminId],
+    );
+
+    const res = await sunucu.post('/api/auth/totp/setup').set('Cookie', c).expect(409);
+    expect(res.body.code).toBe('TOTP_ALREADY_ENABLED');
+
+    const sonra = await pool.query<{ secret_enc: Buffer; confirmed_at: Date | null }>(
+      'SELECT secret_enc, confirmed_at FROM iam.user_totp WHERE user_id = $1',
+      [adminId],
+    );
+    expect(sonra.rows[0]!.confirmed_at).not.toBeNull();
+    expect(sonra.rows[0]!.secret_enc.equals(once.rows[0]!.secret_enc)).toBe(true);
+  });
+
+  it('aynı oturumda 5 yanlış kodda oturum kapanır', async () => {
+    const ilk = await giris(ADMIN);
+    await totpKur(ilk.c);
+    const bekleyen = await giris(ADMIN);
+    expect(bekleyen.needsTotp).toBe(true);
+
+    for (let i = 0; i < 4; i++) {
+      const res = await sunucu
+        .post('/api/auth/totp')
+        .set('Cookie', bekleyen.c)
+        .send({ code: '000000' })
+        .expect(401);
+      expect(res.body.code).toBe('TOTP_INVALID');
+    }
+    const besinci = await sunucu
+      .post('/api/auth/totp')
+      .set('Cookie', bekleyen.c)
+      .send({ code: '000000' })
+      .expect(401);
+    expect(besinci.body.code).toBe('UNAUTHENTICATED');
+
+    // Oturum kapandı: artık hiçbir uç açılmaz, baştan giriş gerekir.
+    await sunucu.get('/api/me').set('Cookie', bekleyen.c).expect(401);
+    // Diğer oturum etkilenmedi.
+    await sunucu.get('/api/me').set('Cookie', ilk.c).expect(200);
+  });
+});
+
+describe('2FA kaldırma yeniden doğrulama ister', () => {
+  it('son doğrulama eskiyse 403 STEPUP_REQUIRED ve kurulum yerinde kalır', async () => {
+    const { c } = await giris(KULLANICI);
+    await totpKur(c);
+    // Bu oturumda hiç kod doğrulanmadı (kurulum onayı step-up sayılmaz).
+    const res = await sunucu.delete('/api/auth/totp').set('Cookie', c).expect(403);
+    expect(res.body.code).toBe('STEPUP_REQUIRED');
+
+    const kalan = await pool.query('SELECT 1 FROM iam.user_totp WHERE user_id = $1', [kullaniciId]);
+    expect(kalan.rowCount).toBe(1);
+  });
+
+  it('kod doğrulandıktan sonra kaldırılır', async () => {
+    const { c } = await giris(KULLANICI);
+    const { secret } = await totpKur(c);
+    await sunucu
+      .post('/api/auth/totp/stepup')
+      .set('Cookie', c)
+      .send({ code: generateSync({ secret }) })
+      .expect(204);
+    await sunucu.delete('/api/auth/totp').set('Cookie', c).expect(204);
+  });
+
+  it('yarım kalmış (onaylanmamış) kurulum kod sorulmadan silinir', async () => {
+    const { c } = await giris(KULLANICI);
+    await sunucu.post('/api/auth/totp/setup').set('Cookie', c).expect(200);
+    await sunucu.delete('/api/auth/totp').set('Cookie', c).expect(204);
+  });
+});
+
+describe('üçüncü tur düzeltmeleri', () => {
+  const yanlisKod = (c: string) =>
+    sunucu.post('/api/auth/totp').set('Cookie', c).send({ code: '000000' }).expect(401);
+
+  it('yeniden giriş yaparak denenen yanlış kodlar hesabı kilitler (10. yanlışta)', async () => {
+    const ilk = await giris(ADMIN);
+    await totpKur(ilk.c);
+
+    // Her oturum 5 yanlışta kapanır; parolayı bilen biri yeniden girip devam eder.
+    for (let tur = 0; tur < 2; tur++) {
+      const bekleyen = await giris(ADMIN);
+      for (let i = 0; i < 5; i++) await yanlisKod(bekleyen.c);
+    }
+
+    const res = await sunucu
+      .post('/api/auth/login')
+      .send({ email: ADMIN, password: PAROLA })
+      .expect(403);
+    expect(res.body.code).toBe('ACCOUNT_LOCKED');
+  });
+
+  it('parola doğru girilince sayaç sıfırlanmaz, kod doğrulanınca sıfırlanır', async () => {
+    const ilk = await giris(ADMIN);
+    const { secret } = await totpKur(ilk.c);
+    const sayac = async () =>
+      (
+        await pool.query<{ n: number }>(
+          'SELECT failed_login_count AS n FROM iam.users WHERE id = $1',
+          [adminId],
+        )
+      ).rows[0]!.n;
+
+    const bekleyen = await giris(ADMIN);
+    for (let i = 0; i < 3; i++) await yanlisKod(bekleyen.c);
+    expect(await sayac()).toBe(3);
+
+    // Yeni giriş (parola doğru) sayacı sıfırlamaz: 2FA henüz geçilmedi.
+    const ikinci = await giris(ADMIN);
+    expect(await sayac()).toBe(3);
+
+    await sunucu
+      .post('/api/auth/totp')
+      .set('Cookie', ikinci.c)
+      .send({ code: generateSync({ secret }) })
+      .expect(200);
+    expect(await sayac()).toBe(0);
+  });
+});

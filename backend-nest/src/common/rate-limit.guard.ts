@@ -21,6 +21,9 @@ interface Pencere {
   bitis: number;
 }
 
+/** Süresi geçmiş kayıtların ayıklanma aralığı. */
+const TEMIZLIK_ARALIGI_MS = 60 * 1000;
+
 export interface RateLimitAyar {
   /** Pencere uzunluğu (ms). */
   pencereMs: number;
@@ -30,10 +33,13 @@ export interface RateLimitAyar {
 
 /**
  * Sayaçları tutan temel guard. Alt sınıf ayarları verir.
- * Bellek sızmaması için her çağrıda süresi geçmiş kayıtlar ayıklanır.
+ * Bellek sızmaması için süresi geçmiş kayıtlar ayıklanır; ama her istekte değil, en çok
+ * dakikada bir: çok sayıda farklı IP geldiğinde her istekte bütün listeyi taramak
+ * sunucuyu yavaşlatırdı. Süresi geçmiş tek kayıt zaten okunurken yenilenir.
  */
 export abstract class RateLimitGuard implements CanActivate {
   private readonly pencereler = new Map<string, Pencere>();
+  private sonTemizlik = 0;
   protected abstract ayar(): RateLimitAyar;
 
   canActivate(ctx: ExecutionContext): boolean {
@@ -63,9 +69,12 @@ export abstract class RateLimitGuard implements CanActivate {
   /** Testlerde sayaçları sıfırlamak için. */
   sifirla(): void {
     this.pencereler.clear();
+    this.sonTemizlik = 0;
   }
 
   private temizle(simdi: number): void {
+    if (simdi - this.sonTemizlik < TEMIZLIK_ARALIGI_MS) return;
+    this.sonTemizlik = simdi;
     for (const [k, v] of this.pencereler) {
       if (v.bitis <= simdi) this.pencereler.delete(k);
     }

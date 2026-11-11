@@ -6,8 +6,8 @@
 //   ... catch (e) { if (e instanceof ApiError && e.code === 'STEPUP_REQUIRED') setStepUp(true); }
 //   <StepUpDialog open={stepUp} onClose={() => setStepUp(false)} onDone={() => { setStepUp(false); tekrarDene(); }} />
 import { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
-import { authApi } from '@anket/api';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { ApiError, authApi } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, Field, Modal } from '@anket/ui';
 import { authErrorText } from '../auth/errors';
@@ -26,12 +26,20 @@ export function StepUpDialog({ open, onClose, onDone, askReason = true }: Props)
   const [code, setCode] = useState('');
   const [reason, setReason] = useState('');
 
+  const queryClient = useQueryClient();
   const dogrula = useMutation({
     mutationFn: () => authApi.stepUp(code.trim(), askReason ? reason.trim() || undefined : undefined),
     onSuccess: () => {
       setCode('');
       setReason('');
       onDone();
+    },
+    // Çok fazla yanlış kodda sunucu oturumu kapatır (UNAUTHENTICATED): /me yenilenir,
+    // o da 401 döner ve giriş ekranı açılır.
+    onError: (err) => {
+      if (err instanceof ApiError && err.code === 'UNAUTHENTICATED') {
+        queryClient.invalidateQueries({ queryKey: ['me'] });
+      }
     },
   });
 

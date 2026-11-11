@@ -12,7 +12,9 @@ import { AuditService } from '../../audit/audit.service.js';
 import { ApiError } from '../../common/api-error.js';
 import { decrypt, encrypt, loadKey } from '../../common/crypto.js';
 import { SENSITIVE_CODES } from '../../common/permissions.js';
+import { HATALI_DENEME_SINIRI, KILIT_DAKIKA } from './auth.service.js';
 import { PermissionsService } from './permissions.service.js';
+import { STEPUP_PENCERE_MS } from './stepup.guard.js';
 import {
   createRecoveryCodes,
   createTotpSetup,
@@ -21,6 +23,9 @@ import {
   verifyTotp,
 } from './totp.js';
 import { TotpRepository } from './totp.repository.js';
+
+/** Aynı oturumda bu kadar yanlış koddan sonra oturum kapatılır. */
+export const YANLIS_KOD_SINIRI = 5;
 
 export interface SetupSonucu {
   /** QR üretmek için otpauth adresi. */
@@ -50,11 +55,17 @@ export class TotpService {
 
   /** 1. adım: yeni secret üretir, onaylanmamış olarak kaydeder. */
   async setup(userId: string, tenantId: string, email: string, ip: string | null): Promise<SetupSonucu> {
+    // Onaylı kurulum varken yeniden kurulum başlatılamaz: yoksa oturumu ele geçiren biri
+    // kod sormadan 2FA'yı sıfırlardı. Değiştirmek isteyen önce kaldırır (DELETE /auth/totp).
+    const mevcut = await this.repo.get(userId);
+    if (mevcut?.confirmedAt) throw new ApiError(HttpStatus.CONFLICT, 'TOTP_ALREADY_ENABLED');
+
     const kurulum = createTotpSetup(email);
     const sifreli = encrypt(kurulum.secret, this.key());
 
     await this.repo.transaction(async (trx) => {
-      await this.repo.upsertSetup(trx, userId, sifreli);
+      const yazildi = await this.repo.upsertSetup(trx, userId, sifreli);
+      if (!yazildi) throw new ApiError(HttpStatus.CONFLICT, 'TOTP_ALREADY_ENABLED');
       await this.audit.append(trx, {
         tenantId,
         actorId: userId,
@@ -109,6 +120,7 @@ export class TotpService {
     userId: string,
     tenantId: string,
     isSuperAdmin: boolean,
+    stepupAt: Date | null,
     ip: string | null,
   ): Promise<void> {
     const yetki = await this.perms.forUser(userId, isSuperAdmin);
@@ -116,6 +128,19 @@ export class TotpService {
     if (hassas.length > 0) {
       throw new ApiError(HttpStatus.CONFLICT, 'TOTP_REQUIRED_BY_PERMISSION', {
         permission: hassas[0]!,
+      });
+    }
+
+    // GÜVENLİK: onaylı 2FA yalnız son 5 dakikada kod doğrulamış oturumdan kaldırılabilir.
+    // Yoksa açık bırakılmış bir bilgisayarın başına oturan kişi tek istekle kapatırdı.
+    // Girişin ikinci adımı da stepup_at'i tazeler; süre geçtiyse ekran kod sorar
+    // (POST /auth/totp/stepup) ve isteği yeniden dener. Yarım (onaylanmamış) kurulumu
+    // silmek kod istemez: ortada korunacak bir 2FA yok.
+    const kayit = await this.repo.get(userId);
+    const taze = stepupAt != null && Date.now() - stepupAt.getTime() < STEPUP_PENCERE_MS;
+    if (kayit?.confirmedAt && !taze) {
+      throw new ApiError(HttpStatus.FORBIDDEN, 'STEPUP_REQUIRED', {
+        windowSeconds: String(STEPUP_PENCERE_MS / 1000),
       });
     }
 
@@ -152,6 +177,7 @@ export class TotpService {
 
     if (sonuc.valid) {
       await this.repo.transaction(async (trx) => {
+        await this.repo.resetFailedCount(trx, userId);
         await this.repo.setLastStep(trx, userId, sonuc.timeStep);
         await this.repo.completeSession(trx, sessionId);
         await this.audit.append(trx, {
@@ -178,17 +204,48 @@ export class TotpService {
       };
     }
 
-    await this.repo.transaction((trx) =>
-      this.audit.append(trx, {
+    await this.yanlisKod(userId, tenantId, sessionId, 'auth.totp_failed', ip);
+    throw new ApiError(HttpStatus.UNAUTHORIZED, 'TOTP_INVALID');
+  }
+
+  /**
+   * Yanlış kodu denetime yazar; aynı oturumda sınır aşıldıysa oturumu kapatır.
+   * IP bazlı hız sınırı tek başına yetmez: parolayı (veya oturumu) ele geçiren biri IP
+   * değiştirerek 6 haneli kodu denemeye devam edebilirdi. Oturum kapanınca baştan giriş
+   * gerekir; orada da hesap kilidi devrededir.
+   * Yanlış kod ayrıca HESABIN hatalı deneme sayacına işlenir (parola hatasıyla aynı
+   * sayaç): parolayı bilen biri yeniden giriş yapıp denemeye devam ederse 10. yanlışta
+   * hesap 15 dakika kilitlenir. Sayaç yalnız kod doğrulanınca sıfırlanır.
+   * Kayıt kendi transaction'ında commit edilir, hata ondan SONRA fırlatılır (auth.service
+   * ile aynı kural: hata transaction içinde fırlatılırsa iz de geri alınır).
+   */
+  private async yanlisKod(
+    userId: string,
+    tenantId: string,
+    sessionId: string,
+    action: 'auth.totp_failed' | 'auth.stepup_failed',
+    ip: string | null,
+  ): Promise<void> {
+    const onceki = await this.repo.countFailedCodes(tenantId, sessionId);
+    const kapat = onceki + 1 >= YANLIS_KOD_SINIRI;
+
+    await this.repo.transaction(async (trx) => {
+      // Sıra önemli: önce kullanıcı satırı, sonra denetim kilidi (giriş hatasıyla aynı
+      // sıra; ters sıra iki isteği birbirine kilitlerdi).
+      await this.repo.registerFailedCode(trx, userId, HATALI_DENEME_SINIRI, KILIT_DAKIKA);
+      await this.audit.append(trx, {
         tenantId,
         actorId: userId,
-        action: 'auth.totp_failed',
+        action,
         subjectType: 'session',
         subjectId: sessionId,
+        meta: kapat ? { sessionRevoked: true } : null,
         ip,
-      }),
-    );
-    throw new ApiError(HttpStatus.UNAUTHORIZED, 'TOTP_INVALID');
+      });
+      if (kapat) await this.repo.revokeSession(trx, sessionId);
+    });
+
+    if (kapat) throw new ApiError(HttpStatus.UNAUTHORIZED, 'UNAUTHENTICATED');
   }
 
   /** Kurtarma kodunu arar ve harcar. */
@@ -208,6 +265,7 @@ export class TotpService {
       const harcandi = await this.repo.useRecoveryCode(trx, eslesen.id);
       if (!harcandi) return false;
 
+      await this.repo.resetFailedCount(trx, userId);
       await this.repo.completeSession(trx, sessionId);
       await this.audit.append(trx, {
         tenantId,
@@ -240,9 +298,13 @@ export class TotpService {
     const secret = decrypt(kayit.secretEnc, this.key());
     const lastStep = kayit.lastStep != null ? Number(kayit.lastStep) : null;
     const sonuc = verifyTotp(secret, kod, lastStep);
-    if (!sonuc.valid) throw new ApiError(HttpStatus.UNAUTHORIZED, 'TOTP_INVALID');
+    if (!sonuc.valid) {
+      await this.yanlisKod(userId, tenantId, sessionId, 'auth.stepup_failed', ip);
+      throw new ApiError(HttpStatus.UNAUTHORIZED, 'TOTP_INVALID');
+    }
 
     await this.repo.transaction(async (trx) => {
+      await this.repo.resetFailedCount(trx, userId);
       await this.repo.setLastStep(trx, userId, sonuc.timeStep);
       await this.repo.touchStepup(trx, sessionId);
       await this.audit.append(trx, {

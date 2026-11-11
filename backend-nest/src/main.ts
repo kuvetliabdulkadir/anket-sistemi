@@ -38,14 +38,32 @@ async function bootstrap() {
   // İstemci IP'si: yalnız ters vekil arkasında X-Forwarded-For'a güvenilir.
   // Doğrudan erişilebilen bir sunucuda bu açık olursa istemci başlığı uydurup
   // denetim kaydına yanlış IP yazdırabilir, bu yüzden varsayılan KAPALI.
-  if (cfg.get('TRUST_PROXY') === 'true') app.set('trust proxy', true);
+  //
+  // 'true' = önümüzde TEK vekil var (Nginx). Express'in `true` değeri bütün zinciri
+  // güvenilir sayar ve başlığın en solundaki, yani istemcinin kendi yazdığı değeri alır;
+  // bu yüzden vekil sayısı verilir: yalnız son vekilin eklediği adres kabul edilir.
+  // Birden fazla vekil varsa sayı yazılır (TRUST_PROXY=2).
+  const vekil = cfg.get<string>('TRUST_PROXY');
+  if (vekil === 'true') app.set('trust proxy', 1);
+  else if (vekil && /^[1-9]\d?$/.test(vekil)) app.set('trust proxy', Number(vekil));
 
-  // Virgülle ayrılmış köken listesi. credentials: true → çerez yalnız bu kökenlere gider.
+  // Virgülle ayrılmış köken listesi.
   const origins = (cfg.get<string>('CORS_ORIGINS') ?? '')
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean);
-  app.enableCors({ origin: origins, credentials: true });
+  // GÜVENLİK (Karar 13, çerez izolasyonu): çerezli isteğe yalnız PANEL kökeni izinlidir.
+  // panel.* ile anket.* aynı "site" sayıldığı için SameSite çerezi doldurma sayfasından
+  // gelen isteğe de eklenir; credentials izni doldurma kökenine de verilirse o sayfadaki
+  // bir XSS panel oturumuyla istek atıp cevabı okuyabilirdi. Listedeki diğer kökenler
+  // (doldurma) yalnız çerezsiz istek atabilir; doldurma uçları zaten oturum kullanmaz.
+  // Kural: doldurma uygulaması API'ye kendi alan adı üzerinden (/api, Nginx) ulaşır.
+  const panelKokeni = kokenOf(cfg.get<string>('PANEL_URL') ?? 'http://localhost:5173');
+  app.enableCors((req, cb) => {
+    const koken = req.headers.origin;
+    const izinli = typeof koken === 'string' && origins.includes(koken);
+    cb(null, { origin: izinli ? koken : false, credentials: izinli && koken === panelKokeni });
+  });
 
   // Kapanışta bağlantı havuzunun düzgün boşalması için (DbModule.onApplicationShutdown).
   app.enableShutdownHooks();
@@ -53,6 +71,25 @@ async function bootstrap() {
   const port = Number(cfg.get('PORT') ?? 3000);
   await app.listen(port);
   new Logger('Bootstrap').log(`API ${port} portunda; izinli kökenler: ${origins.join(', ') || 'yok'}`);
+  // NODE_ENV unutulursa sunucu sessizce geliştirme ayarlarıyla açılırdı; açılışta söylenir.
+  if (cfg.get<string>('NODE_ENV') !== 'production') {
+    new Logger('Bootstrap').warn(
+      'NODE_ENV=production DEĞİL (geliştirme modu): oturum çerezi http üzerinden de gider' +
+        (cfg.get<string>('LOG_RESET_LINKS') === 'true'
+          ? ' ve parola sıfırlama bağlantıları bu günlüğe yazılır (LOG_RESET_LINKS=true)'
+          : '') +
+        '. Canlı sunucuda NODE_ENV=production yazın.',
+    );
+  }
+}
+
+/** Adresin kökeni (şema + alan adı + port); adres bozuksa hiçbir kökenle eşleşmez. */
+function kokenOf(adres: string): string | null {
+  try {
+    return new URL(adres).origin;
+  } catch {
+    return null;
+  }
 }
 
 await bootstrap();

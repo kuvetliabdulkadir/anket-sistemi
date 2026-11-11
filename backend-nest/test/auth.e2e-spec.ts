@@ -498,3 +498,42 @@ describe('IP hız sınırı', () => {
     expect(Number(res.body.fields.retryAfter)).toBeGreaterThan(0);
   });
 });
+
+describe('güvenlik düzeltmeleri', () => {
+  it('uydurma X-Forwarded-For hesap kilidini atlatamaz (sayaç yine artar)', async () => {
+    // Önceden: geçersiz başlık inet kolonuna yazılamıyor, başarısız giriş kaydı geri
+    // alınıyor ve sayaç hiç artmıyordu (yanıt da 500 oluyordu).
+    const res = await sunucu
+      .post('/api/auth/login')
+      .set('X-Forwarded-For', 'ip-degil')
+      .send({ email: KULLANICI, password: 'yanlis' })
+      .expect(401);
+    expect(res.body.code).toBe('INVALID_CREDENTIALS');
+
+    const satir = await pool.query<{ n: number }>(
+      'SELECT failed_login_count AS n FROM iam.users WHERE email = $1',
+      [KULLANICI],
+    );
+    expect(satir.rows[0]!.n).toBe(1);
+  });
+
+  it('uydurma X-Forwarded-For ile başarılı giriş de bozulmaz', async () => {
+    await sunucu
+      .post('/api/auth/login')
+      .set('X-Forwarded-For', 'ip-degil')
+      .send({ email: KULLANICI, password: PAROLA })
+      .expect(200);
+  });
+
+  it('pasif kullanıcı yanlış parolayla hesabın varlığını öğrenemez', async () => {
+    await pool.query(
+      "UPDATE iam.users SET status='passive', deactivated_at=now() WHERE email=$1",
+      [KULLANICI],
+    );
+    const res = await sunucu
+      .post('/api/auth/login')
+      .send({ email: KULLANICI, password: 'yanlis' })
+      .expect(401);
+    expect(res.body.code).toBe('INVALID_CREDENTIALS');
+  });
+});

@@ -24,6 +24,21 @@ export interface AuditEntry {
 // Kilit alanını audit.log'a ayıran sabit (başka advisory lock kullanımlarıyla çakışmasın).
 const LOCK_ALANI = 847_201_001;
 
+/**
+ * Nesnenin anahtarlarını (iç içe olanlar dahil) alfabetik sıraya dizer.
+ * Zinciri doğrulayan kod da aynı fonksiyonu kullanmalı.
+ */
+export function siraliJson(deger: unknown): unknown {
+  if (Array.isArray(deger)) return deger.map(siraliJson);
+  if (deger !== null && typeof deger === 'object') {
+    const kaynak = deger as Record<string, unknown>;
+    const sirali: Record<string, unknown> = {};
+    for (const anahtar of Object.keys(kaynak).sort()) sirali[anahtar] = siraliJson(kaynak[anahtar]);
+    return sirali;
+  }
+  return deger;
+}
+
 @Injectable()
 export class AuditService {
   /**
@@ -57,7 +72,9 @@ export class AuditService {
       entry.action,
       entry.subjectType ?? null,
       entry.subjectId ?? null,
-      entry.meta ?? null,
+      // jsonb anahtar sırasını saklamaz; özet sıralı biçimden hesaplanır ki veritabanından
+      // geri okunan satırla aynı özet yeniden üretilebilsin (zincir doğrulanabilsin).
+      siraliJson(entry.meta ?? null),
       entry.ip ?? null,
       createdAt.toISOString(),
     ]);
