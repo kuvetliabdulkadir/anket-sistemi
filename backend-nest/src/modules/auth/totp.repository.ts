@@ -96,6 +96,17 @@ export class TotpRepository {
       .execute();
   }
 
+  /** Tek oturum kuralı: giriş tamamlanınca kullanıcının diğer açık oturumlarını kapatır. */
+  async revokeOtherSessions(trx: Kysely<DB>, userId: string, keepSessionId: string): Promise<void> {
+    await trx
+      .updateTable('iam.sessions')
+      .set({ revoked_at: new Date() })
+      .where('user_id', '=', userId)
+      .where('id', '!=', keepSessionId)
+      .where('revoked_at', 'is', null)
+      .execute();
+  }
+
   /** Oturumu kapatır (çok fazla yanlış kod). */
   async revokeSession(trx: Kysely<DB>, sessionId: string): Promise<void> {
     await trx

@@ -4,7 +4,8 @@ import { useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { ApiError } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
-import { Button, ErrorState, LogoMark } from '@anket/ui';
+import { AppWindow } from 'lucide-react';
+import { Button, EmptyState, ErrorState, LogoMark } from '@anket/ui';
 import { can, hasManagement, useMe } from './auth';
 import { ForgotPasswordPage } from './auth/ForgotPasswordPage';
 import { LoginPage } from './auth/LoginPage';
@@ -13,6 +14,7 @@ import { PasswordChangePage } from './auth/PasswordChangePage';
 import { TotpPage } from './auth/TotpPage';
 import { TotpSetupPage } from './auth/TotpSetupPage';
 import { DEMO } from './demo';
+import { useSingleTab } from './hooks/useSingleTab';
 import { DashboardPage } from './dashboard/DashboardPage';
 import { DispatchesPage } from './dispatches/list/DispatchesPage';
 import { WizardPage } from './dispatches/wizard/WizardPage';
@@ -51,6 +53,10 @@ export function App() {
   const { data: me, isLoading, isError, error, refetch } = useMe();
   // Zorunlu olmayan 2FA kurulumunu kullanıcı "sonra" diyerek geçebilir (oturum boyunca).
   const [setupErtelendi, setSetupErtelendi] = useState(false);
+  // Tek sekme: oturum açıkken panel aynı tarayıcıda yalnız bir sekmede kullanılır.
+  // Panelin kendi açtığı yardımcı sekmeler (yazdırma görünümü, örnek portal) kuralın dışındadır.
+  const yardimciSekme = location.pathname === '/tanitim/portal' || location.pathname.endsWith('/yazdir');
+  const tekSekme = useSingleTab(!!me && !yardimciSekme);
 
   // Örnek portal sayfası panel iskeleti olmadan açılır
   if (DEMO && location.pathname === '/tanitim/portal') return <DemoPortal />;
@@ -85,6 +91,19 @@ export function App() {
           title={t('error.title')}
           text={t('error.text')}
           action={<Button onClick={() => refetch()}>{t('error.retry')}</Button>}
+        />
+      </div>
+    );
+  }
+
+  if (tekSekme.passive) {
+    return (
+      <div className="app-fallback">
+        <EmptyState
+          icon={AppWindow}
+          title={t('singleTab.title')}
+          text={t('singleTab.text')}
+          action={<Button onClick={tekSekme.takeOver}>{t('singleTab.use')}</Button>}
         />
       </div>
     );

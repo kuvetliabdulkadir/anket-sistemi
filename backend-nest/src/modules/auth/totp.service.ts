@@ -180,6 +180,8 @@ export class TotpService {
         await this.repo.resetFailedCount(trx, userId);
         await this.repo.setLastStep(trx, userId, sonuc.timeStep);
         await this.repo.completeSession(trx, sessionId);
+        // Tek oturum: giriş şimdi tamamlandı, diğer oturumlar kapanır (bkz. auth.service).
+        await this.repo.revokeOtherSessions(trx, userId, sessionId);
         await this.audit.append(trx, {
           tenantId,
           actorId: userId,
@@ -267,6 +269,7 @@ export class TotpService {
 
       await this.repo.resetFailedCount(trx, userId);
       await this.repo.completeSession(trx, sessionId);
+      await this.repo.revokeOtherSessions(trx, userId, sessionId);
       await this.audit.append(trx, {
         tenantId,
         actorId: userId,

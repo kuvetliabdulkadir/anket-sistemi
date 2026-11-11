@@ -234,18 +234,21 @@ describe('step-up gereken uç', () => {
     await sunucu.get('/api/__stepup/telefon').expect(401);
   });
 
-  it('bir oturumun step-up’ı diğerini açmaz', async () => {
+  it('tek oturum: ikinci giriş 2FA ile tamamlanınca ilk oturum kapanır', async () => {
     const { c, secret } = await totpliGiris();
 
-    // İkinci oturum: aynı kullanıcı, başka cihaz gibi.
+    // İkinci giriş: aynı kullanıcı, başka cihaz gibi. Parola doğru ama kod henüz girilmedi.
     const ikinci = await sunucu.post('/api/auth/login').send({ email: ADMIN, password: PAROLA }).expect(200);
     const c2 = cerez(ikinci);
+    // Kod girilene kadar ilk oturum YAŞAR: yalnız parolayı bilen biri asıl kullanıcıyı atamaz.
+    await sunucu.get('/api/__stepup/telefon').set('Cookie', c).expect(200);
+
     await pool.query('UPDATE iam.user_totp SET last_step = NULL WHERE user_id = $1', [adminId]);
     await sunucu.post('/api/auth/totp').set('Cookie', c2).send({ code: generateSync({ secret }) }).expect(200);
 
-    // İlk oturumun step-up'ını eskit: ikincisi etkilenmemeli.
-    await stepupEskit(c);
-    await sunucu.get('/api/__stepup/telefon').set('Cookie', c).expect(403);
+    // Giriş tamamlandı: eski oturum kapandı, yenisi çalışıyor.
+    const eski = await sunucu.get('/api/__stepup/telefon').set('Cookie', c).expect(401);
+    expect(eski.body.code).toBe('UNAUTHENTICATED');
     await sunucu.get('/api/__stepup/telefon').set('Cookie', c2).expect(200);
   });
 });

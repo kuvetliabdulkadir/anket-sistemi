@@ -72,6 +72,11 @@
     "text": "Bağlantı kurulamadı. Lütfen tekrar deneyin.",
     "retry": "Tekrar dene"
   },
+  "singleTab": {
+    "title": "Panel başka bir sekmede açık",
+    "text": "Panel aynı anda yalnız bir sekmede kullanılabilir. Bu sekmede devam etmek için aşağıdaki düğmeye basın; diğer sekme beklemeye geçer.",
+    "use": "Burada kullan"
+  },
   "demo": {
     "role": "Tanıtım rolü",
     "roles": {

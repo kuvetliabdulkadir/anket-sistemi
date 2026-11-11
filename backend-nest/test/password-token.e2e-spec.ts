@@ -238,8 +238,9 @@ describe('parola kurma', () => {
   });
 
   it('yeni davet eskisini geçersiz kılar', async () => {
-    const c = await adminGiris();
     const { token: eski, userId } = await davetle();
+    // Tek oturum kuralı: davetle() kendi girişini yapar, o yüzden oturum ondan SONRA alınır.
+    const c = await adminGiris();
     const yeni = await sunucu.post(`/api/users/${userId}/invite`).set('Cookie', c).expect(200);
 
     await sunucu.get(`/api/auth/password-token/${eski}`).expect(410);

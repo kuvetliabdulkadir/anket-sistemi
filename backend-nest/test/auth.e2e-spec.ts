@@ -537,3 +537,24 @@ describe('güvenlik düzeltmeleri', () => {
     expect(res.body.code).toBe('INVALID_CREDENTIALS');
   });
 });
+
+describe('tek oturum', () => {
+  it('yeni giriş aynı kullanıcının önceki oturumunu kapatır', async () => {
+    const ilk = await sunucu
+      .post('/api/auth/login')
+      .send({ email: KULLANICI, password: PAROLA })
+      .expect(200);
+    const c1 = (ilk.headers['set-cookie'] as unknown as string[])[0]!.split(';')[0]!;
+    await sunucu.get('/api/me').set('Cookie', c1).expect(200);
+
+    const ikinci = await sunucu
+      .post('/api/auth/login')
+      .send({ email: KULLANICI, password: PAROLA })
+      .expect(200);
+    const c2 = (ikinci.headers['set-cookie'] as unknown as string[])[0]!.split(';')[0]!;
+
+    const eski = await sunucu.get('/api/me').set('Cookie', c1).expect(401);
+    expect(eski.body.code).toBe('UNAUTHENTICATED');
+    await sunucu.get('/api/me').set('Cookie', c2).expect(200);
+  });
+});

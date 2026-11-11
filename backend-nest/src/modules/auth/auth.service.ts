@@ -82,6 +82,11 @@ export class AuthService {
       // 2FA bekleniyorsa hatalı deneme sayacı burada sıfırlanmaz (kod doğrulanınca sıfırlanır).
       await this.repo.registerSuccessfulLogin(trx, kullanici.id, !needsTotp);
       const id = await this.repo.createSession(trx, kullanici.id, expiresAt, ip, userAgent, needsTotp);
+      // TEK OTURUM: giriş tamamlanınca kullanıcının diğer oturumları kapanır (başka cihaz
+      // ya da tarayıcıdaki panel bir sonraki istekte giriş ekranına düşer). 2FA bekleniyorsa
+      // burada KAPATILMAZ, kod doğrulanınca kapatılır: yoksa yalnız parolayı bilen biri
+      // asıl kullanıcıyı her denemede oturumdan atabilirdi.
+      if (!needsTotp) await this.repo.revokeOtherSessions(trx, kullanici.id, id);
       await this.audit.append(trx, {
         tenantId: kullanici.tenant_id,
         actorId: kullanici.id,
