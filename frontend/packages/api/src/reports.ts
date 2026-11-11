@@ -2,7 +2,8 @@
 // Gizlilik sunucuda uygulanır, ekran yalnız gelen veriyi çizer:
 //   - anonimde eşik altındaysa (kilitli) hiçbir sonuç ve katılım sayısı gelmez (K16)
 //   - anonim sonuçlar her N yeni cevapta bir güncellenen anlık görüntüden gelir (K7)
-//   - kırılımlarda eşik altı grup ve tamamlayıcı hücre gizlenir; kişi bazında cevap hiç gelmez (K17)
+//   - kırılımlarda eşik altı grup ve tamamlayıcı hücre gizlenir; anonimde kişi bazında cevap hiç gelmez (K17)
+//   - İSİMLİ ankette kişi bazlı döküm özel izinle açılır ve her açılış loglanır; anonimde bu uçlar hiç çalışmaz
 //   - yorumlar maskeli gelir ([İSİM], [TELEFON]); ham hali özel izinle ve her açılış loglanır
 import { apiFetch } from './client';
 import type { SurveyStatus } from './surveys';
@@ -77,6 +78,10 @@ export interface ReportSummary {
   hasComments: boolean;
   canExport: boolean;
   canRawComments: boolean;
+  /** Kişiler sekmesi: yalnız isimli ankette ve "Kişi bazlı döküm" yetkisiyle true */
+  canRespondents: boolean;
+  /** Soru kartında "Kim ne cevap verdi": yalnız isimli ankette ve "Soru bazlı döküm" yetkisiyle true */
+  canQuestionRespondents: boolean;
 }
 
 /* ---------- Sorular ---------- */
@@ -170,10 +175,66 @@ export interface CommentResult {
   sorts: CommentSort[]; // anonimde yalnız "random"
 }
 
+/* ---------- Kişiler (yalnız isimli anket) ---------- */
+
+export interface RespondentQuery {
+  q?: string; // ad veya birimde arama
+  page: number;
+}
+
+export interface RespondentItem {
+  id: string; // cevabın kimliği
+  name: string;
+  unit: string;
+  personType: 'employee' | 'customer' | 'stakeholder';
+  wave: string; // hangi gönderimde cevapladı
+  completedAt: string; // ISO
+}
+
+export interface RespondentResult {
+  items: RespondentItem[];
+  total: number;
+  pageSize: number;
+}
+
+export interface RespondentAnswer {
+  questionId: string;
+  no: number;
+  text: string;
+  section: string;
+  /** false: soru bu kişiye hiç gösterilmedi (koşullu soru) */
+  shown: boolean;
+  /** Okunur satırlar (çoklu seçimde her seçenek bir satır); boş geçildiyse null. Açık uçlu metin maskelidir. */
+  answer: string[] | null;
+}
+
+export interface RespondentDetail extends RespondentItem {
+  answers: RespondentAnswer[];
+}
+
+/** Kişi bazlı tablo (Excel sayfası için): her kişi bir satır, her soru bir sütun */
+export interface RespondentTable {
+  questions: { no: number; text: string }[];
+  rows: (RespondentItem & { answers: (string | null)[] })[]; // sorularla aynı sırada; null = boş geçti / gösterilmedi
+}
+
+/** Bir cevabı veren kişiler ("A şıkkı → şu kişiler") */
+export interface AnswerGroup {
+  label: string; // cevabın okunur hali: seçenek adı, puan, "Satır: 4" ...
+  people: { id: string; name: string; unit: string }[];
+}
+
+export interface QuestionRespondents {
+  questionId: string;
+  groups: AnswerGroup[]; // yalnız en az bir kişinin verdiği cevaplar
+  skipped: AnswerGroup['people']; // soruyu görüp boş geçenler
+}
+
 /* ---------- Çıktı (Excel / PDF) ---------- */
 
 export type ExportFormat = 'xlsx' | 'pdf';
-export type ExportPart = 'summary' | 'questions' | 'breakdowns' | 'comments';
+/** 'respondents': kişi bazlı cevap sayfası; yalnız Excel'de, isimli ankette ve "Kişi bazlı döküm" yetkisiyle */
+export type ExportPart = 'summary' | 'questions' | 'breakdowns' | 'comments' | 'respondents';
 
 export interface ExportJob {
   id: string;
@@ -207,6 +268,15 @@ export const reportsApi = {
   comments: (id: string, q: CommentQuery, waveId?: string | null) => apiFetch<CommentResult>(`/reports/${id}/comments${qs({ ...q, wave: waveId })}`),
   /** Ham yorum: yalnız "Ham yorum görme" yetkisiyle; her açılış işlem loguna yazılır */
   commentRaw: (id: string, commentId: string) => apiFetch<{ text: string }>(`/reports/${id}/comments/${commentId}/raw`, { method: 'POST' }),
+  /** Cevaplayanlar (yalnız isimli anket + "Kişi bazlı döküm" yetkisi); açılış işlem loguna yazılır */
+  respondents: (id: string, q: RespondentQuery, waveId?: string | null) => apiFetch<RespondentResult>(`/reports/${id}/respondents${qs({ ...q, wave: waveId })}`),
+  /** Bir kişinin tüm cevapları; her açılış işlem loguna yazılır */
+  respondent: (id: string, respondentId: string) => apiFetch<RespondentDetail>(`/reports/${id}/respondents/${respondentId}`),
+  /** Kişi bazlı tablonun tamamı (Excel çıktısı için); tek açılış olarak loglanır */
+  respondentTable: (id: string, waveId?: string | null) => apiFetch<RespondentTable>(`/reports/${id}/respondent-table${qs({ wave: waveId })}`),
+  /** Soru bazlı döküm (kapalı uçlu sorular; yalnız isimli anket + "Soru bazlı döküm" yetkisi); açılış loglanır */
+  questionRespondents: (id: string, questionId: string, waveId?: string | null) =>
+    apiFetch<QuestionRespondents>(`/reports/${id}/questions/${questionId}/respondents${qs({ wave: waveId })}`),
   createExport: (id: string, body: { format: ExportFormat; parts: ExportPart[]; waveId: string | null }) =>
     apiFetch<ExportJob>(`/reports/${id}/exports`, { method: 'POST', body }),
   getExport: (jobId: string) => apiFetch<ExportJob>(`/reports/exports/${jobId}`),

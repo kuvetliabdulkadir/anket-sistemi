@@ -8,6 +8,7 @@ import { createRandom } from '../data/random';
 import type { StoredSurvey } from '../data/mySurveys';
 import { breakdown } from './reportBreakdown';
 import { questionResults } from './reportCalc';
+import { canQuestionRespondents, canRespondentList } from './reportRespondents';
 import { ownReport, reportSurveys, select } from './reportStore';
 import { daily, dimensions, kpis } from './reportSummary';
 import { currentUser } from './panel';
@@ -92,6 +93,8 @@ export const reportHandlers = [
       hasComments: textCount > 0,
       canExport: can('report.export') && !sel.locked,
       canRawComments: can('report.rawComments'),
+      canRespondents: !sel.anonymous && canRespondentList(),
+      canQuestionRespondents: !sel.anonymous && canQuestionRespondents(),
     };
     return HttpResponse.json(body);
   }),

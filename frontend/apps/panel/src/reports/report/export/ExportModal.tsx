@@ -1,5 +1,6 @@
 // "Excel" ve "PDF" düğmeleri bu pencereyi açar (format seçili gelir): biçim, içerik seçimi, gönderim.
-// Dosyada da ekrandaki gizlilik kuralları geçerlidir; kişi bazında cevap satırı yoktur (K17), yorumlar maskelidir.
+// Dosyada da ekrandaki gizlilik kuralları geçerlidir; yorumlar maskelidir. Kişi bazlı cevap sayfası yalnız isimli
+// ankette, Excel'de ve yetki varsa seçilebilir; varsayılan olarak KAPALI gelir (bilerek işaretlenir).
 import { useState } from 'react';
 import { FileSpreadsheet, FileText } from 'lucide-react';
 import type { ExportFormat, ExportPart, ReportSummary } from '@anket/api';
@@ -7,7 +8,7 @@ import { useTranslation } from '@anket/i18n';
 import { Button, Modal } from '@anket/ui';
 import { RadioCard } from '../../../components/formBits';
 
-const PARTS: ExportPart[] = ['summary', 'questions', 'breakdowns', 'comments'];
+const PARTS: ExportPart[] = ['summary', 'questions', 'breakdowns', 'comments', 'respondents'];
 
 type Start = (surveyId: string, format: ExportFormat, parts: ExportPart[], waveId: string | null) => Promise<void>;
 
@@ -15,8 +16,11 @@ type Start = (surveyId: string, format: ExportFormat, parts: ExportPart[], waveI
 export function ExportModal({ r, format, start, onClose }: { r: ReportSummary; format: ExportFormat; start: Start; onClose: () => void }) {
   const { t } = useTranslation('panel');
   const [fmt, setFmt] = useState<ExportFormat>(format);
-  const available = PARTS.filter((p) => p !== 'comments' || r.hasComments);
-  const [parts, setParts] = useState<ExportPart[]>(available);
+  const available = PARTS.filter((p) => (p === 'comments' ? r.hasComments : p === 'respondents' ? r.canRespondents && fmt === 'xlsx' : true));
+  const [parts, setParts] = useState<ExportPart[]>(available.filter((p) => p !== 'respondents'));
+  // PDF'e geçilince kişi bazlı sayfa seçili kalmasın
+  const chosen = parts.filter((p) => available.includes(p));
+  const named = chosen.includes('respondents');
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const toggle = (p: ExportPart) => setParts(parts.includes(p) ? parts.filter((x) => x !== p) : PARTS.filter((x) => x === p || parts.includes(x)));
@@ -26,7 +30,7 @@ export function ExportModal({ r, format, start, onClose }: { r: ReportSummary; f
     setBusy(true);
     setFailed(false);
     try {
-      await start(r.surveyId, fmt, parts, r.waveId);
+      await start(r.surveyId, fmt, chosen, r.waveId);
       onClose();
     } catch {
       setFailed(true);
@@ -39,7 +43,7 @@ export function ExportModal({ r, format, start, onClose }: { r: ReportSummary; f
     <Modal open title={t('reports.export.title')} onClose={onClose} closeLabel={t('actions.close', { ns: 'common' })}
       footer={<>
         <Button variant="ghost" onClick={onClose}>{t('actions.cancel', { ns: 'common' })}</Button>
-        <Button loading={busy} disabled={!parts.length} onClick={create}>{t('reports.export.create')}</Button>
+        <Button loading={busy} disabled={!chosen.length} onClick={create}>{t('reports.export.create')}</Button>
       </>}>
       <div className="xmodal">
         <div role="radiogroup" aria-label={t('reports.export.format')} className="xmodal__formats">
@@ -50,13 +54,17 @@ export function ExportModal({ r, format, start, onClose }: { r: ReportSummary; f
           <legend>{t('reports.export.parts')}</legend>
           {available.map((p) => (
             <label key={p} className="check">
-              <input type="checkbox" checked={parts.includes(p)} onChange={() => toggle(p)} />
+              <input type="checkbox" checked={chosen.includes(p)} onChange={() => toggle(p)} />
               <span>{t(`reports.export.part.${p}`)}</span>
             </label>
           ))}
         </fieldset>
         <p className="muted small">{t('reports.export.wave', { name: wave })}</p>
-        <p className="muted small">{t(r.snapshot ? 'reports.export.snapshotNote' : 'reports.export.privacyNote')}</p>
+        {named ? (
+          <p className="ed-note is-warn">{t('reports.export.namedNote')}</p>
+        ) : (
+          <p className="muted small">{t(r.snapshot ? 'reports.export.snapshotNote' : 'reports.export.privacyNote')}</p>
+        )}
         {failed && <p className="ed-note is-error" role="alert">{t('reports.export.failed')}</p>}
       </div>
     </Modal>

@@ -1519,7 +1519,8 @@
         "summary": "Özet",
         "questions": "Soru bazlı tablolar",
         "breakdowns": "Kırılımlar",
-        "comments": "Yorumlar (maskeli)"
+        "comments": "Yorumlar (maskeli)",
+        "respondents": "Kişi bazlı cevaplar (isim isim)"
       },
       "wave": "Gönderim: {name}",
       "create": "Oluştur",
@@ -1528,7 +1529,8 @@
       "preparing": "Hazırlanıyor, bitince bildirim alacaksınız.",
       "ready": "Çıktınız hazır: {name}",
       "download": "İndir",
-      "failed": "Çıktı oluşturulamadı. Tekrar deneyin."
+      "failed": "Çıktı oluşturulamadı. Tekrar deneyin.",
+      "namedNote": "Dosyaya kişi bazlı cevap sayfası eklenecek: her satır bir kişi ve verdiği cevaplar. Dosyayı yalnız yetkili kişilerle paylaşın. Bu çıktı işlem loguna ayrıca yazılır."
     },
     "meta": {
       "participation": "{completed}/{invited} katılım",
@@ -1560,7 +1562,9 @@
       "sheetQuestions": "Sorular",
       "sheetBreakdowns": "Kırılımlar",
       "sheetComments": "Yorumlar",
-      "bdNote": "Cevabı {count, plural, one {# kişinin} other {# kişinin}} altında kalan gruplar gizlidir."
+      "bdNote": "Cevabı {count, plural, one {# kişinin} other {# kişinin}} altında kalan gruplar gizlidir.",
+      "sheetRespondents": "Kişiler",
+      "respondentsNote": "Kişi bazlı cevaplar. Boş hücre: soru boş geçildi ya da bu kişiye gösterilmedi. Açık uçlu metinler maskelidir."
     },
     "print": {
       "kind": "Anket sonuç raporu",
@@ -1574,6 +1578,7 @@
       "questions": "Sorular",
       "breakdown": "Kırılımlar",
       "comments": "Yorumlar",
+      "people": "Kişiler",
       "ai": "Yapay zekâ özeti"
     },
     "soon": "Yakında",
@@ -1695,6 +1700,38 @@
       "prev": "Önceki",
       "next": "Sonraki",
       "page": "{page}/{pages} · {total} yorum"
+    },
+    "pp": {
+      "loadError": "Kişi listesi yüklenemedi.",
+      "detailError": "Cevaplar yüklenemedi.",
+      "detailTitle": "Cevaplar",
+      "search": "Ad veya birimde ara",
+      "count": "{count, plural, one {# kişi cevapladı} other {# kişi cevapladı}}",
+      "note": "Bu döküm yalnız isimli anketlerde açılır. Listenin ve her kişinin cevaplarının açılması işlem loguna yazılır.",
+      "empty": "Aramaya uyan kişi yok.",
+      "meta": "{unit} · {wave} · {date}",
+      "skipped": "Boş geçti",
+      "notShown": "Bu soru gösterilmedi (koşullu soru)",
+      "col": {
+        "name": "Ad soyad",
+        "unit": "Birim",
+        "type": "Tür",
+        "wave": "Gönderim",
+        "date": "Cevap tarihi"
+      },
+      "type": {
+        "employee": "Çalışan",
+        "customer": "Müşteri",
+        "stakeholder": "Paydaş"
+      }
+    },
+    "who": {
+      "open": "Kim ne cevap verdi",
+      "title": "{no}. soru — kim ne cevap verdi",
+      "note": "Bu döküm yalnız isimli anketlerde açılır ve her açılış işlem loguna yazılır.",
+      "loadError": "Döküm yüklenemedi.",
+      "count": "{count, plural, one {# kişi} other {# kişi}}",
+      "skipped": "Boş geçenler"
     }
   },
   "people": {
@@ -2192,8 +2229,10 @@
     "editTitle": "Birimi düzenle",
     "deactTitle": "Birim pasife alınsın mı?",
     "deactText": "Pasif birim seçicilerde görünmez; kalıcı silinmez, yeniden aktifleştirilebilir. Eski raporlar etkilenmez.",
-    "notEmpty": "Bu birimde aktif kişi veya alt birim var; önce taşıyın veya pasife alın.",
-    "notEmptyCount": "Pasife alınamaz: önce {people} kişiyi ve {children} alt birimi taşıyın veya pasife alın.",
+    "notEmpty": "Bu birimin altında aktif kişi veya aktif alt birim var; önce taşıyın ya da pasife alın.",
+    "rootPassive": "Kurumun kök birimi pasife alınamaz.",
+    "parentPassive": "Üst birim pasif. Önce üst birimi aktifleştirin.",
+    "notEmptyCount": "Pasife alınamaz: altında {people} aktif kişi ve {children} aktif alt birim var. Kişiler pasif alt birimlere de bağlı olabilir.",
     "toast": {
       "created": "Birim eklendi.",
       "updated": "Birim güncellendi.",
@@ -2361,7 +2400,7 @@
       "sentTitle": "Bağlantı gönderildi",
       "sentText": "E-posta adresiniz kayıtlıysa parola belirleme bağlantısı gönderildi.",
       "checkTitle": "Posta kutunuzu kontrol edin",
-      "checkText": "Bağlantı 24 saat geçerlidir ve bir kez kullanılabilir. E-posta birkaç dakika içinde gelmezse istenmeyen (spam) klasörüne bakın."
+      "checkText": "Bağlantı 24 saat geçerlidir ve bir kez kullanılabilir. E-posta birkaç dakika içinde gelmezse istenmeyen (spam) klasörüne bakın; yine yoksa yöneticinize başvurun."
     }
   }
 }

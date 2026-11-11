@@ -25,7 +25,9 @@
     "report": {
       "view": "Rapor görüntüle",
       "export": "Excel çıktısı",
-      "rawComments": "Ham yorumları görme"
+      "rawComments": "Ham yorumları görme",
+      "respondentList": "Kişi bazlı döküm (kim ne cevap verdi)",
+      "questionRespondents": "Soru bazlı döküm (bu cevabı kimler verdi)"
     },
     "people": {
       "manage": "Kişileri yönet",
@@ -101,7 +103,11 @@
       "peopleDeactivated": "Kişiler pasife alındı",
       "phoneRevealed": "Telefon görüntülendi",
       "rawCommentOpened": "Ham yorum açıldı",
-      "followupViewed": "Müşteri takibi açıldı"
+      "followupViewed": "Müşteri takibi açıldı",
+      "respondentListOpened": "Kişi bazlı döküm açıldı",
+      "respondentAnswersOpened": "Kişinin cevapları açıldı",
+      "questionRespondentsOpened": "Soru bazlı döküm açıldı",
+      "respondentTableExported": "Kişi bazlı cevaplar dışa aktarıldı"
     },
     "category": {
       "login": "Giriş",

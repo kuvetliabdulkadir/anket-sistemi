@@ -1,25 +1,32 @@
 // Soru kartı: numara, soru metni, "32 cevap · 2 boş geçti", grafik. ⋯ menüsü: "Grafiği PNG indir", "Tablo olarak gör"
 // (erişilebilirlik ve sayıları kopyalamak için). Cevap yoksa veya cevaplayan eşik altındaysa grafik yerine not.
+// İsimli ankette ve yetki varsa menüde "Kim ne cevap verdi" de çıkar (soru bazlı döküm penceresi).
 import { useState } from 'react';
-import { Download, Table2 } from 'lucide-react';
+import { Download, Table2, Users } from 'lucide-react';
 import type { QuestionResult } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { downloadChartPng } from '../../../lib/chartPng';
 import { Menu } from '../../../surveys/editor/Menu';
 import { QuestionChart } from './QuestionChart';
 import { tableOf } from './tableOf';
+import { WhoAnswered } from './WhoAnswered';
 
 interface Props {
   q: QuestionResult;
   surveyId: string;
   surveyTitle: string;
   waveId: string | null;
+  /** "Kim ne cevap verdi" açılabilir mi (isimli anket + yetki) */
+  canWho: boolean;
+  /** Penceredeki isimden kişinin tüm cevaplarına geçilebilir mi ("Kişi bazlı döküm" yetkisi) */
+  canPerson: boolean;
   onComments: (questionId: string) => void;
 }
 
-export function QuestionCard({ q, surveyId, surveyTitle, waveId, onComments }: Props) {
+export function QuestionCard({ q, surveyId, surveyTitle, waveId, canWho, canPerson, onComments }: Props) {
   const { t } = useTranslation('panel');
   const [asTable, setAsTable] = useState(false);
+  const [who, setWho] = useState(false);
   const table = q.data ? tableOf(q.data, t) : null;
   const counts = [t('reports.q.answered', { count: q.answered }), ...(q.skipped ? [t('reports.q.skipped', { count: q.skipped })] : [])].join(' · ');
   const hasChart = table && q.data?.kind !== 'text';
@@ -37,6 +44,7 @@ export function QuestionCard({ q, surveyId, surveyTitle, waveId, onComments }: P
           <Menu label={t('reports.q.menu', { no: q.no })} backLabel={t('surveys.actions.back')} items={[
             { label: t('reports.q.png'), icon: Download, onSelect: () => downloadChartPng(`${q.no}. ${q.text}`, `${surveyTitle} · ${counts}`, table, `${surveyId}-soru-${q.no}.png`) },
             { label: t(asTable ? 'reports.q.asChart' : 'reports.q.asTable'), icon: Table2, onSelect: () => setAsTable(!asTable) },
+            ...(canWho ? [{ label: t('reports.who.open'), icon: Users, onSelect: () => setWho(true) }] : []),
           ]} />
         )}
       </header>
@@ -55,6 +63,7 @@ export function QuestionCard({ q, surveyId, surveyTitle, waveId, onComments }: P
       ) : (
         <QuestionChart q={q} surveyId={surveyId} waveId={waveId} onComments={onComments} />
       )}
+      {who && <WhoAnswered q={q} surveyId={surveyId} waveId={waveId} canPerson={canPerson} onClose={() => setWho(false)} />}
     </article>
   );
 }

@@ -1,8 +1,9 @@
 // Excel çıktısının içeriği (tanıtımda tarayıcıda üretilir): Özet, Sorular, Kırılımlar, Yorumlar (maskeli) sayfaları.
-// Yalnız toplu tablolar; hiçbir ankette kişi bazında cevap satırı yoktur (K17). Gizlilik kuralları ekrandakiyle aynı
+// Varsayılan yalnız toplu tablolar (K17). İsimli ankette, yetki varsa ve seçilirse "Kişiler" sayfası eklenir:
+// her kişi bir satır, her soru bir sütun. Gizlilik kuralları ekrandakiyle aynı
 // (veri aynı uçlardan gelir: eşik altı grup "Yetersiz yanıt", anonimde anlık görüntü).
 import { reportsApi, type BreakdownDim, type ExportJob } from '@anket/api';
-import { formatDateTime, type TFunction } from '@anket/i18n';
+import { formatDate, formatDateTime, type TFunction } from '@anket/i18n';
 import { type Cell, type Sheet, buildXlsx } from '../../../lib/xlsx';
 import { rangeLabel } from '../summary/dayRange';
 import { tableOf } from '../questions/tableOf';
@@ -75,6 +76,17 @@ export async function buildWorkbook(job: ExportJob, t: TFunction): Promise<Blob>
       rows.push([]);
     }
     sheets.push({ name: x('sheetComments'), rows, widths: [100] });
+  }
+  // Kişiler: yalnız isimli ankette ve yetkiyle (sunucu da ayrıca denetler)
+  if (job.parts.includes('respondents') && r.canRespondents) {
+    const tb = await reportsApi.respondentTable(id, w);
+    const c = (k: string) => t(`reports.pp.col.${k}`);
+    const rows: Cell[][] = [
+      [x('respondentsNote')], [],
+      [c('name'), c('unit'), c('type'), c('wave'), c('date'), ...tb.questions.map((q) => `${q.no}. ${q.text}`)],
+      ...tb.rows.map((p): Cell[] => [p.name, p.unit, t(`reports.pp.type.${p.personType}`), p.wave, formatDate(p.completedAt), ...p.answers]),
+    ];
+    sheets.push({ name: x('sheetRespondents'), rows, widths: [26, 22, 12, 34, 16, ...tb.questions.map(() => 30)] });
   }
   return buildXlsx(sheets);
 }

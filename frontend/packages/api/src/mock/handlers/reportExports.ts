@@ -5,6 +5,7 @@ import type { ExportJob, ExportPart } from '../../reports';
 import { currentUser, notify } from './panel';
 import { record } from '../data/audit';
 import { actor } from './audit';
+import { canRespondentList } from './reportRespondents';
 import { ownReport, select } from './reportStore';
 import { forbidden } from './surveyStore';
 
@@ -32,14 +33,18 @@ export const reportExportHandlers = [
     const s = ownReport(String(params.id));
     if (!s) return notFound();
     const body = (await request.json()) as { format: 'xlsx' | 'pdf'; parts: ExportPart[]; waveId: string | null };
-    if (select(s, body.waveId).locked) return HttpResponse.json({ code: 'REPORT_LOCKED' }, { status: 409 });
+    const sel = select(s, body.waveId);
+    if (sel.locked) return HttpResponse.json({ code: 'REPORT_LOCKED' }, { status: 409 });
+    // Kişi bazlı sayfa: yalnız isimli ankette, Excel'de ve "Kişi bazlı döküm" yetkisiyle
+    const named = body.parts.includes('respondents');
+    if (named && (sel.anonymous || body.format !== 'xlsx' || !canRespondentList())) return forbidden();
     const slug = s.title.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
     const job = {
       id: crypto.randomUUID(), status: 'running' as const, format: body.format, fileName: `${slug}_${new Date().toISOString().slice(0, 10)}.${body.format}`,
       at: Date.now(), surveyId: s.id, parts: body.parts, waveId: body.waveId,
     };
     jobs.set(job.id, job);
-    record({ ...actor(), category: 'export', action: 'reportExported', target: s.title, meta: { format: body.format === 'pdf' ? 'PDF' : 'Excel' } });
+    record({ ...actor(), category: 'export', action: 'reportExported', target: s.title, meta: { format: body.format === 'pdf' ? 'PDF' : named ? 'Excel (kişi bazlı cevaplarla)' : 'Excel' } });
     const { at: _a, ...out } = job;
     return HttpResponse.json<ExportJob>(out, { status: 202 });
   }),
