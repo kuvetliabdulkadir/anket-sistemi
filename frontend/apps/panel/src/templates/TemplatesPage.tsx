@@ -70,14 +70,21 @@ export function TemplatesPage({ me }: { me: Me }) {
   if (isLoading) {
     body = <ul className="tgrid">{[1, 2, 3, 4, 5, 6].map((i) => <li key={i}><Skeleton height={210} /></li>)}</ul>;
   } else if (isError) {
-    body = <ErrorState title={t('templates.loadError')} action={<Button variant="secondary" onClick={() => refetch()}>{t('error.retry')}</Button>} />;
+    body = (
+      <div className="state-fill">
+        <ErrorState title={t('templates.loadError')} action={<Button variant="secondary" onClick={() => refetch()}>{t('error.retry')}</Button>} />
+      </div>
+    );
   } else if (inScope.length === 0) {
-    body =
-      scope === 'mine' ? (
-        <EmptyState icon={LayoutTemplate} title={t('templates.emptyMineTitle')} text={t('templates.emptyMineText')} />
-      ) : (
-        <EmptyState icon={LayoutTemplate} title={t('templates.emptyCorporate')} />
-      );
+    body = (
+      <div className="state-fill">
+        {scope === 'mine' ? (
+          <EmptyState icon={LayoutTemplate} title={t('templates.emptyMineTitle')} text={t('templates.emptyMineText')} />
+        ) : (
+          <EmptyState icon={LayoutTemplate} title={t('templates.emptyCorporate')} />
+        )}
+      </div>
+    );
   } else if (shown.length === 0) {
     body = (
       <EmptyState

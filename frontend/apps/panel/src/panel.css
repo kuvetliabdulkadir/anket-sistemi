@@ -44,6 +44,21 @@
   min-height: calc(100vh - 56px - 48px); /* üst bar + içerik dolgusu */
   justify-content: center;
 }
+/* Sayfa içinde bir sarmalayıcıya gömülü tam sayfa durum kutusu (Şablonlar, Bekleyen
+   Anketlerim). Yukarıdaki kural yalnız .content'in DOĞRUDAN çocuğunu ortalar; bu sayfalarda
+   kutu .pending / .tlayout__main içinde durduğu için tepeye yapışıyordu.
+   Üstte kalan başlık/sekme yüksekliği --state-fill-offset ile düşülür. */
+.state-fill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 56px - 48px - var(--state-fill-offset, 96px));
+}
+/* Bekleyen Anketlerim'de başlığın altında bir de alt başlık var; kutunun tepesi o kadar
+   aşağı ittiği için pay iki katı düşülür, yoksa kutu ortanın altında kalıyor. */
+.pending .state-fill {
+  --state-fill-offset: 160px;
+}
 /* Panel iskeleti olmadan (oturum yüklenemedi) gösterilen tam ekran hata/yükleniyor */
 .app-fallback {
   min-height: 100vh;

@@ -27,13 +27,17 @@ export function PendingPage() {
           <Skeleton height={132} />
         </div>
       ) : isError ? (
-        <ErrorState
-          title={t('pending.errorTitle')}
-          action={<Button variant="secondary" onClick={() => refetch()}>{t('error.retry')}</Button>}
-        />
+        <div className="state-fill">
+          <ErrorState
+            title={t('pending.errorTitle')}
+            action={<Button variant="secondary" onClick={() => refetch()}>{t('error.retry')}</Button>}
+          />
+        </div>
       ) : !data?.length ? (
         // Kişi kaydı eşleşmediyse de aynı ekran (teknik ayrıntı gösterilmez)
-        <EmptyState icon={Inbox} title={t('pending.emptyTitle')} text={t('pending.emptyText')} />
+        <div className="state-fill">
+          <EmptyState icon={Inbox} title={t('pending.emptyTitle')} text={t('pending.emptyText')} />
+        </div>
       ) : (
         <>
           <div className="pending__list">
