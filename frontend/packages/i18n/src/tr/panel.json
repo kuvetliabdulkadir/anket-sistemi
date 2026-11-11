@@ -2145,6 +2145,9 @@
       "err": {
         "nameTaken": "Bu adla başka bir grup var.",
         "required": "Grup adı ve (dinamikte) en az bir koşul gerekli.",
+        "rulesInvalid": "Koşullardan biri geçersiz. Birim, işleç ve değer seçimlerini gözden geçirin.",
+        "invalid": "Alanlardan biri geçersiz ya da çok uzun. Ad, açıklama, koşul ve üye sayısını gözden geçirin.",
+        "notStatic": "Dinamik grupta üye listesi elle değiştirilemez; üyeler kurala göre hesaplanır.",
         "save": "Kaydedilemedi. Tekrar deneyin."
       },
       "toast": {
@@ -2178,6 +2181,7 @@
         "show": "Kişileri gör",
         "hide": "Gizle",
         "more": "ve {count, plural, one {# kişi} other {# kişi}} daha",
+        "previewError": "Kişi sayısı hesaplanamadı.",
         "note": "Dinamik grupta üyeler her gönderimde kurala göre yeniden hesaplanır; yeni gelen kişiler kendiliğinden girer."
       },
       "members": {

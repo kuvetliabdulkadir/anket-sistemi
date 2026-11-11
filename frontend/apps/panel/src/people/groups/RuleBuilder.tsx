@@ -50,7 +50,10 @@ export function RuleBuilder({ rules, set, units }: { rules: GroupRule[]; set: (r
       <Button variant="ghost" size="sm" icon={Plus} onClick={() => set([...rules, blank(rules.length ? 'type' : 'unit')])}>{f('add')}</Button>
       {ready && (
         <div className="rules__count">
-          <strong className="table__num">{preview.data ? f('count', { count: preview.data.count }) : '…'}</strong>
+          {/* Önizleme sorgusu hata verirse sayaç yerine kısa hata metni */}
+          {preview.isError
+            ? <span className="muted small">{f('previewError')}</span>
+            : <strong className="table__num">{preview.data ? f('count', { count: preview.data.count }) : '…'}</strong>}
           {preview.data && preview.data.count > 0 && <button type="button" className="link-btn" onClick={() => setShow(!show)}>{f(show ? 'hide' : 'show')}</button>}
         </div>
       )}

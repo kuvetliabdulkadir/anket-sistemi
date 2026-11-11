@@ -46,8 +46,16 @@ export function GroupDrawer({ id, open, onClose }: { id: string | null; open: bo
       toast(ok);
       onClose();
     } catch (e) {
-      const code = e instanceof ApiError ? e.code : '';
-      setErr(f(code === 'GROUP_NAME_TAKEN' ? 'err.nameTaken' : code === 'VALIDATION' ? 'err.required' : 'err.save'));
+      const api = e instanceof ApiError ? e : null;
+      const code = api?.code ?? '';
+      // VALIDATION'da backend alan adı gönderir: koşul "invalid..." ise "koşul gerekli" değil "koşul geçersiz" diyoruz
+      const rules = api?.fields?.rules ?? '';
+      const key = code === 'GROUP_NAME_TAKEN' ? 'err.nameTaken'
+        : code === 'VALIDATION_FAILED' ? 'err.invalid' // Nest DTO sınırları (ad 100, açıklama 500, 10 koşul, 5000 üye)
+        : code === 'GROUP_NOT_STATIC' ? 'err.notStatic'
+        : code === 'VALIDATION' ? (rules.startsWith('invalid') ? 'err.rulesInvalid' : 'err.required')
+        : 'err.save';
+      setErr(f(key));
     } finally {
       setBusy(false);
     }
@@ -90,10 +98,12 @@ export function GroupDrawer({ id, open, onClose }: { id: string | null; open: bo
           ) : (
             <div className="pform">
               <Field label={f('name')} htmlFor="g-name">
-                <input id="g-name" className="ui-input" value={b.name} onChange={(e) => setB({ ...b, name: e.target.value })} />
+                {/* maxLength: backend sınırı (100) ekranda da uygulanır */}
+                <input id="g-name" className="ui-input" maxLength={100} value={b.name} onChange={(e) => setB({ ...b, name: e.target.value })} />
               </Field>
               <Field label={f('description')} htmlFor="g-desc">
-                <input id="g-desc" className="ui-input" value={b.description} onChange={(e) => setB({ ...b, description: e.target.value })} />
+                {/* maxLength: backend sınırı (500) */}
+                <input id="g-desc" className="ui-input" maxLength={500} value={b.description} onChange={(e) => setB({ ...b, description: e.target.value })} />
               </Field>
               {!id && (
                 <div role="radiogroup" aria-label={f('kind')} className="imp-modes">
