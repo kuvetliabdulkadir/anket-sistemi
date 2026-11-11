@@ -59,8 +59,14 @@ export function UnitsPage() {
       if (u.total > 0 || kids > 0) return toast(t('units.notEmptyCount', { people: u.total, children: kids }));
       return setDeact(id);
     }
-    await unitsApi.reactivate(id);
-    done(t('units.toast.activated'));
+    // Aktifleştirme: üstü pasif olan birim açılamaz (açılsa ağaçta köksüz görünürdü)
+    try {
+      await unitsApi.reactivate(id);
+      done(t('units.toast.activated'));
+    } catch (e) {
+      const kod = e instanceof ApiError ? e.code : '';
+      toast(kod === 'UNIT_PARENT_PASSIVE' ? t('units.parentPassive') : t('units.toast.error'));
+    }
   }
 
   async function deactivate() {
@@ -70,7 +76,12 @@ export function UnitsPage() {
       done(t('units.toast.deactivated'));
     } catch (e) {
       const ex = e instanceof ApiError ? e : null;
-      toast(ex?.code === 'UNIT_NOT_EMPTY' ? t('units.notEmpty') : t('units.toast.error'));
+      // Kök birim ayrı bir sebeple reddedilir; ikisi de 409 döner
+      const metin =
+        ex?.code === 'UNIT_NOT_EMPTY' ? 'units.notEmpty'
+        : ex?.code === 'UNIT_ROOT' ? 'units.rootPassive'
+        : 'units.toast.error';
+      toast(t(metin));
     } finally {
       setBusy(false);
       setDeact(null);
@@ -96,7 +107,7 @@ export function UnitsPage() {
         <h1 className="page-title">{t('menu.units')}</h1>
         {canManage && (
           <div className="page-head__acts">
-            <Button variant="secondary" icon={Shapes} onClick={() => setTypes(true)}>{t('units.typesBtn')}</Button>
+            {tree.canManageTypes && <Button variant="secondary" icon={Shapes} onClick={() => setTypes(true)}>{t('units.typesBtn')}</Button>}
             <Button icon={Plus} onClick={() => setForm({ editId: null, parentId: selected })}>{t('units.add')}</Button>
           </div>
         )}

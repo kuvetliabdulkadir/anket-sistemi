@@ -323,6 +323,7 @@ export interface OrgUnitHistory {
   changed_by: Int8 | null;
   id: Generated<Int8>;
   name: string;
+  note: string | null;
   parent_id: Int8 | null;
   path: string;
   unit_id: Int8;
@@ -331,7 +332,19 @@ export interface OrgUnitHistory {
 }
 
 export interface OrgUnits {
+  /**
+   * birim adresi; serbest metin, isteğe bağlı
+   */
+  address: string | null;
+  /**
+   * şehir; raporlarda kırılım olarak kullanılabilir
+   */
+  city: string | null;
   code: string | null;
+  /**
+   * birim sorumlusu / iletişim notu; serbest metin
+   */
+  contact: string | null;
   created_at: Generated<Timestamp>;
   deactivated_at: Timestamp | null;
   depth: number;
@@ -346,6 +359,10 @@ export interface OrgUnits {
 
 export interface OrgUnitTypes {
   code: string;
+  /**
+   * frontend ikon adı (lucide); liste CHECK ile sabit
+   */
+  icon: Generated<string>;
   id: Generated<Int8>;
   is_dealer: Generated<boolean>;
   name: string;

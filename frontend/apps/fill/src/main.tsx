@@ -8,16 +8,17 @@ import '@anket/ui/tokens.css';
 import '@anket/survey-renderer/renderer.css';
 import './fill.css';
 import { App } from './App';
+import { API_MODE, LIVE_GROUPS } from './config';
 
 async function boot() {
   initI18n();
   initTheme(); // tercihi uygula + "sistem" seçiliyken OS tema değişimini dinle
 
-  // Tanıtım sürümü: sahte API. Gerçek backend bağlanınca .env'de VITE_DEMO=false yapılır.
+  // Sahte API yalnız mock modunda kurulur (.env'de VITE_API_MODE=live ile tamamen kapanır).
   // Önizleme (/onizleme) sunucuya hiç istek atmaz; panel çerçevesinde service worker da gerekmez.
-  if (import.meta.env.VITE_DEMO !== 'false' && location.pathname !== '/onizleme') {
+  if (API_MODE === 'mock' && location.pathname !== '/onizleme') {
     const { startMockApi } = await import('@anket/api/mock');
-    await startMockApi();
+    await startMockApi({ liveGroups: LIVE_GROUPS });
   }
 
   createRoot(document.getElementById('root')!).render(

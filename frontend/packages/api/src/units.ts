@@ -26,6 +26,7 @@ export interface UnitTree {
   units: UnitNode[]; // kapsamdaki birimler (kökler kapsamın tepesi)
   types: UnitType[];
   canManage: boolean;
+  canManageTypes: boolean; // türler kurum geneli: yalnız kapsamı tüm kurum olan yönetici düzenler
 }
 
 export interface UnitDetail extends UnitNode {

@@ -1,8 +1,10 @@
-// Yalnız tanıtım sürümü: seçilen rolü hatırlar (portal olmadığı için).
-// Gerçek sürümde bu dosya kullanılmaz; kimlik portaldan HMAC ile gelir.
+// Yalnız tanıtım sürümü: seçilen rolü hatırlar (gerçek giriş paneli yerine).
+// Gerçek sürümde (API_MODE=live) bu dosya kullanılmaz; kimlik oturum çerezinden gelir.
 import type { DemoRole } from '@anket/api';
+import { DEMO } from './config';
 
-export const DEMO = import.meta.env.VITE_DEMO !== 'false';
+// Eski çağrı yerleri bozulmasın diye buradan da verilir; tek kaynak config.ts.
+export { DEMO };
 const KEY = 'anket-demo-role';
 
 /** Kayıtlı rol (tarayıcı izin vermezse varsayılan: İK) */

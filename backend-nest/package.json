@@ -6,6 +6,9 @@
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
+  "engines": {
+    "node": ">=22.23.4 <23"
+  },
   "scripts": {
     "build": "nest build",
     "typecheck": "tsc --noEmit",
@@ -14,7 +17,10 @@
     "seed:admin": "nest build && node --env-file=.env dist/db/seed-admin.js",
     "invite:user": "nest build && node --env-file=.env dist/db/invite-user.js",
     "seed:permissions": "nest build && node --env-file=.env dist/db/seed-permissions.js",
+    "seed:units": "nest build && node --env-file=.env dist/db/seed-units.js",
+    "seed:demo-users": "nest build && node --env-file=.env dist/db/seed-demo-users.js",
     "db:cleanup-sessions": "nest build && node --env-file=.env dist/db/cleanup-sessions.js",
+    "audit:verify": "nest build && node --env-file=.env dist/db/verify-audit.js",
     "db:types": "kysely-codegen --dialect postgres --out-file src/db/types.generated.ts",
     "docs:db": "node --env-file=.env tools/db-doc/1-dump.cjs .db-doc.json && node tools/db-doc/2-build.cjs .db-doc.json \"../docs/Anket Sistemi — Veritabanı Dokümantasyonu.md\"",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",

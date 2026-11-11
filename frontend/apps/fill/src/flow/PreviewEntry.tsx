@@ -5,11 +5,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Eye } from 'lucide-react';
 import { isPreviewMessage, type Answers, type FillSurvey, type PreviewMessage } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
+// Önizleme isteğini kabul ettiğimiz tek adres: panel (gerçekte panel alan adı)
+import { PANEL_ORIGIN } from '../config';
 import { previewBackend } from './backend';
 import { FillFlow } from './FillFlow';
-
-/** Önizleme isteğini kabul ettiğimiz tek adres: panel (gerçekte panel alan adı) */
-const PANEL_ORIGIN = import.meta.env.VITE_PANEL_ORIGIN ?? 'http://localhost:5173';
 
 /** Panele mesaj: hedef adres her zaman panel (başka sayfa dinleyemesin) */
 function toPanel(msg: PreviewMessage) {

@@ -8,12 +8,17 @@
 // kullanıcı yeniden oluşturulmaz, parolası güncellenir.
 import { randomBytes } from 'node:crypto';
 import { Pool } from 'pg';
-import { hashPassword } from '../modules/auth/password.js';
+import { hashPassword, verifyPassword } from '../modules/auth/password.js';
+import { cmdKacisiniCoz } from './cli-arg.js';
 
 const VARSAYILAN_KIRACI = { name: 'Özbağ', slug: 'ozbag' };
 
 async function main(): Promise<void> {
-  const [email, parolaArg, adArg] = process.argv.slice(2);
+  // Windows'ta npm argümanlara '^' kaçışı ekliyor ve bu karakter parolanın içinde
+  // kalıyordu ("Deneme123!" -> "Deneme123^!"); o yüzden her argüman çözülerek alınır.
+  const [emailArg, parolaArgHam, adArg] = process.argv.slice(2);
+  const email = emailArg ? cmdKacisiniCoz(emailArg) : emailArg;
+  const parolaArg = parolaArgHam ? cmdKacisiniCoz(parolaArgHam) : parolaArgHam;
   if (!email || !email.includes('@')) {
     throw new Error('Kullanım: npm run seed:admin -- <e-posta> [parola] [ad]');
   }
@@ -23,7 +28,7 @@ async function main(): Promise<void> {
 
   // Parola verilmediyse okunabilir ama tahmin edilemez bir tane üret.
   const parola = parolaArg ?? `${randomBytes(9).toString('base64url')}1a`;
-  const ad = adArg ?? 'Süper yönetici';
+  const ad = adArg ? cmdKacisiniCoz(adArg) : 'Süper yönetici';
 
   const pool = new Pool({ connectionString });
   const client = await pool.connect();
@@ -50,7 +55,9 @@ async function main(): Promise<void> {
       [tenantId, email],
     );
 
+    let userId: string;
     if (mevcut.rows[0]) {
+      userId = mevcut.rows[0].id;
       await client.query(
         `UPDATE iam.users
             SET password = $2, must_change_password = false, password_changed_at = now(),
@@ -66,16 +73,29 @@ async function main(): Promise<void> {
          VALUES ($1, $2, $3, $4, true) RETURNING id`,
         [tenantId, ad, email, ozet],
       );
-      console.log(`Süper yönetici oluşturuldu: ${email} (id=${yeni.rows[0]!.id})`);
+      userId = yeni.rows[0]!.id;
+      console.log(`Süper yönetici oluşturuldu: ${email} (id=${userId})`);
     }
 
     await client.query('COMMIT');
 
-    if (!parolaArg) {
-      console.log('');
-      console.log(`  Parola: ${parola}`);
-      console.log('  (bu satır bir daha gösterilmez, bir yere kaydet)');
-    }
+    // Ne kaydedildiği her zaman gösterilir: kabuk kaynaklı bozulma bir daha
+    // sessizce geçmesin. Köşeli parantez, yapışan karakteri gözle görünür kılar.
+    console.log('');
+    console.log(`  E-posta : [${email}]`);
+    console.log(`  Parola  : [${parola}]`);
+    if (!parolaArg) console.log('  (parola verilmediği için üretildi, bir yere kaydet)');
+
+    // Son kanıt: yazılan özet gerçekten bu parolayı kabul ediyor mu? Betik
+    // "oluşturuldu" deyip giriş çalışmıyorsa sorun burada görünür.
+    const kontrol = await client.query<{ password: string | null }>(
+      'SELECT password FROM iam.users WHERE id = $1',
+      [userId],
+    );
+    const esledi = await verifyPassword(parola, kontrol.rows[0]?.password ?? null);
+    console.log('');
+    console.log(`  Giriş için hazır mı: ${esledi ? 'EVET' : 'HAYIR — parola yazılamadı'}`);
+    if (!esledi) process.exitCode = 1;
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;

@@ -12,7 +12,8 @@ import '@anket/ui/ui.css';
 import '@anket/survey-renderer/renderer.css'; // editördeki canlı soru görünümü için
 import './panel.css';
 import { App } from './App';
-import { DEMO, getDemoRole } from './demo';
+import { API_MODE, DEMO, LIVE_GROUPS } from './config';
+import { getDemoRole } from './demo';
 import { ToastProvider } from './toast';
 
 // Sunucu verisi önbelleği: sekmeye dönünce veriler yenilenir (ör. Bekleyen Anketlerim)
@@ -24,10 +25,12 @@ async function boot() {
   initI18n();
   initTheme(); // tema tercihini uygula + "sistem" seçiliyken OS değişimini dinle
 
-  if (DEMO) {
+  // Sahte API yalnız mock modunda kurulur; canlı işaretlenen uç grupları gerçek backend'e gider.
+  if (API_MODE === 'mock') {
     const { startMockApi } = await import('@anket/api/mock');
-    await startMockApi();
-    await demoApi.setRole(getDemoRole());
+    await startMockApi({ liveGroups: LIVE_GROUPS });
+    // Rol seçimi sahte /api/me ucuna yazılır; o uç gerçeğe geçtiyse anlamı kalmaz.
+    if (DEMO && !LIVE_GROUPS.includes('me')) await demoApi.setRole(getDemoRole());
   }
 
   createRoot(document.getElementById('root')!).render(

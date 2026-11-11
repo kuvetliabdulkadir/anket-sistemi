@@ -1,5 +1,5 @@
 // Tanıtım senaryo sayfası (tasarım 11.2): her bağlantı doldurma ekranının bir durumunu açar.
-// Gerçek sürümde görünmez (VITE_DEMO=false).
+// Gerçek sürümde görünmez (VITE_API_MODE=live ya da VITE_DEMO=false).
 import { ChevronRight } from 'lucide-react';
 import { FILL_SCENARIOS, makePortalCode } from '@anket/api/mock';
 import { useTranslation } from '@anket/i18n';

@@ -5,12 +5,11 @@
 //   / veya /tanitim → (yalnız tanıtımda) senaryo sayfası
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, fillApi, isValidTokenFormat } from '@anket/api';
+import { DEMO } from './config';
 import { DemoPage } from './DemoPage';
 import { FillFlow } from './flow/FillFlow';
 import { PreviewEntry } from './flow/PreviewEntry';
 import { StatusScreen, type StatusKind } from './screens/StatusScreen';
-
-const DEMO = import.meta.env.VITE_DEMO !== 'false';
 
 export function App() {
   const path = decodeURIComponent(location.pathname).replace(/\/+$/, '');

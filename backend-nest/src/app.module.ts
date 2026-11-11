@@ -7,6 +7,7 @@ import { HealthModule } from './health/health.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { MeModule } from './modules/me/me.module.js';
 import { PermissionsModule } from './modules/permissions/permissions.module.js';
+import { UnitsModule } from './modules/units/units.module.js';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { PermissionsModule } from './modules/permissions/permissions.module.js';
     AuthModule,
     MeModule,
     PermissionsModule,
+    UnitsModule,
   ],
 })
 export class AppModule {}

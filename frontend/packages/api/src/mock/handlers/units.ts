@@ -50,6 +50,7 @@ export const unitHandlers = [
       units: units.filter((u) => scope.has(u.id) && (all || u.active)).map((u) => ({ ...node(u), parentId: u.parentId && scope.has(u.parentId) ? u.parentId : null })),
       types: unitTypes,
       canManage: canManage(),
+      canManageTypes: canManage(),
     });
   }),
   http.get('/api/units/:id', async ({ params }) => {
@@ -113,6 +114,9 @@ export const unitHandlers = [
     if (!canManage()) return forbidden();
     const u = own(String(params.id));
     if (!u) return notFound();
+    // Gerçek API ile aynı kural: üstü pasif olan birim açılamaz (açılsa ağaçta köksüz kalır)
+    const ust = u.parentId ? units.find((x) => x.id === u.parentId) : null;
+    if (ust && !ust.active) return err('UNIT_PARENT_PASSIVE');
     u.active = true;
     log(u.id, 'Aktifleştirildi');
     return new HttpResponse(null, { status: 204 });

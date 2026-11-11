@@ -24,3 +24,6 @@ Thumbs.db
 
 # veritabanı dokümanı üretiminin ara dosyası
 backend-nest/.db-doc.json
+
+# Yerel geliştirme hesapları (depoya girmez)
+docs/Yerel Deneme Hesapları.md
