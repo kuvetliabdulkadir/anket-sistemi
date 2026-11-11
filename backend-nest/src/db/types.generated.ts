@@ -383,10 +383,17 @@ export interface PeopleGroupMembers {
 export interface PeopleGroups {
   created_by: Int8 | null;
   deactivated_at: Timestamp | null;
+  /**
+   * grup çekmecesindeki açıklama; zorunlu değil, boşsa '' tutulur
+   */
+  description: Generated<string>;
   id: Generated<Int8>;
   is_dynamic: Generated<boolean>;
   last_used_at: Timestamp | null;
   name: string;
+  /**
+   * dinamik grup kuralı: {"all": [{"field":"unit|type|source","op":"under|eq|neq","value":"..."}]}; statik grupta NULL
+   */
   rule: Json | null;
   status: Generated<SysRecordStatus>;
   tenant_id: Int8;
