@@ -125,6 +125,11 @@
 .ui-modal {
   max-width: calc(100vw - 32px);
   max-height: calc(100vh - 48px);
+  /* Pencere, açıldığı yerin yazı kurallarını DEVRALMAZ: tablo hücresinden açılan bir
+     pencerede (ör. telefon sütunundaki step-up) hücrenin nowrap'i metni satıra sığdırmayıp
+     pencerenin içinde yatay kaydırma çubuğu çıkarıyordu. */
+  white-space: normal;
+  text-align: start;
   padding: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);

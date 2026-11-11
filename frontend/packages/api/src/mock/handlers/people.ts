@@ -29,14 +29,13 @@ function filter(sp: URLSearchParams): MockPerson[] {
     .filter((p) => !under || under.has(p.unitId))
     .filter((p) => !q.source || p.source === q.source)
     .filter((p) => !q.phone || !!p.phone === (q.phone === 'yes'))
-    .filter((p) => !q.portal || !!p.portalSub === (q.portal === 'yes'))
     .filter((p) => !term || fullName(p).toLocaleLowerCase('tr').includes(term) || p.externalRef.toLocaleLowerCase('tr').includes(term) || (/^\d{4}$/.test(term) && p.phone?.endsWith(term)))
     .sort((a, b) => fullName(a).localeCompare(fullName(b), 'tr'));
 }
 
 function detail(p: MockPerson): PersonDetail {
   return {
-    ...listItem(p), email: p.email, portalSub: p.portalSub, whatsappOk: p.whatsappOk,
+    ...listItem(p), email: p.email, whatsappOk: p.whatsappOk,
     groupIds: groups.filter((g) => g.kind === 'static' && g.memberIds.includes(p.id)).map((g) => g.id),
     version: String(p.version), locked: isLocked(p),
   };
@@ -60,7 +59,7 @@ function apply(p: MockPerson, b: PersonBody, n: ReturnType<typeof check>['normal
     ['Birim', unitName(p.unitId), unitName(b.unitId)],
   ];
   fields.filter(([, a, c]) => a !== c).forEach(([f, a, c]) => log(p.id, f, a, c, f === 'Ad' || f === 'Soyad' ? b.reason?.trim() || null : null));
-  if (!locked) Object.assign(p, { firstName: n.firstName, lastName: n.lastName, phone: n.phone, externalRef: b.externalRef.trim(), unitId: b.unitId, portalSub: b.portalSub.trim() || p.portalSub });
+  if (!locked) Object.assign(p, { firstName: n.firstName, lastName: n.lastName, phone: n.phone, externalRef: b.externalRef.trim(), unitId: b.unitId });
   Object.assign(p, { email: b.email.trim() || null, smsOk: b.smsOk, whatsappOk: b.whatsappOk, updatedAt: now(), version: p.version + 1 });
   setGroups(p.id, b.groupIds);
 }
@@ -150,7 +149,7 @@ export const peopleHandlers = [
     if (c.similar.length && !b.reason?.trim()) return HttpResponse.json({ code: 'PERSON_SIMILAR' }, { status: 409 });
     const p: MockPerson = {
       id: `p${people.length + 1}-${Date.now().toString(36)}`, firstName: c.normalized.firstName, lastName: c.normalized.lastName,
-      type: b.type, unitId: b.unitId, phone: c.normalized.phone, externalRef: b.externalRef.trim(), portalSub: b.portalSub.trim() || null,
+      type: b.type, unitId: b.unitId, phone: c.normalized.phone, externalRef: b.externalRef.trim(), portalSub: null,
       source: 'manual', smsOk: b.smsOk, whatsappOk: b.whatsappOk, email: b.email.trim() || null, active: true, updatedAt: now(), version: 1,
     };
     people.push(p);

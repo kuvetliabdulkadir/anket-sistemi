@@ -1,10 +1,15 @@
 // Kişiler API'si — tasarım 7.6.1 ve 7.6.4. Yönetici yalnız KENDİ kapsamındaki birimlerin kişilerini görür.
 // Telefon varsayılan maskeli gelir ("•••• 1234"); açık hali özel izinle istenir ve her açılış loglanır.
 // Kayıt bütünlüğü sunucuda uygulanır; arayüz "checkDuplicates" ile sonucu kaydetmeden önce gösterir.
+//
+// PORTAL KALDIRILDI (karar 2026-11-05/11): sistem portalın içine gömülmüyor, kendi giriş
+// paneli var. Bu yüzden kişide portal kimliği (portalSub) ve "portalı var mı" (hasPortal)
+// alanları YOK; "panele giren kullanıcı = hangi kişi" bağı sunucuda people.persons.user_id
+// kolonunda duruyor ve arayüze kişi alanı olarak çıkmıyor.
 import { apiFetch } from './client';
 import type { PersonType } from './dispatchWizard';
 
-export type PersonSource = 'manual' | 'excel' | 'integration' | 'portal';
+export type PersonSource = 'manual' | 'excel' | 'integration';
 
 export interface PersonListItem {
   id: string;
@@ -15,7 +20,6 @@ export interface PersonListItem {
   unitName: string;
   phoneMasked: string | null; // "•••• 1234"; telefonu yoksa null
   externalRef: string | null; // sicil no / cari kod
-  hasPortal: boolean;
   smsOk: boolean;
   source: PersonSource;
   active: boolean;
@@ -29,7 +33,6 @@ export interface PeopleQuery {
   source?: PersonSource;
   status?: 'active' | 'inactive' | 'all'; // varsayılan aktif
   phone?: 'yes' | 'no';
-  portal?: 'yes' | 'no';
   page?: number;
 }
 
@@ -43,11 +46,10 @@ export interface PeopleListResult {
 
 export interface PersonDetail extends PersonListItem {
   email: string | null;
-  portalSub: string | null;
   whatsappOk: boolean;
   groupIds: string[];
   version: string; // aynı anda düzenleme kontrolü
-  /** Entegrasyon/portal kaydında kimlik alanları kilitli; yalnız gruplar ve izinler düzenlenir */
+  /** Entegrasyon kaydında kimlik alanları kilitli; yalnız gruplar ve izinler düzenlenir */
   locked: boolean;
 }
 
@@ -60,7 +62,6 @@ export interface PersonBody {
   email: string;
   externalRef: string;
   unitId: string;
-  portalSub: string;
   smsOk: boolean;
   whatsappOk: boolean;
   groupIds: string[];
@@ -81,7 +82,7 @@ export interface PersonRef {
 /** Kaydetmeden önceki kontrol (7.6.4) */
 export interface DuplicateCheck {
   /** Kesin çakışma: kayıt engellenir */
-  conflicts: { field: 'phone' | 'externalRef' | 'portalSub'; person: PersonRef }[];
+  conflicts: { field: 'phone' | 'externalRef'; person: PersonRef }[];
   /** Olası tekrar: kullanıcı karar verir */
   similar: PersonRef[];
   /** Aynı kişi pasif olarak var: "aktifleştirilsin mi?" */

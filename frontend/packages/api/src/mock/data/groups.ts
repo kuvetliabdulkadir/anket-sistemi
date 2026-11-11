@@ -37,8 +37,7 @@ export function matchesRule(p: MockPerson, r: GroupRule): boolean {
   const hit =
     r.field === 'unit' ? (r.op === 'under' ? subtreeOf(r.value).has(p.unitId) : p.unitId === r.value)
     : r.field === 'type' ? p.type === r.value
-    : r.field === 'source' ? p.source === r.value
-    : (r.value === 'yes') === !!p.portalSub;
+    : p.source === r.value;
   return r.op === 'neq' ? !hit : hit;
 }
 

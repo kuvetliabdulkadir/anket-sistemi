@@ -55,9 +55,9 @@ export function PeoplePage({ canImport }: { canImport: boolean }) {
   async function exportList() {
     const { items: rows } = await peopleApi.exportRows({ ...p.query, page: undefined });
     downloadXlsx(`kisiler_${new Date().toISOString().slice(0, 10)}`, [
-      [t('people.col.firstName'), t('people.col.lastName'), t('people.col.type'), t('people.col.unit'), t('people.col.phone'), t('people.col.ref'), t('people.col.portal'), t('people.col.sms'), t('people.col.source'), t('people.col.status')],
+      [t('people.col.firstName'), t('people.col.lastName'), t('people.col.type'), t('people.col.unit'), t('people.col.phone'), t('people.col.ref'), t('people.col.sms'), t('people.col.source'), t('people.col.status')],
       ...rows.map((r) => [r.firstName, r.lastName, t(`people.type.${r.type}`), r.unitName, r.phoneMasked ?? '', r.externalRef ?? '',
-        t(r.hasPortal ? 'people.yes' : 'people.no'), t(r.smsOk ? 'people.yes' : 'people.no'), t(`people.source.${r.source}`), t(r.active ? 'people.active' : 'people.inactive')]),
+        t(r.smsOk ? 'people.yes' : 'people.no'), t(`people.source.${r.source}`), t(r.active ? 'people.active' : 'people.inactive')]),
     ]);
   }
 

@@ -1770,8 +1770,7 @@
     "source": {
       "manual": "Elle",
       "excel": "Excel",
-      "integration": "Entegrasyon",
-      "portal": "Portal"
+      "integration": "Entegrasyon"
     },
     "active": "Aktif",
     "inactive": "Pasif",
@@ -1781,7 +1780,7 @@
     "revealPhone": "Telefonu göster: {name}",
     "hidePhone": "Telefonu gizle: {name}",
     "revealHint": "Açık numara görüntülenince işlem loguna yazılır.",
-    "lockedHint": "Şirket sisteminden veya portaldan geliyor; kimlik bilgileri orada değiştirilir.",
+    "lockedHint": "Şirket sisteminden geliyor; kimlik bilgileri orada değiştirilir.",
     "smsYes": "SMS izni var",
     "smsNo": "SMS izni yok",
     "selectAll": "Sayfadaki tüm kişileri seç",
@@ -1804,11 +1803,7 @@
       "phone": "Telefon",
       "phoneAll": "Telefon: tümü",
       "phoneYes": "Telefonu var",
-      "phoneNo": "Telefonu yok",
-      "portal": "Portal hesabı",
-      "portalAll": "Portal: tümü",
-      "portalYes": "Portal hesabı bağlı",
-      "portalNo": "Portal hesabı yok"
+      "phoneNo": "Telefonu yok"
     },
     "col": {
       "name": "Ad Soyad",
@@ -1818,7 +1813,6 @@
       "unit": "Birim / Bayi",
       "phone": "Telefon",
       "ref": "Sicil / Cari kod",
-      "portal": "Portal",
       "sms": "SMS izni",
       "source": "Kaynak",
       "status": "Durum",
@@ -1853,7 +1847,7 @@
     "confirmDeactivateText": "Pasife alınan kişiye yeni anket gönderilmez. Saklama süresi dolunca kalıcı olarak silinir; o zamana kadar yeniden aktifleştirilebilir.",
     "inactiveNote": "Bu kişi pasif: yeni anket gönderilmez.",
     "form": {
-      "locked": "Bu kişi şirket sisteminden veya portaldan geliyor; ad, telefon, sicil, birim ve portal kimliği orada değiştirilmeli. Gruplar ve izinler buradan düzenlenebilir.",
+      "locked": "Bu kişi şirket sisteminden geliyor; ad, telefon, sicil ve birim orada değiştirilmeli. Gruplar ve izinler buradan düzenlenebilir.",
       "type": "Kişi türü",
       "typeFixed": "Kişi türü düzenlemeyle değiştirilemez.",
       "firstName": "Ad",
@@ -1871,8 +1865,6 @@
       "dealer": "Bayi",
       "dealerHint": "Müşteri ve paydaşlar bir bayiye bağlanır.",
       "unitPick": "Seçin",
-      "portal": "Portal kullanıcı kimliği",
-      "portalHint": "Bekleyen Anketlerim eşleşmesi için. Genelde portal veya admin doldurur.",
       "sms": "SMS izni",
       "smsHint": "Kapalıysa bu kişiye SMS gönderilmez.",
       "groups": "Gruplar",
@@ -1887,8 +1879,7 @@
       "reason": "Ad veya soyad değişikliği için gerekçe yazın.",
       "conflict": {
         "phone": "Bu numara \"{name}\" kaydında kayıtlı.",
-        "externalRef": "Bu sicil / cari kod \"{name}\" kaydında kayıtlı.",
-        "portalSub": "Bu portal kimliği \"{name}\" kaydında kayıtlı."
+        "externalRef": "Bu sicil / cari kod \"{name}\" kaydında kayıtlı."
       },
       "outOfScope": "kapsamınız dışındaki bir kayıt",
       "identity": "Bu değişiklik farklı bir kişi gibi görünüyor: ad ve telefon birlikte değiştirilemez. Yeni kişi olarak ekleyin.",
@@ -1897,7 +1888,9 @@
       "conflictGeneric": "Bu bilgiler başka bir aktif kişide kayıtlı.",
       "save": "Kaydedilemedi. Tekrar deneyin.",
       "lockedSource": "Bu kişi şirket sisteminden geliyor; kaynağında kapatılmalı.",
-      "reactivateConflict": "Aktifleştirilemedi: numara başka bir aktif kişide kayıtlı."
+      "reactivateConflict": "Aktifleştirilemedi: numara başka bir aktif kişide kayıtlı.",
+      "reveal": "Telefon açılamadı. Yetkiniz yoksa Admin ile görüşün.",
+      "revealTotp": "Telefonu açmak için iki adımlı doğrulamayı kurmanız gerekiyor. Profil sayfasından kurabilirsiniz."
     },
     "toast": {
       "created": "Kişi eklendi.",
@@ -1968,7 +1961,6 @@
         "externalRef": "Sicil / cari kod",
         "unit": "Birim / bayi",
         "type": "Tür",
-        "portalSub": "Portal kimliği",
         "email": "E-posta",
         "group": "Grup"
       },
@@ -2056,7 +2048,7 @@
         "scopeUnit": "Hangi birim için",
         "scopeType": "Hangi tür için",
         "allTypes": "Tüm türler",
-        "missingCount": "{count, plural, one {# kişi} other {# kişi}} pasife alınacak (kaynağı entegrasyon/portal olanlar hariç).",
+        "missingCount": "{count, plural, one {# kişi} other {# kişi}} pasife alınacak (kaynağı entegrasyon olanlar hariç).",
         "sumAdd": "Eklenecek",
         "sumUpdate": "Güncellenecek",
         "sumSkip": "Atlanacak",
@@ -2089,7 +2081,7 @@
       "will": "pasife alınacak",
       "already": "zaten pasif (tekrar işlem yapılmaz)",
       "notFound": "bulunamadı",
-      "locked": "kilitli kaynak (entegrasyon/portal; kaynağında kapatılmalı)",
+      "locked": "kilitli kaynak (entegrasyon; kaynağında kapatılmalı)",
       "dupInFile": "dosyada tekrar",
       "confirm": "{count, plural, one {# kişi} other {# kişi}} pasife alınacak. Pasife alınan kişiye yeni anket gönderilmez; saklama süresi dolunca kalıcı olarak silinir.",
       "start": "{count, plural, one {# kişiyi} other {# kişiyi}} pasife al",
@@ -2167,8 +2159,7 @@
         "field": {
           "unit": "Birim",
           "type": "Tür",
-          "source": "Kaynak",
-          "portal": "Portal hesabı"
+          "source": "Kaynak"
         },
         "op": {
           "under": "şunun altında",

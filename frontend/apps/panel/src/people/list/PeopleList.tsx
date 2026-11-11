@@ -3,7 +3,7 @@
 import type { PersonListItem } from '@anket/api';
 import { formatDate, useTranslation } from '@anket/i18n';
 import { Menu, type MenuItem } from '../../surveys/editor/Menu';
-import { PhoneCell, PortalCell, SourceCell, StatusCell, TypeBadge, YesNo } from './cells';
+import { PhoneCell, SourceCell, StatusCell, TypeBadge, YesNo } from './cells';
 
 interface Props {
   items: PersonListItem[];
@@ -44,7 +44,6 @@ export function PeopleTable({ items, canReveal, selected, onToggle, onToggleAll,
             <th scope="col">{c('type')}</th>
             <th scope="col">{c('unit')}</th>
             <th scope="col">{c('phone')}</th>
-            <th scope="col">{c('portal')}</th>
             <th scope="col">{c('sms')}</th>
             <th scope="col">{c('source')}</th>
             <th scope="col">{c('status')}</th>
@@ -60,7 +59,6 @@ export function PeopleTable({ items, canReveal, selected, onToggle, onToggleAll,
               <td><TypeBadge type={p.type} /></td>
               <td>{p.unitName}</td>
               <td><PhoneCell p={p} canReveal={canReveal} /></td>
-              <td><PortalCell on={p.hasPortal} label={t('people.col.portal')} /></td>
               <td><YesNo on={p.smsOk} yes={t('people.smsYes')} no={t('people.smsNo')} /></td>
               <td><SourceCell p={p} /></td>
               <td><StatusCell active={p.active} /></td>

@@ -33,7 +33,7 @@ export function useRowMenu(open: (id: string, tab: 'form' | 'history') => void) 
   }
 
   const menu = (p: PersonListItem): MenuItem[] => {
-    const locked = p.source === 'integration' || p.source === 'portal';
+    const locked = p.source === 'integration';
     return [
       { label: t('people.row.edit'), icon: Pencil, onSelect: () => open(p.id, 'form') },
       {

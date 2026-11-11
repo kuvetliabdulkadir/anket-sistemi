@@ -9,7 +9,7 @@ import { useDebounced } from '../../hooks/useDebounced';
 import type { PeopleParams } from './usePeopleParams';
 
 const TYPES: PersonType[] = ['employee', 'customer', 'stakeholder'];
-const SOURCES: PersonSource[] = ['manual', 'excel', 'integration', 'portal'];
+const SOURCES: PersonSource[] = ['manual', 'excel', 'integration'];
 
 export function PeopleFilters({ p, units }: { p: PeopleParams; units: UnitNode[] }) {
   const { t } = useTranslation('panel');
@@ -45,11 +45,6 @@ export function PeopleFilters({ p, units }: { p: PeopleParams; units: UnitNode[]
         <option value="">{f('phoneAll')}</option>
         <option value="yes">{f('phoneYes')}</option>
         <option value="no">{f('phoneNo')}</option>
-      </select>
-      <select className="ui-input fbar__select" aria-label={f('portal')} value={p.query.portal ?? ''} onChange={(e) => p.set('portal', e.target.value || undefined)}>
-        <option value="">{f('portalAll')}</option>
-        <option value="yes">{f('portalYes')}</option>
-        <option value="no">{f('portalNo')}</option>
       </select>
       {p.filtered && <Button variant="ghost" size="sm" onClick={() => { setQ(''); p.clear(); }}>{t('surveys.clearFilters')}</Button>}
     </div>

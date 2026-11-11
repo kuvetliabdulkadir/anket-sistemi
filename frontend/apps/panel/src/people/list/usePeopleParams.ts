@@ -15,7 +15,6 @@ export function usePeopleParams() {
     source: (sp.get('kaynak') as PersonSource | null) ?? undefined,
     status: STATUS[sp.get('durum') ?? ''] ?? 'active',
     phone: (sp.get('telefon') as 'yes' | 'no' | null) ?? undefined,
-    portal: (sp.get('portal') as 'yes' | 'no' | null) ?? undefined,
     page: Number(sp.get('sayfa') ?? 1),
   };
 
@@ -32,7 +31,7 @@ export function usePeopleParams() {
 
   return {
     query,
-    filtered: !!(query.q || query.type || query.unitId || query.source || query.phone || query.portal || query.status !== 'active'),
+    filtered: !!(query.q || query.type || query.unitId || query.source || query.phone || query.status !== 'active'),
     set,
     setType: (v: PersonType | '') => set('tur', v ? TYPE_SLUG[v] : undefined),
     setStatus: (v: NonNullable<PeopleQuery['status']>) => set('durum', v === 'active' ? undefined : v === 'inactive' ? 'pasif' : 'tumu'),

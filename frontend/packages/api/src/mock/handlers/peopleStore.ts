@@ -8,7 +8,7 @@ import { units } from '../data/org';
 import { people, type MockPerson } from '../data/people';
 import { currentUser } from './panel';
 
-const LOCKED = ['integration', 'portal'];
+const LOCKED = ['integration'];
 
 /** Kişinin kapsamındaki birimler (Yöneticiler ekranındaki gönderim kapsamı; admin tüm şirket) */
 export function scopeUnits(): Set<string> {
@@ -28,7 +28,7 @@ export const fullName = (p: MockPerson) => `${p.firstName} ${p.lastName}`;
 export function listItem(p: MockPerson): PersonListItem {
   return {
     id: p.id, firstName: p.firstName, lastName: p.lastName, type: p.type, unitId: p.unitId, unitName: unitName(p.unitId),
-    phoneMasked: maskPhone(p.phone), externalRef: p.externalRef || null, hasPortal: !!p.portalSub, smsOk: p.smsOk,
+    phoneMasked: maskPhone(p.phone), externalRef: p.externalRef || null, smsOk: p.smsOk,
     source: p.source, active: p.active, updatedAt: p.updatedAt,
   };
 }
@@ -50,7 +50,6 @@ export function check(b: PersonBody, id?: string): DuplicateCheck {
   // Düzenlemede telefon boş bırakılırsa mevcut numara korunur (ekranda maskeli durur)
   const phone = b.phone.trim() ? normPhone(b.phone) : (self?.phone ?? null);
   const refNo = b.externalRef.trim() ? normRef(b.externalRef) : '';
-  const portal = b.portalSub.trim() ? normRef(b.portalSub) : '';
   const others = people.filter((p) => p.id !== id);
   const act = others.filter((p) => p.active);
 
@@ -59,8 +58,6 @@ export function check(b: PersonBody, id?: string): DuplicateCheck {
   if (hitPhone) conflicts.push({ field: 'phone', person: ref(hitPhone) });
   const hitRef = refNo && act.find((p) => p.externalRef && normRef(p.externalRef) === refNo);
   if (hitRef) conflicts.push({ field: 'externalRef', person: ref(hitRef) });
-  const hitPortal = portal && act.find((p) => p.portalSub && normRef(p.portalSub) === portal);
-  if (hitPortal) conflicts.push({ field: 'portalSub', person: ref(hitPortal) });
 
   const inactive = !id ? others.find((p) => !p.active && ((phone && p.phone === phone) || (refNo && p.externalRef && normRef(p.externalRef) === refNo))) : undefined;
   const key = fold(`${first} ${last}`);

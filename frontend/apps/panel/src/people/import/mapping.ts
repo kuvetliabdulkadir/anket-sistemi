@@ -2,8 +2,8 @@
 // Sistem tahminle sessizce kayıt yapmaz: her dönüşüm (ad bölme, iki numara, değer eşleme) satıra uyarı olarak yazılır.
 import type { ImportRow, PersonType, UnitNode } from '@anket/api';
 
-export type FieldKey = 'ignore' | 'firstName' | 'lastName' | 'fullName' | 'phone' | 'externalRef' | 'unit' | 'type' | 'portalSub' | 'email' | 'group';
-export const FIELDS: FieldKey[] = ['ignore', 'firstName', 'lastName', 'fullName', 'phone', 'externalRef', 'unit', 'type', 'portalSub', 'email', 'group'];
+export type FieldKey = 'ignore' | 'firstName' | 'lastName' | 'fullName' | 'phone' | 'externalRef' | 'unit' | 'type' | 'email' | 'group';
+export const FIELDS: FieldKey[] = ['ignore', 'firstName', 'lastName', 'fullName', 'phone', 'externalRef', 'unit', 'type', 'email', 'group'];
 
 export interface MapState {
   columns: FieldKey[]; // kolon sırasına göre sistem alanı
@@ -25,7 +25,6 @@ const SYN: Record<Exclude<FieldKey, 'ignore'>, string[]> = {
   externalRef: ['sicil', 'sicil no', 'personel no', 'cari', 'cari kod', 'cari kodu', 'musteri kodu', 'musteri no', 'kod'],
   unit: ['birim', 'departman', 'bolum', 'birim adi', 'bayi', 'sube', 'magaza', 'birim kodu'],
   type: ['tur', 'tip', 'kisi turu', 'kisi tipi'],
-  portalSub: ['portal', 'portal id', 'portal kimligi', 'kullanici adi', 'portal kullanici'],
   email: ['e posta', 'eposta', 'email', 'e mail', 'mail'],
   group: ['grup', 'grup adi'],
 };
@@ -93,7 +92,7 @@ export function buildRows(body: string[][], headerRow: number, m: MapState): { r
       rowNo: headerRow + 2 + i, firstName: first, lastName: last, phone, externalRef: get('externalRef'),
       unit: col('unit') >= 0 ? m.unitValues[unitRaw] ?? '' : m.constUnit, unitRaw,
       type: col('type') >= 0 ? m.typeValues[typeRaw] ?? '' : m.constType, typeRaw,
-      portalSub: get('portalSub'), email: get('email'), group: get('group'), warnings,
+      email: get('email'), group: get('group'), warnings,
     });
   });
   return { rows, skipped };

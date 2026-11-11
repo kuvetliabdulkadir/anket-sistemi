@@ -15,7 +15,6 @@ export interface ImportRow {
   unitRaw: string; // dosyadaki yazılış (hata mesajı için)
   type: PersonType | '';
   typeRaw: string;
-  portalSub: string;
   email: string;
   group: string; // statik grup adı (isteğe bağlı)
   warnings: string[]; // istemcide oluşan uyarılar (ör. ad bölme, iki numara)
@@ -86,7 +85,7 @@ export interface DeactivatePreview {
   toDeactivate: { rowNo: number; name: string; unit: string }[];
   alreadyInactive: number;
   notFound: { rowNo: number; value: string }[];
-  lockedSource: { rowNo: number; name: string }[]; // entegrasyon/portal: kaynağında kapatılmalı
+  lockedSource: { rowNo: number; name: string }[]; // entegrasyon kaydı: kaynağında kapatılmalı
   duplicateInFile: { rowNo: number; value: string }[];
 }
 

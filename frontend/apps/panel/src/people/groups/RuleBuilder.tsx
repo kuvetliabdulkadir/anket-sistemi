@@ -9,10 +9,10 @@ import { Button } from '@anket/ui';
 import { UnitSelect } from '../../components/UnitSelect';
 import { useDebounced } from '../../hooks/useDebounced';
 
-const FIELDS: GroupRule['field'][] = ['unit', 'type', 'source', 'portal'];
-const OPS: Record<GroupRule['field'], GroupRule['op'][]> = { unit: ['under', 'eq', 'neq'], type: ['eq', 'neq'], source: ['eq', 'neq'], portal: ['eq'] };
-const VALUES: Record<'type' | 'source' | 'portal', string[]> = {
-  type: ['employee', 'customer', 'stakeholder'], source: ['manual', 'excel', 'integration', 'portal'], portal: ['yes', 'no'],
+const FIELDS: GroupRule['field'][] = ['unit', 'type', 'source'];
+const OPS: Record<GroupRule['field'], GroupRule['op'][]> = { unit: ['under', 'eq', 'neq'], type: ['eq', 'neq'], source: ['eq', 'neq'] };
+const VALUES: Record<'type' | 'source', string[]> = {
+  type: ['employee', 'customer', 'stakeholder'], source: ['manual', 'excel', 'integration'],
 };
 const blank = (field: GroupRule['field']): GroupRule => ({ field, op: OPS[field][0], value: field === 'unit' ? '' : VALUES[field][0] });
 

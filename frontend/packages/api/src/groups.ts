@@ -7,7 +7,7 @@ export type GroupKind = 'static' | 'dynamic';
 
 /** Dinamik grup koşulu; koşullar VE ile bağlanır */
 export interface GroupRule {
-  field: 'unit' | 'type' | 'source' | 'portal';
+  field: 'unit' | 'type' | 'source';
   op: 'under' | 'eq' | 'neq'; // under: birim ve altları
   value: string;
 }

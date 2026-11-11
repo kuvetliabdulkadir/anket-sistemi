@@ -71,11 +71,6 @@ export function PersonForm({ b, set, tree, groups, isNew, locked, errors, needRe
         <UnitSelect id="pf-unit" units={tree.units} value={b.unitId} empty={f('unitPick')} disabled={locked}
           only={b.type === 'employee' ? undefined : (u) => dealerTypes.has(u.typeId)} onChange={(v) => set({ unitId: v })} />
       </Field>
-      {b.type === 'employee' && (
-        <Field label={f('portal')} htmlFor="pf-portal" hint={f('portalHint')} error={errors.portalSub}>
-          <input id="pf-portal" className="ui-input" value={b.portalSub} disabled={locked} onChange={(e) => set({ portalSub: e.target.value })} />
-        </Field>
-      )}
 
       <Switch checked={b.smsOk} onChange={(v) => set({ smsOk: v })} label={f('sms')} hint={f('smsHint')} />
 

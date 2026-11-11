@@ -11,8 +11,9 @@ export interface MockPerson {
   unitId: string;
   phone: string | null; // +905550000123; birkaç kişide yok (gönderimde "telefonu yok" uyarısı)
   externalRef: string; // sicil no / cari kod
-  portalSub: string | null; // yalnız çalışanlarda
-  source: 'manual' | 'excel' | 'integration' | 'portal';
+  /** Sahte gönderim sihirbazının "panel hesabı var mı" sütunu için iç veri; sözleşmede YOK. */
+  portalSub: string | null;
+  source: 'manual' | 'excel' | 'integration';
   smsOk: boolean;
   whatsappOk: boolean;
   email: string | null;
@@ -44,8 +45,8 @@ export const people: MockPerson[] = Array.from({ length: 200 }, (_, i) => {
     phone: i % 29 === 11 ? null : `+90555000${n.padStart(4, '0')}`,
     externalRef: type === 'customer' ? `C-${n}` : `S-${n}`,
     portalSub: type === 'employee' ? `portal-${n}` : null,
-    // Çalışanların bir kısmı portaldan gelir (kimlik alanları kilitli), kalanı Excel ile yüklenmiş
-    source: type === 'employee' && i % 3 === 0 ? 'portal' : rnd.pick(['excel', 'manual'] as const),
+    // Çalışanların bir kısmı entegrasyondan gelir (kimlik alanları kilitli), kalanı Excel ile yüklenmiş
+    source: type === 'employee' && i % 3 === 0 ? 'integration' : rnd.pick(['excel', 'manual'] as const),
     smsOk: rnd.next() > 0.03,
     whatsappOk: false,
     email: null,
