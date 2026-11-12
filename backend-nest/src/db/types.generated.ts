@@ -37,6 +37,8 @@ export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
 export type Numeric = ColumnType<string, number | string, number | string>;
 
+export type OrgUnitSource = "excel" | "integration" | "manual";
+
 export type PeoplePersonSource = "excel" | "integration" | "manual";
 
 export type PeoplePersonType = "customer" | "employee" | "stakeholder";
@@ -345,6 +347,9 @@ export interface OrgUnits {
    * şehir; raporlarda kırılım olarak kullanılabilir
    */
   city: string | null;
+  /**
+   * birim kodu; dış sistemden geliyorsa KAYNAK SİSTEMİN kodu (eşleştirme anahtarı)
+   */
   code: string | null;
   /**
    * birim sorumlusu / iletişim notu; serbest metin
@@ -357,6 +362,10 @@ export interface OrgUnits {
   name: string;
   parent_id: Int8 | null;
   path: string;
+  /**
+   * birimin kaynağı; integration = ad ve kod panelden düzenlenemez
+   */
+  source: Generated<OrgUnitSource>;
   status: Generated<SysRecordStatus>;
   tenant_id: Int8;
   type_id: Int8;
@@ -403,10 +412,20 @@ export interface PeopleImportBatches {
   added_ct: Generated<number>;
   column_map: Json;
   created_at: Generated<Timestamp>;
-  created_by: Int8;
+  /**
+   * başlatan kullanıcı; zamanlanmış entegrasyon çalışmasında NULL (= sistem)
+   */
+  created_by: Int8 | null;
+  deactivated_ct: Generated<number>;
+  entity: Generated<string>;
   error_ct: Generated<number>;
-  file_id: Int8;
+  file_id: Int8 | null;
   id: Generated<Int8>;
+  skipped_ct: Generated<number>;
+  source: Generated<string>;
+  /**
+   * validating -> ready (ön kontrol bitti, onay bekliyor) -> applied | failed
+   */
   state: Generated<string>;
   tenant_id: Int8;
   updated_ct: Generated<number>;
@@ -415,6 +434,9 @@ export interface PeopleImportBatches {
 export interface PeopleImportRows {
   batch_id: Int8;
   errors: Json | null;
+  /**
+   * add / update / skip / deactivate / error — deactivate: gelen listede yok, pasife alındı
+   */
   outcome: string | null;
   person_id: Int8 | null;
   raw: Json;
