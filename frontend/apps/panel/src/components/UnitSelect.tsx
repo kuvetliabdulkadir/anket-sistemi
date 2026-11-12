@@ -47,9 +47,13 @@ interface Props extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'onChange'
 export function UnitSelect({ units, value, onChange, empty, exclude, only, className = '', ...rest }: Props) {
   const { t } = useTranslation('panel');
   const off = exclude ? descendants(units, exclude) : new Set<string>();
+  // Seçili birim listede yoksa (kapsam dışında kalmış kayıtlı bir değer) kutu sessizce
+  // boş görünürdü; kullanıcı kuralın silindiğini sanır. Değer korunuyor, nedeni yazılıyor.
+  const disi = value !== '' && !units.some((u) => u.id === value);
   return (
     <select {...rest} className={`ui-input ${className}`} value={value} onChange={(e) => onChange(e.target.value)}>
       {empty !== undefined && <option value="">{empty}</option>}
+      {disi && <option value={value} disabled>{t('units.outOfScopeOption')}</option>}
       {treeOrder(units).map(([u, d]) => (
         <option key={u.id} value={u.id} disabled={off.has(u.id) || (only ? !only(u) : false)}>
           {'\u00a0\u00a0\u00a0'.repeat(d)}{u.name}{u.active ? '' : ` (${t('units.inactiveTag')})`}

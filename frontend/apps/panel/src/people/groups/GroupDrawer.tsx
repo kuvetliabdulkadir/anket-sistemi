@@ -111,7 +111,7 @@ export function GroupDrawer({ id, open, onClose }: { id: string | null; open: bo
                   <RadioCard checked={b.kind === 'dynamic'} onSelect={() => setB({ ...b, kind: 'dynamic', rules: b.rules.length ? b.rules : [{ field: 'unit', op: 'under', value: '' }] })} title={f('kinds.dynamic')} text={f('kinds.dynamicText')} />
                 </div>
               )}
-              {b.kind === 'static' ? <MemberPicker members={members} set={setMembers} /> : <RuleBuilder rules={b.rules} set={(rules) => setB({ ...b, rules })} units={tree.data!.units} />}
+              {b.kind === 'static' ? <MemberPicker members={members} set={setMembers} /> : <RuleBuilder rules={b.rules} set={(rules) => setB({ ...b, rules })} units={tree.data!.units} groupId={id ?? undefined} />}
               {d && d.outOfScope > 0 && <p className="muted small">{f('outOfScope', { count: d.outOfScope })}</p>}
             </div>
           )}

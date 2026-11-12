@@ -16,13 +16,13 @@ const VALUES: Record<'type' | 'source', string[]> = {
 };
 const blank = (field: GroupRule['field']): GroupRule => ({ field, op: OPS[field][0], value: field === 'unit' ? '' : VALUES[field][0] });
 
-export function RuleBuilder({ rules, set, units }: { rules: GroupRule[]; set: (r: GroupRule[]) => void; units: UnitNode[] }) {
+export function RuleBuilder({ rules, set, units, groupId }: { rules: GroupRule[]; set: (r: GroupRule[]) => void; units: UnitNode[]; groupId?: string }) {
   const { t } = useTranslation('panel');
   const f = (k: string, o?: Record<string, unknown>) => t(`people.grp.rule.${k}`, o);
   const [show, setShow] = useState(false);
   const ready = rules.length > 0 && rules.every((r) => r.value);
   const debounced = useDebounced(rules, 300);
-  const preview = useQuery({ queryKey: ['groups', 'preview', debounced], queryFn: () => groupsApi.previewRule(debounced), enabled: ready, placeholderData: (p) => p });
+  const preview = useQuery({ queryKey: ['groups', 'preview', groupId ?? '', debounced], queryFn: () => groupsApi.previewRule(debounced, groupId), enabled: ready, placeholderData: (p) => p });
   const patch = (i: number, p: Partial<GroupRule>) => set(rules.map((r, j) => (j === i ? { ...r, ...p } : r)));
   const valueLabel = (field: GroupRule['field'], v: string) => (field === 'type' ? t(`people.type.${v}`) : field === 'source' ? t(`people.source.${v}`) : f(`portal.${v}`));
 

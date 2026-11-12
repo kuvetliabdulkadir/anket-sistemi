@@ -2197,6 +2197,7 @@
   },
   "units": {
     "inactiveTag": "pasif",
+    "outOfScopeOption": "Kapsam dışı birim",
     "loadError": "Birimler yüklenemedi.",
     "add": "Birim ekle",
     "typesBtn": "Birim türleri",

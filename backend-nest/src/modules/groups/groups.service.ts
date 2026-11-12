@@ -174,10 +174,21 @@ export class GroupsService {
   async preview(user: SessionUser, dto: PreviewDto): Promise<GroupPreview> {
     const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
     this.okumaIzni(yetki.permissions);
+
+    // Düzenlenen grubun kayıtlı kuralları: değişmeyen koşullar kapsam denetiminden
+    // muaf (bkz. checkRules). Kimlik yoksa ya da grup bulunamazsa muafiyet yok.
+    const mevcut = dto.groupId
+      ? await this.repo
+          .findById(user.tenantId, dto.groupId)
+          .then((g) => (g ? this.rulesOf(g) : []))
+      : [];
+
     const kurallar = await this.checkRules(
       user.tenantId,
       dto.rules,
       yetki.scope,
+      false,
+      mevcut,
     );
 
     const [sayi, ornek] = await Promise.all([

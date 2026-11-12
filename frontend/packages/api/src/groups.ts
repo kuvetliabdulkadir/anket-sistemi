@@ -51,8 +51,9 @@ export const groupsApi = {
   get: (id: string) => apiFetch<GroupDetail>(`/groups/${id}`),
   create: (body: GroupBody) => apiFetch<GroupDetail>('/groups', { method: 'POST', body }),
   update: (id: string, body: GroupBody) => apiFetch<GroupDetail>(`/groups/${id}`, { method: 'PUT', body }),
-  /** Kural önizlemesi: "Şu an 214 kişi" */
-  previewRule: (rules: GroupRule[]) => apiFetch<{ count: number; sample: GroupMember[] }>('/groups/preview', { method: 'POST', body: { rules } }),
+  /** Kural önizlemesi: "Şu an 214 kişi". groupId, düzenlenen grubun kayıtlı
+   *  koşullarının kapsam denetiminden muaf tutulması için gönderilir. */
+  previewRule: (rules: GroupRule[], groupId?: string) => apiFetch<{ count: number; sample: GroupMember[] }>('/groups/preview', { method: 'POST', body: groupId ? { rules, groupId } : { rules } }),
   addMembers: (id: string, ids: string[]) => apiFetch<{ added: number }>(`/groups/${id}/members`, { method: 'POST', body: { ids } }),
   removeMembers: (id: string, ids: string[]) => apiFetch<void>(`/groups/${id}/members/remove`, { method: 'POST', body: { ids } }),
   setActive: (id: string, active: boolean) => apiFetch<void>(`/groups/${id}/${active ? 'activate' : 'deactivate'}`, { method: 'POST' }),
