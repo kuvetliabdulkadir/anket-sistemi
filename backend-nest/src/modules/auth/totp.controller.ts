@@ -18,8 +18,10 @@ import { CurrentUser } from './current-user.decorator.js';
 import { StepUpDto, TotpCodeDto } from './dto/totp.dto.js';
 import { AllowPasswordChange, AllowTotpPending, SessionGuard } from './session.guard.js';
 import { TotpService } from './totp.service.js';
+import { ApiTags } from '@nestjs/swagger';
 
 @Controller('auth/totp')
+@ApiTags('Kimlik')
 export class TotpController {
   constructor(private readonly totp: TotpService) {}
 

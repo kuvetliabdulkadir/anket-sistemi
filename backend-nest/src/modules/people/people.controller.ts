@@ -36,9 +36,11 @@ import type {
   PersonDetail,
   PersonListItem,
 } from './people.types.js';
+import { ApiTags } from '@nestjs/swagger';
 
 @Controller()
 @UseGuards(SessionGuard, PermissionGuard)
+@ApiTags('Kişiler')
 export class PeopleController {
   constructor(private readonly people: PeopleService) {}
 

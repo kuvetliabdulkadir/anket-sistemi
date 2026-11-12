@@ -8,8 +8,10 @@ import { catalogResponse, type PermGroup } from '../../common/permissions.js';
 import type { SessionUser } from '../auth/auth.repository.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { SessionGuard } from '../auth/session.guard.js';
+import { ApiTags } from '@nestjs/swagger';
 
 @Controller('permissions')
+@ApiTags('Sistem')
 export class PermissionsController {
   @Get('catalog')
   @UseGuards(SessionGuard)

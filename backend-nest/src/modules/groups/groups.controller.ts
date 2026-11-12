@@ -30,9 +30,11 @@ import { MembersDto } from './dto/members.dto.js';
 import { PreviewDto } from './dto/preview.dto.js';
 import { GroupsService } from './groups.service.js';
 import type { GroupDetail, GroupPreview, GroupSummary } from './groups.types.js';
+import { ApiTags } from '@nestjs/swagger';
 
 @Controller()
 @UseGuards(SessionGuard, PermissionGuard)
+@ApiTags('Gruplar')
 export class GroupsController {
   constructor(private readonly groups: GroupsService) {}
 

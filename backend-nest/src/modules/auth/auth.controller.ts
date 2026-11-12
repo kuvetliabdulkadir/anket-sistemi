@@ -20,8 +20,10 @@ import { AllowPasswordChange, AllowTotpPending, SessionGuard } from './session.g
 import type { SessionUser } from './auth.repository.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { LoginDto } from './dto/login.dto.js';
+import { ApiTags } from '@nestjs/swagger';
 
 @Controller('auth')
+@ApiTags('Kimlik')
 export class AuthController {
   constructor(
     private readonly auth: AuthService,

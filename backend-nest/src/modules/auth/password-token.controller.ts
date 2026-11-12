@@ -23,8 +23,10 @@ import { CurrentUser } from './current-user.decorator.js';
 import { ForgotPasswordDto, InviteUserDto, SetPasswordDto } from './dto/password-token.dto.js';
 import { PasswordTokenService, type TokenBilgisi } from './password-token.service.js';
 import { SessionGuard } from './session.guard.js';
+import { ApiTags } from '@nestjs/swagger';
 
 @Controller()
+@ApiTags('Kimlik')
 export class PasswordTokenController {
   private readonly log = new Logger('Davet');
 

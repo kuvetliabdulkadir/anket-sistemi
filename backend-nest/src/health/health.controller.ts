@@ -4,8 +4,10 @@ import { Controller, Get, Inject } from '@nestjs/common';
 import { sql } from 'kysely';
 import { DATABASE } from '../db/db.module.js';
 import type { Database } from '../db/kysely.js';
+import { ApiTags } from '@nestjs/swagger';
 
 @Controller('health')
+@ApiTags('Sistem')
 export class HealthController {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 

@@ -9,6 +9,7 @@ import { PermissionsService } from '../auth/permissions.service.js';
 import type { SessionUser } from '../auth/auth.repository.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { AllowPasswordChange, AllowTotpPending, SessionGuard } from '../auth/session.guard.js';
+import { ApiTags } from '@nestjs/swagger';
 
 /** Sözleşmedeki Me tipi + sonradan eklenen iki alan. */
 interface Me {
@@ -29,6 +30,7 @@ interface Me {
 }
 
 @Controller('me')
+@ApiTags('Oturum')
 export class MeController {
   constructor(private readonly perms: PermissionsService) {}
 

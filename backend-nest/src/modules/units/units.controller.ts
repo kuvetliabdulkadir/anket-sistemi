@@ -27,9 +27,11 @@ import { SessionGuard } from '../auth/session.guard.js';
 import { MoveUnitDto, UnitBodyDto, UnitTypeDto } from './dto/unit.dto.js';
 import { UnitsService } from './units.service.js';
 import type { UnitDetail, UnitTree, UnitType } from './units.types.js';
+import { ApiTags } from '@nestjs/swagger';
 
 @Controller()
 @UseGuards(SessionGuard, PermissionGuard)
+@ApiTags('Birimler')
 export class UnitsController {
   constructor(private readonly units: UnitsService) {}
 
