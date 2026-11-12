@@ -27,7 +27,7 @@ export function HowProtected() {
   const { t } = useTranslation('fill');
   return (
     <ul className="privacy-list privacy-list--plain">
-      {(['how1', 'how2', 'how3', 'how4', 'how5'] as const).map((k) => (
+      {(['how1', 'how2', 'how3', 'how4'] as const).map((k) => (
         <li key={k}>
           <Check size={18} aria-hidden="true" />
           <span>{t(`intro.${k}`)}</span>
