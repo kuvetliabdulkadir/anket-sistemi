@@ -6,7 +6,12 @@
 //
 // Kullanım:
 //   npm run seed:groups              → eksik olanları ekler
-//   npm run seed:groups -- --temizle → önce deneme gruplarını siler, sonra ekler
+//   npm run build; node --env-file=.env dist/db/seed-groups.js --temizle
+//                                    → önce deneme gruplarını siler, sonra ekler
+//
+// NOT: `npm run seed:groups -- --temizle` BU MAKİNEDE ÇALIŞMAZ. npm, `--temizle`yi
+// kendi ayarı sanıp yutuyor ("Unknown cli config") ve bayrak script'e ulaşmıyor;
+// temizlik sessizce atlanır. Bu yüzden doğrudan node ile çağrılır.
 //
 // Önce `npm run seed:units` ve `npm run seed:people` çalışmış olmalı: dinamik gruplardan
 // biri kurumun kök birimine, statik gruplar da mevcut kişilere bağlanıyor.
@@ -207,7 +212,8 @@ async function main(): Promise<void> {
     console.log(`Dinamik kuraldaki kök birim: ${kokBirim.name}`);
     console.log('');
     console.log('  Panelde Kişiler > Gruplar sekmesini açıp statik/dinamik farkını görebilirsin.');
-    console.log('  Silmek için: npm run seed:groups -- --temizle');
+    console.log('  Silip yeniden yazmak için (npm bayrağı yutuyor, doğrudan node):');
+    console.log('  npm run build; node --env-file=.env dist/db/seed-groups.js --temizle');
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
