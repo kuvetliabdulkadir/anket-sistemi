@@ -6,7 +6,7 @@ import { FileDown, FileUp, History } from 'lucide-react';
 import { importsApi } from '@anket/api';
 import { formatDateTime, useTranslation } from '@anket/i18n';
 import { Badge, Button, EmptyState, ErrorState, Skeleton } from '@anket/ui';
-import { downloadCsv } from '../../lib/csv';
+import { downloadXlsx } from '../../lib/xlsx';
 import { PeopleTabs } from '../PeopleTabs';
 import { pqk } from '../queries';
 import '../../surveys/list/list.css';
@@ -19,7 +19,7 @@ export function ImportsTab({ canImport }: { canImport: boolean }) {
 
   async function report(id: string, fileName: string) {
     const { rows } = await importsApi.report(id);
-    downloadCsv(`rapor_${fileName.replace(/\.[^.]+$/, '')}`, [[f('row'), f('result')], ...rows.map((r) => [r.rowNo, r.result])]);
+    downloadXlsx(`rapor_${fileName.replace(/\.[^.]+$/, '')}`, [[f('row'), f('result')], ...rows.map((r) => [r.rowNo, r.result])]);
   }
 
   return (

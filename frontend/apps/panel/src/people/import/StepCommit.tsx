@@ -8,7 +8,7 @@ import { useTranslation } from '@anket/i18n';
 import { Button } from '@anket/ui';
 import { Note, RadioCard } from '../../components/formBits';
 import { UnitSelect } from '../../components/UnitSelect';
-import { downloadCsv } from '../../lib/csv';
+import { downloadXlsx } from '../../lib/xlsx';
 
 export interface CommitState {
   mode: 'upsert' | 'onlyNew';
@@ -76,7 +76,7 @@ export function StepResult({ r, back = '/kisiler' }: { r: ImportResult; back?: s
       {r.unchanged > 0 && <p className="muted">{f('unchanged', { count: r.unchanged })}</p>}
       <div className="wz-row">
         {r.skippedRows.length > 0 && (
-          <Button variant="secondary" icon={FileDown} onClick={() => downloadCsv('atlanan-satirlar', [[f('row'), f('reason')], ...r.skippedRows.map((x) => [x.rowNo, x.reason])])}>
+          <Button variant="secondary" icon={FileDown} onClick={() => downloadXlsx('atlanan-satirlar', [[f('row'), f('reason')], ...r.skippedRows.map((x) => [x.rowNo, x.reason])])}>
             {f('downloadSkipped')}
           </Button>
         )}

@@ -7,7 +7,7 @@ import type { DupDecision, PeopleImportPreview, RowResult } from '@anket/api';
 import { formatDateTime, useTranslation } from '@anket/i18n';
 import { Badge, Button, type Tone } from '@anket/ui';
 import { Note } from '../../components/formBits';
-import { downloadCsv } from '../../lib/csv';
+import { downloadXlsx } from '../../lib/xlsx';
 
 type Tab = 'all' | 'error' | 'warning' | 'duplicate';
 const TONE: Record<RowResult['status'], Tone> = { new: 'success', update: 'info', unchanged: 'neutral', error: 'error', duplicate: 'warning' };
@@ -49,7 +49,7 @@ export function StepPreview({ p, skippedRows, decisions, setDecision }: Props) {
           ))}
         </div>
         {p.counts.error > 0 && (
-          <Button variant="ghost" size="sm" icon={FileDown} onClick={() => downloadCsv('hatali-satirlar', [
+          <Button variant="ghost" size="sm" icon={FileDown} onClick={() => downloadXlsx('hatali-satirlar', [
             [f('col.row'), f('col.column'), f('col.value'), f('col.error')],
             ...p.rows.filter((r) => r.status === 'error').flatMap((r) => r.errors.map((e) => [r.rowNo, e.column, e.value, e.message])),
           ])}>{f('downloadErrors')}</Button>

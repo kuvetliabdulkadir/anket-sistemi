@@ -5,7 +5,7 @@ import { FileSpreadsheet, UploadCloud } from 'lucide-react';
 import { useTranslation } from '@anket/i18n';
 import { Button } from '@anket/ui';
 import { Note } from '../../components/formBits';
-import { downloadCsv } from '../../lib/csv';
+import { downloadXlsx } from '../../lib/xlsx';
 import type { CsvEncoding, SheetData } from '../../lib/sheetReader';
 
 export interface FileState {
@@ -52,7 +52,7 @@ export function StepFile({ state, error, busy, onFile, onChange, template = true
       {template && (
         <p className="muted small">
           {f('templateText')}{' '}
-          <button type="button" className="link-btn" onClick={() => downloadCsv('kisi-sablonu', [
+          <button type="button" className="link-btn" onClick={() => downloadXlsx('kisi-sablonu', [
             ['Ad', 'Soyad', 'Telefon', 'Sicil / Cari kod', 'Birim', 'Tür', 'E-posta', 'Grup'],
             ['Ayşe', 'Yılmaz', '0532 000 00 00', 'S-1001', 'Döküm', 'Çalışan', '', 'Vardiya A'],
           ])}>{f('template')}</button>
