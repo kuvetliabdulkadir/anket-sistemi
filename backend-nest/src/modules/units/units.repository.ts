@@ -135,6 +135,59 @@ export class UnitsRepository {
     return rows[0] ?? null;
   }
 
+  /**
+   * Transaction içinde tek birim, kapsam süzgeci olmadan. Aktarımın yazma adımı
+   * kullanır: kapsam denetimi planda yapıldı, burada yazılan satırın güncel hâli
+   * (path, üst, durum) aynı transaction'dan okunmalı.
+   */
+  async findByIdInTrx(trx: Kysely<DB>, tenantId: string, id: string): Promise<UnitRow | null> {
+    const { rows } = await sql<UnitRow>`
+      SELECT ${UNIT_SELECT}
+        FROM org.units u
+       WHERE u.tenant_id = ${tenantId}::bigint AND u.id = ${id}::bigint
+    `.execute(trx);
+
+    return rows[0] ?? null;
+  }
+
+  /**
+   * Pasife almayı engelleyen sayılar, AYNI transaction'dan. Toplu kapatmada gerekir:
+   * az önce kapatılan alt birim bu sayıya girmemeli, yoksa üstü boşaldığı hâlde
+   * "alt birimi var" diye atlanırdı.
+   */
+  async blockers(
+    trx: Kysely<DB>,
+    tenantId: string,
+    id: string,
+  ): Promise<{ people: number; children: number }> {
+    const { rows } = await sql<{ people: number; children: number }>`
+      SELECT (SELECT count(*)::int
+                FROM people.persons p
+                JOIN org.units alt ON alt.id = p.unit_id
+               WHERE alt.tenant_id = ${tenantId}::bigint
+                 AND alt.path <@ (SELECT path FROM org.units WHERE id = ${id}::bigint)
+                 AND p.status = 'active') AS people,
+             (SELECT count(*)::int
+                FROM org.units c
+               WHERE c.tenant_id = ${tenantId}::bigint
+                 AND c.parent_id = ${id}::bigint
+                 AND c.status = 'active') AS children
+    `.execute(trx);
+
+    return rows[0] ?? { people: 0, children: 0 };
+  }
+
+  /** Birimin kaynağı: elle mi açıldı, dosyadan mı geldi, entegrasyondan mı. */
+  async setSource(
+    trx: Kysely<DB>,
+    id: string,
+    kaynak: 'manual' | 'excel' | 'integration',
+  ): Promise<void> {
+    await sql`
+      UPDATE org.units SET source = ${kaynak}::org.unit_source WHERE id = ${id}::bigint
+    `.execute(trx);
+  }
+
   /** Aynı üst birim altındaki kardeşler (ad çakışması karşılaştırması için). */
   async siblings(
     tenantId: string,

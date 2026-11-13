@@ -167,7 +167,7 @@ export function buildUnitPlan(rows: SourceUnitRow[], lookup: UnitLookup): UnitSy
     }
 
     // Kademe: kök 1. kademedir.
-    const kademe = kademeHesapla(r.rowNo, ustCozumu, lookup);
+    const kademe = kademeHesapla(r.rowNo, ustCozumu);
     if (kademe > EN_FAZLA_KADEME) {
       satir.status = 'error';
       satir.errors.push(
@@ -270,11 +270,7 @@ function zincirDonuyor(rowNo: number, ustCozumu: Map<number, UstCozum>): boolean
 }
 
 /** Satırın kaçıncı kademeye düşeceği. Kök 1. kademe. */
-function kademeHesapla(
-  rowNo: number,
-  ustCozumu: Map<number, UstCozum>,
-  lookup: UnitLookup,
-): number {
+function kademeHesapla(rowNo: number, ustCozumu: Map<number, UstCozum>): number {
   let kademe = 1;
   const gorulen = new Set<number>([rowNo]);
   let simdiki = ustCozumu.get(rowNo);
