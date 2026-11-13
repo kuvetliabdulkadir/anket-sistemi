@@ -21,6 +21,8 @@ export function swaggerKur(app: INestApplication, uretim: boolean, zorla: boolea
     .addTag('Birimler', 'Kurum ağacı: birimler ve bayiler')
     .addTag('Kişiler', 'Çalışan, müşteri ve paydaş kayıtları')
     .addTag('Gruplar', 'Statik ve dinamik gönderim kitleleri')
+    .addTag('İçe aktarma', 'Excel ile kişi aktarma ve pasife alma')
+    .addTag('Yöneticiler', 'Panel kullanıcıları, rol paketleri ve yetkiler')
     .addTag('Oturum', 'Giriş yapan kullanıcının kendi bilgileri ve izinleri')
     .addTag('Sistem', 'Sağlık kontrolü ve izin kataloğu')
     .build();

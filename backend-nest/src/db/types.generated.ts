@@ -9,6 +9,14 @@ export type ActActionState = "blocked" | "done" | "in_progress" | "planned";
 
 export type ActPriority = "high" | "low" | "medium";
 
+export type ArrayType<T> = ArrayTypeImpl<T> extends (infer U)[]
+  ? U[]
+  : ArrayTypeImpl<T>;
+
+export type ArrayTypeImpl<T> = T extends ColumnType<infer S, infer I, infer U>
+  ? ColumnType<S[], I[], U[]>
+  : T[];
+
 export type DistChannel = "sms" | "whatsapp";
 
 export type DistDeliveryState = "delivered" | "failed" | "queued" | "read" | "sent";
@@ -233,6 +241,10 @@ export interface IamRoleAssignments {
   granted_by: Int8 | null;
   id: Generated<Int8>;
   include_descendants: Generated<boolean>;
+  /**
+   * kapsamın kişi türü boyutu; NULL = sınır yok. Birim boyutu unit_path ile
+   */
+  person_types: ArrayType<PeoplePersonType> | null;
   role_id: Int8;
   survey_scope: Json | null;
   unit_id: Int8 | null;
@@ -247,7 +259,14 @@ export interface IamRolePermissions {
 
 export interface IamRoles {
   deactivated_at: Timestamp | null;
+  /**
+   * paket açıklaması; panelde paketin ne işe yaradığını anlatan tek satır
+   */
+  description: Generated<string>;
   id: Generated<Int8>;
+  /**
+   * hazır paket: düzenlenemez ve pasife alınamaz, yalnız kopyalanabilir
+   */
   is_system: Generated<boolean>;
   name: string;
   status: Generated<SysRecordStatus>;
@@ -275,9 +294,16 @@ export interface IamSessions {
 
 export interface IamSpecialGrants {
   created_at: Generated<Timestamp>;
+  /**
+   * süreli izin bitişi; NULL = süresiz. Hassas izinlerde panelde bitiş günü sorulur
+   */
   expires_at: Timestamp | null;
   granted_by: Int8;
   id: Generated<Int8>;
+  /**
+   * add: izni ayrıca verir · remove: paketin verdiği izni bu kullanıcıdan alır
+   */
+  mode: Generated<string>;
   permission_id: Int8;
   reason: string;
   user_id: Int8;
@@ -305,6 +331,10 @@ export interface IamUsers {
   locked_until: Timestamp | null;
   must_change_password: Generated<boolean>;
   name: string;
+  /**
+   * üst yönetici; NULL = en üst. Alt yöneticinin yetkisi ve kapsamı üstünü aşamaz (kural serviste)
+   */
+  parent_id: Int8 | null;
   /**
    * argon2 özeti; NULL = davet bağlantısı henüz kullanılmadı (hesap etkin değil)
    */
