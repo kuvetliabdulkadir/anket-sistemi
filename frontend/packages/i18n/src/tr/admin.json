@@ -78,6 +78,63 @@
       "templateChanged": "Mesaj şablonu değiştirildi",
       "templateDeleted": "Mesaj şablonu silindi",
       "templateDefault": "Varsayılan şablon değişti",
+      "auth": {
+        "login": "Panele giriş yapıldı",
+        "login_failed": "Giriş reddedildi",
+        "logout": "Çıkış yapıldı",
+        "password_changed": "Parola değiştirildi",
+        "password_reset_requested": "Parola sıfırlama istendi",
+        "stepup": "İkinci doğrulama yapıldı",
+        "stepup_failed": "İkinci doğrulama başarısız oldu",
+        "totp_setup_started": "İki adımlı doğrulama kurulumu başladı",
+        "totp_enabled": "İki adımlı doğrulama açıldı",
+        "totp_disabled": "İki adımlı doğrulama kapatıldı",
+        "totp_verified": "Doğrulama kodu onaylandı",
+        "totp_failed": "Doğrulama kodu yanlış girildi",
+        "totp_recovery_used": "Kurtarma kodu kullanıldı"
+      },
+      "user": {
+        "invited": "Yönetici davet edildi",
+        "reinvited": "Davet yeniden gönderildi",
+        "activated": "Davet kabul edildi, hesap açıldı"
+      },
+      "manager": {
+        "update": "Yöneticinin yetkileri değiştirildi",
+        "deactivate": "Yönetici pasife alındı",
+        "reactivate": "Yönetici aktifleştirildi",
+        "inviteCancel": "Yönetici daveti iptal edildi"
+      },
+      "rolePackage": {
+        "create": "Yetki paketi oluşturuldu",
+        "update": "Yetki paketi değiştirildi",
+        "duplicate": "Yetki paketi kopyalandı"
+      },
+      "person": {
+        "create": "Kişi eklendi",
+        "update": "Kişi bilgileri değiştirildi",
+        "deactivate": "Kişi pasife alındı",
+        "reactivate": "Kişi aktifleştirildi",
+        "import": "Kişiler dosyadan aktarıldı",
+        "bulk": "Kişilerde toplu işlem yapıldı",
+        "bulkDeactivate": "Kişiler toplu pasife alındı"
+      },
+      "unit": {
+        "create": "Birim eklendi",
+        "update": "Birim değiştirildi",
+        "move": "Birim başka bir üst birime taşındı",
+        "deactivate": "Birim pasife alındı",
+        "reactivate": "Birim aktifleştirildi"
+      },
+      "unit_type": {
+        "save": "Birim türleri kaydedildi"
+      },
+      "setting": {
+        "general": "Genel ayarlar değiştirildi",
+        "retention": "Saklama süreleri değiştirildi"
+      },
+      "audit": {
+        "export": "İşlem günlüğü dışa aktarıldı"
+      },
       "messageTemplate": {
         "create": "Mesaj şablonu oluşturuldu",
         "update": "Mesaj şablonu değiştirildi",
