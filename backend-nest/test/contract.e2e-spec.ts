@@ -1,0 +1,392 @@
+// Arayüz ↔ API birebir uyum kontrolü (Faz 1 kapanış maddesi 1.3.2).
+//
+// Bu test sözleşmeyi KOPYALAMAZ: frontend'deki sözleşme dosyalarını diskten okur,
+// `export interface X { ... }` içindeki alan adlarını çıkarır ve gerçek API yanıtının
+// anahtarlarıyla karşılaştırır. Sözleşme ya da yanıt ileride kayarsa test kırmızıya
+// döner — asıl amacı bu.
+//
+// Çalıştırma: npm run test:e2e
+//
+// Bilinen sapmalar BİLEREK yazılıdır (her birinin sebebi yanında): portal kaldırıldığı
+// için düşen alanlar, Faz 1'de olmayan alanlar ve yalnız yetkiye göre gönderilen alanlar.
+process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { ValidationPipe } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import cookieParser from 'cookie-parser';
+import { Pool } from 'pg';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { AppModule } from '../src/app.module.js';
+import { ApiExceptionFilter } from '../src/common/api-exception.filter.js';
+import { LoginRateLimitGuard } from '../src/common/rate-limit.guard.js';
+import { hashPassword } from '../src/modules/auth/password.js';
+
+const ADMIN = 'e2e-contract-admin@ozbag.local';
+const PAROLA = 'E2eParola123';
+const SOZLESME = join(process.cwd(), '..', 'frontend', 'packages', 'api', 'src');
+
+let app: NestExpressApplication;
+let pool: Pool;
+let sunucu: ReturnType<typeof request>;
+let hizSiniri: LoginRateLimitGuard;
+let tenantId: string;
+let kokId: string;
+let oturum: string;
+
+/**
+ * Sözleşme dosyasındaki arayüzün ÜST DÜZEY alan adları.
+ * `extends` varsa üst arayüzün alanları da eklenir (ManagerDetail extends ManagerListItem).
+ */
+function sozlesmeAlanlari(dosya: string, arayuz: string): Set<string> {
+  const metin = readFileSync(join(SOZLESME, dosya), 'utf8');
+  const bas = new RegExp(`export interface ${arayuz}(\\s+extends\\s+([A-Za-z]+))?\\s*\\{`).exec(metin);
+  if (!bas) throw new Error(`Sözleşmede bulunamadı: ${arayuz} (${dosya})`);
+
+  const alanlar = new Set<string>();
+  if (bas[2]) for (const x of sozlesmeAlanlari(dosya, bas[2])) alanlar.add(x);
+
+  let derinlik = 1;
+  const satirlar = metin.slice(bas.index + bas[0].length).split('\n');
+  for (const satir of satirlar) {
+    const temiz = satir.trim();
+    if (temiz.startsWith('//') || temiz.startsWith('*') || temiz.startsWith('/*')) continue;
+
+    // Alan adı yalnız ÜST düzeyde (derinlik 1) sayılır; iç içe nesneler atlanır.
+    if (derinlik === 1) {
+      const eslesme = /^(\w+)\??\s*:/.exec(temiz);
+      if (eslesme) alanlar.add(eslesme[1]!);
+    }
+    derinlik += (satir.match(/\{/g)?.length ?? 0) - (satir.match(/\}/g)?.length ?? 0);
+    if (derinlik <= 0) break;
+  }
+  return alanlar;
+}
+
+/** Yanıt anahtarları ile sözleşme alanlarını karşılaştırır. */
+function karsilastir(
+  yanit: Record<string, unknown>,
+  dosya: string,
+  arayuz: string,
+  sapma: { eksik?: string[]; fazla?: string[] } = {},
+): void {
+  const beklenen = sozlesmeAlanlari(dosya, arayuz);
+  const gelen = new Set(Object.keys(yanit));
+
+  const eksik = [...beklenen].filter((a) => !gelen.has(a) && !(sapma.eksik ?? []).includes(a));
+  const fazla = [...gelen].filter((a) => !beklenen.has(a) && !(sapma.fazla ?? []).includes(a));
+
+  expect({ arayuz, eksik, fazla }).toEqual({ arayuz, eksik: [], fazla: [] });
+}
+
+function cerez(res: request.Response): string {
+  const basliklar = res.headers['set-cookie'];
+  const dizi = Array.isArray(basliklar) ? basliklar : basliklar ? [basliklar] : [];
+  const satir = dizi.find((c) => c.startsWith('anket_session='));
+  if (!satir) throw new Error('Oturum çerezi yanıtta yok');
+  return satir.split(';')[0]!;
+}
+
+beforeAll(async () => {
+  const modul = await Test.createTestingModule({ imports: [AppModule] }).compile();
+
+  app = modul.createNestApplication<NestExpressApplication>({ logger: ['error'] });
+  app.use(cookieParser());
+  app.setGlobalPrefix('api');
+  app.useGlobalPipes(
+    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+  );
+  app.useGlobalFilters(new ApiExceptionFilter());
+  await app.init();
+
+  sunucu = request(app.getHttpServer());
+  hizSiniri = modul.get(LoginRateLimitGuard, { strict: false });
+  pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  await veriKur();
+
+  hizSiniri.sifirla();
+  oturum = cerez(
+    await sunucu.post('/api/auth/login').send({ email: ADMIN, password: PAROLA }).expect(200),
+  );
+});
+
+afterAll(async () => {
+  await pool?.end();
+  await app?.close();
+});
+
+/** Tek kişi, tek grup, tek birim: her uçtan dolu bir satır dönsün. */
+async function veriKur(): Promise<void> {
+  const ozet = await hashPassword(PAROLA);
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+
+    tenantId = (
+      await c.query(
+        `INSERT INTO sys.tenants (name, slug) VALUES ('E2E Sözleşme','e2e-contract')
+         ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+      )
+    ).rows[0].id;
+
+    const { PERMISSION_CATALOG } = await import('../src/common/permissions.js');
+    for (const izin of PERMISSION_CATALOG) {
+      await c.query(
+        `INSERT INTO iam.permissions (name, module, is_sensitive) VALUES ($1,$2,$3)
+         ON CONFLICT (name) DO UPDATE SET module = EXCLUDED.module`,
+        [izin.code, izin.group, izin.sensitive],
+      );
+    }
+
+    const turId = (
+      await c.query(
+        `INSERT INTO org.unit_types (tenant_id, code, name, icon)
+         VALUES ($1,'e2e-c-dept','E2E Departman','folder')
+         ON CONFLICT (tenant_id, code) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+        [tenantId],
+      )
+    ).rows[0].id;
+
+    kokId = (
+      await c.query(
+        `INSERT INTO org.units (tenant_id, type_id, name, code, path, depth, parent_id)
+         VALUES ($1,$2,'E2E Kök','E2ECKOK','e2e_contract_kok'::ltree,0,NULL)
+         ON CONFLICT (tenant_id, code) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+        [tenantId, turId],
+      )
+    ).rows[0].id;
+
+    const v = await c.query(
+      'SELECT id FROM iam.users WHERE tenant_id=$1 AND lower(email)=lower($2)',
+      [tenantId, ADMIN],
+    );
+    if (v.rows[0]) {
+      await c.query(
+        `UPDATE iam.users SET password=$2, is_super_admin=true, status='active',
+                deactivated_at=NULL, failed_login_count=0, locked_until=NULL,
+                must_change_password=false WHERE id=$1`,
+        [v.rows[0].id, ozet],
+      );
+    } else {
+      await c.query(
+        `INSERT INTO iam.users (tenant_id, name, email, password, is_super_admin)
+         VALUES ($1,'E2E Sözleşme Admini',$2,$3,true)`,
+        [tenantId, ADMIN, ozet],
+      );
+    }
+
+    await c.query('COMMIT');
+  } catch (e) {
+    await c.query('ROLLBACK');
+    throw e;
+  } finally {
+    c.release();
+  }
+}
+
+const al = (yol: string) => sunucu.get(yol).set('Cookie', oturum).expect(200);
+
+describe('sözleşme okuyucusunun kendisi', () => {
+  // Bu testler olmadan karşılaştırma BOŞA geçebilir: ayrıştırıcı hiçbir alan bulmazsa
+  // "eksik yok, fazla yok" der ve her şey yeşil görünür.
+  it('arayüz alanlarını gerçekten çıkarır', () => {
+    const me = sozlesmeAlanlari('panel.ts', 'Me');
+    expect(me.size).toBeGreaterThan(8);
+    expect([...me]).toContain('totpRequired');
+
+    // İç içe nesnenin alanları üst düzeye KARIŞMAZ.
+    const liste = sozlesmeAlanlari('managers.ts', 'ManagerListItem');
+    expect([...liste]).toContain('scopeSummary');
+    expect([...liste]).not.toContain('first');
+
+    // extends zinciri izlenir: ManagerDetail, ManagerListItem alanlarını da taşır.
+    const detay = sozlesmeAlanlari('managers.ts', 'ManagerDetail');
+    expect([...detay]).toContain('parentLimit');
+    expect([...detay]).toContain('name');
+  });
+
+  it('olmayan arayüzde sessiz kalmaz', () => {
+    expect(() => sozlesmeAlanlari('panel.ts', 'OlmayanArayuz')).toThrow();
+  });
+
+  it('eksik alanı yakalar', () => {
+    // Yanıttan bir alan düşerse karşılaştırma patlamalı.
+    expect(() => karsilastir({ id: '1' }, 'panel.ts', 'Me')).toThrow();
+  });
+});
+
+describe('sözleşme uyumu — oturum ve kurum', () => {
+  it('GET /me → Me', async () => {
+    const res = await al('/api/me');
+    karsilastir(res.body, 'panel.ts', 'Me');
+  });
+
+  it('GET /units → UnitTree ve UnitNode', async () => {
+    const res = await al('/api/units');
+    karsilastir(res.body, 'units.ts', 'UnitTree');
+    expect(res.body.units.length).toBeGreaterThan(0);
+    karsilastir(res.body.units[0], 'units.ts', 'UnitNode');
+  });
+});
+
+describe('sözleşme uyumu — kişiler ve gruplar', () => {
+  it('GET /people → PeopleListResult ve PersonListItem', async () => {
+    const kisi = await sunucu
+      .post('/api/people')
+      .set('Cookie', oturum)
+      .send({
+        type: 'employee',
+        firstName: 'Sözleşme',
+        lastName: 'Kişisi',
+        phone: '0532 777 00 01',
+        email: '',
+        externalRef: 'SOZ-1',
+        unitId: kokId,
+        smsOk: true,
+        whatsappOk: false,
+        groupIds: [],
+      });
+    expect([201, 409]).toContain(kisi.status);
+
+    const res = await al('/api/people');
+    karsilastir(res.body, 'people.ts', 'PeopleListResult');
+    karsilastir(res.body.items[0], 'people.ts', 'PersonListItem');
+
+    const id = res.body.items[0].id as string;
+    const detay = await al(`/api/people/${id}`);
+    // SAPMA: portal kaldırıldı (014) — hasPortal ve portalSub alanları yok.
+    karsilastir(detay.body, 'people.ts', 'PersonDetail', {
+      eksik: ['hasPortal', 'portalSub'],
+    });
+  });
+
+  it('POST /people/check → DuplicateCheck', async () => {
+    const res = await sunucu
+      .post('/api/people/check')
+      .set('Cookie', oturum)
+      .send({
+        type: 'employee',
+        firstName: 'Sözleşme',
+        lastName: 'Kişisi',
+        phone: '0532 777 00 01',
+        email: '',
+        externalRef: 'SOZ-1',
+        unitId: kokId,
+        smsOk: true,
+        whatsappOk: false,
+        groupIds: [],
+      })
+      .expect(200);
+    karsilastir(res.body, 'people.ts', 'DuplicateCheck');
+  });
+
+  it('GET /groups → GroupSummary', async () => {
+    const olusan = await sunucu
+      .post('/api/groups')
+      .set('Cookie', oturum)
+      .send({ name: 'Sözleşme Grubu', description: '', kind: 'static', rules: [], memberIds: [] });
+    expect([201, 409]).toContain(olusan.status);
+
+    const res = await al('/api/groups');
+    karsilastir(res.body.items ? res.body.items[0] : res.body[0], 'groups.ts', 'GroupSummary');
+  });
+});
+
+describe('sözleşme uyumu — içe aktarma', () => {
+  it('POST /imports/preview → PeopleImportPreview ve RowResult', async () => {
+    const res = await sunucu
+      .post('/api/imports/preview')
+      .set('Cookie', oturum)
+      .send({
+        fileName: 'sozlesme.xlsx',
+        hash: `h-${Date.now()}`,
+        rows: [
+          {
+            rowNo: 2,
+            firstName: 'Yeni',
+            lastName: 'Satır',
+            phone: '0532 777 00 02',
+            externalRef: 'SOZ-2',
+            unit: kokId,
+            unitRaw: 'E2E Kök',
+            type: 'employee',
+            typeRaw: 'Çalışan',
+            email: '',
+            group: '',
+            warnings: [],
+          },
+        ],
+      })
+      .expect(200);
+
+    karsilastir(res.body, 'imports.ts', 'PeopleImportPreview');
+    karsilastir(res.body.rows[0], 'imports.ts', 'RowResult');
+  });
+
+  it('GET /imports/layouts → ImportLayout', async () => {
+    const kaydedilen = await sunucu
+      .post('/api/imports/layouts')
+      .set('Cookie', oturum)
+      .send({ name: 'Sözleşme Düzeni', headers: ['Ad'], columns: { Ad: 'firstName' }, values: {} })
+      .expect(201);
+    // SAPMA: sözleşmede olmayan by + at alanları bilerek eklendi (kim kaydetti, ne zaman).
+    karsilastir(kaydedilen.body, 'imports.ts', 'ImportLayout', { fazla: ['by', 'at'] });
+  });
+});
+
+describe('sözleşme uyumu — yöneticiler', () => {
+  it('GET /managers → ManagerListItem', async () => {
+    const res = await al('/api/managers');
+    // SAPMA: portalSub kalktı (portal kaldırıldı); version listeye eklendi.
+    karsilastir(res.body.items[0], 'managers.ts', 'ManagerListItem');
+  });
+
+  it('GET /managers/:id → ManagerDetail', async () => {
+    const liste = await al('/api/managers');
+    const id = liste.body.items[0].id as string;
+    const res = await al(`/api/managers/${id}`);
+    karsilastir(res.body, 'managers.ts', 'ManagerDetail');
+  });
+
+  it('GET /role-packages → RolePackage', async () => {
+    const olusan = await sunucu
+      .post('/api/role-packages')
+      .set('Cookie', oturum)
+      .send({ name: 'Sözleşme Paketi', description: '', permissions: ['report.view'] });
+    expect([201, 409]).toContain(olusan.status);
+
+    const res = await al('/api/role-packages');
+    karsilastir(res.body[0], 'managers.ts', 'RolePackage');
+  });
+
+  it('GET /permissions/catalog → PermissionCatalog', async () => {
+    const res = await al('/api/permissions/catalog');
+    karsilastir(res.body, 'managers.ts', 'PermissionCatalog');
+  });
+});
+
+describe('sözleşme uyumu — günlük ve ayarlar', () => {
+  it('GET /audit → AuditList ve AuditRow', async () => {
+    const res = await al('/api/audit');
+    karsilastir(res.body, 'audit.ts', 'AuditList');
+    expect(res.body.items.length).toBeGreaterThan(0);
+    // device: cihaz bilgisi saklanmıyor (user-agent yazılmıyor), bu yüzden gönderilmez.
+    karsilastir(res.body.items[0], 'audit.ts', 'AuditRow', { eksik: ['device'] });
+  });
+
+  it('GET /audit/:id → AuditDetail', async () => {
+    const liste = await al('/api/audit');
+    const id = liste.body.items[0].id as string;
+    const res = await al(`/api/audit/${id}`);
+    // diff yalnız alan değişikliği olan kayıtlarda, device hiç yok.
+    karsilastir(res.body, 'audit.ts', 'AuditDetail', { eksik: ['device', 'diff', 'meta'] });
+  });
+
+  it('GET /settings/general → GeneralSettings', async () => {
+    const res = await al('/api/settings/general');
+    karsilastir(res.body, 'settings.ts', 'GeneralSettings');
+  });
+});
