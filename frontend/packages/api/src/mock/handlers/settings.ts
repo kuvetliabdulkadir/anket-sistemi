@@ -37,24 +37,6 @@ const urlOk = (s: string) => /^https:\/\/[^\s/]+\.[^\s]+$/.test(s.trim());
 
 export const settingsHandlers = [
   /* ---------- Genel ---------- */
-  http.get('/api/settings/general', async () => {
-    await delay(200);
-    return isAdmin() ? HttpResponse.json(general) : forbidden();
-  }),
-  http.put('/api/settings/general', async ({ request }) => {
-    await delay(350);
-    if (!isAdmin()) return forbidden();
-    const b = (await request.json()) as GeneralSettings;
-    const f: Record<string, string> = {};
-    if (!b.companyName.trim()) f.companyName = 'required';
-    if (!Number.isInteger(b.thresholdFloor) || b.thresholdFloor < 3 || b.thresholdFloor > 10) f.thresholdFloor = 'range';
-    if (b.logo && !/^data:image\/(png|svg\+xml);/.test(b.logo)) f.logo = 'type';
-    if (Object.keys(f).length) return invalid(f);
-    const before = { ...general };
-    Object.assign(general, { ...b, companyName: b.companyName.trim(), supportContact: b.supportContact.trim(), language: 'tr' });
-    log('Genel', diff(before, general));
-    return HttpResponse.json(general);
-  }),
 
   /* ---------- SMS ---------- */
   http.get('/api/settings/sms/drivers', () => HttpResponse.json(SMS_DRIVERS)),
@@ -166,38 +148,7 @@ export const settingsHandlers = [
   }),
 
   /* ---------- Saklama ---------- */
-  http.get('/api/settings/retention', async () => {
-    await delay(200);
-    return isAdmin() ? HttpResponse.json(retention) : forbidden();
-  }),
-  http.put('/api/settings/retention', async ({ request }) => {
-    await delay(300);
-    if (!isAdmin()) return forbidden();
-    const b = (await request.json()) as RetentionSettings;
-    const bad = (Object.keys(retention) as RetentionKind[]).find((k) => !Number.isInteger(b[k]) || b[k] < 1 || b[k] > 10);
-    if (bad) return invalid({ [bad]: 'range' });
-    const before = { ...retention };
-    Object.assign(retention, b);
-    log('Saklama süreleri', diff(before, retention));
-    return HttpResponse.json(retention);
-  }),
   // Silinecekler: süresi 30 gün içinde dolacak kayıtlar (yaşı sabit örnek kayıtlar; süre uzatılırsa listeden düşer)
-  http.get('/api/settings/retention/upcoming', async () => {
-    await delay(300);
-    if (!isAdmin()) return forbidden();
-    const SAMPLE: (Omit<UpcomingPurge, 'purgeAt'> & { ageDays: number })[] = [
-      { kind: 'surveys', label: 'Yemekhane Memnuniyeti — Kasım 2025', count: 1, ageDays: 352 },
-      { kind: 'responses', label: 'Yemekhane Memnuniyeti — Kasım 2025 cevapları', count: 87, ageDays: 352 },
-      { kind: 'people', label: 'Pasif kişiler (Kasım 2025’te pasife alınanlar)', count: 12, ageDays: 344 },
-      { kind: 'users', label: 'Pasif yönetici: Kemal T.', count: 1, ageDays: 360 },
-      { kind: 'audit', label: 'Kasım 2024 işlem logları', count: 4210, ageDays: 712 },
-    ];
-    const now = Date.now();
-    return HttpResponse.json(SAMPLE
-      .map(({ ageDays, ...x }) => ({ ...x, purgeAt: new Date(now + (retention[x.kind] * 365 - ageDays) * 86400000).toISOString() }))
-      .filter((x) => { const d = (new Date(x.purgeAt).getTime() - now) / 86400000; return d >= 0 && d <= 30; })
-      .sort((a, b) => a.purgeAt.localeCompare(b.purgeAt)));
-  }),
 
   /* ---------- Olay kaynağı: Excel ile işlem listesi ---------- */
   // Satırlar olay olarak işlenir ve olay türüne bağlı aktif kuralların günlüğüne düşer (sonraki adım: planlandı)
@@ -233,5 +184,63 @@ export const settingsHandlers = [
     });
     record({ ...me(), category: 'setting', action: 'eventsImported', target: ev.label, meta: { accepted: String(res.accepted), skipped: String(res.skipped.length) } });
     return HttpResponse.json(res);
+  }),
+];
+
+/**
+ * Faz 1'de GERÇEK olan ayar uçları: Genel ve Saklama (backend'de yazıldı).
+ * Ayrı grupta duruyorlar ki `VITE_LIVE_GROUPS=settingsCore` ile yalnız bu iki sekme
+ * gerçek backend'e gitsin; SMS, WhatsApp, doldurma ekranı, portal, kategoriler ve
+ * olay içe aktarma kendi fazlarını beklediği için sahte kalsın.
+ */
+export const settingsCoreHandlers = [
+  http.get('/api/settings/general', async () => {
+    await delay(200);
+    return isAdmin() ? HttpResponse.json(general) : forbidden();
+  }),
+  http.put('/api/settings/general', async ({ request }) => {
+    await delay(350);
+    if (!isAdmin()) return forbidden();
+    const b = (await request.json()) as GeneralSettings;
+    const f: Record<string, string> = {};
+    if (!b.companyName.trim()) f.companyName = 'required';
+    if (!Number.isInteger(b.thresholdFloor) || b.thresholdFloor < 3 || b.thresholdFloor > 10) f.thresholdFloor = 'range';
+    if (b.logo && !/^data:image\/(png|svg\+xml);/.test(b.logo)) f.logo = 'type';
+    if (Object.keys(f).length) return invalid(f);
+    const before = { ...general };
+    Object.assign(general, { ...b, companyName: b.companyName.trim(), supportContact: b.supportContact.trim(), language: 'tr' });
+    log('Genel', diff(before, general));
+    return HttpResponse.json(general);
+  }),
+  http.get('/api/settings/retention', async () => {
+    await delay(200);
+    return isAdmin() ? HttpResponse.json(retention) : forbidden();
+  }),
+  http.put('/api/settings/retention', async ({ request }) => {
+    await delay(300);
+    if (!isAdmin()) return forbidden();
+    const b = (await request.json()) as RetentionSettings;
+    const bad = (Object.keys(retention) as RetentionKind[]).find((k) => !Number.isInteger(b[k]) || b[k] < 1 || b[k] > 10);
+    if (bad) return invalid({ [bad]: 'range' });
+    const before = { ...retention };
+    Object.assign(retention, b);
+    log('Saklama süreleri', diff(before, retention));
+    return HttpResponse.json(retention);
+  }),
+  http.get('/api/settings/retention/upcoming', async () => {
+    await delay(300);
+    if (!isAdmin()) return forbidden();
+    const SAMPLE: (Omit<UpcomingPurge, 'purgeAt'> & { ageDays: number })[] = [
+      { kind: 'surveys', label: 'Yemekhane Memnuniyeti — Kasım 2025', count: 1, ageDays: 352 },
+      { kind: 'responses', label: 'Yemekhane Memnuniyeti — Kasım 2025 cevapları', count: 87, ageDays: 352 },
+      { kind: 'people', label: 'Pasif kişiler (Kasım 2025’te pasife alınanlar)', count: 12, ageDays: 344 },
+      { kind: 'users', label: 'Pasif yönetici: Kemal T.', count: 1, ageDays: 360 },
+      { kind: 'audit', label: 'Kasım 2024 işlem logları', count: 4210, ageDays: 712 },
+    ];
+    const now = Date.now();
+    return HttpResponse.json(SAMPLE
+      .map(({ ageDays, ...x }) => ({ ...x, purgeAt: new Date(now + (retention[x.kind] * 365 - ageDays) * 86400000).toISOString() }))
+      .filter((x) => { const d = (new Date(x.purgeAt).getTime() - now) / 86400000; return d >= 0 && d <= 30; })
+      .sort((a, b) => a.purgeAt.localeCompare(b.purgeAt)));
   }),
 ];

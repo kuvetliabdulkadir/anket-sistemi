@@ -24,6 +24,7 @@ export function swaggerKur(app: INestApplication, uretim: boolean, zorla: boolea
     .addTag('İçe aktarma', 'Excel ile kişi aktarma ve pasife alma')
     .addTag('Yöneticiler', 'Panel kullanıcıları, rol paketleri ve yetkiler')
     .addTag('Oturum', 'Giriş yapan kullanıcının kendi bilgileri ve izinleri')
+    .addTag('Ayarlar', 'Genel ayarlar ve saklama süreleri')
     .addTag('İşlem günlüğü', 'Değiştirilemez denetim kaydı: okuma ve dışa aktarma')
     .addTag('Sistem', 'Sağlık kontrolü ve izin kataloğu')
     .build();

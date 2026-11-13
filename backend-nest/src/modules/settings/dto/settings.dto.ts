@@ -1,0 +1,41 @@
+// PUT /api/settings/general ve /api/settings/retention gövdeleri.
+// Karşılığı: frontend/packages/api/src/settings.ts
+import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+
+export class GeneralDto {
+  @IsString()
+  @MaxLength(120)
+  companyName!: string;
+
+  /** data: URL. Dosya yükleme Faz 2'de; uzunluk sınırı veritabanını korumak için. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(500_000)
+  logo!: string | null;
+
+  @IsIn(['tr', 'en'])
+  language!: 'tr' | 'en';
+
+  @IsString()
+  @MaxLength(60)
+  timezone!: string;
+
+  /** Rapor eşiğinin alt sınırı: 3–10. */
+  @IsInt()
+  @Min(3)
+  @Max(10)
+  thresholdFloor!: number;
+
+  @IsString()
+  @MaxLength(200)
+  supportContact!: string;
+}
+
+/** Saklama süreleri YIL olarak; en az 1, en çok 10. */
+export class RetentionDto {
+  @IsInt() @Min(1) @Max(10) people!: number;
+  @IsInt() @Min(1) @Max(10) users!: number;
+  @IsInt() @Min(1) @Max(10) surveys!: number;
+  @IsInt() @Min(1) @Max(10) responses!: number;
+  @IsInt() @Min(1) @Max(10) audit!: number;
+}

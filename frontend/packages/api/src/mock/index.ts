@@ -21,7 +21,7 @@ import { unitHandlers } from './handlers/units';
 import { groupHandlers } from './handlers/groups';
 import { importHandlers } from './handlers/imports';
 import { managerHandlers } from './handlers/managers';
-import { settingsHandlers } from './handlers/settings';
+import { settingsCoreHandlers, settingsHandlers } from './handlers/settings';
 import { settingsListHandlers } from './handlers/settingsLists';
 import { auditHandlers } from './handlers/audit';
 
@@ -47,6 +47,8 @@ const GROUPS: Array<[string, RequestHandler[]]> = [
   ['groups', groupHandlers],
   ['imports', importHandlers],
   ['managers', managerHandlers], // yöneticiler + izin kataloğu + rol paketleri
+  // Faz 1'de gerçek olan iki sekme (Genel, Saklama) ayrı grupta: tek tek canlıya alınabilsin.
+  ['settingsCore', settingsCoreHandlers],
   ['settings', [...settingsHandlers, ...settingsListHandlers]],
   ['audit', auditHandlers],
 ];

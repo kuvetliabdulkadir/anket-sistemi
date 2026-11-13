@@ -1,0 +1,64 @@
+// Ayarlar uçlarının tipleri. Karşılığı frontend/packages/api/src/settings.ts
+//
+// FAZ 1 KAPSAMI (karar 2026-11-13): yalnız Genel ve Saklama sekmeleri gerçek.
+// SMS sağlayıcısı, WhatsApp, doldurma ekranı, anket kategorileri, rapor etiketleri ve
+// olay içe aktarma kendi fazlarını bekliyor; portal sekmesi de portalın tamamen
+// kaldırılması kararına bağlı. O uçlar panelde sahte API'de duruyor.
+//
+// Değerler sys.settings'te anahtar/değer olarak tutuluyor (jsonb). Tablo zaten vardı,
+// göç gerekmedi.
+
+/** Genel sekmesi. */
+export interface GeneralSettings {
+  companyName: string;
+  /** Logo: data: URL. Dosya yükleme Faz 2'de (sys.files); şimdilik metin olarak saklanır. */
+  logo: string | null;
+  language: 'tr' | 'en';
+  timezone: string;
+  /**
+   * Rapor eşiğinin ALT SINIRI (tasarım K3): gönderimde seçilen eşik bunun altına
+   * inemez. 3–10 arası, varsayılan 5.
+   */
+  thresholdFloor: number;
+  /** Doldurma ekranının yardım çekmecesinde görünür. */
+  supportContact: string;
+}
+
+/** Saklama sekmesi: süreler YIL olarak gösterilir, şemada GÜN tutulur. */
+export type RetentionKind = 'people' | 'users' | 'surveys' | 'responses' | 'audit';
+export type RetentionSettings = Record<RetentionKind, number>;
+
+/** Yaklaşan kalıcı silme: pasife alınmış ve süresi dolmak üzere olan kayıtlar. */
+export interface UpcomingPurge {
+  kind: RetentionKind;
+  label: string;
+  count: number;
+  purgeAt: string;
+}
+
+/**
+ * Ekrandaki yıl değerinin sys.settings'teki karşılığı. Bir "tür" birden fazla anahtarı
+ * sürüyor: kullanıcı saklama süresini yıl olarak bir kez seçiyor, arka planda ilgili
+ * gün anahtarlarının hepsi yazılıyor.
+ */
+export const SAKLAMA_ANAHTARLARI: Record<RetentionKind, string[]> = {
+  people: ['retention.person_days'],
+  users: ['retention.user_days', 'retention.role_days'],
+  // Anket ve yanıt saklama süreleri Faz 2–3'te kullanılacak; ayar bugünden tutuluyor.
+  surveys: ['retention.survey_days', 'retention.template_days'],
+  responses: ['retention.response_days'],
+  audit: ['retention.audit_days'],
+};
+
+/** Varsayılanlar (gün). 013_retention_functions.sql'deki değerlerle aynı. */
+export const SAKLAMA_VARSAYILAN: Record<RetentionKind, number> = {
+  people: 365,
+  users: 365,
+  surveys: 365,
+  responses: 365,
+  audit: 730,
+};
+
+/** audit en az 1 yıl olmak zorunda (şemadaki kural); diğerleri de 1 yıldan kısa olamaz. */
+export const SAKLAMA_EN_AZ_YIL = 1;
+export const SAKLAMA_EN_FAZLA_YIL = 10;
