@@ -11,6 +11,7 @@ import { ApiTags } from '@nestjs/swagger';
 export class HealthController {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
+  /** Sağlık kontrolü: uygulama ayakta mı, veritabanına erişiyor mu. */
   @Get()
   async check(): Promise<{ status: string; db: string | null; time: string }> {
     const result = await sql<{ now: Date }>`select now() as now`.execute(this.db);

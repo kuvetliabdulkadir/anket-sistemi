@@ -19,11 +19,13 @@ import { PackagesService } from './packages.service.js';
 export class PackagesController {
   constructor(private readonly packages: PackagesService) {}
 
+  /** Kurumun rol paketleri: izinleri ve kaç yöneticinin kullandığı. */
   @Get()
   list(@CurrentUser() user: SessionUser): Promise<RolePackage[]> {
     return this.packages.list(user);
   }
 
+  /** Yeni rol paketi. İzin kodları katalogda olmalı. */
   @Post()
   create(
     @CurrentUser() user: SessionUser,

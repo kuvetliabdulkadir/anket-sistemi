@@ -21,6 +21,7 @@ import { AuditQueryDto } from './dto/audit-query.dto.js';
 export class AuditLogController {
   constructor(private readonly logs: AuditLogService) {}
 
+  /** İşlem listesi. Süper admin her kaydı, diğer yöneticiler yalnız kendi işlemlerini görür. */
   @Get()
   list(@CurrentUser() user: SessionUser, @Query() query: AuditQueryDto): Promise<AuditList> {
     return this.logs.list(user, query);
@@ -40,6 +41,7 @@ export class AuditLogController {
     return this.logs.export(user, query, istekIp(req));
   }
 
+  /** Tek kaydın ayrıntısı: meta ve değişen alanlar. Başkasının kaydı 404 döner. */
   @Get(':id')
   detail(@CurrentUser() user: SessionUser, @Param('id') id: string): Promise<AuditDetail> {
     return this.logs.detail(user, id);

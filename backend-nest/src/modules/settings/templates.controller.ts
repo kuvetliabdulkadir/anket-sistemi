@@ -22,6 +22,7 @@ export class TemplatesController {
     return this.templates.list(user);
   }
 
+  /** Yeni mesaj şablonu. Davet metninde {link} yer tutucusu zorunlu. */
   @Post()
   create(
     @CurrentUser() user: SessionUser,
@@ -31,6 +32,7 @@ export class TemplatesController {
     return this.templates.create(user, dto, istekIp(req));
   }
 
+  /** Şablonu günceller. Kişisel şablona yalnız sahibi dokunabilir. */
   @Put(':id')
   update(
     @CurrentUser() user: SessionUser,
@@ -52,6 +54,7 @@ export class TemplatesController {
     return this.templates.remove(user, id, istekIp(req));
   }
 
+  /** Şablonu türünün varsayılanı yapar; kanal + tür başına tek varsayılan olur. */
   @Post(':id/default')
   @HttpCode(HttpStatus.NO_CONTENT)
   setDefault(

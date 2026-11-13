@@ -19,11 +19,13 @@ import type { GeneralSettings, RetentionSettings, UpcomingPurge } from './settin
 export class SettingsController {
   constructor(private readonly settings: SettingsService) {}
 
+  /** Genel ayarlar: kurum adı, logo, dil, saat dilimi, rapor eşiği alt sınırı. */
   @Get('general')
   general(@CurrentUser() user: SessionUser): Promise<GeneralSettings> {
     return this.settings.general(user);
   }
 
+  /** Genel ayarları kaydeder; değişiklik denetime önce/sonra farkıyla yazılır. */
   @Put('general')
   saveGeneral(
     @CurrentUser() user: SessionUser,
@@ -33,11 +35,13 @@ export class SettingsController {
     return this.settings.saveGeneral(user, dto, istekIp(req));
   }
 
+  /** Saklama süreleri (yıl). Şemada gün olarak tutulur. */
   @Get('retention')
   retention(@CurrentUser() user: SessionUser): Promise<RetentionSettings> {
     return this.settings.retention(user);
   }
 
+  /** Saklama sürelerini kaydeder. Günlük en az 1 yıl olmak zorunda. */
   @Put('retention')
   saveRetention(
     @CurrentUser() user: SessionUser,

@@ -66,6 +66,7 @@ export class GroupsController {
     return this.groups.detail(user, id);
   }
 
+  /** Yeni grup: statik (seçili kişiler) ya da dinamik (kurala uyanlar). */
   @Post('groups')
   @RequirePermission('groups.manage')
   create(
@@ -76,6 +77,7 @@ export class GroupsController {
     return this.groups.create(user, dto, istekIp(req));
   }
 
+  /** Grubu günceller. Kayıtta zaten duran koşul kapsam denetiminden muaftır. */
   @Put('groups/:id')
   @RequirePermission('groups.manage')
   update(
@@ -116,6 +118,7 @@ export class GroupsController {
     return this.groups.removeMembers(user, id, dto, istekIp(req));
   }
 
+  /** Pasif grubu yeniden kullanıma açar. */
   @Post('groups/:id/activate')
   @RequirePermission('groups.manage')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -127,6 +130,7 @@ export class GroupsController {
     return this.groups.setActive(user, id, true, istekIp(req));
   }
 
+  /** Grubu pasife alır: gönderim kitlesi olarak seçilemez, üyeleri silinmez. */
   @Post('groups/:id/deactivate')
   @RequirePermission('groups.manage')
   @HttpCode(HttpStatus.NO_CONTENT)

@@ -71,6 +71,7 @@ export class ManagersController {
     return this.managers.scopePreview(user, dto);
   }
 
+  /** Yönetici kartı: paket, ek/çıkarılan izinler, kapsam, üst sınırı ve altındakiler. */
   @Get(':id')
   detail(@CurrentUser() user: SessionUser, @Param('id') id: string): Promise<ManagerDetail> {
     return this.managers.detail(user, id);
@@ -118,6 +119,7 @@ export class ManagersController {
     return this.managers.deactivate(user, id, istekIp(req));
   }
 
+  /** Pasif yöneticiyi yeniden aktif eder. */
   @Post(':id/reactivate')
   @HttpCode(HttpStatus.NO_CONTENT)
   reactivate(

@@ -34,6 +34,7 @@ interface Me {
 export class MeController {
   constructor(private readonly perms: PermissionsService) {}
 
+  /** Giriş yapan kullanıcının kendisi: izinleri, paketi ve 2FA durumu. */
   @Get()
   @UseGuards(SessionGuard)
   // Geçici parolalı kullanıcı da kendini okuyabilmeli, yoksa ekran kimi yönlendireceğini bilemez.

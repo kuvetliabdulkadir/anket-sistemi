@@ -23,7 +23,7 @@ import { CurrentUser } from './current-user.decorator.js';
 import { ForgotPasswordDto, InviteUserDto, SetPasswordDto } from './dto/password-token.dto.js';
 import { PasswordTokenService, type TokenBilgisi } from './password-token.service.js';
 import { SessionGuard } from './session.guard.js';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 
 @Controller()
 @ApiTags('Kimlik')
@@ -34,7 +34,11 @@ export class PasswordTokenController {
 
   // ---------- Bağlantıyla gelen (oturumsuz) uçlar ----------
 
+  // NOT: Bu iki uçta açıklama @ApiOperation ile açıkça yazılı. Sebebi: Swagger eklentisi
+  // uçtan önceki İLK yorumu okuyor ve yukarıdaki "----------" bölüm ayracını yorum sanıp
+  // boş özet üretiyor. Diğer uçlarda JSDoc yeterli.
   /** Bağlantı geçerli mi, kime ait. Ekran "Merhaba X, parolanı belirle" diyebilsin. */
+  @ApiOperation({ summary: 'Davet / sıfırlama bağlantısının geçerliliğini sorar' })
   @Get('auth/password-token/:token')
   @UseGuards(LoginRateLimitGuard)
   inspect(@Param('token') token: string): Promise<TokenBilgisi> {
@@ -82,6 +86,7 @@ export class PasswordTokenController {
    * Yeni yönetici kullanıcı davet eder. Parola ALINMAZ.
    * Yanıttaki bağlantı şimdilik panelde gösteriliyor; SMTP bağlanınca e-postayla gider.
    */
+  @ApiOperation({ summary: 'Yeni yönetici davet eder (parola alınmaz, bağlantı döner)' })
   @Post('users/invite')
   @HttpCode(201)
   @UseGuards(SessionGuard)

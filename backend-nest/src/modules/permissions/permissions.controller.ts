@@ -13,6 +13,7 @@ import { ApiTags } from '@nestjs/swagger';
 @Controller('permissions')
 @ApiTags('Sistem')
 export class PermissionsController {
+  /** İzin kataloğu: gruplanmış izin kodları ve hangilerinin hassas olduğu. */
   @Get('catalog')
   @UseGuards(SessionGuard)
   catalog(@CurrentUser() user: SessionUser): {

@@ -14,7 +14,34 @@ export function swaggerKur(app: INestApplication, uretim: boolean, zorla: boolea
 
   const ayar = new DocumentBuilder()
     .setTitle('Anket Sistemi API')
-    .setDescription('Panelin ve doldurma uygulamasının kullandığı uçlar. Kimlik oturum çerezinden gelir.')
+    .setDescription(
+      [
+        'Panelin ve doldurma uygulamasının kullandığı uçlar.',
+        '',
+        '**Kimlik.** Giriş `POST /api/auth/login` ile yapılır; yanıt httpOnly bir oturum çerezi',
+        'bırakır ve sonraki isteklerde başka bir şey gerekmez (JWT yok). Hassas izni olan',
+        'kullanıcı, `POST /api/auth/totp` ile 6 haneli kodu girmeden yetkilendirilmez. Telefon',
+        'açma gibi hassas işlemler ayrıca son 5 dakika içinde kod girilmiş olmasını ister (step-up).',
+        '',
+        '**Hata biçimi.** Bütün hatalar aynı zarfla döner: `{ code, details? }`. `code` sabit bir',
+        'metindir (ör. `PERSON_CONFLICT`) ve çeviriyi ekran yapar; `details` alan bazlı bilgi taşır.',
+        '',
+        '| Durum | Anlamı |',
+        '| --- | --- |',
+        '| 400 | Gövde ya da sorgu biçimi geçersiz (doğrulama katmanı) |',
+        '| 401 | Oturum yok ya da süresi geçti (`UNAUTHENTICATED`) |',
+        '| 403 | İzin yok, 2FA kurulu değil ya da step-up gerekiyor |',
+        '| 404 | Kayıt yok **ya da kullanıcının kapsamı dışında** |',
+        '| 409 | Çakışma: tekillik, sürüm damgası ya da iş kuralı |',
+        '| 422 | Alan bazlı doğrulama (`VALIDATION`) |',
+        '',
+        '**Kapsam.** Yönetici yalnız kendi birim ağacındaki kayıtları görür. Kapsam dışı kayıt',
+        '"bulunamadı" olarak döner: var olduğunu söylemek bile bilgi sızdırmak olurdu.',
+        '',
+        '**Tek seferlik işlemler.** İçe aktarmayı uygulama uçları `Idempotency-Key` başlığı ister;',
+        'aynı anahtar ikinci kez gelirse iş tekrarlanmaz, ilk sonucun kopyası döner.',
+      ].join('\n'),
+    )
     .setVersion('Faz 1')
     .addCookieAuth(SESSION_COOKIE, { type: 'apiKey', in: 'cookie', name: SESSION_COOKIE })
     .addTag('Kimlik', 'Giriş, çıkış, parola, iki adımlı doğrulama (TOTP)')
