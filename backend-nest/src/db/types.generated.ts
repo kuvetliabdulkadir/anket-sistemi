@@ -411,6 +411,10 @@ export interface PeopleGroups {
 export interface PeopleImportBatches {
   added_ct: Generated<number>;
   column_map: Json;
+  /**
+   * dosya içeriğinin sha256'sı; "bu dosya daha önce yüklendi" uyarısı bununla verilir
+   */
+  content_hash: Buffer | null;
   created_at: Generated<Timestamp>;
   /**
    * başlatan kullanıcı; zamanlanmış entegrasyon çalışmasında NULL (= sistem)
@@ -419,7 +423,14 @@ export interface PeopleImportBatches {
   deactivated_ct: Generated<number>;
   entity: Generated<string>;
   error_ct: Generated<number>;
+  /**
+   * dosya saklanmıyor; kolon ileride SFTP gibi dosyayı tutmak gereken bir kaynak için duruyor
+   */
   file_id: Int8 | null;
+  /**
+   * yüklenen dosyanın adı; entegrasyon çalışmasında NULL
+   */
+  file_name: string | null;
   id: Generated<Int8>;
   skipped_ct: Generated<number>;
   source: Generated<string>;
@@ -429,6 +440,23 @@ export interface PeopleImportBatches {
   state: Generated<string>;
   tenant_id: Int8;
   updated_ct: Generated<number>;
+}
+
+export interface PeopleImportLayouts {
+  column_map: Json;
+  created_at: Generated<Timestamp>;
+  created_by: Int8;
+  /**
+   * dosyanın başlık satırı, dizi olarak; gelen dosyayla eşleşme bu listeye bakılarak bulunur
+   */
+  headers: Json;
+  id: Generated<Int8>;
+  name: string;
+  tenant_id: Int8;
+  /**
+   * birim ve tür gibi alanlarda dosyadaki yazılışın sistemdeki karşılığı; birim KİMLİĞİ tutulur, adı değil
+   */
+  value_map: Generated<Json>;
 }
 
 export interface PeopleImportRows {
@@ -815,6 +843,7 @@ export interface DB {
   "people.group_members": PeopleGroupMembers;
   "people.groups": PeopleGroups;
   "people.import_batches": PeopleImportBatches;
+  "people.import_layouts": PeopleImportLayouts;
   "people.import_rows": PeopleImportRows;
   "people.person_history": PeoplePersonHistory;
   "people.persons": PeoplePersons;

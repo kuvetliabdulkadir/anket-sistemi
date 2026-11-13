@@ -17,8 +17,8 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import type { Kysely } from 'kysely';
 import { AuditService } from '../../audit/audit.service.js';
 import { ApiError } from '../../common/api-error.js';
-import { formatPhone, maskPhone, normPhone, phoneLast4 } from '../../common/phone.js';
-import { fold, normRef, squash, titleCase, trLower } from '../../common/text.js';
+import { formatPhone, maskPhone } from '../../common/phone.js';
+import { fold, squash } from '../../common/text.js';
 import type { DB } from '../../db/types.generated.js';
 import type { SessionUser } from '../auth/auth.repository.js';
 import { PermissionsService } from '../auth/permissions.service.js';
@@ -30,12 +30,19 @@ import type { PeopleQueryDto } from './dto/people-query.dto.js';
 import type { PersonBodyDto } from './dto/person-body.dto.js';
 import { PeopleCryptoService } from './people-crypto.service.js';
 import {
+  fieldErrors,
+  identityIssue,
+  normalizePerson,
+  personChanges,
+  phoneWrite,
+  type Normalized,
+} from './person-rules.js';
+import {
   PeopleRepository,
   type PeopleFilter,
   type PersonDetailRow,
   type PersonRefRow,
   type PersonRow,
-  type PhoneWrite,
 } from './people.repository.js';
 import type {
   BulkResult,
@@ -53,9 +60,6 @@ const PAGE_SIZE = 25;
 /** "Telefonu açık görme" izni (hassas: 2FA + step-up ister). */
 const REVEAL = 'people.revealPhone';
 
-/** Basit e-posta biçim kontrolü. Tek amacı yazım hatasını yakalamak. */
-const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 /**
  * Geçmişteki alan kodlarının Türkçe karşılığı. Veritabanında İNGİLİZCE kod duruyor:
  * etiket değişince eski satırların anlamı kaymasın (minimum kod değişikliği kuralı).
@@ -69,19 +73,6 @@ const ALAN_ADLARI: Record<string, string> = {
   unit: 'Birim',
   status: 'Durum',
 };
-
-/** Gövdenin tek biçime çevrilmiş hâli (normalize() üretir, kurallar bunun üzerinden işler). */
-interface Normalized {
-  first: string;
-  last: string;
-  /** Normalleştirilmiş numara; kullanıcı bu istekte numara yazmadıysa null. */
-  phone: string | null;
-  /** Alan boş mu değil mi: "boş = mevcut numara kalsın" kuralı buna bakar. */
-  phoneTyped: boolean;
-  phoneInvalid: boolean;
-  ref: string | null;
-  email: string | null;
-}
 
 const peopleErrors = {
   /** Yok ya da kapsam dışı. */
@@ -218,7 +209,7 @@ export class PeopleService {
       return this.yaz(user, yetki.scope, hedef, { ...dto, type: hedef.type }, ip);
     }
 
-    const n = this.normalize(dto);
+    const n = normalizePerson(dto);
     this.alanlariDogrula(n, true);
     const birim = await this.birim(user.tenantId, dto.unitId, yetki.scope);
 
@@ -231,7 +222,7 @@ export class PeopleService {
 
     const gruplar = await this.repo.staticGroupIds(user.tenantId, dto.groupIds);
     const gerekce = squash(dto.reason ?? '') || null;
-    const telefon = this.telefon(n.phone!);
+    const telefon = phoneWrite(this.crypto, n.phone!);
 
     const id = await this.cakismayiCevir(() =>
       this.repo.transaction(async (trx) => {
@@ -608,7 +599,7 @@ export class PeopleService {
     }
 
     const kilitli = kendisi.source === 'integration';
-    const n = this.normalize(dto);
+    const n = normalizePerson(dto);
     const gruplar = await this.repo.staticGroupIds(user.tenantId, dto.groupIds);
     const mevcutGruplar = await this.repo.groupIds(kendisi.id);
     const eposta = n.email ? this.crypto.encryptEmail(n.email) : null;
@@ -636,8 +627,8 @@ export class PeopleService {
     if (kontrol.identity) throw peopleErrors.identity(kontrol.identity);
 
     const gerekce = squash(dto.reason ?? '') || null;
-    const telefon = n.phone ? this.telefon(n.phone) : undefined;
-    const degisenler = this.degisiklikler(kendisi, n, birim, telefon);
+    const telefon = n.phone ? phoneWrite(this.crypto, n.phone) : undefined;
+    const degisenler = personChanges(kendisi, n, birim, telefon);
 
     await this.cakismayiCevir(() =>
       this.repo.transaction(async (trx) => {
@@ -680,36 +671,6 @@ export class PeopleService {
     return this.detail(user, kendisi.id);
   }
 
-  /** Geçmişe yazılacak değişiklikler. Telefon değerleri MASKELİ tutulur. */
-  private degisiklikler(
-    eski: PersonDetailRow,
-    n: Normalized,
-    birim: { id: string; name: string },
-    telefon?: PhoneWrite,
-  ): { field: string; from: string | null; to: string | null }[] {
-    const satirlar = [
-      { field: 'first_name', from: eski.first_name, to: n.first },
-      { field: 'last_name', from: eski.last_name, to: n.last },
-      { field: 'external_ref', from: eski.external_ref, to: n.ref },
-    ].filter((d) => (d.from ?? '') !== (d.to ?? ''));
-
-    // Birim karşılaştırması kimlik üzerinden: iki ayrı birimin adı aynı olabilir.
-    if (birim.id !== eski.unit_id) {
-      satirlar.push({ field: 'unit', from: eski.unit_name, to: birim.name });
-    }
-    // Numara değişti mi: kör indeks karşılaştırılır (son 4 hane aynı kalabilir).
-    const telefonDegisti =
-      telefon && (!eski.phone_bidx || !telefon.bidx.equals(eski.phone_bidx));
-    if (telefon && telefonDegisti) {
-      satirlar.push({
-        field: 'phone',
-        from: maskPhone(eski.phone_last4),
-        to: maskPhone(telefon.last4),
-      });
-    }
-    return satirlar;
-  }
-
   // --- Bütünlük kontrolü ---
 
   /** Çakışma, benzerlik, pasif eşleşme ve kimlik kuralları tek yerde. */
@@ -720,7 +681,7 @@ export class PeopleService {
     kendisi: PersonDetailRow | null,
     hazir?: Normalized,
   ): Promise<DuplicateCheck> {
-    const n = hazir ?? this.normalize(dto);
+    const n = hazir ?? normalizePerson(dto);
     const bidx = n.phone ? this.crypto.phoneIndex(n.phone) : null;
 
     const conflicts: DuplicateCheck['conflicts'] = [];
@@ -775,39 +736,10 @@ export class PeopleService {
       conflicts,
       similar,
       inactive,
-      identity: this.kimlik(dto, n, bidx, kendisi),
+      identity: identityIssue(kendisi, n, bidx, dto.type, dto.reason ?? null),
       normalized: { firstName: n.first, lastName: n.last, phone: n.phone },
       phoneInvalid: n.phoneInvalid,
     };
-  }
-
-  /**
-   * Kimlik değişikliği kuralları (yalnız düzenlemede):
-   *   - tür değişimi      → engel (çalışan kaydı müşteriye çevrilemez; raporlar buna bağlı)
-   *   - ad + telefon      → engel (bu artık başka biri; yeni kayıt açılmalı)
-   *   - yalnız ad         → gerekçe ister (evlilik, yazım düzeltmesi…)
-   *
-   * Telefonun değişip değişmediği kör indeksle anlaşılır: numara ÇÖZÜLMEZ.
-   */
-  private kimlik(
-    dto: PersonBodyDto,
-    n: Normalized,
-    bidx: Buffer | null,
-    kendisi: PersonDetailRow | null,
-  ): DuplicateCheck['identity'] {
-    if (!kendisi) return null;
-
-    const adDegisti =
-      trLower(`${kendisi.first_name} ${kendisi.last_name}`) !==
-      trLower(`${n.first} ${n.last}`);
-    const telefonDegisti = bidx
-      ? !kendisi.phone_bidx || !bidx.equals(kendisi.phone_bidx)
-      : false;
-
-    if (kendisi.type !== dto.type) return 'typeChange';
-    if (adDegisti && telefonDegisti) return 'blocked';
-    if (adDegisti && !squash(dto.reason ?? '')) return 'reasonRequired';
-    return null;
   }
 
   /** Çakışma bildiriminde görünen kayıt; kapsam dışındaysa kimliği gizlenir. */
@@ -825,47 +757,12 @@ export class PeopleService {
 
   // --- Küçük yardımcılar ---
 
-  /** Gövdenin tek biçime çevrilmiş hâli (ekrandaki kurallarla birebir aynı). */
-  private normalize(dto: PersonBodyDto): Normalized {
-    const yazildi = dto.phone.trim().length > 0;
-    const phone = yazildi ? normPhone(dto.phone) : null;
-
-    return {
-      first: titleCase(dto.firstName),
-      last: titleCase(dto.lastName),
-      phone,
-      phoneTyped: yazildi,
-      phoneInvalid: yazildi && !phone,
-      ref: normRef(dto.externalRef) || null,
-      email: squash(dto.email) || null,
-    };
-  }
-
-  /** Normalleştirilmiş numara → üç kolonun değeri. */
-  private telefon(phone: string): PhoneWrite {
-    return {
-      enc: this.crypto.encryptPhone(phone),
-      bidx: this.crypto.phoneIndex(phone),
-      last4: phoneLast4(phone),
-    };
-  }
-
   /**
    * Alan bazlı doğrulama. Biçim kontrolleri DTO'da; burada "boş olamaz" ve numara/e-posta
    * geçerliliği var. Yeni kayıtta telefon ZORUNLU: anket gönderimi SMS üzerinden yürüyor.
    */
   private alanlariDogrula(n: Normalized, yeni: boolean, kilitli = false): void {
-    const hatalar: Record<string, string> = {};
-
-    if (!kilitli) {
-      if (!n.first) hatalar.firstName = 'required';
-      if (!n.last) hatalar.lastName = 'required';
-      // Sıra önemli: geçersiz numara "invalid" kalsın, "required" ile ezilmesin.
-      if (n.phoneInvalid) hatalar.phone = 'invalid';
-      else if (yeni && !n.phone) hatalar.phone = 'required';
-    }
-    if (n.email && !EPOSTA.test(n.email)) hatalar.email = 'invalid';
-
+    const hatalar = fieldErrors(n, yeni, kilitli);
     if (Object.keys(hatalar).length > 0) throw peopleErrors.validation(hatalar);
   }
 

@@ -1,0 +1,395 @@
+// Senkron çekirdeğinin yazma adımı: onaylanan planı veritabanına uygular.
+//
+// Akış: kaynak -> eşle -> doğrula -> fark planı -> UYGULA
+//                                                   ^ burası
+//
+// Üç kural:
+//   1. TEK transaction. 500 satır ya tamamen yazılır ya hiçbiri — yarım aktarım yok.
+//   2. Kişi tablosuna dokunan SQL burada tekrarlanmaz; people.repository kullanılır.
+//      Böylece elle ekleme ile içe aktarma aynı kolonları aynı biçimde yazar.
+//   3. Denetim günlüğüne TEK kayıt yazılır (person.import + sayaçlar). 500 satır için
+//      500 denetim satırı zinciri şişirir, bilgi de katmaz; satır bazında iz
+//      people.import_rows tablosunda duruyor.
+//
+// Plan, uygulama anında YENİDEN kurulur (önizlemeden beri biri aynı numarayı almış
+// olabilir). Bu yüzden kullanıcının gördüğü durum ile uygulanan durum ayrışabilir:
+// ayrışan satır ne olduğunu söyleyerek atlanır, sessizce yazılmaz.
+import { HttpStatus, Injectable } from '@nestjs/common';
+import type { Kysely } from 'kysely';
+import { AuditService } from '../../audit/audit.service.js';
+import { ApiError } from '../../common/api-error.js';
+import type { DB } from '../../db/types.generated.js';
+import type { SessionUser } from '../auth/auth.repository.js';
+import type { Scope } from '../auth/scope.js';
+import { PeopleCryptoService } from '../people/people-crypto.service.js';
+import { PeopleRepository } from '../people/people.repository.js';
+import { phoneWrite } from '../people/person-rules.js';
+import type { PersonType } from '../people/people.types.js';
+import { SyncRepository } from './sync.repository.js';
+import type { ExistingRow, PlannedRow, RowWrite, SyncLookup } from './sync.types.js';
+
+/** "Olası tekrar" satırında kullanıcının kararı. */
+export type DupDecision = 'update' | 'new' | 'skip';
+
+/** Uygulama isteğinin gövdesi (sözleşmedeki ImportCommit). */
+export interface CommitInput {
+  /** upsert = eşleşenleri güncelle, onlyNew = yalnız yeni kayıt aç. */
+  mode: 'upsert' | 'onlyNew';
+  decisions: Record<number, { action: DupDecision; targetId?: string }>;
+  /** Dolu geldiyse "gelen listede olmayanları pasife al" onaylanmış demektir. */
+  deactivateMissing: { unitId: string; type: PersonType | '' } | null;
+}
+
+/** Uygulama sonucu (sözleşmedeki ImportResult). */
+export interface ApplyResult {
+  id: string;
+  added: number;
+  updated: number;
+  unchanged: number;
+  skipped: number;
+  deactivated: number;
+  skippedRows: { rowNo: number; reason: string }[];
+}
+
+/** Uygulamaya giren hazır malzeme: taze plan + o planın okumaları. */
+export interface ApplyInput {
+  batchId: string;
+  fileName: string | null;
+  plan: PlannedRow[];
+  lookup: SyncLookup;
+  body: CommitInput;
+}
+
+const syncErrors = {
+  /** Aynı numara/sicil arada başkasına geçmiş: tek transaction olduğu için hiçbir şey yazılmaz. */
+  conflict: () => new ApiError(HttpStatus.CONFLICT, 'IMPORT_CONFLICT'),
+};
+
+@Injectable()
+export class SyncApplyService {
+  constructor(
+    private readonly repo: SyncRepository,
+    private readonly people: PeopleRepository,
+    private readonly crypto: PeopleCryptoService,
+    private readonly audit: AuditService,
+  ) {}
+
+  /**
+   * Planı uygular ve sayaçları döner. Çağıran (imports modülü) bunu idempotency
+   * sarmalayıcısının içinde çağırır: aynı istek iki kez gelirse iş tekrarlanmaz.
+   */
+  async apply(
+    user: SessionUser,
+    scope: Scope,
+    girdi: ApplyInput,
+    ip: string | null,
+  ): Promise<ApplyResult> {
+    const { batchId, fileName, plan, lookup, body } = girdi;
+    const kayitlar = this.byId(lookup);
+    const gerekce = `Excel içe aktarma${fileName ? ` (${fileName})` : ''}`;
+
+    const sonuc: ApplyResult = {
+      id: batchId,
+      added: 0,
+      updated: 0,
+      unchanged: 0,
+      skipped: 0,
+      deactivated: 0,
+      skippedRows: [],
+    };
+    /** Dosyada eşleşen kişiler: "listede olmayan" hesabı bunların dışındakilere bakar. */
+    const eslesenIds: string[] = [];
+
+    try {
+      await this.repo.transaction(async (trx) => {
+        const gruplar = new Map<string, string | null>(); // grup adı -> kimlik (tek kez sorulsun)
+
+        for (const satir of plan) {
+          const atla = async (reason: string): Promise<void> => {
+            sonuc.skipped += 1;
+            sonuc.skippedRows.push({ rowNo: satir.rowNo, reason });
+            await this.repo.setRowOutcome(trx, batchId, satir.rowNo, 'skip', null, { reason });
+          };
+
+          // --- Hatalı satır: ön kontrolde ya da şimdi yeniden planlarken ---
+          if (satir.status === 'error' || !satir.write) {
+            sonuc.skipped += 1;
+            sonuc.skippedRows.push({
+              rowNo: satir.rowNo,
+              reason: satir.errors.map((e) => e.message).join('; ') || 'Satır geçersiz',
+            });
+            await this.repo.setRowOutcome(trx, batchId, satir.rowNo, 'error', null, satir.errors);
+            continue;
+          }
+
+          let personId: string | null = null;
+          let outcome: 'add' | 'update' | 'skip' = 'skip';
+
+          if (satir.status === 'unchanged') {
+            sonuc.unchanged += 1;
+            personId = satir.matchId;
+            outcome = 'skip'; // şemadaki "skip" = dokunulmadı
+            if (personId) eslesenIds.push(personId);
+          } else if (satir.status === 'duplicate') {
+            const karar = body.decisions[satir.rowNo];
+            // Karar verilmemiş olası tekrar yazılmaz: sistem tahminle kayıt açmaz.
+            if (!karar || karar.action === 'skip') {
+              await atla('Olası tekrar: atla seçildi');
+              continue;
+            }
+            if (karar.action === 'update') {
+              const hedefId = karar.targetId ?? satir.candidates[0]?.id;
+              const hedef = hedefId ? kayitlar.get(hedefId) : undefined;
+              if (!hedef) {
+                await atla('Güncellenecek kayıt bulunamadı');
+                continue;
+              }
+              await this.guncelle(trx, user, hedef, satir.write, gerekce, lookup);
+              personId = hedef.id;
+              outcome = 'update';
+              sonuc.updated += 1;
+              eslesenIds.push(hedef.id);
+            } else {
+              personId = await this.ekle(trx, user, satir.write, gerekce);
+              outcome = 'add';
+              sonuc.added += 1;
+            }
+          } else if (satir.status === 'update') {
+            if (body.mode === 'onlyNew') {
+              await atla('Yalnız yeni ekle seçildi; mevcut kayıt güncellenmedi');
+              continue;
+            }
+            const eslesen = satir.matchId ? kayitlar.get(satir.matchId) : undefined;
+            if (!eslesen) {
+              await atla('Güncellenecek kayıt bulunamadı');
+              continue;
+            }
+            await this.guncelle(trx, user, eslesen, satir.write, gerekce, lookup);
+            personId = eslesen.id;
+            outcome = 'update';
+            sonuc.updated += 1;
+            eslesenIds.push(eslesen.id);
+          } else {
+            personId = await this.ekle(trx, user, satir.write, gerekce);
+            outcome = 'add';
+            sonuc.added += 1;
+          }
+
+          // --- Dosyadaki grup adı: statik ve aktif gruba üyelik ---
+          if (personId && satir.write.group) {
+            const ad = satir.write.group;
+            if (!gruplar.has(ad)) {
+              gruplar.set(ad, await this.repo.staticGroupByName(user.tenantId, ad));
+            }
+            const grupId = gruplar.get(ad);
+            if (grupId) await this.people.addToGroup(trx, grupId, personId);
+          }
+
+          await this.repo.setRowOutcome(trx, batchId, satir.rowNo, outcome, personId);
+        }
+
+        // --- Gelen listede olmayanlar: yalnız kullanıcı onayladıysa ---
+        if (body.deactivateMissing) {
+          const kapsamDisi = body.deactivateMissing;
+          const eksikler = await this.repo.missing(
+            user.tenantId,
+            scope,
+            kapsamDisi.unitId,
+            kapsamDisi.type,
+            eslesenIds,
+          );
+
+          for (const k of eksikler) {
+            await this.people.lockPerson(trx, k.id);
+            await this.people.setStatus(trx, k.id, false);
+            await this.people.closeAssignment(trx, k.id, new Date());
+            await this.people.appendHistory(trx, {
+              personId: k.id,
+              field: 'status',
+              oldValue: 'active',
+              newValue: 'passive',
+              reason: `${gerekce}: dosyada yok`,
+              changedBy: user.userId,
+            });
+          }
+          sonuc.deactivated = eksikler.length;
+
+          // Satır numarası dosyadakilerle çakışmasın diye en büyüğünün ardından devam eder.
+          const sonSatir = plan.reduce((m, r) => Math.max(m, r.rowNo), 0);
+          await this.repo.insertDeactivateRows(trx, batchId, eksikler, sonSatir + 1);
+        }
+
+        await this.repo.finishBatch(trx, batchId, {
+          added: sonuc.added,
+          updated: sonuc.updated,
+          skipped: sonuc.skipped,
+          deactivated: sonuc.deactivated,
+          errors: plan.filter((r) => r.status === 'error').length,
+          state: 'applied',
+        });
+
+        await this.audit.append(trx, {
+          tenantId: user.tenantId,
+          actorId: user.userId,
+          action: 'person.import',
+          subjectType: 'import_batch',
+          subjectId: batchId,
+          meta: {
+            fileName,
+            added: sonuc.added,
+            updated: sonuc.updated,
+            unchanged: sonuc.unchanged,
+            skipped: sonuc.skipped,
+            deactivated: sonuc.deactivated,
+            mode: body.mode,
+          },
+          ip,
+        });
+      });
+    } catch (err) {
+      const pg = err as { code?: string; constraint?: string };
+      // Önizlemeden beri numara/sicil başkasına geçmiş olabilir. Tek transaction olduğu
+      // için hiçbir şey yazılmadı; kullanıcı yeniden önizleme alıp devam eder.
+      if (
+        pg?.code === '23505' &&
+        (pg.constraint === 'persons_phone_uq' || pg.constraint === 'persons_extref_uq')
+      ) {
+        throw syncErrors.conflict();
+      }
+      throw err;
+    }
+
+    return sonuc;
+  }
+
+  /** Yeni kişi. source = 'excel': kayıt elle açılmadı, dosyadan geldi. */
+  private async ekle(
+    trx: Kysely<DB>,
+    user: SessionUser,
+    yaz: RowWrite,
+    gerekce: string,
+  ): Promise<string> {
+    const id = await this.people.insertPerson(
+      trx,
+      user.tenantId,
+      {
+        type: yaz.type,
+        firstName: yaz.firstName,
+        lastName: yaz.lastName,
+        unitId: yaz.unitId,
+        emailEnc: yaz.email ? this.crypto.encryptEmail(yaz.email) : null,
+        externalRef: yaz.externalRef,
+        // Dosyada izin kolonu yok: yeni kayıt elle eklemenin varsayılanıyla açılır.
+        smsOk: true,
+        waOk: false,
+        phone: phoneWrite(this.crypto, yaz.phone!),
+      },
+      'excel',
+    );
+
+    await this.people.moveAssignment(trx, id, yaz.unitId, new Date());
+    await this.people.appendHistory(trx, {
+      personId: id,
+      field: 'created',
+      oldValue: null,
+      newValue: null,
+      reason: gerekce,
+      changedBy: user.userId,
+    });
+
+    return id;
+  }
+
+  /**
+   * Var olan kişi. Dosyada olmayan alanlar (SMS/WhatsApp izni, e-posta boşsa e-posta)
+   * KORUNUR: Excel yüklemek kullanıcının elle yaptığı ayarları silmez.
+   */
+  private async guncelle(
+    trx: Kysely<DB>,
+    user: SessionUser,
+    eslesen: ExistingRow,
+    yaz: RowWrite,
+    gerekce: string,
+    lookup: SyncLookup,
+  ): Promise<void> {
+    await this.people.lockPerson(trx, eslesen.id);
+
+    const telefon = phoneWrite(this.crypto, yaz.phone!);
+    const eposta = yaz.email ? this.crypto.encryptEmail(yaz.email) : eslesen.email_enc;
+
+    await this.people.updatePerson(trx, eslesen.id, {
+      type: eslesen.type, // tür değiştirilemez; plan zaten farklıysa satırı hata yapıyor
+      firstName: yaz.firstName,
+      lastName: yaz.lastName,
+      unitId: yaz.unitId,
+      emailEnc: eposta,
+      // Sicil dosyada boşsa var olan kod silinmez.
+      externalRef: yaz.externalRef ?? eslesen.external_ref,
+      smsOk: eslesen.sms_ok,
+      waOk: eslesen.wa_ok,
+      phone: telefon,
+    });
+
+    // Geçmiş: hangi alan değiştiyse o satır. personChanges yerine burada tek tek
+    // yazılıyor çünkü karşılaştırma zaten planda yapıldı ve kaynağı dosya.
+    const an = new Date();
+    if (eslesen.unit_id !== yaz.unitId) {
+      await this.people.moveAssignment(trx, eslesen.id, yaz.unitId, an);
+      await this.people.appendHistory(trx, {
+        personId: eslesen.id,
+        field: 'unit',
+        oldValue: eslesen.unit_name,
+        newValue: lookup.units.get(yaz.unitId)?.name ?? null,
+        reason: gerekce,
+        changedBy: user.userId,
+      });
+    }
+    // Ad ve soyad AYRI satır: geçmiş ekranı alan adlarını ("Ad", "Soyad") bu kodlardan
+    // çeviriyor, elle düzenleme de böyle yazıyor.
+    for (const alan of [
+      { field: 'first_name', from: eslesen.first_name, to: yaz.firstName },
+      { field: 'last_name', from: eslesen.last_name, to: yaz.lastName },
+    ]) {
+      if (alan.from === alan.to) continue;
+      await this.people.appendHistory(trx, {
+        personId: eslesen.id,
+        field: alan.field,
+        oldValue: alan.from,
+        newValue: alan.to,
+        reason: gerekce,
+        changedBy: user.userId,
+      });
+    }
+    if (!eslesen.phone_bidx || !telefon.bidx.equals(eslesen.phone_bidx)) {
+      await this.people.appendHistory(trx, {
+        personId: eslesen.id,
+        field: 'phone',
+        oldValue: eslesen.phone_last4 ? `•••• ${eslesen.phone_last4}` : null,
+        newValue: `•••• ${telefon.last4}`,
+        reason: gerekce,
+        changedBy: user.userId,
+      });
+    }
+    if (eslesen.status === 'passive') {
+      await this.people.setStatus(trx, eslesen.id, true);
+      await this.people.appendHistory(trx, {
+        personId: eslesen.id,
+        field: 'status',
+        oldValue: 'passive',
+        newValue: 'active',
+        reason: gerekce,
+        changedBy: user.userId,
+      });
+    }
+  }
+
+  /** Eşleşme haritalarını kimlik -> kayıt biçimine çevirir (karar satırları için). */
+  private byId(lookup: SyncLookup): Map<string, ExistingRow> {
+    const map = new Map<string, ExistingRow>();
+    for (const r of lookup.byRef.values()) map.set(r.id, r);
+    for (const dizi of lookup.byPhone.values()) {
+      for (const r of dizi) map.set(r.id, r);
+    }
+    return map;
+  }
+}
