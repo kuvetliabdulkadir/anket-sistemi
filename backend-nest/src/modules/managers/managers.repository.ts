@@ -151,6 +151,28 @@ export class ManagersRepository {
     return rows;
   }
 
+  /**
+   * Verilen birimlerin KAPSADIĞI birimler: kendileri + tüm alt birimleri (ltree `path`).
+   * Kapsam ağaç yayılımlıdır — "Merkez" verilmişse Merkez'in altındaki "Üretim" de kapsam
+   * içindedir. Üst yöneticinin sınırı hesaplanırken bu genişletilmiş küme kullanılır,
+   * yoksa üstü Merkez olan bir yöneticiye Üretim verilemezdi.
+   */
+  async coveredUnits(tenantId: string, unitIds: readonly string[]): Promise<string[]> {
+    const sayilar = unitIds.filter((x) => /^\d+$/.test(x));
+    if (sayilar.length === 0) return [];
+
+    const { rows } = await sql<{ id: string }>`
+      SELECT alt.id::text AS id
+        FROM org.units ust
+        JOIN org.units alt ON alt.path <@ ust.path AND alt.tenant_id = ust.tenant_id
+       WHERE ust.tenant_id = ${tenantId}::bigint
+         AND ust.id = ANY(${sql.raw(`ARRAY[${sayilar.join(',')}]::bigint[]`)})
+       GROUP BY alt.id
+    `.execute(this.db);
+
+    return rows.map((r) => r.id);
+  }
+
   /** Verilen paketlerin izin kodları (tekrarsız). Üst yöneticinin sınırı bundan çıkar. */
   async permissionsOfRoles(roleIds: readonly string[]): Promise<string[]> {
     const sayilar = roleIds.filter((x) => /^\d+$/.test(x));

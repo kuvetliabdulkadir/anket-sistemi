@@ -169,10 +169,16 @@ export class ManagersService {
     const birimler = atamalar.map((a) => a.unit_id).filter((x): x is string => !!x);
     const turler = [...new Set(atamalar.flatMap((a) => a.person_types ?? []))];
 
+    // Kapsam ağaç yayılımlıdır: üste "Merkez" verilmişse altına "Üretim" de verilebilir.
+    // Bu yüzden sınır, üstün birimlerinin ALTLARIYLA birlikte kümesidir.
+    const kapsanan = atamalar.some((a) => !a.unit_id)
+      ? null
+      : await this.repo.coveredUnits(user.tenantId, [...new Set(birimler)]);
+
     return {
       permissions: [...etkin].filter((k) => PERMISSION_CODES.includes(k)).sort(),
       // Kapsamsız atama varsa birim sınırı yok.
-      unitIds: atamalar.some((a) => !a.unit_id) ? null : [...new Set(birimler)],
+      unitIds: kapsanan,
       types: turler.length > 0 ? turler : null,
     };
   }
@@ -440,23 +446,26 @@ export class ManagersService {
     izinler: { code: string; mode: 'add' | 'remove' }[],
     sinir: ParentLimit,
   ): void {
+    // Alan adlari ve degerler sozlesmeye gore: panel bunlari ekrandaki sekmeye ve
+    // hata metnine cevirir (mgr.err.scope.units.exceedsParent gibi). Asan birimin
+    // kimligi gonderilmez; ekran zaten sinir disi birimleri isaretli gosteriyor.
     if (sinir.permissions) {
       const izinli = new Set(sinir.permissions);
       const asan = izinler.find((g) => g.mode === 'add' && !izinli.has(g.code));
-      if (asan) throw managerErrors.exceedsParent({ permissions: asan.code });
+      if (asan) throw managerErrors.exceedsParent({ permissions: 'exceedsParent' });
     }
     if (sinir.unitIds) {
       // Ustu sinirliyken alta "kurum geneli" (bos liste) verilemez.
-      if (dto.scope.unitIds.length === 0) throw managerErrors.exceedsParent({ unitIds: 'all' });
+      if (dto.scope.unitIds.length === 0) throw managerErrors.exceedsParent({ units: 'exceedsParent' });
       const izinli = new Set(sinir.unitIds);
       const asan = dto.scope.unitIds.find((u) => !izinli.has(u));
-      if (asan) throw managerErrors.exceedsParent({ unitIds: asan });
+      if (asan) throw managerErrors.exceedsParent({ units: 'exceedsParent' });
     }
     if (sinir.types) {
-      if (dto.scope.types.length === 0) throw managerErrors.exceedsParent({ types: 'all' });
+      if (dto.scope.types.length === 0) throw managerErrors.exceedsParent({ types: 'exceedsParent' });
       const izinli = new Set(sinir.types);
       const asan = dto.scope.types.find((t) => !izinli.has(t));
-      if (asan) throw managerErrors.exceedsParent({ types: asan });
+      if (asan) throw managerErrors.exceedsParent({ types: 'exceedsParent' });
     }
   }
 

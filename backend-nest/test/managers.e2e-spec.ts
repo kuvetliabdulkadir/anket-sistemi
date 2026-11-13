@@ -445,7 +445,8 @@ describe('yönetici listesi ve detayı', () => {
       .expect(200);
 
     expect(res.body.permissions.sort()).toEqual(['dispatch.send', 'report.view']);
-    expect(res.body.unitIds).toEqual([kokId]);
+    // Sınır, üstün birimini ve ALTINDAKİLERİ içerir (kapsam ağaç yayılımlı).
+    expect(res.body.unitIds).toContain(kokId);
     expect(res.body.types).toEqual(['employee']);
   });
 
@@ -503,6 +504,86 @@ describe('yönetici yazma', () => {
       ...ustu,
     };
   }
+
+  it('üstün sınırı alt birimleri de kapsar; aşımda alan adı sözleşmedeki gibi gelir', async () => {
+    const oturum = await giris(ADMIN);
+    const paket = await sunucu.post('/api/role-packages').set('Cookie', oturum).send(govde()).expect(201);
+
+    // Kökün altında bir birim: üstüne kök verildiğinde bu da kapsam içindedir.
+    const alt = (
+      await pool.query(
+        `INSERT INTO org.units (tenant_id, type_id, name, code, path, depth, parent_id)
+         VALUES ($1,(SELECT type_id FROM org.units WHERE id=$2),'E2E Alt','E2EMALT',$3::ltree,1,$2)
+         ON CONFLICT (tenant_id, code) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+        [tenantId, kokId, `${KOK_PATH}.e2malt`],
+      )
+    ).rows[0].id as string;
+
+    // Kardeş birim (kökün altında DEĞİL): sınırın dışında kalmalı.
+    const disarida = (
+      await pool.query(
+        `INSERT INTO org.units (tenant_id, type_id, name, code, path, depth, parent_id)
+         VALUES ($1,(SELECT type_id FROM org.units WHERE id=$2),'E2E Dış','E2EMDIS','e2mdis'::ltree,0,NULL)
+         ON CONFLICT (tenant_id, code) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+        [tenantId, kokId],
+      )
+    ).rows[0].id as string;
+
+    await pool.query(
+      `INSERT INTO iam.role_assignments (user_id, role_id, unit_id, unit_path, include_descendants, granted_by, person_types)
+       VALUES ($1,$2,$3,$4::ltree,true,$5,'{employee}'::people.person_type[])`,
+      [yoneticiId, paket.body.id, kokId, KOK_PATH, adminId],
+    );
+
+    // Sınır alt birimi de içerir.
+    const sinir = await sunucu
+      .get(`/api/managers/parent-limit/${yoneticiId}`)
+      .set('Cookie', oturum)
+      .expect(200);
+    expect(sinir.body.unitIds).toContain(kokId);
+    expect(sinir.body.unitIds).toContain(alt);
+    expect(sinir.body.unitIds).not.toContain(disarida);
+
+    const altYonetici = await sunucu
+      .post('/api/managers')
+      .set('Cookie', oturum)
+      .send({ name: 'Alt Kapsam', email: `e2e-kapsam-${Date.now()}@ozbag.local` })
+      .expect(201);
+
+    // Üstü kök iken alta kökün ALT birimi verilebilir.
+    await sunucu
+      .put(`/api/managers/${altYonetici.body.manager.id}`)
+      .set('Cookie', oturum)
+      .send(
+        yetkiGovdesi({
+          packageId: paket.body.id,
+          parentId: yoneticiId,
+          scope: { unitIds: [alt], types: ['employee'] },
+          version: altYonetici.body.manager.version,
+        }),
+      )
+      .expect(200);
+
+    // Ağacın dışındaki birim reddedilir; alan adı ve değer sözleşmedeki gibi.
+    const guncel = await sunucu
+      .get(`/api/managers/${altYonetici.body.manager.id}`)
+      .set('Cookie', oturum)
+      .expect(200);
+    const red = await sunucu
+      .put(`/api/managers/${altYonetici.body.manager.id}`)
+      .set('Cookie', oturum)
+      .send(
+        yetkiGovdesi({
+          packageId: paket.body.id,
+          parentId: yoneticiId,
+          scope: { unitIds: [disarida], types: ['employee'] },
+          version: guncel.body.version,
+        }),
+      )
+      .expect(422);
+    expect(red.body.code).toBe('MANAGER_EXCEEDS_PARENT');
+    expect((red.body.details ?? red.body.fields).units).toBe('exceedsParent');
+  });
 
   it('yeni yönetici davet bağlantısıyla açılır, durumu pending olur', async () => {
     const oturum = await giris(ADMIN);
