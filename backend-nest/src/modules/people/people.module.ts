@@ -13,6 +13,6 @@ import { PeopleService } from './people.service.js';
   imports: [AuthModule, UnitsModule],
   controllers: [PeopleController],
   providers: [PeopleService, PeopleRepository, PeopleCryptoService],
-  exports: [PeopleRepository],
+  exports: [PeopleRepository, PeopleCryptoService],
 })
 export class PeopleModule {}

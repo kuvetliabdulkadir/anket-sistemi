@@ -1,0 +1,174 @@
+// İçe aktarma uçlarının gövdeleri. Karşılığı frontend/packages/api/src/imports.ts.
+//
+// Buradaki kontroller yalnız BİÇİM: tip, uzunluk, satır sayısı. Doğrulamanın kendisi
+// senkron çekirdeğinde (modules/sync/plan.ts), çünkü veritabanına bakmak gerekiyor.
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsIn,
+  IsInt,
+  IsObject,
+  IsOptional,
+  IsString,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+import { PERSON_TYPES } from '../../people/dto/people-query.dto.js';
+
+/** Bir dosyada en fazla kaç satır işlenir. Üstü reddedilir: dosya parçalanarak yüklenir. */
+export const MAX_ROWS = 5000;
+
+/** Eşlenmiş tek dosya satırı. Değerler HAM; normalleştirme sunucuda yapılır. */
+export class ImportRowDto {
+  @IsInt()
+  @Min(1)
+  rowNo!: number;
+
+  @IsString()
+  @MaxLength(200)
+  firstName!: string;
+
+  @IsString()
+  @MaxLength(200)
+  lastName!: string;
+
+  @IsString()
+  @MaxLength(64)
+  phone!: string;
+
+  @IsString()
+  @MaxLength(60)
+  externalRef!: string;
+
+  /** Birim kimliği (değer eşlemesinden) ya da boş. */
+  @IsString()
+  unit!: string;
+
+  /** Dosyadaki yazılış; hata mesajında görünür. */
+  @IsString()
+  @MaxLength(200)
+  unitRaw!: string;
+
+  @IsIn(['', ...PERSON_TYPES])
+  type!: '' | (typeof PERSON_TYPES)[number];
+
+  @IsString()
+  @MaxLength(200)
+  typeRaw!: string;
+
+  @IsString()
+  @MaxLength(254)
+  email!: string;
+
+  /** Statik grup adı; isteğe bağlı. */
+  @IsString()
+  @MaxLength(120)
+  group!: string;
+
+  /** Kaynakta oluşan uyarılar (ad bölme, hücrede iki numara…). */
+  @IsArray()
+  @IsString({ each: true })
+  @ArrayMaxSize(10)
+  warnings!: string[];
+}
+
+export class PreviewDto {
+  @IsString()
+  @MaxLength(260)
+  fileName!: string;
+
+  /** Dosya içeriğinin özeti; "bu dosya daha önce yüklendi" uyarısı bununla verilir. */
+  @IsString()
+  @MaxLength(128)
+  hash!: string;
+
+  @IsArray()
+  @ArrayMaxSize(MAX_ROWS)
+  @ValidateNested({ each: true })
+  @Type(() => ImportRowDto)
+  rows!: ImportRowDto[];
+}
+
+/** "Olası tekrar" satırındaki karar. */
+export class DecisionDto {
+  @IsIn(['update', 'new', 'skip'])
+  action!: 'update' | 'new' | 'skip';
+
+  @IsOptional()
+  @IsString()
+  targetId?: string;
+}
+
+/** "Gelen listede olmayanları pasife al" kapsamı. */
+export class DeactivateMissingDto {
+  @IsString()
+  unitId!: string;
+
+  @IsIn(['', ...PERSON_TYPES])
+  type!: '' | (typeof PERSON_TYPES)[number];
+}
+
+export class CommitDto {
+  @IsIn(['upsert', 'onlyNew'])
+  mode!: 'upsert' | 'onlyNew';
+
+  /** Satır numarası → karar. Yalnız olası tekrar satırları için gelir. */
+  @IsObject()
+  decisions!: Record<number, DecisionDto>;
+
+  /**
+   * Boş gelirse hiç kimse pasife alınmaz. Dolu gelmesi, kullanıcının ekranda kutuyu
+   * işaretleyip sayıyı onayladığı anlamına gelir.
+   */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => DeactivateMissingDto)
+  deactivateMissing!: DeactivateMissingDto | null;
+}
+
+export class LayoutDto {
+  @IsString()
+  @MaxLength(120)
+  name!: string;
+
+  @IsArray()
+  @IsString({ each: true })
+  @ArrayMaxSize(200)
+  headers!: string[];
+
+  /** Dosya başlığı → sistem alanı. */
+  @IsObject()
+  columns!: Record<string, string>;
+
+  /** Alan → dosyadaki değer → sistem değeri. */
+  @IsObject()
+  values!: Record<string, Record<string, string>>;
+}
+
+/** Pasife alma sihirbazının tek satırı. */
+export class DeactivateValueDto {
+  @IsInt()
+  @Min(1)
+  rowNo!: number;
+
+  @IsString()
+  @MaxLength(64)
+  value!: string;
+}
+
+export class DeactivatePreviewDto {
+  @IsString()
+  @MaxLength(260)
+  fileName!: string;
+
+  @IsIn(['externalRef', 'phone'])
+  key!: 'externalRef' | 'phone';
+
+  @IsArray()
+  @ArrayMaxSize(MAX_ROWS)
+  @ValidateNested({ each: true })
+  @Type(() => DeactivateValueDto)
+  values!: DeactivateValueDto[];
+}
