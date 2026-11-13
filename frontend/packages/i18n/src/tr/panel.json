@@ -2244,6 +2244,7 @@
     "deactTitle": "Birim pasife alınsın mı?",
     "deactText": "Pasif birim seçicilerde görünmez; kalıcı silinmez, yeniden aktifleştirilebilir. Eski raporlar etkilenmez.",
     "notEmpty": "Bu birimin altında aktif kişi veya aktif alt birim var; önce taşıyın ya da pasife alın.",
+    "tooDeep": "Birim ağacı en fazla {max} kademe olabilir.",
     "rootPassive": "Kurumun kök birimi pasife alınamaz.",
     "parentPassive": "Üst birim pasif. Önce üst birimi aktifleştirin.",
     "notEmptyCount": "Pasife alınamaz: altında {people} aktif kişi ve {children} aktif alt birim var. Kişiler pasif alt birimlere de bağlı olabilir.",
@@ -2279,6 +2280,7 @@
       "text": "{name} birimi ve {count, plural, one {# kişisi} other {# kişisi}} \"{to}\" altına taşınacak. Eski raporlar etkilenmez.",
       "cycle": "Bir birim kendi alt biriminin altına taşınamaz.",
       "nameTaken": "Hedefte aynı adlı bir birim var.",
+      "tooDeep": "Birim ağacı en fazla {max} kademe olabilir; taşınan ağaç bu sınırı aşıyor.",
       "error": "Taşınamadı. Tekrar deneyin."
     },
     "types": {

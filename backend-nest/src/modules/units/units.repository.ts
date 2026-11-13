@@ -273,6 +273,20 @@ export class UnitsRepository {
    * üstün yolu eklenir. Kişiler birimle gider; yayınlanmış raporlar kendi yolunu
    * sakladığı için etkilenmez.
    */
+  /**
+   * Alt ağacın yüksekliği: birimin kendisi 1, en derin torunu kaç kademe aşağıdaysa o kadar.
+   * Taşımada gerekir — taşınan ağacın tamamı derinlik sınırının içinde kalmalı.
+   */
+  async subtreeHeight(tenantId: string, path: string): Promise<number> {
+    const { rows } = await sql<{ h: number }>`
+      SELECT max(nlevel(u.path)) - nlevel(${path}::ltree) + 1 AS h
+        FROM org.units u
+       WHERE u.tenant_id = ${tenantId}::bigint AND u.path <@ ${path}::ltree
+    `.execute(this.db);
+
+    return Number(rows[0]?.h ?? 1);
+  }
+
   async moveSubtree(
     trx: Kysely<DB>,
     veri: {

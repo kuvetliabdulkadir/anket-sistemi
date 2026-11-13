@@ -53,6 +53,7 @@ export const PERMISSION_CATALOG: readonly PermissionDef[] = [
 
   // --- Kurum ---
   { code: 'units.manage', group: 'org', sensitive: false, note: 'Birim ağacını yönetir' },
+  { code: 'units.import', group: 'org', sensitive: false, note: 'Dosyadan birim ağacı aktarır' },
 
   // --- Ayarlar ---
   { code: 'messageTemplates.manage', group: 'settings', sensitive: false, note: 'Mesaj şablonlarını yönetir' },

@@ -919,6 +919,43 @@ describe('üçüncü tur düzeltmeleri', () => {
     expect(agac.body.canManageTypes).toBe(true);
   });
 
+  it('ağaç altı kademeden derinleşemez: ekleme ve taşıma reddedilir', async () => {
+    const oturum = await giris(ADMIN);
+
+    // Kök 1. kademe; altına beş kademe daha eklenince sınıra gelinir.
+    let ust = kokId;
+    const zincir: string[] = [];
+    for (let kademe = 2; kademe <= 6; kademe += 1) {
+      ust = await birimEkle(oturum, { name: `Kademe ${kademe}`, parentId: ust });
+      zincir.push(ust);
+    }
+
+    const res = await sunucu
+      .post('/api/units')
+      .set('Cookie', oturum)
+      .send(govde({ name: 'Yedinci Kademe', parentId: ust }))
+      .expect(409);
+    expect(res.body.code).toBe('UNIT_TOO_DEEP');
+    expect(res.body.details?.max ?? res.body.fields?.max).toBe('6');
+
+    // Taşımada taşınan ağacın tamamı sayılır: 2 kademelik ağaç 5. kademeye taşınamaz.
+    const ayri = await birimEkle(oturum, { name: 'Taşınacak', parentId: kokId });
+    await birimEkle(oturum, { name: 'Taşınacak Alt', parentId: ayri });
+    const tasima = await sunucu
+      .post(`/api/units/${ayri}/move`)
+      .set('Cookie', oturum)
+      .send({ parentId: zincir[3] })
+      .expect(409);
+    expect(tasima.body.code).toBe('UNIT_TOO_DEEP');
+
+    // Bir üst kademeye taşınabilir (tam sığar).
+    await sunucu
+      .post(`/api/units/${ayri}/move`)
+      .set('Cookie', oturum)
+      .send({ parentId: zincir[2] })
+      .expect(204);
+  });
+
   it('yalnız kendisi kapsamdaki birimin altına birim eklenemez (kayıt da açılmaz)', async () => {
     const oturum = await giris(YONETICI);
     const sube = await birimEkle(oturum, { name: 'Tek Şube' });

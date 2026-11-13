@@ -39,7 +39,8 @@
       "manage": "Grupları yönet"
     },
     "units": {
-      "manage": "Birimleri yönet"
+      "manage": "Birimleri yönet",
+      "import": "Dosyadan birim aktar"
     },
     "messageTemplates": {
       "manage": "Mesaj şablonlarını yönet"

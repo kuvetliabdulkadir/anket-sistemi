@@ -54,6 +54,8 @@ export function UnitForm({ open, editId, parentId, tree, onClose, onSaved }: Pro
       const code = err instanceof ApiError ? err.code : '';
       if (code === 'UNIT_NAME_TAKEN') setErrors({ name: f('nameTaken') });
       else if (code === 'UNIT_CODE_TAKEN') setErrors({ code: f('codeTaken') });
+      // Üst birim zaten en alt kademedeyse altına yeni birim açılamaz.
+      else if (code === 'UNIT_TOO_DEEP') setProblem(t('units.tooDeep', { max: (err instanceof ApiError && err.fields?.max) || '6' }));
       else setProblem(f('saveError'));
     } finally {
       setBusy(false);

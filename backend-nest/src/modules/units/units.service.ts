@@ -39,6 +39,13 @@ const MANAGE = 'units.manage';
 
 // --- Birim uçlarına özel hatalar. Kodlar ekrandaki metinlerle eşleşir. ---
 
+/**
+ * Ağacın en fazla kaç kademe derinleşebileceği. Kök 1. kademedir (depth 0).
+ * Kurum > bölge > tesis > bina > departman > takım zinciri altıya sığar; daha derin
+ * bir ağaç genelde bozuk dosyadan ya da yanlış taşımadan gelir.
+ */
+export const EN_FAZLA_KADEME = 6;
+
 const unitErrors = {
   /** Yok ya da kapsam dışı. */
   notFound: () => new ApiError(HttpStatus.NOT_FOUND, 'UNIT_NOT_FOUND'),
@@ -59,6 +66,9 @@ const unitErrors = {
       children: String(children),
     }),
   typeTaken: () => new ApiError(HttpStatus.CONFLICT, 'UNIT_TYPE_TAKEN'),
+  /** Ağaç altı kademeden derin olamaz. */
+  tooDeep: () =>
+    new ApiError(HttpStatus.CONFLICT, 'UNIT_TOO_DEEP', { max: String(EN_FAZLA_KADEME) }),
   /** İzin var ama kapsam yetmiyor (PermissionGuard ile aynı kod). */
   forbidden: () =>
     new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN', { permission: MANAGE }),
@@ -127,6 +137,9 @@ export class UnitsService {
     // eklenen birim kapsam DIŞINDA kalırdı: birim oluşur ama yönetici onu göremezdi
     // (eskiden kayıt açılıp 404 dönüyordu). Hiç oluşturmadan reddedilir.
     if (!scopeCovers(yetki.scope, ust.path + '.yeni')) throw unitErrors.forbidden();
+
+    // Üstün kademesi depth+1 (kök 1. kademe); yeni birim bir aşağısı olur.
+    if (ust.depth + 2 > EN_FAZLA_KADEME) throw unitErrors.tooDeep();
 
     const ad = squash(dto.name);
     const kod = normRef(dto.code) || null;
@@ -271,6 +284,10 @@ export class UnitsService {
     if (hedef.path === birim.path || hedef.path.startsWith(birim.path + '.')) {
       throw unitErrors.moveCycle();
     }
+
+    // Taşınan ağacın en derin yaprağı da sınırın içinde kalmalı.
+    const yukseklik = await this.repo.subtreeHeight(user.tenantId, birim.path);
+    if (hedef.depth + 1 + yukseklik > EN_FAZLA_KADEME) throw unitErrors.tooDeep();
 
     const eskiUstAdi = birim.parent_id
       ? ((await this.repo.findById(user.tenantId, birim.parent_id, yetki.scope))

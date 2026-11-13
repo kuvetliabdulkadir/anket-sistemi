@@ -33,7 +33,12 @@ export function MoveDialog({ unit, target, units, onClose, onMoved }: Props) {
       onMoved();
     } catch (e) {
       const code = e instanceof ApiError ? e.code : '';
-      setErr(f(code === 'UNIT_MOVE_CYCLE' ? 'cycle' : code === 'UNIT_NAME_TAKEN' ? 'nameTaken' : 'error'));
+      const anahtar =
+        code === 'UNIT_MOVE_CYCLE' ? 'cycle'
+        : code === 'UNIT_NAME_TAKEN' ? 'nameTaken'
+        : code === 'UNIT_TOO_DEEP' ? 'tooDeep'
+        : 'error';
+      setErr(f(anahtar, { max: (e instanceof ApiError && e.fields?.max) || '6' }));
     } finally {
       setBusy(false);
     }

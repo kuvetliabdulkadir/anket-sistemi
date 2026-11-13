@@ -15,6 +15,7 @@ export type Permission =
   | 'report.respondentList' | 'report.questionRespondents' | 'report.revealIdentity'
   | 'people.manage' | 'people.import' | 'people.revealPhone' | 'groups.manage'
   | 'units.manage'
+  | 'units.import'
   | 'messageTemplates.manage';
 
 /** Oturumdaki kişi (auth.me) */
