@@ -10,13 +10,14 @@
 // kendi tabloları (import_batches, import_rows, import_layouts) ve toplu okumalar var.
 import { Inject, Injectable } from '@nestjs/common';
 import { sql, type Kysely } from 'kysely';
-import { fold } from '../../common/text.js';
+import { fold, normRef } from '../../common/text.js';
 import { DATABASE } from '../../db/db.module.js';
 import type { Database } from '../../db/kysely.js';
 import type { DB } from '../../db/types.generated.js';
 import type { Scope } from '../auth/scope.js';
 import type { PersonType } from '../people/people.types.js';
 import type { CandidateRef, ExistingRow, SourceRow, SyncLookup } from './sync.types.js';
+import type { ExistingUnit, MissingUnit, UnitLookup } from './unit-sync.types.js';
 
 /** fold() ile aynı sadeleştirmeyi SQL tarafında yapan translate() çiftleri. */
 const KATLA_FROM = 'çğıöşüİ̇';
@@ -67,6 +68,89 @@ export class SyncRepository {
   }
 
   // --- Plan için toplu okumalar ---
+
+  /**
+   * Birim planının ihtiyaç duyduğu her şey: kurumun bütün ağacı ve tür listesi.
+   * Kurum ağacı birkaç yüz satırdır, tamamını okumak tek sorgu ve en basit yol.
+   * Kapsam kümesi boş bırakılırsa (yetki sınırsızsa) plan kapsam denetimi yapmaz.
+   */
+  async loadUnitLookup(tenantId: string, scope: Scope): Promise<UnitLookup> {
+    const { rows } = await sql<ExistingUnit>`
+      SELECT u.id::text AS id, u.name, u.code, u.parent_id::text AS parent_id,
+             u.path::text AS path, u.depth, u.type_id::text AS type_id, u.status::text AS status,
+             u.address, u.city, u.contact,
+             (SELECT count(*)::int FROM people.persons p
+               WHERE p.unit_id = u.id AND p.status = 'active') AS active_people,
+             (SELECT count(*)::int FROM org.units c
+               WHERE c.parent_id = u.id AND c.status = 'active') AS active_children
+        FROM org.units u
+       WHERE u.tenant_id = ${tenantId}::bigint
+       ORDER BY u.path
+    `.execute(this.db);
+
+    const { rows: turler } = await sql<{ id: string; name: string }>`
+      SELECT id::text AS id, name FROM org.unit_types WHERE tenant_id = ${tenantId}::bigint
+    `.execute(this.db);
+
+    const all = new Map<string, ExistingUnit>();
+    const byCode = new Map<string, ExistingUnit>();
+    const byParentAndName = new Map<string, ExistingUnit>();
+    const byName = new Map<string, ExistingUnit[]>();
+    let root: ExistingUnit | null = null;
+
+    for (const u of rows) {
+      all.set(u.id, u);
+      if (u.code) byCode.set(normRef(u.code), u);
+      byParentAndName.set(`${u.parent_id ?? 'KOK'}|${fold(u.name)}`, u);
+      byName.set(fold(u.name), [...(byName.get(fold(u.name)) ?? []), u]);
+      if (u.depth === 0 && !root) root = u;
+    }
+
+    // Kapsam kümesi: sınırsız yetkide boş bırakılır, plan o zaman denetim yapmaz.
+    const scopeIds = new Set<string>();
+    if (!scope.unlimited) {
+      for (const u of rows) {
+        const altta = scope.subtreePaths.some((p) => u.path === p || u.path.startsWith(`${p}.`));
+        const tam = scope.exactPaths.includes(u.path);
+        if (altta || tam) scopeIds.add(u.id);
+      }
+    }
+
+    return {
+      all,
+      byCode,
+      byParentAndName,
+      byName,
+      root,
+      types: new Map(turler.map((t) => [fold(t.name), t.id])),
+      scope: scopeIds,
+    };
+  }
+
+  /**
+   * Dosyada geçmeyen aktif birimler: pasife alma adayları. `eslesenler` plandaki
+   * eşleşen birim kimlikleridir; kök ve kapsam dışı birimler hiç gelmez.
+   */
+  async missingUnits(
+    tenantId: string,
+    scope: Scope,
+    eslesenler: readonly string[],
+  ): Promise<MissingUnit[]> {
+    const lookup = await this.loadUnitLookup(tenantId, scope);
+    const esles = new Set(eslesenler);
+
+    return [...lookup.all.values()]
+      .filter((u) => u.status === 'active' && u.depth > 0 && !esles.has(u.id))
+      .filter((u) => scope.unlimited || lookup.scope.has(u.id))
+      .map((u) => ({
+        id: u.id,
+        name: u.name,
+        path: u.path,
+        blocked: u.active_people > 0 || u.active_children > 0,
+        activePeople: u.active_people,
+        activeChildren: u.active_children,
+      }));
+  }
 
   /**
    * Planın ihtiyaç duyduğu her şeyi dört sorguyla okur.
