@@ -27,7 +27,8 @@
       "export": "Excel çıktısı",
       "rawComments": "Ham yorumları görme",
       "respondentList": "Kişi bazlı döküm (kim ne cevap verdi)",
-      "questionRespondents": "Soru bazlı döküm (bu cevabı kimler verdi)"
+      "questionRespondents": "Soru bazlı döküm (bu cevabı kimler verdi)",
+      "revealIdentity": "Anonim cevabın kimden geldiğini çözme"
     },
     "people": {
       "manage": "Kişileri yönet",
@@ -247,7 +248,7 @@
     "tabsLabel": "Yönetici sekmeleri",
     "tab": {
       "list": "Yöneticiler",
-      "pending": "Onay bekleyenler",
+      "pending": "Bekleyen davetler",
       "packages": "Yetki paketleri"
     },
     "pendingCount": "{count} kişi onay bekliyor",
@@ -304,7 +305,7 @@
     "filter": {
       "label": "Yönetici süzgeçleri",
       "search": "Ara",
-      "searchPh": "Ad, e-posta veya portal kimliği",
+      "searchPh": "Ad veya e-posta",
       "package": "Yetki paketi",
       "packageAll": "Tüm paketler",
       "status": "Durum",
@@ -357,12 +358,14 @@
       "invitedAt": "Davet edildi",
       "invitedBy": "Davet eden",
       "expiresAt": "Bağlantı geçerliliği",
-      "expired": "Süresi doldu"
+      "expired": "Süresi doldu",
+      "resend": "Daveti yenile",
+      "resentToast": "{name} için yeni davet bağlantısı üretildi."
     },
     "gen": {
       "identity": "Kimlik",
       "email": "E-posta",
-      "fromPortal": "Ad, e-posta ve portal kimliği portaldan gelir; burada değiştirilemez.",
+      "fromPortal": "Ad ve e-posta davet sırasında belirlenir; buradan değiştirilemez.",
       "hierarchy": "Kademe",
       "noParent": "Üst yönetici yok",
       "parentNote": "Üst yönetici, alt yöneticinin anketlerini görmez; yalnız alt yöneticinin yetki ve kapsamı üstününkini aşamaz.",

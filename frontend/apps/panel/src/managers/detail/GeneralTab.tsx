@@ -1,4 +1,4 @@
-// Genel sekmesi (tasarım 7.8.3): ad, e-posta, portal kimliği (portaldan gelir, salt okunur), durum, son giriş,
+// Genel sekmesi (tasarım 7.8.3): ad, e-posta, durum, son giriş,
 // üst yönetici seçici ve admin anahtarı. Admin kendi admin yetkisini kaldıramaz; son admin kaldırılamaz (sunucu da denetler).
 import type { ManagerDetail, ManagerListItem } from '@anket/api';
 import { formatDateTime, useTranslation } from '@anket/i18n';
@@ -40,7 +40,6 @@ export function GeneralTab({ d, f, all, adminCount, error }: Props) {
         <dl className="kv">
           <div className="kv__row"><dt>{t('mgr.col.name')}</dt><dd>{d.name}</dd></div>
           <div className="kv__row"><dt>{t('mgr.gen.email')}</dt><dd>{d.email || '—'}</dd></div>
-          <div className="kv__row"><dt>{t('mgr.col.email')}</dt><dd>{d.email || '—'}</dd></div>
           <div className="kv__row"><dt>{t('mgr.col.status')}</dt><dd><StatusBadge status={d.status} /></dd></div>
           <div className="kv__row"><dt>{t('mgr.col.lastLogin')}</dt><dd>{d.lastLoginAt ? formatDateTime(d.lastLoginAt) : t('mgr.never')}</dd></div>
         </dl>

@@ -1,4 +1,4 @@
-// Yöneticiler ve Yetkiler sekmeleri: Yöneticiler · Onay bekleyenler (sayı rozeti) · Yetki paketleri (tasarım 7.8).
+// Yöneticiler ve Yetkiler sekmeleri: Yöneticiler · Bekleyen davetler (sayı rozeti) · Yetki paketleri (tasarım 7.8).
 import { NavLink } from 'react-router';
 import { useTranslation } from '@anket/i18n';
 import { useManagers } from './queries';

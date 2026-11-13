@@ -2,13 +2,14 @@
 // kişiler. Portal kaldırıldığı için ekranın anlamı değişti (karar 2026-11-13):
 // "onay bekleyenler" yerine "davet edildi, henüz girmedi".
 //
-// "Yetki ver" yönetici detayını açar; "Daveti iptal et" bağlantıyı geçersiz kılar ve
+// "Yetki ver" yönetici detayını açar; "Daveti yenile" süresi dolmuş bağlantının yerine
+// yenisini üretir; "Daveti iptal et" bağlantıyı geçersiz kılar ve
 // kaydı pasife alır (kullanıcı silinmez, denetim kaydı ona bağlı).
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { ShieldCheck, UserCheck, UserX } from 'lucide-react';
-import { managersApi, type PendingUser } from '@anket/api';
+import { MailPlus, ShieldCheck, UserCheck, UserX } from 'lucide-react';
+import { managersApi, usersApi, type PendingUser } from '@anket/api';
 import { formatRelative, useTranslation } from '@anket/i18n';
 import { Button, EmptyState, ErrorState, Skeleton } from '@anket/ui';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -46,6 +47,20 @@ export function PendingUsersPage() {
     }
   }
 
+  /** Daveti yeniler: eski bağlantı düşer, yenisi üretilir. Süresi dolmuş satırda gerekir. */
+  async function yenidenDavet(u: PendingUser) {
+    setBusy(true);
+    try {
+      await usersApi.reinvite(u.id);
+      refreshManagers(qc);
+      toast(t('mgr.pending.resentToast', { name: u.name }));
+    } catch {
+      toast(t('mgr.err.save'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const davetZamani = (u: PendingUser) => (u.invitedAt ? formatRelative(u.invitedAt) : '—');
   /** Bağlantının durumu: süresi dolduysa uyarı, yoksa kalan geçerlilik. */
   const baglanti = (u: PendingUser) =>
@@ -53,6 +68,7 @@ export function PendingUsersPage() {
   const acts = (u: PendingUser) => (
     <div className="row-actions">
       <Button size="sm" icon={UserCheck} onClick={() => navigate(`/yoneticiler/${u.id}?sekme=permissions`)}>{t('mgr.pending.grant')}</Button>
+      {u.expired && <Button size="sm" variant="secondary" icon={MailPlus} disabled={busy} onClick={() => yenidenDavet(u)}>{t('mgr.pending.resend')}</Button>}
       <Button size="sm" variant="ghost" icon={UserX} onClick={() => setReject(u)}>{t('mgr.pending.reject')}</Button>
     </div>
   );

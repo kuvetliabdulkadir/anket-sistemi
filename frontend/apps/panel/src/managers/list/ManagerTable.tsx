@@ -45,7 +45,6 @@ export function ManagerTable({ items, menu }: Props) {
         <thead>
           <tr>
             <th scope="col">{c('name')}</th>
-            <th scope="col">{c('portal')}</th>
             <th scope="col">{c('parent')}</th>
             <th scope="col">{c('package')}</th>
             <th scope="col">{c('scope')}</th>
@@ -63,7 +62,6 @@ export function ManagerTable({ items, menu }: Props) {
                   <span className="table__sub">{m.email || '—'}</span>
                 </div>
               </td>
-              <td>{m.email || '—'}</td>
               <td>{m.parentName ?? '—'}</td>
               <td><PackageCell m={m} /></td>
               <td>{scope(m)}</td>

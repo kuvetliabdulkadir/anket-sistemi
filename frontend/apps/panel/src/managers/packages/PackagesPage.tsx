@@ -71,8 +71,13 @@ export function PackagesPage() {
         <EmptyState icon={Package} title={t('mgr.pkg.empty')} />
       ) : (
         <>
-          <h2 className="pkg-sec">{t('mgr.pkg.builtInTitle')}</h2>
-          <ul className="pkggrid">{list.filter((p) => p.builtIn).map(card)}</ul>
+          {/* Hazır paket kurumun elinde değil: yoksa başlığı da basmıyoruz, boş başlık kalmasın. */}
+          {list.some((p) => p.builtIn) && (
+            <>
+              <h2 className="pkg-sec">{t('mgr.pkg.builtInTitle')}</h2>
+              <ul className="pkggrid">{list.filter((p) => p.builtIn).map(card)}</ul>
+            </>
+          )}
           <h2 className="pkg-sec">{t('mgr.pkg.customTitle')}</h2>
           {list.some((p) => !p.builtIn) ? <ul className="pkggrid">{list.filter((p) => !p.builtIn).map(card)}</ul> : <p className="muted">{t('mgr.pkg.noCustom')}</p>}
         </>
