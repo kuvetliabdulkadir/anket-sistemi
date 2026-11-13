@@ -64,4 +64,15 @@ export class TemplatesController {
   ): Promise<void> {
     return this.templates.setDefault(user, id, istekIp(req));
   }
+
+  /** Varsayılanlığı kaldırır; şablon silinebilir hale gelir. Zaten değilse sessiz geçer. */
+  @Delete(':id/default')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  clearDefault(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<void> {
+    return this.templates.clearDefault(user, id, istekIp(req));
+  }
 }

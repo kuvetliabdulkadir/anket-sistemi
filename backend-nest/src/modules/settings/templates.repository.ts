@@ -124,6 +124,14 @@ export class TemplatesRepository {
     `.execute(trx);
   }
 
+  /** Varsayılanlığı kaldırır: kayıt durur, yalnız işaret düşer. */
+  async clearDefault(trx: Kysely<DB>, id: string): Promise<void> {
+    await sql`
+      UPDATE dist.message_templates SET is_default = false, updated_at = now()
+       WHERE id = ${id}::bigint
+    `.execute(trx);
+  }
+
   /**
    * Şablon kullanıldı mı: gönderimde seçili ya da gönderilmiş bir mesaja bağlı.
    * Kullanılmışsa SİLİNMEZ, pasife alınır — yoksa gönderim geçmişi hangi metnin

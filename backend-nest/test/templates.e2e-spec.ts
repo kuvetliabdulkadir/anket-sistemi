@@ -310,6 +310,32 @@ describe('mesaj şablonları — varsayılan ve silme', () => {
     expect(res.body.code).toBe('TEMPLATE_DEFAULT');
   });
 
+  it('varsayılandan çıkarılan şablon silinebilir (tek şablonlu kurum kilitlenmez)', async () => {
+    const oturum = await giris(ADMIN);
+    const t = await sunucu.post('/api/message-templates').set('Cookie', oturum).send(govde()).expect(201);
+    await sunucu.post(`/api/message-templates/${t.body.id}/default`).set('Cookie', oturum).expect(204);
+
+    await sunucu.delete(`/api/message-templates/${t.body.id}/default`).set('Cookie', oturum).expect(204);
+
+    const liste = await sunucu.get('/api/message-templates').set('Cookie', oturum).expect(200);
+    expect(liste.body.find((x: { id: string }) => x.id === t.body.id).isDefault).toBe(false);
+
+    // Artık silinebilir: başka şablonu varsayılan yapmaya gerek kalmadı.
+    await sunucu.delete(`/api/message-templates/${t.body.id}`).set('Cookie', oturum).expect(204);
+
+    const kayit = await pool.query(
+      `SELECT 1 FROM audit.log WHERE tenant_id = $1 AND action = 'messageTemplate.clearDefault'`,
+      [tenantId],
+    );
+    expect(kayit.rowCount).toBe(1);
+  });
+
+  it('varsayılan olmayan şablonda varsayılandan çıkarma hata vermez', async () => {
+    const oturum = await giris(ADMIN);
+    const t = await sunucu.post('/api/message-templates').set('Cookie', oturum).send(govde()).expect(201);
+    await sunucu.delete(`/api/message-templates/${t.body.id}/default`).set('Cookie', oturum).expect(204);
+  });
+
   it('kullanılmamış şablon silinir', async () => {
     const oturum = await giris(ADMIN);
     const t = await sunucu.post('/api/message-templates').set('Cookie', oturum).send(govde()).expect(201);

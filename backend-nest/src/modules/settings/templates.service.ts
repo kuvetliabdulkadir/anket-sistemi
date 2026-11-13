@@ -8,7 +8,8 @@
 //   1. Metin yer tutucu içerir: {ad} {anket_adi} {son_tarih} {link}. Tanınmayan yer
 //      tutucu reddedilir — gönderimde "{isim}" diye giden bir SMS kimseye yardım etmez.
 //   2. Davet şablonunda {link} ZORUNLU: linksiz davet anlamsız.
-//   3. Kanal + tür başına tek varsayılan; varsayılan şablon silinemez.
+//   3. Kanal + tür başına tek varsayılan; varsayılan şablon silinemez. Silebilmek için
+//      önce varsayılanlığı kaldırmak gerekir (tek şablonlu kurum kilitlenmesin).
 //   4. Kullanılmış şablon silinmez, pasife alınır: gönderim geçmişi hangi metnin
 //      gittiğini kaybetmemeli.
 import { HttpStatus, Injectable } from '@nestjs/common';
@@ -157,6 +158,27 @@ export class TemplatesService {
         tenantId: user.tenantId,
         actorId: user.userId,
         action: 'messageTemplate.setDefault',
+        subjectType: 'messageTemplate',
+        subjectId: id,
+        meta: { name: mevcut.name, kind: mevcut.kind, channel: mevcut.channel },
+        ip,
+      });
+    });
+  }
+
+  /** Varsayılanlığı kaldırır: işaret düşer, şablon silinebilir hale gelir. */
+  async clearDefault(user: SessionUser, id: string, ip: string | null): Promise<void> {
+    await this.yetki(user);
+    const mevcut = await this.sahiplik(user, id);
+    // Zaten varsayılan değilse yapacak bir şey yok; tekrar çağrılması hata değil.
+    if (!mevcut.is_default) return;
+
+    await this.repo.transaction(async (trx) => {
+      await this.repo.clearDefault(trx, id);
+      await this.audit.append(trx, {
+        tenantId: user.tenantId,
+        actorId: user.userId,
+        action: 'messageTemplate.clearDefault',
         subjectType: 'messageTemplate',
         subjectId: id,
         meta: { name: mevcut.name, kind: mevcut.kind, channel: mevcut.channel },

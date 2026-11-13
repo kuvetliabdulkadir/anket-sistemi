@@ -179,5 +179,15 @@ export const messageTemplateHandlers = [
     return new HttpResponse(null, { status: 204 });
   }),
 
+  http.delete('/api/message-templates/:id/default', async ({ params }) => {
+    await delay(250);
+    if (!canTemplates()) return forbidden();
+    const t = messageTemplates.find((x) => x.id === params.id);
+    if (!t) return notFound();
+    t.isDefault = false;
+    record({ ...me(), category: 'setting', action: 'templateDefaultCleared', target: t.name });
+    return new HttpResponse(null, { status: 204 });
+  }),
+
   /* ---------- Rapor etiketleri ---------- */
 ];

@@ -78,6 +78,13 @@
       "templateChanged": "Mesaj şablonu değiştirildi",
       "templateDeleted": "Mesaj şablonu silindi",
       "templateDefault": "Varsayılan şablon değişti",
+      "messageTemplate": {
+        "create": "Mesaj şablonu oluşturuldu",
+        "update": "Mesaj şablonu değiştirildi",
+        "delete": "Mesaj şablonu silindi",
+        "setDefault": "Varsayılan şablon değişti",
+        "clearDefault": "Şablon varsayılandan çıkarıldı"
+      },
       "tagCreated": "Rapor etiketi eklendi",
       "tagChanged": "Rapor etiketi değiştirildi",
       "categoryChanged": "Kategori değiştirildi",
@@ -585,6 +592,7 @@
       "default": "Varsayılan",
       "makeDefault": "Varsayılan yap",
       "defaultHint": "Varsayılan şablon silinemez",
+      "clearDefault": "Varsayılandan çıkar",
       "edit": "Düzenle",
       "delete": "Sil",
       "menu": "{name} için eylemler",
@@ -610,6 +618,7 @@
         "created": "{name} şablonu oluşturuldu.",
         "saved": "{name} şablonu kaydedildi.",
         "default": "Varsayılan şablon değişti.",
+        "cleared": "Şablon artık varsayılan değil.",
         "deleted": "Şablon silindi."
       }
     },

@@ -158,6 +158,8 @@ export const messageTemplatesApi = {
   /** Varsayılan şablon silinemez (409 TEMPLATE_DEFAULT) */
   remove: (id: string) => apiFetch<void>(`/message-templates/${id}`, { method: 'DELETE' }),
   setDefault: (id: string) => apiFetch<void>(`/message-templates/${id}/default`, { method: 'POST' }),
+  /** Varsayılanlığı kaldırır; şablon silinebilir hale gelir */
+  clearDefault: (id: string) => apiFetch<void>(`/message-templates/${id}/default`, { method: 'DELETE' }),
 };
 
 export const reportTagsApi = {
