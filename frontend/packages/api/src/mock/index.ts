@@ -22,7 +22,7 @@ import { groupHandlers } from './handlers/groups';
 import { importHandlers } from './handlers/imports';
 import { managerHandlers } from './handlers/managers';
 import { settingsCoreHandlers, settingsHandlers } from './handlers/settings';
-import { settingsListHandlers } from './handlers/settingsLists';
+import { messageTemplateHandlers, settingsListHandlers } from './handlers/settingsLists';
 import { auditHandlers } from './handlers/audit';
 
 export { FILL_SCENARIOS } from './handlers/fill';
@@ -49,6 +49,7 @@ const GROUPS: Array<[string, RequestHandler[]]> = [
   ['managers', managerHandlers], // yöneticiler + izin kataloğu + rol paketleri
   // Faz 1'de gerçek olan iki sekme (Genel, Saklama) ayrı grupta: tek tek canlıya alınabilsin.
   ['settingsCore', settingsCoreHandlers],
+  ['messageTemplates', messageTemplateHandlers], // Ayarlar > Mesaj şablonları (Faz 1'de gerçek)
   ['settings', [...settingsHandlers, ...settingsListHandlers]],
   ['audit', auditHandlers],
 ];

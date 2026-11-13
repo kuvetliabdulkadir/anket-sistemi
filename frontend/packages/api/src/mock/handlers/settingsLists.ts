@@ -43,61 +43,6 @@ function categoryRow(c: (typeof categories)[number]): CategoryAdmin {
 
 export const settingsListHandlers = [
   /* ---------- Mesaj şablonları ---------- */
-  http.get('/api/message-templates', async () => {
-    await delay(250);
-    if (!canTemplates()) return forbidden();
-    return HttpResponse.json(messageTemplates.map(({ ownerId: _o, ...t }) => t));
-  }),
-  http.post('/api/message-templates', async ({ request }) => {
-    await delay(350);
-    if (!canTemplates()) return forbidden();
-    const b = (await request.json()) as MessageTemplateBody;
-    const bad = checkTemplate(b);
-    if (bad) return invalid(bad);
-    const first = !messageTemplates.some((t) => t.kind === b.kind && t.channel === b.channel);
-    const t = { ...b, name: squash(b.name), text: b.text.trim(), id: `mt-${Date.now().toString(36)}`, isDefault: first, updatedAt: new Date().toISOString(), updatedBy: currentUser().name, ownerId: currentUser().id };
-    messageTemplates.push(t);
-    record({ ...me(), category: 'setting', action: 'templateCreated', target: t.name });
-    const { ownerId: _o, ...out } = t;
-    return HttpResponse.json(out, { status: 201 });
-  }),
-  http.put('/api/message-templates/:id', async ({ params, request }) => {
-    await delay(350);
-    if (!canTemplates()) return forbidden();
-    const t = messageTemplates.find((x) => x.id === params.id);
-    if (!t) return notFound();
-    const b = (await request.json()) as MessageTemplateBody;
-    const bad = checkTemplate(b, t.id);
-    if (bad) return invalid(bad);
-    // Varsayılan şablonun türü değiştirilemez (türsüz varsayılan kalmasın)
-    if (t.isDefault && b.kind !== t.kind) return conflict('TEMPLATE_DEFAULT');
-    const d = [['text', t.text, b.text.trim()], ['name', t.name, squash(b.name)]].filter(([, x, y]) => x !== y).map(([field, before, after]) => ({ field, before, after }));
-    Object.assign(t, { ...b, name: squash(b.name), text: b.text.trim(), updatedAt: new Date().toISOString(), updatedBy: currentUser().name });
-    record({ ...me(), category: 'setting', action: 'templateChanged', target: t.name, diff: d });
-    const { ownerId: _o, ...out } = t;
-    return HttpResponse.json(out);
-  }),
-  http.delete('/api/message-templates/:id', async ({ params }) => {
-    await delay(300);
-    if (!canTemplates()) return forbidden();
-    const i = messageTemplates.findIndex((x) => x.id === params.id);
-    if (i < 0) return notFound();
-    if (messageTemplates[i].isDefault) return conflict('TEMPLATE_DEFAULT');
-    record({ ...me(), category: 'setting', action: 'templateDeleted', target: messageTemplates[i].name });
-    messageTemplates.splice(i, 1);
-    return new HttpResponse(null, { status: 204 });
-  }),
-  http.post('/api/message-templates/:id/default', async ({ params }) => {
-    await delay(250);
-    if (!canTemplates()) return forbidden();
-    const t = messageTemplates.find((x) => x.id === params.id);
-    if (!t) return notFound();
-    messageTemplates.filter((x) => x.kind === t.kind && x.channel === t.channel).forEach((x) => { x.isDefault = x.id === t.id; });
-    record({ ...me(), category: 'setting', action: 'templateDefault', target: t.name });
-    return new HttpResponse(null, { status: 204 });
-  }),
-
-  /* ---------- Rapor etiketleri ---------- */
   http.get('/api/report-tags', async () => {
     await delay(200);
     return isAdmin() ? HttpResponse.json(reportTags) : forbidden();
@@ -172,4 +117,67 @@ export const settingsListHandlers = [
     record({ ...me(), category: 'setting', action: active ? 'categoryActivated' : 'categoryDeactivated', target: c.name });
     return new HttpResponse(null, { status: 204 });
   }),
+];
+
+/**
+ * Mesaj şablonları Faz 1 kapanışında GERÇEK oldu (backend: modules/settings/templates.*).
+ * Ayrı grupta duruyor ki `VITE_LIVE_GROUPS=messageTemplates` ile yalnız bu sekme canlıya
+ * alınabilsin; rapor etiketleri ve anket kategorileri kendi fazlarını bekliyor.
+ */
+export const messageTemplateHandlers = [
+  http.get('/api/message-templates', async () => {
+    await delay(250);
+    if (!canTemplates()) return forbidden();
+    return HttpResponse.json(messageTemplates.map(({ ownerId: _o, ...t }) => t));
+  }),
+  http.post('/api/message-templates', async ({ request }) => {
+    await delay(350);
+    if (!canTemplates()) return forbidden();
+    const b = (await request.json()) as MessageTemplateBody;
+    const bad = checkTemplate(b);
+    if (bad) return invalid(bad);
+    const first = !messageTemplates.some((t) => t.kind === b.kind && t.channel === b.channel);
+    const t = { ...b, name: squash(b.name), text: b.text.trim(), id: `mt-${Date.now().toString(36)}`, isDefault: first, updatedAt: new Date().toISOString(), updatedBy: currentUser().name, ownerId: currentUser().id };
+    messageTemplates.push(t);
+    record({ ...me(), category: 'setting', action: 'templateCreated', target: t.name });
+    const { ownerId: _o, ...out } = t;
+    return HttpResponse.json(out, { status: 201 });
+  }),
+  http.put('/api/message-templates/:id', async ({ params, request }) => {
+    await delay(350);
+    if (!canTemplates()) return forbidden();
+    const t = messageTemplates.find((x) => x.id === params.id);
+    if (!t) return notFound();
+    const b = (await request.json()) as MessageTemplateBody;
+    const bad = checkTemplate(b, t.id);
+    if (bad) return invalid(bad);
+    // Varsayılan şablonun türü değiştirilemez (türsüz varsayılan kalmasın)
+    if (t.isDefault && b.kind !== t.kind) return conflict('TEMPLATE_DEFAULT');
+    const d = [['text', t.text, b.text.trim()], ['name', t.name, squash(b.name)]].filter(([, x, y]) => x !== y).map(([field, before, after]) => ({ field, before, after }));
+    Object.assign(t, { ...b, name: squash(b.name), text: b.text.trim(), updatedAt: new Date().toISOString(), updatedBy: currentUser().name });
+    record({ ...me(), category: 'setting', action: 'templateChanged', target: t.name, diff: d });
+    const { ownerId: _o, ...out } = t;
+    return HttpResponse.json(out);
+  }),
+  http.delete('/api/message-templates/:id', async ({ params }) => {
+    await delay(300);
+    if (!canTemplates()) return forbidden();
+    const i = messageTemplates.findIndex((x) => x.id === params.id);
+    if (i < 0) return notFound();
+    if (messageTemplates[i].isDefault) return conflict('TEMPLATE_DEFAULT');
+    record({ ...me(), category: 'setting', action: 'templateDeleted', target: messageTemplates[i].name });
+    messageTemplates.splice(i, 1);
+    return new HttpResponse(null, { status: 204 });
+  }),
+  http.post('/api/message-templates/:id/default', async ({ params }) => {
+    await delay(250);
+    if (!canTemplates()) return forbidden();
+    const t = messageTemplates.find((x) => x.id === params.id);
+    if (!t) return notFound();
+    messageTemplates.filter((x) => x.kind === t.kind && x.channel === t.channel).forEach((x) => { x.isDefault = x.id === t.id; });
+    record({ ...me(), category: 'setting', action: 'templateDefault', target: t.name });
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  /* ---------- Rapor etiketleri ---------- */
 ];

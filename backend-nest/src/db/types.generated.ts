@@ -173,12 +173,29 @@ export interface DistMessages {
 export interface DistMessageTemplates {
   body: string;
   channel: DistChannel;
+  /**
+   * kurumsal: herkes kullanır · false: yalnız sahibi (created_by) kullanır
+   */
+  corporate: Generated<boolean>;
+  /**
+   * şablonu açan kullanıcı; kişisel şablonun sahibi. Eski kayıtlarda NULL olabilir
+   */
+  created_by: Int8 | null;
   deactivated_at: Timestamp | null;
   id: Generated<Int8>;
+  /**
+   * kanal + tür başına tek varsayılan (kısmi tekil indeks); varsayılan şablon silinemez
+   */
+  is_default: Generated<boolean>;
+  /**
+   * invite: davet · reminder: hatırlatma · takeover: devralma (müşteri takibi)
+   */
   kind: string;
   name: string;
   status: Generated<SysRecordStatus>;
   tenant_id: Int8;
+  updated_at: Generated<Timestamp>;
+  updated_by: Int8 | null;
   wa_approval: string | null;
   wa_template_name: string | null;
 }

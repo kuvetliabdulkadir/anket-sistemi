@@ -1,0 +1,64 @@
+// Mesaj şablonu uçları. Sözleşme: frontend/packages/api/src/settings.ts
+// (messageTemplatesApi). Yetki kuralı serviste: messageTemplates.manage.
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import type { Request } from 'express';
+import { istekIp } from '../../common/request-ip.js';
+import type { SessionUser } from '../auth/auth.repository.js';
+import { CurrentUser } from '../auth/current-user.decorator.js';
+import { SessionGuard } from '../auth/session.guard.js';
+import { TemplateDto } from './dto/template.dto.js';
+import { TemplatesService, type MessageTemplateFull } from './templates.service.js';
+
+@Controller('message-templates')
+@UseGuards(SessionGuard)
+@ApiTags('Ayarlar')
+export class TemplatesController {
+  constructor(private readonly templates: TemplatesService) {}
+
+  /** Kurumsal şablonlar + kullanıcının kendi kişisel şablonları. */
+  @Get()
+  list(@CurrentUser() user: SessionUser): Promise<MessageTemplateFull[]> {
+    return this.templates.list(user);
+  }
+
+  @Post()
+  create(
+    @CurrentUser() user: SessionUser,
+    @Body() dto: TemplateDto,
+    @Req() req: Request,
+  ): Promise<MessageTemplateFull> {
+    return this.templates.create(user, dto, istekIp(req));
+  }
+
+  @Put(':id')
+  update(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Body() dto: TemplateDto,
+    @Req() req: Request,
+  ): Promise<MessageTemplateFull> {
+    return this.templates.update(user, id, dto, istekIp(req));
+  }
+
+  /** Varsayılan şablon silinemez (409). Kullanılmış şablon pasife alınır. */
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  remove(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<void> {
+    return this.templates.remove(user, id, istekIp(req));
+  }
+
+  @Post(':id/default')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  setDefault(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<void> {
+    return this.templates.setDefault(user, id, istekIp(req));
+  }
+}
