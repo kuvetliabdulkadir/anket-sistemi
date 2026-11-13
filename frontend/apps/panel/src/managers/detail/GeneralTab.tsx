@@ -40,7 +40,7 @@ export function GeneralTab({ d, f, all, adminCount, error }: Props) {
         <dl className="kv">
           <div className="kv__row"><dt>{t('mgr.col.name')}</dt><dd>{d.name}</dd></div>
           <div className="kv__row"><dt>{t('mgr.gen.email')}</dt><dd>{d.email || '—'}</dd></div>
-          <div className="kv__row"><dt>{t('mgr.col.portal')}</dt><dd className="table__num">{d.portalSub}</dd></div>
+          <div className="kv__row"><dt>{t('mgr.col.email')}</dt><dd>{d.email || '—'}</dd></div>
           <div className="kv__row"><dt>{t('mgr.col.status')}</dt><dd><StatusBadge status={d.status} /></dd></div>
           <div className="kv__row"><dt>{t('mgr.col.lastLogin')}</dt><dd>{d.lastLoginAt ? formatDateTime(d.lastLoginAt) : t('mgr.never')}</dd></div>
         </dl>

@@ -33,7 +33,6 @@ export interface ManagerListItem {
   id: string;
   name: string;
   email: string;
-  portalSub: string;
   parentId: string | null;
   parentName: string | null;
   isAdmin: boolean;
@@ -42,6 +41,8 @@ export interface ManagerListItem {
   scopeSummary: { first: string | null; more: number }; // "Üretim Tesisi +2"; first null = tüm şirket
   status: ManagerStatus;
   lastLoginAt: string | null;
+  /** Aynı anda düzenleme kontrolü (satır sürümü). */
+  version: number;
 }
 
 export interface ManagerQuery {
@@ -51,14 +52,28 @@ export interface ManagerQuery {
   parentId?: string;
 }
 
-/** Portaldan ilk kez gelen kişi (HMAC paketinde gelirse unvan/birim) */
+/**
+ * Davet kuyruğu satırı: davet edildi, bağlantıyı henüz kullanmadı.
+ *
+ * Portal kaldırıldığı için (karar 2026-11-13) eski portal alanları yerine davetin
+ * kendisi veriliyor.
+ */
 export interface PendingUser {
   id: string;
   name: string;
-  portalSub: string;
-  portalTitle: string | null;
-  portalUnit: string | null;
-  firstLoginAt: string | null; // null = önceden kayıt, henüz giriş yapmadı
+  email: string;
+  invitedAt: string | null;
+  expiresAt: string | null;
+  invitedBy: string | null;
+  /** Bağlantının süresi doldu: "daveti yenile" gerekir. */
+  expired: boolean;
+}
+
+/** Yeni yönetici yanıtı: kayıt + davet bağlantısı (SMTP bağlanana kadar panelde gösterilir). */
+export interface CreatedManager {
+  manager: ManagerDetail;
+  link: string;
+  expiresAt: string;
 }
 
 export interface ManagerDetail extends ManagerListItem {
@@ -72,7 +87,6 @@ export interface ManagerDetail extends ManagerListItem {
   surveys: { total: number; active: number };
   transfers: { at: string; from: string; to: string; count: number }[];
   isSelf: boolean;
-  version: number; // aynı anda düzenleme kontrolü
 }
 
 export interface ManagerBody {
@@ -101,12 +115,12 @@ export const managersApi = {
   },
   pending: () => apiFetch<PendingUser[]>('/managers/pending'),
   get: (id: string) => apiFetch<ManagerDetail>(`/managers/${id}`),
-  /** Portalda henüz giriş yapmamış biri için önceden kayıt; detayına gidilip yetki verilir */
-  create: (body: { name: string; email: string; portalSub: string }) => apiFetch<ManagerDetail>('/managers', { method: 'POST', body }),
-  /** Onay bekleyen kişide kaydetmek aynı zamanda yetki vermektir (durum aktif olur) */
+  /** Yeni yönetici: parola alınmaz, e-postasına davet bağlantısı gider. */
+  create: (body: { name: string; email: string }) => apiFetch<CreatedManager>('/managers', { method: 'POST', body }),
+  /** Davet bekleyen kişide kaydetmek yetki vermektir; kişi parolasını kurunca aktif olur */
   update: (id: string, body: ManagerBody) => apiFetch<ManagerDetail>(`/managers/${id}`, { method: 'PUT', body }),
   reject: (id: string) => apiFetch<void>(`/managers/${id}/reject`, { method: 'POST' }),
-  /** Anketi varsa transferTo zorunlu (409 HAS_SURVEYS); son admin / kendisi pasife alınamaz */
+  /** Son admin ve kullanıcının kendisi pasife alınamaz. Anket devri Faz 2'de (transferTo şimdilik yok sayılır) */
   deactivate: (id: string, transferTo?: string) => apiFetch<void>(`/managers/${id}/deactivate`, { method: 'POST', body: { transferTo } }),
   reactivate: (id: string) => apiFetch<void>(`/managers/${id}/reactivate`, { method: 'POST' }),
   /** Anketleri ve raporları yeni sahibe geçirir; loglanır, iki tarafa bildirim gider */

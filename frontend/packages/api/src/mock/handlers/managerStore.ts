@@ -41,8 +41,9 @@ function scopeSummary(m: StoredManager): ManagerListItem['scopeSummary'] {
 
 export function listItem(m: StoredManager): ManagerListItem {
   return {
-    id: m.id, name: m.name, email: m.email, portalSub: m.portalSub, parentId: m.parentId, parentName: byId(m.parentId)?.name ?? null,
-    isAdmin: m.isAdmin, packageId: m.packageId, packageName: packageNameOf(m), scopeSummary: scopeSummary(m), status: m.status, lastLoginAt: m.lastLoginAt,
+    id: m.id, name: m.name, email: m.email, parentId: m.parentId, parentName: byId(m.parentId)?.name ?? null,
+    isAdmin: m.isAdmin, packageId: m.packageId, packageName: packageNameOf(m), scopeSummary: scopeSummary(m), status: m.status,
+    lastLoginAt: m.lastLoginAt, version: m.version,
   };
 }
 

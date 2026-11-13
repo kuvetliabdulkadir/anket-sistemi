@@ -1,5 +1,9 @@
-// Onay bekleyenler (tasarım 7.8.2, "/yoneticiler/bekleyen"): portaldan ilk kez gelenler ve önceden kaydedilenler.
-// "Yetki ver" yönetici detayını açar (kaydedince aktif olur); "Reddet" pasife alır.
+// Davet kuyruğu ("/yoneticiler/bekleyen"): davet edilmiş ama bağlantıyı henüz kullanmamış
+// kişiler. Portal kaldırıldığı için ekranın anlamı değişti (karar 2026-11-13):
+// "onay bekleyenler" yerine "davet edildi, henüz girmedi".
+//
+// "Yetki ver" yönetici detayını açar; "Daveti iptal et" bağlantıyı geçersiz kılar ve
+// kaydı pasife alır (kullanıcı silinmez, denetim kaydı ona bağlı).
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -42,8 +46,10 @@ export function PendingUsersPage() {
     }
   }
 
-  const portal = (u: PendingUser) => [u.portalTitle, u.portalUnit].filter(Boolean).join(' · ') || '—';
-  const first = (u: PendingUser) => (u.firstLoginAt ? formatRelative(u.firstLoginAt) : t('mgr.pending.notYet'));
+  const davetZamani = (u: PendingUser) => (u.invitedAt ? formatRelative(u.invitedAt) : '—');
+  /** Bağlantının durumu: süresi dolduysa uyarı, yoksa kalan geçerlilik. */
+  const baglanti = (u: PendingUser) =>
+    u.expired ? t('mgr.pending.expired') : u.expiresAt ? formatRelative(u.expiresAt) : t('mgr.pending.notYet');
   const acts = (u: PendingUser) => (
     <div className="row-actions">
       <Button size="sm" icon={UserCheck} onClick={() => navigate(`/yoneticiler/${u.id}?sekme=permissions`)}>{t('mgr.pending.grant')}</Button>
@@ -70,9 +76,10 @@ export function PendingUsersPage() {
                 <thead>
                   <tr>
                     <th scope="col">{t('mgr.col.name')}</th>
-                    <th scope="col">{t('mgr.col.portal')}</th>
-                    <th scope="col">{t('mgr.pending.portalInfo')}</th>
-                    <th scope="col">{t('mgr.pending.firstLogin')}</th>
+                    <th scope="col">{t('mgr.col.email')}</th>
+                    <th scope="col">{t('mgr.pending.invitedAt')}</th>
+                    <th scope="col">{t('mgr.pending.invitedBy')}</th>
+                    <th scope="col">{t('mgr.pending.expiresAt')}</th>
                     <th scope="col"><span className="sr-only">{t('mgr.col.actions')}</span></th>
                   </tr>
                 </thead>
@@ -80,9 +87,10 @@ export function PendingUsersPage() {
                   {data.map((u) => (
                     <tr key={u.id}>
                       <td className="table__main">{u.name}</td>
-                      <td className="table__num">{u.portalSub}</td>
-                      <td>{portal(u)}</td>
-                      <td className="wdate">{first(u)}</td>
+                      <td>{u.email || '—'}</td>
+                      <td className="wdate">{davetZamani(u)}</td>
+                      <td>{u.invitedBy ?? '—'}</td>
+                      <td className={u.expired ? 'wdate is-err' : 'wdate'}>{baglanti(u)}</td>
                       <td className="num">{acts(u)}</td>
                     </tr>
                   ))}
@@ -93,8 +101,9 @@ export function PendingUsersPage() {
             <ul className="scards">
               {data.map((u) => (
                 <li key={u.id} className="scard">
-                  <div className="table__main"><strong>{u.name}</strong><span className="table__sub">{u.portalSub} · {portal(u)}</span></div>
-                  <span className="muted small">{t('mgr.pending.firstLogin')}: {first(u)}</span>
+                  <div className="table__main"><strong>{u.name}</strong><span className="table__sub">{u.email}</span></div>
+                  <span className="muted small">{t('mgr.pending.invitedAt')}: {davetZamani(u)}</span>
+                  <span className="muted small">{t('mgr.pending.expiresAt')}: {baglanti(u)}</span>
                   {acts(u)}
                 </li>
               ))}

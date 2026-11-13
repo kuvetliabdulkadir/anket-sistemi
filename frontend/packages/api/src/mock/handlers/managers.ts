@@ -5,7 +5,7 @@ import type { ManagerBody, ManagerQuery, ManagerScope, PendingUser } from '../..
 import type { Permission } from '../../panel';
 import { audit, record } from '../data/audit';
 import { CATALOG, effectivePerms, managers, packageNameOf, packages, type StoredManager } from '../data/managers';
-import { fold, normRef, squash, trLower } from '../data/normalize';
+import { fold, squash, trLower } from '../data/normalize';
 import { units } from '../data/org';
 import { rules } from './automations';
 import { activeAdmins, byId, countScope, covered, detail, listItem, parentLimit, roots, surveyCounts, validate } from './managerStore';
@@ -67,7 +67,7 @@ export const managerHandlers = [
       .filter((m) => !q.status || q.status === 'all' ? true : m.status === q.status)
       .filter((m) => !q.packageId || (q.packageId === 'admin' ? m.isAdmin : m.packageId === q.packageId && !m.isAdmin))
       .filter((m) => !q.parentId || m.parentId === q.parentId)
-      .filter((m) => !term || fold(m.name).includes(term) || fold(m.email).includes(term) || fold(m.portalSub).includes(term))
+      .filter((m) => !term || fold(m.name).includes(term) || fold(m.email).includes(term))
       .sort((a, b) => a.name.localeCompare(b.name, 'tr'))
       .map(listItem);
     return HttpResponse.json({ items, pendingCount: managers.filter((m) => m.status === 'pending').length });
@@ -77,8 +77,8 @@ export const managerHandlers = [
     await delay(250);
     if (!isAdmin()) return forbidden();
     return HttpResponse.json(managers.filter((m) => m.status === 'pending')
-      .map((m): PendingUser => ({ id: m.id, name: m.name, portalSub: m.portalSub, portalTitle: m.portalTitle, portalUnit: m.portalUnit, firstLoginAt: m.lastLoginAt ? m.firstLoginAt : null }))
-      .sort((a, b) => (b.firstLoginAt ?? '').localeCompare(a.firstLoginAt ?? '')));
+      .map((m): PendingUser => ({ id: m.id, name: m.name, email: m.email, invitedAt: m.firstLoginAt, expiresAt: null, invitedBy: null, expired: false }))
+      .sort((a, b) => (b.invitedAt ?? '').localeCompare(a.invitedAt ?? '')));
   }),
 
   http.post('/api/managers/scope-preview', async ({ request }) => {
@@ -104,16 +104,15 @@ export const managerHandlers = [
   http.post('/api/managers', async ({ request }) => {
     await delay(350);
     if (!isAdmin()) return forbidden();
-    const b = (await request.json()) as { name: string; email: string; portalSub: string };
+    const b = (await request.json()) as { name: string; email: string };
     const fields: Record<string, string> = {};
     if (!squash(b.name)) fields.name = 'required';
-    if (!normRef(b.portalSub)) fields.portalSub = 'required';
-    else if (managers.some((m) => normRef(m.portalSub) === normRef(b.portalSub))) fields.portalSub = 'taken';
+
     if (b.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email.trim())) fields.email = 'invalid';
     else if (b.email.trim() && managers.some((m) => m.email && trLower(m.email) === trLower(b.email))) fields.email = 'taken';
     if (Object.keys(fields).length) return err('VALIDATION', 422, { fields });
     const m: StoredManager = {
-      id: `u-${Date.now().toString(36)}`, name: squash(b.name), email: b.email.trim(), portalSub: normRef(b.portalSub), parentId: null, isAdmin: false,
+      id: `u-${Date.now().toString(36)}`, name: squash(b.name), email: b.email.trim(), portalSub: '', parentId: null, isAdmin: false,
       packageId: null, extra: [], removed: [], sensitiveUntil: {}, scope: { unitIds: [], types: ['employee'] }, status: 'pending',
       lastLoginAt: null, firstLoginAt: new Date().toISOString(), portalTitle: null, portalUnit: null, transfers: [], version: 1,
     };

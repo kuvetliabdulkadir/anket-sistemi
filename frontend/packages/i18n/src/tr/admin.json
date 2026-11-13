@@ -224,13 +224,13 @@
     },
     "col": {
       "name": "Ad",
-      "portal": "Portal kimliği",
       "parent": "Üst yönetici",
       "package": "Yetki paketi",
       "scope": "Gönderim kapsamı",
       "status": "Durum",
       "lastLogin": "Son giriş",
-      "actions": "Eylemler"
+      "actions": "Eylemler",
+      "email": "E-posta"
     },
     "view": {
       "label": "Görünüm",
@@ -258,41 +258,42 @@
     "add": {
       "button": "Yönetici ekle",
       "title": "Yönetici ekle",
-      "note": "Kişiler normalde portaldan ilk girişte kendiliğinden oluşur. Henüz giriş yapmamış biri için önceden kayıt açabilirsiniz; ardından yetkisini verirsiniz.",
-      "portalSub": "Portal kimliği",
-      "portalSubHint": "Portaldaki kullanıcı kimliği (ör. P-0420). Girişte bu kimlikle eşleşir.",
+      "note": "Ad ve e-posta yeterli. Parolayı siz belirlemezsiniz: kişiye tek kullanımlık bir bağlantı gider, parolasını kendisi kurar.",
       "name": "Ad soyad",
       "email": "E-posta",
-      "emailHint": "İsteğe bağlı. Bildirimler için kullanılır.",
-      "save": "Kaydet ve yetki ver",
+      "emailHint": "Davet bağlantısı buraya gider; zorunlu.",
+      "save": "Davet gönder",
       "err": {
         "name": {
           "required": "Ad soyad gerekli."
         },
-        "portalSub": {
-          "required": "Portal kimliği gerekli.",
-          "taken": "Bu portal kimliğiyle kayıtlı bir yönetici var."
-        },
         "email": {
+          "required": "E-posta gerekli.",
           "invalid": "Geçerli bir e-posta adresi yazın.",
           "taken": "Bu e-posta başka bir yöneticide kayıtlı."
         }
-      }
+      },
+      "linkTitle": "Davet bağlantısı",
+      "linkHint": "E-posta gönderimi bağlanana kadar bağlantıyı siz iletiyorsunuz. 24 saat geçerli.",
+      "copy": "Kopyala",
+      "copied": "Kopyalandı"
     },
     "pending": {
-      "intro": "Portaldan ilk kez gelen ve henüz yetki verilmemiş kişiler. Yetki verilene kadar yalnız Bekleyen Anketlerim sayfasını görürler.",
-      "empty": "Onay bekleyen kullanıcı yok.",
-      "portalInfo": "Portaldaki unvan / birim",
-      "firstLogin": "İlk giriş",
-      "notYet": "Henüz giriş yapmadı",
+      "intro": "Davet edilmiş ama bağlantıyı henüz kullanmamış kişiler. Parolasını kurana kadar panele giremezler.",
+      "empty": "Bekleyen davet yok.",
+      "notYet": "Henüz kullanılmadı",
       "grant": "Yetki ver",
-      "reject": "Reddet",
-      "rejectTitle": "Kullanıcı reddedilsin mi",
-      "rejectText": "{name} pasife alınır ve panelde yönetim yetkisi almaz. Daha sonra Yöneticiler listesinden aktifleştirebilirsiniz.",
+      "reject": "Daveti iptal et",
+      "rejectTitle": "Davet iptal edilsin mi",
+      "rejectText": "{name} için gönderilen bağlantı geçersiz olur ve kayıt pasife alınır. Daha sonra Yöneticiler listesinden aktifleştirip yeniden davet edebilirsiniz.",
       "bandTitle": "Henüz yetki verilmedi",
-      "band": "Portaldan ilk kez giriş yaptı. Yetki paketi ve gönderim kapsamını seçip kaydedince aktif olur.",
+      "band": "Davet gönderildi. Yetki paketi ve gönderim kapsamını seçip kaydedin; kişi parolasını kurunca aktif olur.",
       "saveHint": "Yetki paketi ve kapsamı seçip kaydedin.",
-      "saveGrant": "Yetki ver ve kaydet"
+      "saveGrant": "Yetki ver ve kaydet",
+      "invitedAt": "Davet edildi",
+      "invitedBy": "Davet eden",
+      "expiresAt": "Bağlantı geçerliliği",
+      "expired": "Süresi doldu"
     },
     "gen": {
       "identity": "Kimlik",

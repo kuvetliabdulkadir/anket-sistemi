@@ -105,7 +105,7 @@ export function ManagerDetailPage() {
           <h1 className="page-title">{d.name}</h1>
           <div className="wstatus">
             <StatusBadge status={d.status} />
-            <span className="muted small">{d.portalSub}{d.email ? ` · ${d.email}` : ''}</span>
+            <span className="muted small">{d.email || '—'}</span>
           </div>
         </div>
         <div className="wave-head__acts">
