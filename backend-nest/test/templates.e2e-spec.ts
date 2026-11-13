@@ -323,9 +323,12 @@ describe('mesaj şablonları — varsayılan ve silme', () => {
     // Artık silinebilir: başka şablonu varsayılan yapmaya gerek kalmadı.
     await sunucu.delete(`/api/message-templates/${t.body.id}`).set('Cookie', oturum).expect(204);
 
+    // Kaydı şablonun kimliğiyle arıyoruz: günlük testler arasında temizlenmiyor,
+    // yalnız eyleme bakmak önceki çalıştırmaların kayıtlarını da sayardı.
     const kayit = await pool.query(
-      `SELECT 1 FROM audit.log WHERE tenant_id = $1 AND action = 'messageTemplate.clearDefault'`,
-      [tenantId],
+      `SELECT 1 FROM audit.log
+        WHERE tenant_id = $1 AND action = 'messageTemplate.clearDefault' AND subject_id = $2`,
+      [tenantId, t.body.id],
     );
     expect(kayit.rowCount).toBe(1);
   });
