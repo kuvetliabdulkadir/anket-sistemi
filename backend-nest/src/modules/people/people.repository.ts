@@ -356,6 +356,30 @@ export class PeopleRepository {
 
   // --- Yazma ---
 
+  /**
+   * Verilen kişilerden, numarası BAŞKA bir aktif kişide duranların kimlikleri.
+   * Toplu aktifleştirmede gerekiyor: şemadaki numara tekilliği yalnız aktifleri kapsıyor,
+   * yani kişi pasifken numarası başkasına verilmiş olabilir. Kişi başına sorgu atmamak
+   * için tek seferde sorulur.
+   */
+  async phoneTakenBy(tenantId: string, ids: readonly string[]): Promise<Set<string>> {
+    const sayilar = ids.filter((x) => /^\d+$/.test(x));
+    if (sayilar.length === 0) return new Set();
+
+    const { rows } = await sql<{ id: string }>`
+      SELECT p.id::text AS id
+        FROM people.persons p
+        JOIN people.persons o
+          ON o.tenant_id = p.tenant_id AND o.phone_bidx = p.phone_bidx
+         AND o.id <> p.id AND o.status = 'active'
+       WHERE p.tenant_id = ${tenantId}::bigint
+         AND p.phone_bidx IS NOT NULL
+         AND p.id = ANY(${sql.raw(`ARRAY[${sayilar.join(',')}]::bigint[]`)})
+    `.execute(this.db);
+
+    return new Set(rows.map((r) => r.id));
+  }
+
   /** Kontrol ile yazma arasına başka istek girmesin diye kaydı kilitler. */
   async lockPerson(trx: Kysely<DB>, id: string): Promise<void> {
     await sql`SELECT 1 FROM people.persons WHERE id = ${id}::bigint FOR UPDATE`.execute(trx);

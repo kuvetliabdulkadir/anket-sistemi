@@ -104,7 +104,8 @@ export interface HistoryRow {
   reason: string | null;
 }
 
-export type BulkAction = 'addToGroup' | 'changeUnit' | 'deactivate';
+/** Toplu işlem. 'reactivate' yalnız pasif kayıtlarda anlamlıdır. */
+export type BulkAction = 'addToGroup' | 'changeUnit' | 'deactivate' | 'reactivate';
 
 const qs = (o: object) => {
   const p = new URLSearchParams();

@@ -27,7 +27,7 @@ import { normalizePerson } from '../people/person-rules.js';
 import { buildPlan } from '../sync/plan.js';
 import { SyncApplyService } from '../sync/apply.js';
 import { SyncRepository, type BatchRow } from '../sync/sync.repository.js';
-import type { PlannedRow, SourceRow, SyncLookup } from '../sync/sync.types.js';
+import type { ExistingRow, PlannedRow, SourceRow, SyncLookup } from '../sync/sync.types.js';
 import type { CommitDto, DeactivatePreviewDto, LayoutDto, PreviewDto } from './dto/import.dto.js';
 import type {
   BatchMeta,
@@ -232,25 +232,39 @@ export class ImportsService {
 
   // --- Excel ile pasife alma ---
 
+  /**
+   * Pasife alınacakların ön kontrolü. Üç anahtar: sicil / cari kod, telefon, ad + soyad.
+   *
+   * Ada göre eşleştirme ÖZEL: aynı ada birden fazla kişi uyabilir. O satır pasife
+   * ALINMAZ, "ambiguous" listesine düşer — hangisi olduğu belli değilken birini kapatmak
+   * yanlış kişiyi kapatmak olur. Dosyada birim kolonu varsa daraltıcı olarak kullanılır.
+   */
   async deactivatePreview(user: SessionUser, dto: DeactivatePreviewDto): Promise<DeactivatePreview> {
     const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
     const birimler = await this.repo.units(user.tenantId, yetki.scope);
 
-    // Anahtarları normalleştir; aynı değer iki satırda geçiyorsa ikincisi atlanır.
+    // Satırın anahtarı: telefon normalleştirilir, sicil büyük harfe çevrilir, ad sadeleşir.
     const cozulmus = dto.values.map((v) => ({
       rowNo: v.rowNo,
       value: v.value,
-      key: dto.key === 'phone' ? normPhone(v.value) : normRef(v.value) || null,
+      unit: (v.unit ?? '').trim(),
+      key:
+        dto.key === 'phone'
+          ? normPhone(v.value)
+          : dto.key === 'name'
+            ? fold(v.value) || null
+            : normRef(v.value) || null,
     }));
 
-    const refler = cozulmus.map((c) => c.key).filter((k): k is string => !!k && dto.key !== 'phone');
-    const bidxler = cozulmus
-      .filter((c) => c.key && dto.key === 'phone')
-      .map((c) => this.crypto.phoneIndex(c.key!));
-
-    const [byRef, byPhone] = await Promise.all([
-      this.repo.byRef(user.tenantId, refler),
-      this.repo.byPhone(user.tenantId, bidxler),
+    const anahtarlar = cozulmus.map((c) => c.key).filter((k): k is string => !!k);
+    const [byRef, byPhone, byName] = await Promise.all([
+      dto.key === 'externalRef' ? this.repo.byRef(user.tenantId, anahtarlar) : new Map(),
+      dto.key === 'phone'
+        ? this.repo.byPhone(user.tenantId, anahtarlar.map((k) => this.crypto.phoneIndex(k)))
+        : new Map(),
+      dto.key === 'name'
+        ? this.repo.byName(user.tenantId, yetki.scope, anahtarlar)
+        : new Map<string, ExistingRow[]>(),
     ]);
 
     const cikti: DeactivatePreview = {
@@ -260,6 +274,7 @@ export class ImportsService {
       notFound: [],
       lockedSource: [],
       duplicateInFile: [],
+      ambiguous: [],
     };
     const gorulen = new Set<string>();
     const secilen: { rowNo: number; personId: string }[] = [];
@@ -269,26 +284,61 @@ export class ImportsService {
         cikti.notFound.push({ rowNo: c.rowNo, value: c.value });
         continue;
       }
-      if (gorulen.has(c.key)) {
+      // Ada göre eşleştirmede daraltıcı birim anahtarın parçasıdır: aynı ad iki ayrı
+      // birimde geçiyorsa bu "dosyada tekrar" değildir.
+      const tekillik = c.unit ? `${c.key}|${fold(c.unit)}` : c.key;
+      if (gorulen.has(tekillik)) {
         cikti.duplicateInFile.push({ rowNo: c.rowNo, value: c.value });
         continue;
       }
-      gorulen.add(c.key);
+      gorulen.add(tekillik);
 
-      const kayit =
+      // Anahtara uyan kayıtlar. Ada göre eşleştirmede birden fazla olabilir.
+      let adaylar: ExistingRow[] =
         dto.key === 'phone'
-          ? byPhone.get(this.crypto.phoneIndex(c.key).toString('hex'))?.[0]
-          : byRef.get(c.key);
+          ? (byPhone.get(this.crypto.phoneIndex(c.key).toString('hex')) ?? [])
+          : dto.key === 'name'
+            ? (byName.get(c.key) ?? [])
+            : [byRef.get(c.key)].filter((x): x is ExistingRow => !!x);
 
       // Kapsam dışı kayıt "bulunamadı"dır: var olduğunu söylemek bile bilgi sızdırır.
-      if (!kayit || !birimler.scope.has(kayit.unit_id)) {
+      adaylar = adaylar.filter((k) => birimler.scope.has(k.unit_id));
+
+      // Birim daraltıcısı: adı ya da kodu yazılabilir.
+      if (dto.key === 'name' && c.unit) {
+        const aranan = fold(c.unit);
+        const daralmis = adaylar.filter(
+          (k) => fold(k.unit_name) === aranan || fold(k.unit_code ?? '') === aranan,
+        );
+        // Daraltıcı hiçbir adayla eşleşmiyorsa yok sayılır: yazım hatası yüzünden
+        // "bulunamadı" demek, belirsizliği göstermekten daha kötü.
+        if (daralmis.length > 0) adaylar = daralmis;
+      }
+
+      if (adaylar.length === 0) {
         cikti.notFound.push({ rowNo: c.rowNo, value: c.value });
         continue;
       }
-      if (kayit.status === 'passive') {
+
+      const aktifler = adaylar.filter((k) => k.status === 'active');
+      if (aktifler.length === 0) {
+        // Hepsi pasif: iş yok.
         cikti.alreadyInactive += 1;
         continue;
       }
+      if (aktifler.length > 1) {
+        cikti.ambiguous.push({
+          rowNo: c.rowNo,
+          value: c.value,
+          matches: aktifler.map((k) => ({
+            name: `${k.first_name} ${k.last_name}`,
+            unit: k.unit_name,
+          })),
+        });
+        continue;
+      }
+
+      const kayit = aktifler[0]!;
       const ad = `${kayit.first_name} ${kayit.last_name}`;
       if (kayit.source === 'integration') {
         cikti.lockedSource.push({ rowNo: c.rowNo, name: ad });
@@ -308,7 +358,7 @@ export class ImportsService {
         fileName: dto.fileName,
         contentHash: null,
         columnMap: meta,
-        errorCt: cikti.notFound.length,
+        errorCt: cikti.notFound.length + cikti.ambiguous.length,
       });
 
       await this.repo.insertRows(

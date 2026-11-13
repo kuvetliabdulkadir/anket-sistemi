@@ -99,6 +99,11 @@ export const peopleHandlers = [
         if (isLocked(p) || !value || p.unitId === value || !scopeUnits().has(value)) return void (skipped += 1);
         log(p.id, 'Birim', unitName(p.unitId), unitName(value));
         Object.assign(p, { unitId: value, updatedAt: now(), version: p.version + 1 });
+      } else if (action === 'reactivate') {
+        // Zaten aktif olan ve birimi pasife alınmış kayıt atlanır (tekil aktifleştirmenin kuralı)
+        if (p.active || !scopeUnits().has(p.unitId)) return void (skipped += 1);
+        log(p.id, 'Durum', 'Pasif', 'Aktif');
+        Object.assign(p, { active: true, updatedAt: now(), version: p.version + 1 });
       } else {
         // Zaten pasif ve kaynağı kilitli kayıt sayılır ama değiştirilmez
         if (!p.active || isLocked(p)) return void (skipped += 1);

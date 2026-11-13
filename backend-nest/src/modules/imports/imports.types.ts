@@ -74,6 +74,11 @@ export interface DeactivatePreview {
   /** Entegrasyon kaydı: kaynağında kapatılmalı. */
   lockedSource: { rowNo: number; name: string }[];
   duplicateInFile: { rowNo: number; value: string }[];
+  /**
+   * Ada göre eşleştirmede birden fazla kişiye uyan satırlar. PASİFE ALINMAZ: hangisi
+   * olduğu belli değilken birini kapatmak yanlış kişiyi kapatmak olur.
+   */
+  ambiguous: { rowNo: number; value: string; matches: { name: string; unit: string }[] }[];
 }
 
 /** Dosyada olmayanların sayısı (ekranda onay kutusunun yanında görünür). */
@@ -86,8 +91,8 @@ export interface ImportReport {
   rows: { rowNo: number; result: string }[];
 }
 
-/** Pasife alma sihirbazının anahtarı. */
-export type DeactivateKey = 'externalRef' | 'phone';
+/** Pasife alma sihirbazının anahtarı. 'name' = ad + soyad. */
+export type DeactivateKey = 'externalRef' | 'phone' | 'name';
 
 /** Parti üst verisi (column_map içinde taşınan iş türü). */
 export interface BatchMeta {

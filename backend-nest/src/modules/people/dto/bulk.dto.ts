@@ -4,7 +4,7 @@
 // sınır olmadan tek istek veritabanını uzun süre kilitli tutardı.
 import { ArrayMaxSize, ArrayNotEmpty, IsArray, IsIn, IsOptional, IsString } from 'class-validator';
 
-export const BULK_ACTIONS = ['addToGroup', 'changeUnit', 'deactivate'] as const;
+export const BULK_ACTIONS = ['addToGroup', 'changeUnit', 'deactivate', 'reactivate'] as const;
 
 export class BulkDto {
   @IsIn(BULK_ACTIONS)
@@ -16,7 +16,7 @@ export class BulkDto {
   @IsString({ each: true })
   ids!: string[];
 
-  /** addToGroup → grup kimliği, changeUnit → birim kimliği. deactivate'te kullanılmaz. */
+  /** addToGroup → grup kimliği, changeUnit → birim kimliği. deactivate/reactivate'te kullanılmaz. */
   @IsOptional()
   @IsString()
   value?: string;

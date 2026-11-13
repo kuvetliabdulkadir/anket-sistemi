@@ -1,11 +1,12 @@
-// Excel ile pasife al (tasarım 7.6.2 sonu, "/kisiler/pasife-al"): dosya (tek kolon: sicil/cari kod veya telefon) →
+// Excel ile pasife al (tasarım 7.6.2 sonu, "/kisiler/pasife-al"): dosya (sicil/cari kod, telefon ya da ad+soyad kolonu) →
 // eşleşme önizlemesi: Pasife alınacak · Zaten pasif (tekrar işlenmez) · Bulunamadı · Kilitli kaynak (kaynağında kapatılmalı) ·
-// Dosyada tekrar → onay → sonuç. Aynı işlem iki kez gönderilirse tekillik anahtarı ikinciyi yok sayar.
+// Dosyada tekrar · Birden fazla eşleşme (ada göre eşleştirmede; PASİFE ALINMAZ) → onay → sonuç.
+// Aynı işlem iki kez gönderilirse tekillik anahtarı ikinciyi yok sayar.
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
-import { importsApi, newIdempotencyKey, type DeactivatePreview } from '@anket/api';
+import { importsApi, newIdempotencyKey, type DeactivateKey, type DeactivatePreview } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button } from '@anket/ui';
 import { Note } from '../../components/formBits';
@@ -29,7 +30,11 @@ export function DeactivateWizard() {
   const [fs, setFs] = useState<FileState | null>(null);
   const [fileErr, setFileErr] = useState<string | null>(null);
   const [col, setCol] = useState(0);
-  const [keyType, setKeyType] = useState<'externalRef' | 'phone'>('externalRef');
+  /** Ada göre eşleştirmede soyad kolonu; -1 = ad ve soyad tek kolonda. */
+  const [col2, setCol2] = useState(-1);
+  /** Birim kolonu (isteğe bağlı): aynı adlı iki kişiyi ayırmak için daraltıcı. */
+  const [colUnit, setColUnit] = useState(-1);
+  const [keyType, setKeyType] = useState<DeactivateKey>('externalRef');
   const [p, setP] = useState<DeactivatePreview | null>(null);
   const [done, setDone] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -45,11 +50,32 @@ export function DeactivateWizard() {
       const r = await readSheetFile(file, enc);
       const hr = guessHeaderRow(r.sheets[0].rows);
       setFs({ file, sheets: r.sheets, sheet: 0, headerRow: hr, encoding: r.encoding });
-      // Başlıktan tahmin: telefon kolonu varsa telefon, yoksa sicil/cari
+      // Başlıktan tahmin: telefon → sicil/cari → ad soyad. Hiçbiri yoksa ilk kolon.
       const h = (r.sheets[0].rows[hr] ?? []).map(fold);
       const phoneCol = h.findIndex((x) => /tel|gsm|cep/.test(x));
-      setCol(Math.max(0, phoneCol >= 0 ? phoneCol : h.findIndex((x) => /sicil|cari|kod/.test(x))));
-      setKeyType(phoneCol >= 0 ? 'phone' : 'externalRef');
+      const refCol = h.findIndex((x) => /sicil|cari|kod/.test(x));
+      const fullCol = h.findIndex((x) => /^(ad soyad|adi soyadi|ad soyadi|isim soyisim|personel adi|calisan)$/.test(x));
+      const adCol = h.findIndex((x) => /^(ad|adi|isim)$/.test(x));
+      const soyadCol = h.findIndex((x) => /^(soyad|soyadi|soyisim)$/.test(x));
+      const birimCol = h.findIndex((x) => /birim|departman|bolum|sube|magaza/.test(x));
+
+      setCol2(-1);
+      setColUnit(-1);
+      if (phoneCol >= 0) {
+        setKeyType('phone');
+        setCol(phoneCol);
+      } else if (refCol >= 0) {
+        setKeyType('externalRef');
+        setCol(refCol);
+      } else if (fullCol >= 0 || adCol >= 0) {
+        setKeyType('name');
+        setCol(fullCol >= 0 ? fullCol : adCol);
+        if (fullCol < 0 && soyadCol >= 0) setCol2(soyadCol);
+        setColUnit(birimCol);
+      } else {
+        setKeyType('externalRef');
+        setCol(0);
+      }
     } catch (e) {
       setFs(null);
       setFileErr(t(`people.imp.file.err.${e instanceof SheetError ? e.code : 'unreadable'}`));
@@ -63,8 +89,20 @@ export function DeactivateWizard() {
     setErr(null);
     try {
       if (step === 1) {
-        const values = rows.slice(fs!.headerRow + 1).map((r, i) => ({ rowNo: fs!.headerRow + 2 + i, value: (r[col] ?? '').trim(), skip: isSkippable(r) }))
-          .filter((x) => !x.skip && x.value).map(({ rowNo, value }) => ({ rowNo, value }));
+        const deger = (r: string[]) => {
+          const ilk = (r[col] ?? '').trim();
+          // Soyad ayrı kolondaysa birleştirilir; tek kolonsa olduğu gibi gider.
+          return keyType === 'name' && col2 >= 0 ? `${ilk} ${(r[col2] ?? '').trim()}`.trim() : ilk;
+        };
+        const values = rows.slice(fs!.headerRow + 1)
+          .map((r, i) => ({
+            rowNo: fs!.headerRow + 2 + i,
+            value: deger(r),
+            unit: keyType === 'name' && colUnit >= 0 ? (r[colUnit] ?? '').trim() : undefined,
+            skip: isSkippable(r),
+          }))
+          .filter((x) => !x.skip && x.value)
+          .map(({ rowNo, value, unit }) => ({ rowNo, value, unit }));
         setP(await importsApi.deactivatePreview({ fileName: fs!.file.name, key: keyType, values }));
       }
       if (step === 2) {
@@ -98,20 +136,44 @@ export function DeactivateWizard() {
             <p className="muted">{f('columnText')}</p>
             <div className="wz-row">
               <label className="imp-inline">
-                <span>{f('column')}</span>
+                <span>{f('keyType')}</span>
+                <select className="ui-input" value={keyType} onChange={(e) => setKeyType(e.target.value as DeactivateKey)}>
+                  <option value="externalRef">{f('byRef')}</option>
+                  <option value="phone">{f('byPhone')}</option>
+                  <option value="name">{f('byName')}</option>
+                </select>
+              </label>
+              <label className="imp-inline">
+                <span>{keyType === 'name' ? f('colName') : f('column')}</span>
                 <select className="ui-input" value={col} onChange={(e) => setCol(Number(e.target.value))}>
                   {headers.map((h, i) => <option key={i} value={i}>{h || t('people.imp.map.noHeader', { n: i + 1 })}</option>)}
                 </select>
               </label>
-              <label className="imp-inline">
-                <span>{f('keyType')}</span>
-                <select className="ui-input" value={keyType} onChange={(e) => setKeyType(e.target.value as 'externalRef' | 'phone')}>
-                  <option value="externalRef">{f('byRef')}</option>
-                  <option value="phone">{f('byPhone')}</option>
-                </select>
-              </label>
+              {keyType === 'name' && (
+                <>
+                  <label className="imp-inline">
+                    <span>{f('colSurname')}</span>
+                    <select className="ui-input" value={col2} onChange={(e) => setCol2(Number(e.target.value))}>
+                      <option value={-1}>{f('sameColumn')}</option>
+                      {headers.map((h, i) => <option key={i} value={i}>{h || t('people.imp.map.noHeader', { n: i + 1 })}</option>)}
+                    </select>
+                  </label>
+                  <label className="imp-inline">
+                    <span>{f('colUnit')}</span>
+                    <select className="ui-input" value={colUnit} onChange={(e) => setColUnit(Number(e.target.value))}>
+                      <option value={-1}>{f('noColumn')}</option>
+                      {headers.map((h, i) => <option key={i} value={i}>{h || t('people.imp.map.noHeader', { n: i + 1 })}</option>)}
+                    </select>
+                  </label>
+                </>
+              )}
             </div>
-            <p className="muted small">{f('sample', { list: rows.slice(fs!.headerRow + 1, fs!.headerRow + 4).map((r) => r[col]).filter(Boolean).join(' · ') || '—' })}</p>
+            {keyType === 'name' && <Note tone="warn">{f('nameWarn')}</Note>}
+            <p className="muted small">{f('sample', {
+              list: rows.slice(fs!.headerRow + 1, fs!.headerRow + 4)
+                .map((r) => (keyType === 'name' && col2 >= 0 ? `${r[col] ?? ''} ${r[col2] ?? ''}`.trim() : r[col]))
+                .filter(Boolean).join(' · ') || '—',
+            })}</p>
           </div>
         )}
         {step === 2 && p && (
@@ -121,6 +183,11 @@ export function DeactivateWizard() {
             {list(f('notFound'), p.notFound.map((x) => `${x.rowNo}. ${x.value}`))}
             {list(f('locked'), p.lockedSource.map((x) => `${x.rowNo}. ${x.name}`), 'is-err')}
             {list(f('dupInFile'), p.duplicateInFile.map((x) => `${x.rowNo}. ${x.value}`))}
+            {list(
+              f('ambiguous'),
+              p.ambiguous.map((x) => `${x.rowNo}. ${x.value} → ${x.matches.map((m) => `${m.name} (${m.unit})`).join(', ')}`),
+              'is-err',
+            )}
             {p.toDeactivate.length > 0 && <Note tone="warn">{f('confirm', { count: p.toDeactivate.length })}</Note>}
           </div>
         )}

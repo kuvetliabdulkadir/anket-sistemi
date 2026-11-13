@@ -501,6 +501,21 @@ export class PeopleService {
     );
     const bulunanlar = new Map(kisiler.map((p) => [p.id, p]));
 
+    // Aktifleştirmenin iki engeli, kişi başına sorgu atmadan:
+    const numarasiAlinmis =
+      dto.action === 'reactivate'
+        ? await this.repo.phoneTakenBy(user.tenantId, dto.ids)
+        : new Set<string>();
+    // Aynı birim birçok kişide tekrar eder; bir kez sorulur.
+    const birimDurumu = new Map<string, boolean>();
+    const birimAcik = async (unitId: string): Promise<boolean> => {
+      if (!birimDurumu.has(unitId)) {
+        const b = await this.units.findById(user.tenantId, unitId, yetki.scope);
+        birimDurumu.set(unitId, !!b && b.status === 'active');
+      }
+      return birimDurumu.get(unitId)!;
+    };
+
     let done = 0;
     let skipped = 0;
     const an = new Date();
@@ -536,6 +551,36 @@ export class PeopleService {
               field: 'unit',
               oldValue: p.unit_name,
               newValue: birim!.name,
+              reason: null,
+              changedBy: user.userId,
+            });
+            done += 1;
+            continue;
+          }
+
+          if (dto.action === 'reactivate') {
+            // Tekil aktifleştirmedeki iki engelin aynısı; burada hata atılmaz, satır atlanır:
+            // 200 kişilik seçimde tek kusurlu kayıt yüzünden işlemin tamamı iptal olmamalı.
+            if (p.status === 'active') {
+              skipped += 1;
+              continue;
+            }
+            if (numarasiAlinmis.has(p.id)) {
+              skipped += 1; // numarası bu arada başka bir aktif kişiye verilmiş
+              continue;
+            }
+            if (!(await birimAcik(p.unit_id))) {
+              skipped += 1; // birimi pasif: önce birim açılmalı, yoksa kişi ağaçta kayıp olur
+              continue;
+            }
+            await this.repo.lockPerson(trx, p.id);
+            await this.repo.setStatus(trx, p.id, true);
+            await this.repo.moveAssignment(trx, p.id, p.unit_id, an);
+            await this.repo.appendHistory(trx, {
+              personId: p.id,
+              field: 'status',
+              oldValue: 'passive',
+              newValue: 'active',
               reason: null,
               changedBy: user.userId,
             });

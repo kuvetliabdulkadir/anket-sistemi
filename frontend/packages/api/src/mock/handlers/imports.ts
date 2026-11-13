@@ -1,9 +1,9 @@
 // İçe aktarma sahte API'si: dosya düzenleri, önizleme (satır doğrulama), "dosyada olmayanlar" sayısı, kayıt (tekillik anahtarıyla
 // çift gönderim yok sayılır), Excel ile pasife al, geçmiş ve satır raporu. Aynı içerik ikinci kez yüklenirse önizlemede uyarı döner.
 import { delay, http, HttpResponse } from 'msw';
-import type { DeactivatePreview, ImportCommit, ImportHistoryRow, ImportLayout, ImportResult, ImportRow } from '../../imports';
+import type { DeactivateKey, DeactivatePreview, DeactivateValue, ImportCommit, ImportHistoryRow, ImportLayout, ImportResult, ImportRow } from '../../imports';
 import { groups, subtreeOf } from '../data/groups';
-import { normPhone, normRef } from '../data/normalize';
+import { fold, normPhone, normRef } from '../data/normalize';
 import { people, type MockPerson } from '../data/people';
 import { checkRows, type Checked } from './importCheck';
 import { currentUser } from './panel';
@@ -140,18 +140,31 @@ export const importHandlers = [
   http.post('/api/imports/deactivate/preview', async ({ request }) => {
     await delay(600);
     if (!can()) return forbidden();
-    const b = (await request.json()) as { fileName: string; key: 'externalRef' | 'phone'; values: { rowNo: number; value: string }[] };
-    const out: DeactivatePreview = { id: crypto.randomUUID(), toDeactivate: [], alreadyInactive: 0, notFound: [], lockedSource: [], duplicateInFile: [] };
+    const b = (await request.json()) as { fileName: string; key: DeactivateKey; values: DeactivateValue[] };
+    const out: DeactivatePreview = { id: crypto.randomUUID(), toDeactivate: [], alreadyInactive: 0, notFound: [], lockedSource: [], duplicateInFile: [], ambiguous: [] };
     const seen = new Set<string>();
     const ids: string[] = [];
-    b.values.forEach(({ rowNo, value }) => {
-      const k = b.key === 'phone' ? normPhone(value) : normRef(value);
+    b.values.forEach(({ rowNo, value, unit }) => {
+      const k = b.key === 'phone' ? normPhone(value) : b.key === 'name' ? fold(value) : normRef(value);
       if (!k) return void out.notFound.push({ rowNo, value });
-      if (seen.has(k)) return void out.duplicateInFile.push({ rowNo, value });
-      seen.add(k);
-      const p = people.find((x) => inScope(x) && (b.key === 'phone' ? x.phone === k : !!x.externalRef && normRef(x.externalRef) === k));
-      if (!p) return void out.notFound.push({ rowNo, value });
-      if (!p.active) return void (out.alreadyInactive += 1);
+      // Ada göre eşleştirmede daraltıcı birim anahtarın parçası: aynı ad iki birimde tekrar değil.
+      const uniq = b.key === 'name' && unit ? `${k}|${fold(unit)}` : k;
+      if (seen.has(uniq)) return void out.duplicateInFile.push({ rowNo, value });
+      seen.add(uniq);
+
+      let hits = people.filter((x) => inScope(x) && (b.key === 'phone' ? x.phone === k : b.key === 'name' ? fold(fullName(x)) === k : !!x.externalRef && normRef(x.externalRef) === k));
+      if (b.key === 'name' && unit) {
+        const narrowed = hits.filter((x) => fold(unitName(x.unitId)) === fold(unit));
+        if (narrowed.length > 0) hits = narrowed;
+      }
+      if (hits.length === 0) return void out.notFound.push({ rowNo, value });
+
+      const active = hits.filter((x) => x.active);
+      if (active.length === 0) return void (out.alreadyInactive += 1);
+      // Belirsizlik pasife ALINMAZ: hangisi olduğu belli değilken birini kapatmak yanlış kişiyi kapatmaktır.
+      if (active.length > 1) return void out.ambiguous.push({ rowNo, value, matches: active.map((x) => ({ name: fullName(x), unit: unitName(x.unitId) })) });
+
+      const p = active[0];
       if (isLocked(p)) return void out.lockedSource.push({ rowNo, name: fullName(p) });
       out.toDeactivate.push({ rowNo, name: fullName(p), unit: unitName(p.unitId) });
       ids.push(p.id);

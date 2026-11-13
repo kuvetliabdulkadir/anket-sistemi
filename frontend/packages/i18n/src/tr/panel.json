@@ -1833,7 +1833,8 @@
       "toUnit": "Birim değiştir…",
       "deactivate": "Pasife al",
       "confirmTitle": "{count, plural, one {# kişi} other {# kişi}} pasife alınsın mı?",
-      "result": "{done} kişi güncellendi · {skipped} atlandı"
+      "result": "{done} kişi güncellendi · {skipped} atlandı",
+      "reactivate": "Aktif yap"
     },
     "drawerTabs": "Kişi bölümleri",
     "dtab": {
@@ -2072,7 +2073,7 @@
         "preview": "Önizleme",
         "result": "Sonuç"
       },
-      "columnText": "Dosyada pasife alınacak kişilerin sicil / cari kodu veya telefonu olan kolonu seçin.",
+      "columnText": "Dosyada pasife alınacak kişileri hangi bilginin tanıdığını seçin: sicil / cari kod, telefon ya da ad soyad.",
       "column": "Kolon",
       "keyType": "Eşleşme",
       "byRef": "Sicil / cari kod",
@@ -2085,7 +2086,15 @@
       "dupInFile": "dosyada tekrar",
       "confirm": "{count, plural, one {# kişi} other {# kişi}} pasife alınacak. Pasife alınan kişiye yeni anket gönderilmez; saklama süresi dolunca kalıcı olarak silinir.",
       "start": "{count, plural, one {# kişiyi} other {# kişiyi}} pasife al",
-      "result": "{count, plural, one {# kişi} other {# kişi}} pasife alındı."
+      "result": "{count, plural, one {# kişi} other {# kişi}} pasife alındı.",
+      "byName": "Ad + Soyad",
+      "colName": "Ad kolonu",
+      "colSurname": "Soyad kolonu",
+      "colUnit": "Birim kolonu (varsa)",
+      "sameColumn": "Aynı kolonda (Ad Soyad)",
+      "noColumn": "Yok",
+      "nameWarn": "Ad soyad kişiyi tek başına tanımlamaz. Aynı ada birden fazla kişi uyarsa o satır pasife ALINMAZ, ayrı listede gösterilir. Dosyada birim kolonu varsa seçmen eşleşmeyi daraltır.",
+      "ambiguous": "birden fazla kişi eşleşti (pasife alınmadı)"
     },
     "imps": {
       "loadError": "İçe aktarma geçmişi yüklenemedi.",

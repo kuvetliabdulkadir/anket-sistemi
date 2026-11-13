@@ -35,6 +35,7 @@ const kayit = (o: Partial<ExistingRow> = {}): ExistingRow => ({
   external_ref: 'S-100',
   unit_id: 'u2',
   unit_name: 'Üretim',
+  unit_code: 'E2EURT',
   phone_bidx: bidxOf('+905321234567'),
   phone_last4: '4567',
   source: 'excel',

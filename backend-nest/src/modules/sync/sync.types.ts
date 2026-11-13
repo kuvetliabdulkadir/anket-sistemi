@@ -36,6 +36,8 @@ export interface ExistingRow {
   external_ref: string | null;
   unit_id: string;
   unit_name: string;
+  /** Birim kodu; ada göre eşleştirmede "birim" daraltıcısı adı da kodu da kabul eder. */
+  unit_code: string | null;
   phone_bidx: Buffer | null;
   phone_last4: string | null;
   source: PersonSource;

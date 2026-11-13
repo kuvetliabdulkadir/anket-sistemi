@@ -714,6 +714,105 @@ describe('Excel ile pasife alma sihirbazı', () => {
     expect((await ham(mevcutId)).status).toBe('passive');
     expect((await denetim('person.bulkDeactivate'))[0]?.meta).toMatchObject({ deactivated: 1 });
   });
+
+  it('ada göre eşleştirir: tek kişi uyuyorsa pasife alır', async () => {
+    const oturum = await giris(AKTARAN);
+    const res = await sunucu
+      .post('/api/imports/deactivate/preview')
+      .set('Cookie', oturum)
+      .send({
+        fileName: 'ayrilanlar.xlsx',
+        key: 'name',
+        values: [{ rowNo: 2, value: 'ahmet yilmaz' }], // Türkçe harf ve büyük/küçük duyarsız
+      })
+      .expect(200);
+
+    expect(res.body.toDeactivate).toEqual([{ rowNo: 2, name: 'Ahmet Yılmaz', unit: 'Üretim' }]);
+    expect(res.body.ambiguous).toEqual([]);
+
+    const uygulandi = await sunucu
+      .post(`/api/imports/deactivate/${res.body.id}/commit`)
+      .set('Cookie', oturum)
+      .set('Idempotency-Key', 'ada-gore-1')
+      .expect(200);
+    expect(uygulandi.body).toEqual({ deactivated: 1 });
+    expect((await ham(mevcutId)).status).toBe('passive');
+  });
+
+  it('aynı ada iki kişi uyuyorsa PASİFE ALMAZ, belirsiz listesine koyar', async () => {
+    const oturum = await giris(AKTARAN);
+    const ikizId = await kisiTohumla({
+      unitId: satisId,
+      firstName: 'Ahmet',
+      lastName: 'Yılmaz',
+      phone: '+905551230009',
+      externalRef: 'S-IKIZ',
+    });
+
+    const res = await sunucu
+      .post('/api/imports/deactivate/preview')
+      .set('Cookie', oturum)
+      .send({ fileName: 'ayrilanlar.xlsx', key: 'name', values: [{ rowNo: 2, value: 'Ahmet Yılmaz' }] })
+      .expect(200);
+
+    expect(res.body.toDeactivate).toEqual([]);
+    expect(res.body.ambiguous).toHaveLength(1);
+    expect(res.body.ambiguous[0].matches.map((m: { unit: string }) => m.unit).sort()).toEqual(['Satış', 'Üretim']);
+
+    // Uygulanacak satır yok: ikisi de aktif kalır.
+    const uygulandi = await sunucu
+      .post(`/api/imports/deactivate/${res.body.id}/commit`)
+      .set('Cookie', oturum)
+      .set('Idempotency-Key', 'belirsiz-1')
+      .expect(200);
+    expect(uygulandi.body).toEqual({ deactivated: 0 });
+    expect((await ham(mevcutId)).status).toBe('active');
+    expect((await ham(ikizId)).status).toBe('active');
+  });
+
+  it('birim kolonu belirsizliği çözer', async () => {
+    const oturum = await giris(AKTARAN);
+    await kisiTohumla({
+      unitId: satisId,
+      firstName: 'Ahmet',
+      lastName: 'Yılmaz',
+      phone: '+905551230010',
+      externalRef: 'S-IKIZ2',
+    });
+
+    const res = await sunucu
+      .post('/api/imports/deactivate/preview')
+      .set('Cookie', oturum)
+      .send({
+        fileName: 'ayrilanlar.xlsx',
+        key: 'name',
+        values: [{ rowNo: 2, value: 'Ahmet Yılmaz', unit: 'Üretim' }],
+      })
+      .expect(200);
+
+    expect(res.body.ambiguous).toEqual([]);
+    expect(res.body.toDeactivate).toEqual([{ rowNo: 2, name: 'Ahmet Yılmaz', unit: 'Üretim' }]);
+  });
+
+  it('ada göre eşleştirmede kapsam dışı kişi bulunamadı sayılır', async () => {
+    const oturum = await giris(AKTARAN);
+    await kisiTohumla({
+      unitId: disBirimId,
+      firstName: 'Dışarıdaki',
+      lastName: 'Kişi',
+      phone: '+905551230011',
+      externalRef: 'S-DIS',
+    });
+
+    const res = await sunucu
+      .post('/api/imports/deactivate/preview')
+      .set('Cookie', oturum)
+      .send({ fileName: 'ayrilanlar.xlsx', key: 'name', values: [{ rowNo: 2, value: 'Dışarıdaki Kişi' }] })
+      .expect(200);
+
+    expect(res.body.notFound).toEqual([{ rowNo: 2, value: 'Dışarıdaki Kişi' }]);
+    expect(res.body.toDeactivate).toEqual([]);
+  });
 });
 
 describe('dosya düzenleri, geçmiş ve rapor', () => {

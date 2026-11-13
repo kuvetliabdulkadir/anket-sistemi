@@ -1223,6 +1223,63 @@ describe('toplu işlem', () => {
       .expect(400);
   });
 
+  it('toplu aktifleştirir; zaten aktif olanı atlar', async () => {
+    const oturum = await giris(YONETICI);
+    const a = await kisiEkle(oturum, { firstName: 'Geri', phone: '0532 213 00 01' });
+    const b = await kisiEkle(oturum, { firstName: 'Duran', phone: '0532 213 00 02' });
+    await sunucu.post(`/api/people/${a}/deactivate`).set('Cookie', oturum).expect(204);
+
+    const res = await sunucu
+      .post('/api/people/bulk')
+      .set('Cookie', oturum)
+      .send({ action: 'reactivate', ids: [a, b] })
+      .expect(200);
+
+    // a açıldı, b zaten aktifti.
+    expect(res.body).toEqual({ done: 1, skipped: 1 });
+    expect((await ham(a)).status).toBe('active');
+    // Birim geçmişi yeniden açılır: kişi bugünden itibaren yine aynı birimde.
+    expect(await acikAtama(a)).toBe(uretimId);
+  });
+
+  it('toplu aktifleştirmede birimi pasif olan kişi atlanır', async () => {
+    const oturum = await giris(YONETICI);
+    const id = await kisiEkle(oturum, { firstName: 'Kapalı', phone: '0532 213 00 03' });
+    await sunucu.post(`/api/people/${id}/deactivate`).set('Cookie', oturum).expect(204);
+    // Kişiyi pasif birime taşı (API birime kişi bağlamayı engeller, doğrudan yazılır).
+    await pool.query('UPDATE people.persons SET unit_id = $2 WHERE id = $1', [id, pasifBirimId]);
+
+    const res = await sunucu
+      .post('/api/people/bulk')
+      .set('Cookie', oturum)
+      .send({ action: 'reactivate', ids: [id] })
+      .expect(200);
+
+    expect(res.body).toEqual({ done: 0, skipped: 1 });
+    expect((await ham(id)).status).toBe('passive');
+  });
+
+  it('toplu aktifleştirmede numarası başkasına geçmiş kişi atlanır, diğerleri açılır', async () => {
+    const oturum = await giris(YONETICI);
+    const eski = await kisiEkle(oturum, { firstName: 'Numarası', phone: '0532 214 00 01' });
+    const temiz = await kisiEkle(oturum, { firstName: 'Temiz', phone: '0532 214 00 02' });
+    await sunucu.post(`/api/people/${eski}/deactivate`).set('Cookie', oturum).expect(204);
+    await sunucu.post(`/api/people/${temiz}/deactivate`).set('Cookie', oturum).expect(204);
+    // Numara boşta kaldı; başka birine verildi (tekillik yalnız aktifleri kapsıyor).
+    await kisiEkle(oturum, { firstName: 'Yeni', phone: '0532 214 00 01', externalRef: 'DEVRALAN' });
+
+    const res = await sunucu
+      .post('/api/people/bulk')
+      .set('Cookie', oturum)
+      .send({ action: 'reactivate', ids: [eski, temiz] })
+      .expect(200);
+
+    // Tek kusurlu kayıt yüzünden işlemin tamamı iptal olmaz.
+    expect(res.body).toEqual({ done: 1, skipped: 1 });
+    expect((await ham(eski)).status).toBe('passive');
+    expect((await ham(temiz)).status).toBe('active');
+  });
+
   it('tek denetim satırı yazılır (op, done, skipped)', async () => {
     const oturum = await giris(YONETICI);
     const id = await kisiEkle(oturum);

@@ -153,9 +153,19 @@ export class DeactivateValueDto {
   @Min(1)
   rowNo!: number;
 
+  /** Sicil, telefon ya da "Ad Soyad" — anahtar türüne göre. */
   @IsString()
-  @MaxLength(64)
+  @MaxLength(200)
   value!: string;
+
+  /**
+   * Yalnız 'name' anahtarında ve dosyada birim kolonu varsa gelir. Aynı adlı iki kişiyi
+   * ayırmak için daraltıcı: birimin adı ya da kodu yazılabilir.
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  unit?: string;
 }
 
 export class DeactivatePreviewDto {
@@ -163,8 +173,8 @@ export class DeactivatePreviewDto {
   @MaxLength(260)
   fileName!: string;
 
-  @IsIn(['externalRef', 'phone'])
-  key!: 'externalRef' | 'phone';
+  @IsIn(['externalRef', 'phone', 'name'])
+  key!: 'externalRef' | 'phone' | 'name';
 
   @IsArray()
   @ArrayMaxSize(MAX_ROWS)

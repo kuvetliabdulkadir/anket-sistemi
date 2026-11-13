@@ -80,6 +80,16 @@ export interface ImportHistoryRow {
 
 /* ---------- Excel ile pasife al ---------- */
 
+/** Eşleşme anahtarı. 'name' = ad + soyad; dosyada sicil ve telefon yoksa kullanılır. */
+export type DeactivateKey = 'externalRef' | 'phone' | 'name';
+
+/** Pasife alma satırı. `unit` yalnız 'name' anahtarında ve varsa gelir (daraltıcı). */
+export interface DeactivateValue {
+  rowNo: number;
+  value: string;
+  unit?: string;
+}
+
 export interface DeactivatePreview {
   id: string;
   toDeactivate: { rowNo: number; name: string; unit: string }[];
@@ -87,6 +97,12 @@ export interface DeactivatePreview {
   notFound: { rowNo: number; value: string }[];
   lockedSource: { rowNo: number; name: string }[]; // entegrasyon kaydı: kaynağında kapatılmalı
   duplicateInFile: { rowNo: number; value: string }[];
+  /**
+   * Ada göre eşleştirmede birden fazla kişiye uyan satırlar. Bu satırlar PASİFE ALINMAZ:
+   * hangisi olduğu belli değilken birini kapatmak yanlış kişiyi kapatmak olur. Kullanıcı
+   * dosyaya sicil ekler ya da o kişileri kartından elle kapatır.
+   */
+  ambiguous: { rowNo: number; value: string; matches: { name: string; unit: string }[] }[];
 }
 
 export const importsApi = {
@@ -100,7 +116,7 @@ export const importsApi = {
     apiFetch<ImportResult>(`/imports/${previewId}/commit`, { method: 'POST', body, idempotencyKey }),
   history: () => apiFetch<ImportHistoryRow[]>('/imports'),
   report: (id: string) => apiFetch<{ rows: { rowNo: number; result: string }[] }>(`/imports/${id}/report`),
-  deactivatePreview: (body: { fileName: string; key: 'externalRef' | 'phone'; values: { rowNo: number; value: string }[] }) =>
+  deactivatePreview: (body: { fileName: string; key: DeactivateKey; values: DeactivateValue[] }) =>
     apiFetch<DeactivatePreview>('/imports/deactivate/preview', { method: 'POST', body }),
   deactivateCommit: (previewId: string, idempotencyKey: string) =>
     apiFetch<{ deactivated: number }>(`/imports/deactivate/${previewId}/commit`, { method: 'POST', idempotencyKey }),

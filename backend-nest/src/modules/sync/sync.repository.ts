@@ -25,7 +25,8 @@ const KATLA_TO = 'cgiosui';
 /** Eşleşme sorgularının ortak select listesi. */
 const EXISTING_SELECT = sql`
   p.id::text AS id, p.type, p.first_name, p.last_name, p.external_ref,
-  p.unit_id::text AS unit_id, cu.name AS unit_name, cu.path::text AS unit_path,
+  p.unit_id::text AS unit_id, cu.name AS unit_name, cu.code AS unit_code,
+  cu.path::text AS unit_path,
   p.phone_bidx, p.phone_last4, p.source, p.status,
   p.sms_ok, p.wa_ok, p.email_enc
 `;
@@ -202,6 +203,39 @@ export class SyncRepository {
         phoneLast4: r.phone_last4,
       };
       map.set(key, [...(map.get(key) ?? []), aday]);
+    }
+    return map;
+  }
+
+  /**
+   * Ada göre eşleşen kayıtlar (Excel ile pasife alma, 'name' anahtarı). Yalnız KAPSAM İÇİ
+   * kayıtlar; kapsam dışındaki kayıt "bulunamadı" sayılır.
+   *
+   * Anahtar sadeleştirilmiş ad soyad (fold): "AYŞE YILMAZ" ile "Ayse Yilmaz" aynı.
+   * Aynı ada birden fazla kişi uyabilir, bu yüzden değer bir DİZİ — kararı servis verir.
+   */
+  async byName(
+    tenantId: string,
+    scope: Scope,
+    katlanmisAdlar: readonly string[],
+  ): Promise<Map<string, ExistingRow[]>> {
+    if (katlanmisAdlar.length === 0) return new Map();
+    const { rows } = await sql<ExistingRow & { folded: string }>`
+      SELECT ${EXISTING_SELECT},
+             translate(lower(p.first_name || ' ' || p.last_name),
+                       ${KATLA_FROM}, ${KATLA_TO}) AS folded
+        FROM people.persons p
+        JOIN org.units cu ON cu.id = p.unit_id
+       WHERE p.tenant_id = ${tenantId}::bigint
+         AND translate(lower(p.first_name || ' ' || p.last_name),
+                       ${KATLA_FROM}, ${KATLA_TO}) = ANY(${[...katlanmisAdlar]}::text[])
+         AND ${this.kapsam(scope)}
+       ORDER BY (p.status = 'active') DESC, p.id
+    `.execute(this.db);
+
+    const map = new Map<string, ExistingRow[]>();
+    for (const r of rows) {
+      map.set(r.folded, [...(map.get(r.folded) ?? []), r]);
     }
     return map;
   }

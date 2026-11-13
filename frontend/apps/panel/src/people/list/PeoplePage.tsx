@@ -81,7 +81,16 @@ export function PeoplePage({ canImport }: { canImport: boolean }) {
       <PeopleTabs />
       {/* Süzgeçler yalnız süzülecek bir liste varken görünür: yükleme hatasında ve hiç kayıt yokken gizlenir */}
       {!isError && !(data && data.items.length === 0 && !p.filtered) && <PeopleFilters p={p} units={tree.data?.units ?? []} />}
-      {selected.size > 0 && <BulkActions ids={[...selected]} units={tree.data?.units ?? []} onDone={() => setSelected(new Set())} />}
+      {selected.size > 0 && (
+        <BulkActions
+          ids={[...selected]}
+          units={tree.data?.units ?? []}
+          // Seçimin tamamı pasifse çubuk "Aktif yap" gösterir. Yalnız görünen satırlara
+          // bakılır; seçim sayfa değişince zaten temizleniyor.
+          allPassive={items.filter((x) => selected.has(x.id)).every((x) => !x.active)}
+          onDone={() => setSelected(new Set())}
+        />
+      )}
 
       {isLoading ? (
         <div className="list-skeleton" aria-busy="true">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} height={52} />)}</div>

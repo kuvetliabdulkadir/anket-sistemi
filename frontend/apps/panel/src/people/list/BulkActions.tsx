@@ -1,8 +1,11 @@
-// Toplu işlem çubuğu (satır seçilince): Gruba ekle, Birim değiştir, Pasife al, Seçimi kaldır.
+// Toplu işlem çubuğu (satır seçilince): Gruba ekle, Birim değiştir, Pasife al / Aktif yap, Seçimi kaldır.
 // Sonuç "12 kişi güncellendi · 3 atlandı" olarak bildirilir (zaten pasif, kilitli kaynak, zaten grupta olanlar atlanır).
+//
+// Seçimin tamamı pasif kayıtsa "Pasife al" yerine "Aktif yap" çıkar: pasif kişiyi yeniden
+// pasife almak anlamsız. Karışık seçimde "Pasife al" kalır, pasif olanlar sunucuda atlanır.
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { UserMinus, X } from 'lucide-react';
+import { UserCheck, UserMinus, X } from 'lucide-react';
 import { peopleApi, type BulkAction, type UnitNode } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button } from '@anket/ui';
@@ -11,7 +14,7 @@ import { ConfirmDialog } from '../../surveys/list/ActionDialogs';
 import { useToast } from '../../toast';
 import { refreshDirectory, useGroups } from '../queries';
 
-export function BulkActions({ ids, units, onDone }: { ids: string[]; units: UnitNode[]; onDone: () => void }) {
+export function BulkActions({ ids, units, allPassive, onDone }: { ids: string[]; units: UnitNode[]; allPassive: boolean; onDone: () => void }) {
   const { t } = useTranslation('panel');
   const qc = useQueryClient();
   const toast = useToast();
@@ -20,7 +23,7 @@ export function BulkActions({ ids, units, onDone }: { ids: string[]; units: Unit
   const [confirm, setConfirm] = useState(false);
 
   async function run(action: BulkAction, value?: string) {
-    if (action !== 'deactivate' && !value) return;
+    if (action !== 'deactivate' && action !== 'reactivate' && !value) return;
     setBusy(true);
     try {
       const r = await peopleApi.bulk(action, ids, value);
@@ -44,8 +47,13 @@ export function BulkActions({ ids, units, onDone }: { ids: string[]; units: Unit
         {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
       </select>
       <UnitSelect units={units} className="bulkbar__select" aria-label={t('people.bulk.toUnit')} value="" empty={t('people.bulk.toUnit')} disabled={busy} onChange={(v) => run('changeUnit', v)} />
-      <Button variant="secondary" size="sm" icon={UserMinus} disabled={busy} onClick={() => setConfirm(true)}>{t('people.bulk.deactivate')}</Button>
+      {allPassive ? (
+        <Button variant="secondary" size="sm" icon={UserCheck} disabled={busy} onClick={() => run('reactivate')}>{t('people.bulk.reactivate')}</Button>
+      ) : (
+        <Button variant="secondary" size="sm" icon={UserMinus} disabled={busy} onClick={() => setConfirm(true)}>{t('people.bulk.deactivate')}</Button>
+      )}
       <Button variant="ghost" size="sm" icon={X} onClick={onDone}>{t('surveys.bulk.clear')}</Button>
+      {/* Aktifleştirme onay istemez: geri alınabilir ve veri kaybettirmez. */}
       <ConfirmDialog open={confirm} title={t('people.bulk.confirmTitle', { count: ids.length })} text={t('people.confirmDeactivateText')} okLabel={t('people.deactivate')} danger busy={busy}
         onClose={() => setConfirm(false)} onOk={() => run('deactivate')} />
     </div>
