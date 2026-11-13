@@ -457,9 +457,17 @@ describe('denetim kaydı', () => {
 
     // Hash zinciri KİRACI BAŞINA tutuluyor: her kiracının ilk satırında prev_hash boştur,
     // sonraki satırların prev_hash'i aynı kiracıdaki önceki satırın hash'i olmalı.
+    //
+    // 'e2e-audit' kiracısı dışarıda: işlem günlüğü OKUMA testleri satırları doğrudan
+    // veritabanına yazıyor (uygulama üzerinden değil), yani o kiracının zinciri zaten
+    // gerçek bir zincir değil. audit.log güncellenemediği ve 365 günden yeni satır
+    // silinemediği için o veri geliştirme veritabanında kalıcıdır.
     const satirlar = await pool.query<{ tenant: string; prev: string | null; h: string }>(
-      `SELECT tenant_id::text tenant, encode(prev_hash,'hex') prev, encode(hash,'hex') h
-         FROM audit.log ORDER BY tenant_id, id`,
+      `SELECT a.tenant_id::text tenant, encode(a.prev_hash,'hex') prev, encode(a.hash,'hex') h
+         FROM audit.log a
+         JOIN sys.tenants t ON t.id = a.tenant_id
+        WHERE t.slug <> 'e2e-audit'
+        ORDER BY a.tenant_id, a.id`,
     );
     const sonHash = new Map<string, string>();
     let kontrolEdilen = 0;
