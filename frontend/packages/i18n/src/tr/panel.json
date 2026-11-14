@@ -2300,6 +2300,99 @@
       "map": "Bölge",
       "folder": "Klasör",
       "briefcase": "Şirket"
+    },
+    "imp": {
+      "title": "Excel ile birim aktar",
+      "btn": "İçe aktar",
+      "err": "İşlem tamamlanamadı. Bağlantınızı kontrol edip tekrar deneyin.",
+      "field": {
+        "ignore": "Yok say",
+        "name": "Birim adı",
+        "code": "Kod",
+        "parentRef": "Üst birim",
+        "typeRaw": "Tür",
+        "address": "Adres",
+        "city": "Şehir",
+        "contact": "İletişim"
+      },
+      "map": {
+        "fileColumn": "Dosyadaki kolon",
+        "sample": "Örnek değerler",
+        "field": "Sistem alanı",
+        "noHeader": "{n}. kolon (başlıksız)",
+        "fieldFor": "{name} kolonunun sistem alanı",
+        "constType": "Tüm satırlar için tür",
+        "constTypeHint": "Dosyada tür kolonu yok. Yeni eklenecek birimler bu türle açılır.",
+        "pick": "Seçin",
+        "parentHint": "Üst birim kolonuna birimin kodu ya da adı yazılabilir. Üst birim aynı dosyadaki başka bir satır da olabilir; sıralama önemli değil.",
+        "missing": {
+          "name": "Birim adı kolonu eşlenmeden devam edilemez.",
+          "type": "Tür eşlenmedi. Var olan birimler güncellenir; yeni birim satırları hata verir."
+        }
+      },
+      "pre": {
+        "previous": "Bu dosya daha önce yüklenmiş ({at}). Aynı dosyayı tekrar aktarmak üzere misiniz?",
+        "tabs": "Satır süzgeci",
+        "tab": {
+          "all": "Tümü",
+          "error": "Hatalı",
+          "warning": "Uyarılı",
+          "duplicate": "Tekrar"
+        },
+        "count": {
+          "valid": "Geçerli",
+          "warning": "Uyarılı",
+          "error": "Hatalı",
+          "unchanged": "Değişmeyecek",
+          "duplicate": "Tekrar",
+          "skippedRows": "Atlanan satır"
+        },
+        "status": {
+          "new": "Yeni",
+          "update": "Güncellenecek",
+          "unchanged": "Değişmeyecek",
+          "error": "Hatalı",
+          "duplicate": "Tekrar"
+        },
+        "col": {
+          "row": "Satır",
+          "name": "Birim",
+          "status": "Durum",
+          "detail": "Ayrıntı",
+          "column": "Kolon",
+          "value": "Değer",
+          "error": "Hata"
+        },
+        "duplicateHint": "Aynı kod ya da aynı üst birim altında aynı ad dosyada birden çok satırda geçiyor; bu satırlar yazılmaz.",
+        "downloadErrors": "Hatalı satırları indir",
+        "emptyTab": "Bu süzgece uyan satır yok.",
+        "limited": "İlk {count} satır gösteriliyor."
+      },
+      "commit": {
+        "sumAdd": "Eklenecek",
+        "sumUpdate": "Güncellenecek",
+        "sumSkip": "Atlanacak",
+        "sumUnchanged": "Değişmeyecek",
+        "deactivate": "Dosyada olmayan birimleri pasife al",
+        "deactivateHint": "İçinde aktif kişi ya da aktif alt birim olan birim kapatılmaz; listede sebebiyle görünür. Kök birim hiç kapatılmaz.",
+        "noneMissing": "Dosyada olmayan aktif birim yok.",
+        "missingCount": "{count} birim pasife alınacak, {blocked} birim içi dolu olduğu için atlanacak.",
+        "col": {
+          "unit": "Birim",
+          "result": "Ne olacak"
+        },
+        "willClose": "Pasife alınacak",
+        "blocked": "Atlanacak: {people} aktif kişi, {children} aktif alt birim",
+        "listLimited": "İlk {count} birim gösteriliyor.",
+        "errorsSkipped": "Hatalı ve tekrar eden satırlar yazılmaz; işlem tek seferde tamamlanır."
+      },
+      "result": {
+        "summary": "{created} eklendi · {updated} güncellendi · {moved} taşındı · {skipped} atlandı · {deactivated} pasife alındı",
+        "row": "Satır",
+        "reason": "Sebep",
+        "downloadSkipped": "Atlanan satırları indir",
+        "back": "Birimlere dön"
+      }
     }
   },
   "auth": {

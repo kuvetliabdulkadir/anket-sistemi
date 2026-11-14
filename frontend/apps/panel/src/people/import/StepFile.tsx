@@ -23,9 +23,19 @@ interface Props {
   onFile: (f: File, enc?: CsvEncoding) => void;
   onChange: (patch: Partial<FileState>) => void;
   template?: boolean;
+  /** Örnek şablon: verilmezse kişi şablonu indirilir (birim aktarmada kendi şablonu gelir). */
+  templateData?: { name: string; rows: (string | number)[][] };
 }
 
-export function StepFile({ state, error, busy, onFile, onChange, template = true }: Props) {
+const KISI_SABLONU = {
+  name: 'kisi-sablonu',
+  rows: [
+    ['Ad', 'Soyad', 'Telefon', 'Sicil / Cari kod', 'Birim', 'Tür', 'E-posta', 'Grup'],
+    ['Ayşe', 'Yılmaz', '0532 000 00 00', 'S-1001', 'Döküm', 'Çalışan', '', 'Vardiya A'],
+  ] as (string | number)[][],
+};
+
+export function StepFile({ state, error, busy, onFile, onChange, template = true, templateData = KISI_SABLONU }: Props) {
   const { t } = useTranslation('panel');
   const f = (k: string, o?: Record<string, unknown>) => t(`people.imp.file.${k}`, o);
   const input = useRef<HTMLInputElement>(null);
@@ -52,10 +62,7 @@ export function StepFile({ state, error, busy, onFile, onChange, template = true
       {template && (
         <p className="muted small">
           {f('templateText')}{' '}
-          <button type="button" className="link-btn" onClick={() => downloadXlsx('kisi-sablonu', [
-            ['Ad', 'Soyad', 'Telefon', 'Sicil / Cari kod', 'Birim', 'Tür', 'E-posta', 'Grup'],
-            ['Ayşe', 'Yılmaz', '0532 000 00 00', 'S-1001', 'Döküm', 'Çalışan', '', 'Vardiya A'],
-          ])}>{f('template')}</button>
+          <button type="button" className="link-btn" onClick={() => downloadXlsx(templateData.name, templateData.rows)}>{f('template')}</button>
         </p>
       )}
       {error && <Note tone="error">{error}</Note>}

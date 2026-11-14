@@ -8,8 +8,9 @@
 //   UnitForm.tsx        ekle / düzenle çekmecesi       MoveDialog.tsx  taşıma onayı
 //   TypesModal.tsx      birim türleri                  units.css       stiller
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { Building2, Plus, Shapes } from 'lucide-react';
+import { Building2, FileUp, Plus, Shapes } from 'lucide-react';
 import { ApiError, unitsApi } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, EmptyState, ErrorState, Skeleton } from '@anket/ui';
@@ -27,7 +28,7 @@ import '../surveys/list/list.css';
 import '../people/people.css';
 import './units.css';
 
-export function UnitsPage() {
+export function UnitsPage({ canImport }: { canImport: boolean }) {
   const { t } = useTranslation('panel');
   const qc = useQueryClient();
   const toast = useToast();
@@ -105,10 +106,16 @@ export function UnitsPage() {
     <>
       <div className="page-head">
         <h1 className="page-title">{t('menu.units')}</h1>
-        {canManage && (
+        {(canManage || canImport) && (
           <div className="page-head__acts">
-            {tree.canManageTypes && <Button variant="secondary" icon={Shapes} onClick={() => setTypes(true)}>{t('units.typesBtn')}</Button>}
-            <Button icon={Plus} onClick={() => setForm({ editId: null, parentId: selected })}>{t('units.add')}</Button>
+            {/* Excel ile birim aktarma: ağacı değiştirdiği için düğmesi bu sayfada duruyor */}
+            {canImport && (
+              <Link to="/birimler/ice-aktar" className="ui-btn ui-btn--secondary ui-btn--md">
+                <FileUp size={16} aria-hidden="true" />{t('units.imp.btn')}
+              </Link>
+            )}
+            {canManage && tree.canManageTypes && <Button variant="secondary" icon={Shapes} onClick={() => setTypes(true)}>{t('units.typesBtn')}</Button>}
+            {canManage && <Button icon={Plus} onClick={() => setForm({ editId: null, parentId: selected })}>{t('units.add')}</Button>}
           </div>
         )}
       </div>
