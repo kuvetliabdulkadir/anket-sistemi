@@ -31,9 +31,13 @@ const ADMIN = 'e2e-groups-admin@ozbag.local';
 const YONETICI = 'e2e-groups-manager@ozbag.local';
 /** Yalnız people.manage: grupları GÖRÜR, yazamaz (canEdit false). */
 const OKUR = 'e2e-groups-reader@ozbag.local';
+/** Rehber izni hiç yok (yalnız rapor): grupları göremez. */
+const OKURSUZ = 'e2e-groups-outsider@ozbag.local';
 const PAROLA = 'E2eParola123';
 
 const KOK_PATH = 'e2e_groups_kok';
+/** YONETICI'nin kapsamı KOK_PATH alt ağacı; burası onun dışında kalır. */
+const DIS_PATH = 'e2e_groups_dis';
 
 let app: NestExpressApplication;
 let pool: Pool;
@@ -42,6 +46,7 @@ let hizSiniri: LoginRateLimitGuard;
 let tenantId: string;
 let kokId: string;
 let altId: string;
+let disId: string;
 
 function cerez(res: request.Response): string {
   const basliklar = res.headers['set-cookie'];
@@ -191,6 +196,15 @@ async function veriKur(): Promise<void> {
       )
     ).rows[0].id;
 
+    disId = (
+      await c.query(
+        `INSERT INTO org.units (tenant_id, type_id, name, code, path, depth, parent_id)
+         VALUES ($1,$2,'E2E Grup Dış','E2EGDIS',$3::ltree,0,NULL)
+         ON CONFLICT (tenant_id, code) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+        [tenantId, turId, DIS_PATH],
+      )
+    ).rows[0].id;
+
     const kullaniciKur = async (
       email: string,
       ad: string,
@@ -220,6 +234,7 @@ async function veriKur(): Promise<void> {
     const adminId = await kullaniciKur(ADMIN, 'E2E Grup Admini', true);
     const yoneticiId = await kullaniciKur(YONETICI, 'E2E Grup Yöneticisi', false);
     const okurId = await kullaniciKur(OKUR, 'E2E Grup Okuru', false);
+    const okursuzId = await kullaniciKur(OKURSUZ, 'E2E Rehber Dışı', false);
 
     const rolKur = async (ad: string, izinler: string[]) => {
       const rol = (
@@ -240,6 +255,7 @@ async function veriKur(): Promise<void> {
 
     const yazanRol = await rolKur('E2E Grup Yaz', ['people.manage', 'groups.manage']);
     const okurRol = await rolKur('E2E Grup Oku', ['people.manage']);
+    const okursuzRol = await rolKur('E2E Grup Dışı', ['report.view']);
 
     const atama = async (userId: string, rolId: string) => {
       await c.query('DELETE FROM iam.role_assignments WHERE user_id=$1', [userId]);
@@ -253,6 +269,7 @@ async function veriKur(): Promise<void> {
 
     await atama(yoneticiId, yazanRol);
     await atama(okurId, okurRol);
+    await atama(okursuzId, okursuzRol);
 
     await c.query('COMMIT');
   } catch (e) {
@@ -396,6 +413,98 @@ describe('pasif grup (3.3)', () => {
       .send({ ids: [kisiId] })
       .expect(409);
     expect(res.body).toMatchObject({ code: 'GROUP_NOT_STATIC' });
+  });
+});
+
+describe('kural önizlemesi', () => {
+  it('kaydetmeden sayı ve örnek verir, hiçbir şey yazmaz', async () => {
+    const oturum = await giris(YONETICI);
+    await kisiEkle(oturum, 'Önizleme', '0532 307 00 01');
+
+    const res = await sunucu
+      .post('/api/groups/preview')
+      .set('Cookie', oturum)
+      .send({ rules: [{ field: 'unit', op: 'under', value: kokId }] })
+      .expect(200);
+
+    expect(res.body.count).toBeGreaterThan(0);
+    expect(res.body.sample.length).toBeGreaterThan(0);
+    expect(res.body.sample[0]).toHaveProperty('name');
+
+    const gruplar = await pool.query('SELECT 1 FROM people.groups WHERE tenant_id = $1', [tenantId]);
+    expect(gruplar.rowCount).toBe(0);
+  });
+
+  it('kapsam dışı birime bakan koşul reddedilir', async () => {
+    const oturum = await giris(YONETICI);
+    const res = await sunucu
+      .post('/api/groups/preview')
+      .set('Cookie', oturum)
+      .send({ rules: [{ field: 'unit', op: 'under', value: disId }] })
+      .expect(422);
+    expect(res.body.code).toBe('VALIDATION');
+  });
+
+  it('grubun KAYITLI koşulu kapsam dışı olsa da önizleme çalışır', async () => {
+    // Kapsamı dar yönetici, kapsamı dışındaki birime bakan bir grubu açtığında
+    // sayaç "hesaplanamadı" dememeli: değişmeyen koşul denetimden muaf.
+    const admin = await giris(ADMIN);
+    const { id } = await grupEkle(admin, {
+      name: 'Dış Birim Grubu',
+      kind: 'dynamic',
+      rules: [{ field: 'unit', op: 'under', value: disId }],
+    });
+
+    const dar = await giris(YONETICI);
+    await sunucu
+      .post('/api/groups/preview')
+      .set('Cookie', dar)
+      .send({ rules: [{ field: 'unit', op: 'under', value: disId }], groupId: id })
+      .expect(200);
+
+    // Aynı koşul grup kimliği OLMADAN reddedilir
+    await sunucu
+      .post('/api/groups/preview')
+      .set('Cookie', dar)
+      .send({ rules: [{ field: 'unit', op: 'under', value: disId }] })
+      .expect(422);
+  });
+
+  it('rehber izni olmayan kullanıcı grupları göremez', async () => {
+    const oturum = await giris(OKURSUZ);
+    await sunucu.get('/api/groups').set('Cookie', oturum).expect(403);
+    await sunucu
+      .post('/api/groups/preview')
+      .set('Cookie', oturum)
+      .send({ rules: [{ field: 'unit', op: 'under', value: kokId }] })
+      .expect(403);
+  });
+});
+
+describe('durum değiştirme', () => {
+  it('zaten pasif grubu yeniden pasife almak hata değil', async () => {
+    const oturum = await giris(YONETICI);
+    const { id } = await grupEkle(oturum);
+
+    await sunucu.post(`/api/groups/${id}/deactivate`).set('Cookie', oturum).expect(204);
+    // Ekranın iki kez tıklanması hata sayılmaz: ikinci istek de sessizce başarı
+    await sunucu.post(`/api/groups/${id}/deactivate`).set('Cookie', oturum).expect(204);
+
+    await sunucu.post(`/api/groups/${id}/activate`).set('Cookie', oturum).expect(204);
+    const son = await sunucu.get(`/api/groups/${id}`).set('Cookie', oturum).expect(200);
+    expect(son.body.active).toBe(true);
+  });
+
+  it('aynı adla ikinci grup açılamaz', async () => {
+    const oturum = await giris(YONETICI);
+    await grupEkle(oturum, { name: 'Tek Olmalı' });
+
+    const res = await sunucu
+      .post('/api/groups')
+      .set('Cookie', oturum)
+      .send(govde({ name: 'Tek Olmalı' }))
+      .expect(409);
+    expect(res.body.code).toBe('GROUP_NAME_TAKEN');
   });
 });
 
