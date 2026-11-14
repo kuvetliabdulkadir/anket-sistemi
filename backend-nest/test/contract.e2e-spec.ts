@@ -293,6 +293,42 @@ describe('sözleşme uyumu — kişiler ve gruplar', () => {
     const res = await al('/api/groups');
     karsilastir(res.body.items ? res.body.items[0] : res.body[0], 'groups.ts', 'GroupSummary');
   });
+
+  it('GET /groups/:id → GroupDetail, GroupMember ve GroupRule', async () => {
+    const kisiler = await al('/api/people');
+    const kisiId = kisiler.body.items[0].id as string;
+
+    // Statik grup üyeli kurulur: memberRows[0] boş gelirse GroupMember denetlenemezdi
+    const statikAd = 'Sözleşme Statik Detay';
+    const dinamikAd = 'Sözleşme Dinamik Detay';
+    for (const govde of [
+      { name: statikAd, description: 'detay', kind: 'static', rules: [], memberIds: [kisiId] },
+      {
+        name: dinamikAd,
+        description: 'detay',
+        kind: 'dynamic',
+        rules: [{ field: 'unit', op: 'under', value: kokId }],
+        memberIds: [],
+      },
+    ]) {
+      const olusan = await sunucu.post('/api/groups').set('Cookie', oturum).send(govde);
+      // 409: test daha önce çalışmış, grup duruyor
+      expect([201, 409]).toContain(olusan.status);
+    }
+
+    const liste = await al('/api/groups');
+    const satirlar = (liste.body.items ?? liste.body) as { id: string; name: string }[];
+    const bul = (ad: string) => satirlar.find((g) => g.name === ad)!.id;
+
+    const statik = await al(`/api/groups/${bul(statikAd)}`);
+    karsilastir(statik.body, 'groups.ts', 'GroupDetail');
+    expect(statik.body.memberRows.length).toBeGreaterThan(0);
+    karsilastir(statik.body.memberRows[0], 'groups.ts', 'GroupMember');
+
+    const dinamik = await al(`/api/groups/${bul(dinamikAd)}`);
+    expect(dinamik.body.rules.length).toBeGreaterThan(0);
+    karsilastir(dinamik.body.rules[0], 'groups.ts', 'GroupRule');
+  });
 });
 
 describe('sözleşme uyumu — içe aktarma', () => {
@@ -363,6 +399,52 @@ describe('sözleşme uyumu — içe aktarma', () => {
     karsilastir(res.body.rows[0], 'unitImports.ts', 'UnitRowResult');
   });
 
+  it('GET /imports ve /imports/units → ImportHistoryRow', async () => {
+    // Geçmiş yalnız UYGULANMIŞ partileri gösterir: önizleyip commit etmek gerekiyor.
+    const on = await sunucu
+      .post('/api/imports/preview')
+      .set('Cookie', oturum)
+      .send({
+        fileName: 'sozlesme-gecmis.xlsx',
+        hash: `h-gecmis-${Date.now()}`,
+        rows: [
+          {
+            rowNo: 2,
+            firstName: 'Geçmiş',
+            lastName: 'Satırı',
+            phone: `053277${String(Date.now()).slice(-5)}`,
+            externalRef: `SOZ-G-${Date.now()}`,
+            unit: kokId,
+            unitRaw: 'E2E Kök',
+            type: 'employee',
+            typeRaw: 'Çalışan',
+            email: '',
+            group: '',
+            warnings: [],
+          },
+        ],
+      })
+      .expect(200);
+
+    await sunucu
+      .post(`/api/imports/${on.body.id}/commit`)
+      .set('Cookie', oturum)
+      .set('Idempotency-Key', `soz-gecmis-${Date.now()}`)
+      .send({ mode: 'upsert', decisions: {}, deactivateMissing: null })
+      .expect(200);
+
+    const kisi = await al('/api/imports');
+    expect(kisi.body.length).toBeGreaterThan(0);
+    karsilastir(kisi.body[0], 'imports.ts', 'ImportHistoryRow');
+
+    // Birim tarafı aynı arayüzü döner (parti kaydı tek tabloda, entity kolonu ayırır).
+    // Birim aktarımı uygulanmamış olabilir; liste boşsa denetlenecek satır yok.
+    const birim = await al('/api/imports/units');
+    if (birim.body.length > 0) {
+      karsilastir(birim.body[0], 'imports.ts', 'ImportHistoryRow');
+    }
+  });
+
   it('GET /imports/units/:id/missing → UnitMissingList ve MissingUnit', async () => {
     const onizleme = await sunucu
       .post('/api/imports/units/preview')
@@ -407,6 +489,38 @@ describe('sözleşme uyumu — yöneticiler', () => {
     const id = liste.body.items[0].id as string;
     const res = await al(`/api/managers/${id}`);
     karsilastir(res.body, 'managers.ts', 'ManagerDetail');
+  });
+
+  it('GET /managers/:id/activity → ActivityRow', async () => {
+    const liste = await al('/api/managers');
+    const id = liste.body.items[0].id as string;
+    const res = await al(`/api/managers/${id}/activity`);
+    // Admin en az bir kez giriş yaptı: işlem geçmişi boş kalmaz.
+    expect(res.body.length).toBeGreaterThan(0);
+    karsilastir(res.body[0], 'managers.ts', 'ActivityRow');
+  });
+
+  it('GET /managers/pending → PendingUser', async () => {
+    // Davet kuyruğu "parolası kurulmamış kullanıcı" demektir: davet oluşturup bakıyoruz.
+    const davet = await sunucu
+      .post('/api/managers')
+      .set('Cookie', oturum)
+      .send({ name: 'Sözleşme Daveti', email: 'e2e-contract-invite@ozbag.local' });
+    // 409: davet daha önceki çalışmada oluşmuş, kuyrukta duruyor
+    expect([201, 409]).toContain(davet.status);
+
+    const res = await al('/api/managers/pending');
+    expect(res.body.length).toBeGreaterThan(0);
+    karsilastir(res.body[0], 'managers.ts', 'PendingUser');
+  });
+
+  it('POST /managers/scope-preview → ScopePreview', async () => {
+    const res = await sunucu
+      .post('/api/managers/scope-preview')
+      .set('Cookie', oturum)
+      .send({ unitIds: [kokId], types: ['employee'] })
+      .expect(200);
+    karsilastir(res.body, 'managers.ts', 'ScopePreview');
   });
 
   it('GET /role-packages → RolePackage', async () => {

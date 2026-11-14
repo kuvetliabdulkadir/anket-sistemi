@@ -106,6 +106,16 @@ export interface ActivityRow {
   target: string;
 }
 
+/**
+ * Kapsam önizlemesi (POST /managers/scope-preview): seçili birim + kişi türü kümesinde
+ * kaç kişi var. Adlandırılmış arayüz, sözleşme testi alanlarını okuyabilsin diye
+ * (eskiden istemci imzasında satır içindeydi).
+ */
+export interface ScopePreview {
+  total: number;
+  byType: Record<PersonType, number>;
+}
+
 export const managersApi = {
   catalog: () => apiFetch<PermissionCatalog>('/permissions/catalog'),
   list: (q: ManagerQuery = {}) => {
@@ -130,7 +140,7 @@ export const managersApi = {
   /** Seçili kapsamda kaç kişiye gönderilebilir (canlı sayı) */
   /** Üst yönetici seçilince yeni sınırlar (yetki, birim, kişi türü; null = sınır yok) */
   parentLimit: (parentId: string) => apiFetch<ManagerDetail['parentLimit']>(`/managers/parent-limit/${parentId}`),
-  scopePreview: (scope: ManagerScope) => apiFetch<{ total: number; byType: Record<PersonType, number> }>('/managers/scope-preview', { method: 'POST', body: scope }),
+  scopePreview: (scope: ManagerScope) => apiFetch<ScopePreview>('/managers/scope-preview', { method: 'POST', body: scope }),
   activity: (id: string) => apiFetch<ActivityRow[]>(`/managers/${id}/activity`),
 };
 
