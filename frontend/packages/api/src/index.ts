@@ -16,6 +16,7 @@ export * from './people';
 export * from './units';
 export * from './groups';
 export * from './imports';
+export * from './unitImports';
 export * from './managers';
 export * from './settings';
 export * from './audit';

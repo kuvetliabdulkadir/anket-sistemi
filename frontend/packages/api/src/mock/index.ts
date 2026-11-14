@@ -20,6 +20,7 @@ import { peopleHandlers } from './handlers/people';
 import { unitHandlers } from './handlers/units';
 import { groupHandlers } from './handlers/groups';
 import { importHandlers } from './handlers/imports';
+import { unitImportHandlers } from './handlers/unitImports';
 import { managerHandlers } from './handlers/managers';
 import { settingsCoreHandlers, settingsHandlers } from './handlers/settings';
 import { messageTemplateHandlers, settingsListHandlers } from './handlers/settingsLists';
@@ -46,6 +47,7 @@ const GROUPS: Array<[string, RequestHandler[]]> = [
   ['units', unitHandlers],
   ['groups', groupHandlers],
   ['imports', importHandlers],
+  ['unitImports', unitImportHandlers], // /api/imports/units/* — kişi aktarmadan ayrı grup, tek tek canlıya alınabilsin
   ['managers', managerHandlers], // yöneticiler + izin kataloğu + rol paketleri
   // Faz 1'de gerçek olan iki sekme (Genel, Saklama) ayrı grupta: tek tek canlıya alınabilsin.
   ['settingsCore', settingsCoreHandlers],
