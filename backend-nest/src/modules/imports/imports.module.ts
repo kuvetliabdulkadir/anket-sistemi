@@ -8,13 +8,25 @@ import { AuthModule } from '../auth/auth.module.js';
 import { PeopleModule } from '../people/people.module.js';
 import { SyncApplyService } from '../sync/apply.js';
 import { SyncRepository } from '../sync/sync.repository.js';
+import { UnitApplyService } from '../sync/unit-apply.js';
+import { UnitsModule } from '../units/units.module.js';
 import { ImportsController } from './imports.controller.js';
 import { ImportsService } from './imports.service.js';
+import { UnitImportsController } from './unit-imports.controller.js';
+import { UnitImportsService } from './unit-imports.service.js';
 
 @Module({
   // PeopleModule: kişi SQL'i ve şifreleme servisi tekrar yazılmıyor, oradan geliyor.
-  imports: [AuthModule, PeopleModule],
-  controllers: [ImportsController],
-  providers: [ImportsService, SyncRepository, SyncApplyService, IdempotencyService],
+  // UnitsModule: birim yazma SQL'i (path/depth hesabı) aynı sebeple oradan geliyor.
+  imports: [AuthModule, PeopleModule, UnitsModule],
+  controllers: [ImportsController, UnitImportsController],
+  providers: [
+    ImportsService,
+    UnitImportsService,
+    SyncRepository,
+    SyncApplyService,
+    UnitApplyService,
+    IdempotencyService,
+  ],
 })
 export class ImportsModule {}

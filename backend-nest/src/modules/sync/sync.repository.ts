@@ -516,8 +516,11 @@ export class SyncRepository {
     return rows[0] ?? null;
   }
 
-  /** Geçmiş listesi: uygulanmış partiler, yenisi üstte. Onaylanmamış önizleme görünmez. */
-  async batches(tenantId: string): Promise<BatchRow[]> {
+  /**
+   * Geçmiş listesi: uygulanmış partiler, yenisi üstte. Onaylanmamış önizleme görünmez.
+   * `entity` zorunlu: kişi ve birim aktarımları ayrı ekranlarda, birbirine karışmamalı.
+   */
+  async batches(tenantId: string, entity: 'people' | 'units'): Promise<BatchRow[]> {
     const { rows } = await sql<BatchRow>`
       SELECT b.id::text AS id, b.created_at AS at, b.state, b.column_map, b.file_name,
              u.name AS by, b.entity,
@@ -525,6 +528,7 @@ export class SyncRepository {
         FROM people.import_batches b
         LEFT JOIN iam.users u ON u.id = b.created_by
        WHERE b.tenant_id = ${tenantId}::bigint AND b.state = 'applied'
+         AND b.entity = ${entity}
        ORDER BY b.created_at DESC
        LIMIT 50
     `.execute(this.db);

@@ -203,7 +203,7 @@ export class ImportsService {
   // --- Geçmiş ---
 
   async history(user: SessionUser): Promise<ImportHistoryRow[]> {
-    const rows = await this.repo.batches(user.tenantId);
+    const rows = await this.repo.batches(user.tenantId, 'people');
     return rows.map((b) => ({
       id: b.id,
       at: b.at.toISOString(),
@@ -222,7 +222,8 @@ export class ImportsService {
   /** Satır satır sonuç. Metinler burada üretilir; veritabanında kod duruyor. */
   async report(user: SessionUser, batchId: string): Promise<ImportReport> {
     const parti = await this.repo.batchById(user.tenantId, batchId);
-    if (!parti) throw importErrors.notFound();
+    // entity denetimi: birim partisi kişi uçlarından okunamaz (satırların biçimi başka).
+    if (!parti || parti.entity !== 'people') throw importErrors.notFound();
 
     const rows = await this.repo.rowsOfBatch(user.tenantId, batchId);
     return {
@@ -384,7 +385,8 @@ export class ImportsService {
     return this.idem.run(user.tenantId, key, requestHash({ batchId }), async () => {
       const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
       const parti = await this.repo.batchById(user.tenantId, batchId);
-      if (!parti || this.meta(parti).kind !== 'deactivate') throw importErrors.notFound();
+      if (!parti || parti.entity !== 'people' || this.meta(parti).kind !== 'deactivate')
+        throw importErrors.notFound();
       if (parti.state === 'applied') throw importErrors.applied();
 
       const satirlar = await this.repo.rawRowsOfBatch(user.tenantId, batchId);
@@ -483,7 +485,8 @@ export class ImportsService {
     batchId: string,
   ): Promise<{ parti: BatchRow; plan: PlannedRow[]; lookup: SyncLookup }> {
     const parti = await this.repo.batchById(user.tenantId, batchId);
-    if (!parti || this.meta(parti).kind !== 'import') throw importErrors.notFound();
+    if (!parti || parti.entity !== 'people' || this.meta(parti).kind !== 'import')
+      throw importErrors.notFound();
 
     const satirlar = (await this.repo.rawRowsOfBatch(user.tenantId, batchId)).map(
       (r) => r.raw as SourceRow,
