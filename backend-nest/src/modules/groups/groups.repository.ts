@@ -386,7 +386,11 @@ export class GroupsRepository {
            WHERE su.id = ${r.value}::bigint AND su.tenant_id = ${tenantId}::bigint
         )`;
         if (r.op === 'under') return sql`cu.path <@ ${yol}`;
-        return r.op === 'eq' ? sql`cu.path = ${yol}` : sql`cu.path <> ${yol}`;
+        if (r.op === 'eq') return sql`cu.path = ${yol}`;
+        // neq NULL-guvenli: birim kaydi yoksa alt sorgu NULL doner ve `path <> NULL`
+        // de NULL olurdu, yani "o birimde olmayanlar" kurali grubu BOSALTIRDI.
+        // IS DISTINCT FROM ile dogru anlam: var olmayan birimde kimse yok, herkes uyar.
+        return sql`cu.path IS DISTINCT FROM ${yol}`;
       }
 
       // Enum kolonları metne çevrilerek karşılaştırılır; değer parametre olarak gider.

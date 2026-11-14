@@ -399,6 +399,38 @@ describe('pasif grup (3.3)', () => {
   });
 });
 
+describe('kural kenar durumları (3.2)', () => {
+  it('neq kuralındaki birim silinirse grup boşalmaz, herkes uyar', async () => {
+    const oturum = await giris(YONETICI);
+    await kisiEkle(oturum, 'Kalan', '0532 306 00 01');
+
+    // Kuralın işaret edeceği geçici birim: içinde kimse yok, sonra silinecek
+    const gecici = (
+      await pool.query(
+        `INSERT INTO org.units (tenant_id, type_id, name, code, path, depth, parent_id)
+         SELECT $1, type_id, 'E2E Silinecek', 'E2EGSIL', $2::ltree, 1, $3
+           FROM org.units WHERE id = $3 RETURNING id`,
+        [tenantId, `${KOK_PATH}.silinecek`, kokId],
+      )
+    ).rows[0].id as string;
+
+    const { id } = await grupEkle(oturum, {
+      name: 'Silinen Birimde Olmayanlar',
+      kind: 'dynamic',
+      rules: [{ field: 'unit', op: 'neq', value: String(gecici) }],
+    });
+
+    const once = await sunucu.get(`/api/groups/${id}`).set('Cookie', oturum).expect(200);
+    expect(once.body.members).toBeGreaterThan(0);
+
+    // Birim kaydı yok olunca alt sorgu NULL döner; kural yine de herkesi kapsamalı
+    await pool.query('DELETE FROM org.units WHERE id = $1', [gecici]);
+
+    const sonra = await sunucu.get(`/api/groups/${id}`).set('Cookie', oturum).expect(200);
+    expect(sonra.body.members).toBe(once.body.members);
+  });
+});
+
 describe('üyelik ve kapsam', () => {
   it('statik grup üyeleri yazılır ve detayda görünür', async () => {
     const oturum = await giris(YONETICI);
