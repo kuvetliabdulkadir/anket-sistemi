@@ -491,6 +491,45 @@ describe('dosyada olmayan birimler', () => {
 });
 
 describe('uygulama', () => {
+  it('pasif birim dosyada geçiyorsa yeniden açılır', async () => {
+    const oturum = await giris(AKTARAN);
+    await pool.query(
+      `UPDATE org.units SET status='passive', deactivated_at=now() WHERE id=$1`,
+      [bosSubeId],
+    );
+
+    const p = await onizleme(oturum, [satir({ name: 'Boş Şube', code: 'E2EUBOS' })]);
+    await uygula(oturum, p.id);
+
+    // Kurum onu dosyaya yazdıysa kullanıyor demektir: kapalı birim geri açılır
+    const b = await birimAra('Boş Şube');
+    expect(b!.status).toBe('active');
+  });
+
+  it('dosyada olmayanları kapatırken kök birime dokunmaz', async () => {
+    const oturum = await giris(AKTARAN);
+    // Dosyada yalnız bir alt birim var; kök de "dosyada yok" adayı olur ama kapatılamaz
+    const p = await onizleme(oturum, [satir({ name: 'Boş Şube', code: 'E2EUBOS' })]);
+
+    // Kök aday listesine hiç girmez (missingUnits depth > 0 süzüyor); uygulama
+    // adımındaki "kök kapatılamaz" denetimi ikinci savunma hattıdır.
+    // Liste uygulamadan ÖNCE okunur: uygulanmış parti için bu uç çalışmaz.
+    const eksikler = await sunucu
+      .get(`/api/imports/units/${p.id}/missing`)
+      .set('Cookie', oturum)
+      .expect(200);
+    expect(eksikler.body.units.some((u: { id: string }) => u.id === kokId)).toBe(false);
+
+    const sonuc = await uygula(oturum, p.id, true);
+    expect(sonuc.deactivated).toBeGreaterThan(0);
+
+    const kok = await pool.query<{ status: string }>(
+      'SELECT status::text AS status FROM org.units WHERE id = $1',
+      [kokId],
+    );
+    expect(kok.rows[0]!.status).toBe('active');
+  });
+
   it('ağacı tek dosyadan kurar: üstü dosyadaki satır olan birim de yazılır', async () => {
     const oturum = await giris(AKTARAN);
     const p = await onizleme(oturum, [

@@ -197,6 +197,8 @@ export class UnitApplyService {
     for (const aday of sirali) {
       const birim = await this.units.findByIdInTrx(trx, user.tenantId, aday.id);
       if (!birim || birim.status === 'passive') continue;
+      // İkinci savunma hattı: aday listesi zaten kökü hiç vermiyor (missingUnits
+      // depth > 0 süzüyor). Yine de kökün kapanması onarılamaz bir hata olurdu.
       if (birim.depth === 0) {
         atlanan.push({ rowNo: 0, reason: `${aday.name}: kök birim kapatılamaz` });
         continue;
