@@ -93,7 +93,8 @@
         "totp_disabled": "İki adımlı doğrulama kapatıldı",
         "totp_verified": "Doğrulama kodu onaylandı",
         "totp_failed": "Doğrulama kodu yanlış girildi",
-        "totp_recovery_used": "Kurtarma kodu kullanıldı"
+        "totp_recovery_used": "Kurtarma kodu kullanıldı",
+        "password_reset": "Parola sıfırlandı"
       },
       "user": {
         "invited": "Yönetici davet edildi",
@@ -125,7 +126,9 @@
         "update": "Birim değiştirildi",
         "move": "Birim başka bir üst birime taşındı",
         "deactivate": "Birim pasife alındı",
-        "reactivate": "Birim aktifleştirildi"
+        "reactivate": "Birim aktifleştirildi",
+        "import": "Birimler dosyadan aktarıldı",
+        "bulkDeactivate": "Birimler toplu pasife alındı"
       },
       "unit_type": {
         "save": "Birim türleri kaydedildi"

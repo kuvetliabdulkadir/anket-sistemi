@@ -15,6 +15,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import type { Kysely } from 'kysely';
 import { AuditService } from '../../audit/audit.service.js';
+import type { AuditAction } from '../../audit/audit-actions.js';
 import { ApiError } from '../../common/api-error.js';
 import { fold, normRef, squash } from '../../common/text.js';
 import type { DB } from '../../db/types.generated.js';
@@ -585,7 +586,7 @@ export class UnitsService {
   private async yaz(
     trx: Kysely<DB>,
     user: SessionUser,
-    action: string,
+    action: AuditAction,
     subjectId: string,
     meta: Record<string, unknown> | null,
     ip: string | null,

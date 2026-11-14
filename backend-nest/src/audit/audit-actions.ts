@@ -1,0 +1,78 @@
+// Denetim günlüğüne yazılabilen eylem kodlarının tek listesi.
+//
+// Neden ayrı dosya ve neden tip: panel her kodu Türkçeleştiriyor
+// (frontend/packages/i18n/src/tr/admin.json → audit.action.<kod>). Kod eklenip
+// çevirisi unutulunca ekranda ham kod görünüyordu — 13 Kasım'da 39 kod toplu
+// çevrildi. Liste tip hâline getirilince derleyici yeni kodu burada bildirmeye
+// zorlar, `audit-actions.spec.ts` de çevirisi olmayan kodu yakalar.
+//
+// Not: tip YALNIZ yeni yazımları bağlar. Veritabanında eski/yabancı kod bulunabilir;
+// okuma tarafı (audit-log.service) bu yüzden düz string ile çalışmaya devam ediyor.
+
+export const AUDIT_ACTIONS = [
+  // --- oturum ve kimlik
+  'auth.login',
+  'auth.login_failed',
+  'auth.logout',
+  'auth.password_changed',
+  'auth.password_reset',
+  'auth.password_reset_requested',
+  'auth.stepup',
+  'auth.stepup_failed',
+  'auth.totp_disabled',
+  'auth.totp_enabled',
+  'auth.totp_failed',
+  'auth.totp_recovery_used',
+  'auth.totp_setup_started',
+  'auth.totp_verified',
+
+  // --- yöneticiler ve yetkiler
+  'manager.deactivate',
+  'manager.inviteCancel',
+  'manager.reactivate',
+  'manager.update',
+  'rolePackage.create',
+  'rolePackage.duplicate',
+  'rolePackage.update',
+  'user.activated',
+  'user.invited',
+  'user.reinvited',
+
+  // --- kişiler, gruplar, birimler
+  // Gruplarınki noktasız: modül yazıldığında bu biçim kullanılmıştı, kayıtlar
+  // veritabanında durduğu için değiştirilmedi.
+  'groupActivated',
+  'groupChanged',
+  'groupCreated',
+  'groupDeactivated',
+  'peopleExported',
+  'person.bulk',
+  'person.bulkDeactivate',
+  'person.create',
+  'person.deactivate',
+  'person.import',
+  'person.reactivate',
+  'person.update',
+  'phoneRevealed',
+  'unit.bulkDeactivate',
+  'unit.create',
+  'unit.deactivate',
+  'unit.import',
+  'unit.move',
+  'unit.reactivate',
+  'unit.update',
+  'unit_type.save',
+
+  // --- ayarlar ve dışa aktarma
+  'audit.export',
+  'messageTemplate.clearDefault',
+  'messageTemplate.create',
+  'messageTemplate.delete',
+  'messageTemplate.setDefault',
+  'messageTemplate.update',
+  'setting.general',
+  'setting.retention',
+] as const;
+
+/** Yazılabilir eylem kodu. Yeni kod önce yukarıdaki listeye eklenir. */
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];

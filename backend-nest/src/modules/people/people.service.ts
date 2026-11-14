@@ -16,6 +16,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import type { Kysely } from 'kysely';
 import { AuditService } from '../../audit/audit.service.js';
+import type { AuditAction } from '../../audit/audit-actions.js';
 import { ApiError } from '../../common/api-error.js';
 import { formatPhone, maskPhone } from '../../common/phone.js';
 import { fold, squash } from '../../common/text.js';
@@ -858,7 +859,7 @@ export class PeopleService {
   private async denetim(
     trx: Kysely<DB>,
     user: SessionUser,
-    action: string,
+    action: AuditAction,
     /** Toplu işlemde tek bir özne yok: null geçilir. */
     subjectId: string | null,
     meta: Record<string, unknown> | null,

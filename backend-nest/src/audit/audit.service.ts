@@ -9,12 +9,16 @@ import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { sql, type Kysely } from 'kysely';
 import type { DB, JsonObject } from '../db/types.generated.js';
+import type { AuditAction } from './audit-actions.js';
 
-/** Yazılacak denetim satırı. `action` sözleşmedeki nokta biçimi: auth.login, report.view ... */
+/**
+ * Yazılacak denetim satırı. `action` audit-actions.ts'teki listeden gelir:
+ * yeni kod önce oraya eklenir, yoksa derleme durur ve çevirisi de unutulmaz.
+ */
 export interface AuditEntry {
   tenantId: string | number | bigint;
   actorId?: string | number | bigint | null;
-  action: string;
+  action: AuditAction;
   subjectType?: string | null;
   subjectId?: string | null;
   meta?: Record<string, unknown> | null;
