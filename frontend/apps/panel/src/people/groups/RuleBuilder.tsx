@@ -31,10 +31,10 @@ export function RuleBuilder({ rules, set, units, groupId }: { rules: GroupRule[]
       {rules.map((r, i) => (
         <div key={i} className="rules__row">
           <span className="rules__and">{i === 0 ? f('where') : f('and')}</span>
-          <select className="ui-input" aria-label={f('field')} value={r.field} onChange={(e) => patch(i, blank(e.target.value as GroupRule['field']))}>
+          <select className="ui-input" aria-label={f('fieldLabel')} value={r.field} onChange={(e) => patch(i, blank(e.target.value as GroupRule['field']))}>
             {FIELDS.map((x) => <option key={x} value={x}>{f(`field.${x}`)}</option>)}
           </select>
-          <select className="ui-input" aria-label={f('op')} value={r.op} onChange={(e) => patch(i, { op: e.target.value as GroupRule['op'] })}>
+          <select className="ui-input" aria-label={f('opLabel')} value={r.op} onChange={(e) => patch(i, { op: e.target.value as GroupRule['op'] })}>
             {OPS[r.field].map((x) => <option key={x} value={x}>{f(`op.${x}`)}</option>)}
           </select>
           {r.field === 'unit' ? (
