@@ -9,6 +9,7 @@ import { formatDate, useTranslation } from '@anket/i18n';
 import { Button, Drawer, Field, Skeleton } from '@anket/ui';
 import { Note, RadioCard } from '../../components/formBits';
 import { useToast } from '../../toast';
+import { can, useMe } from '../../auth';
 import { refreshDirectory, useGroup, useUnitTree } from '../queries';
 import { MemberPicker } from './MemberPicker';
 import { RuleBuilder } from './RuleBuilder';
@@ -28,6 +29,7 @@ export function GroupDrawer({ id, open, onClose }: { id: string | null; open: bo
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const d = g.data;
+  const { data: me } = useMe();
 
   useEffect(() => {
     if (!open) return;
@@ -61,6 +63,9 @@ export function GroupDrawer({ id, open, onClose }: { id: string | null; open: bo
     }
   }
 
+  // Yazma yetkisi: yeni grupta izne, var olan grupta sunucunun hesapladığı canEdit'e bakılır.
+  // Yetki yoksa form salt okunur açılır (fieldset disabled tüm alanları ve alt düğmeleri kapatır).
+  const canEdit = id ? !!d?.canEdit : can(me, 'groups.manage');
   const body: GroupBody = { ...b, memberIds: members.map((m) => m.id) };
   const save = () => run(() => (id ? groupsApi.update(id, body) : groupsApi.create(body)), f(id ? 'toast.updated' : 'toast.created'));
   const ready = tree.data && (!id || d);
@@ -68,7 +73,7 @@ export function GroupDrawer({ id, open, onClose }: { id: string | null; open: bo
 
   return (
     <Drawer open={open} width={560} title={id ? d?.name ?? t('loading') : f('create')} onClose={onClose} closeLabel={t('actions.close', { ns: 'common' })}
-      footer={ready && tab === 'form' ? (
+      footer={ready && tab === 'form' && canEdit ? (
         <>
           {id && d && (
             <Button variant="secondary" disabled={busy} onClick={() => run(() => groupsApi.setActive(id, !d.active), f(d.active ? 'toast.deactivated' : 'toast.activated'))}>
@@ -91,29 +96,32 @@ export function GroupDrawer({ id, open, onClose }: { id: string | null; open: bo
           )}
           {err && <Note tone="error">{err}</Note>}
           {d && !d.active && <Note tone="warn">{f('inactiveNote')}</Note>}
+          {!canEdit && <Note>{f('readOnly')}</Note>}
           {tab === 'used' && d ? (
             d.usedIn.length ? (
               <ul className="phist">{d.usedIn.map((w) => <li key={w.id}><Link to={`/gonderimler/${w.id}`}>{w.name}</Link>{w.startAt && <span className="muted small">{formatDate(w.startAt)}</span>}</li>)}</ul>
             ) : <p className="muted">{f('notUsed')}</p>
           ) : (
-            <div className="pform">
-              <Field label={f('name')} htmlFor="g-name">
-                {/* maxLength: backend sınırı (100) ekranda da uygulanır */}
-                <input id="g-name" className="ui-input" maxLength={100} value={b.name} onChange={(e) => setB({ ...b, name: e.target.value })} />
-              </Field>
-              <Field label={f('description')} htmlFor="g-desc">
-                {/* maxLength: backend sınırı (500) */}
-                <input id="g-desc" className="ui-input" maxLength={500} value={b.description} onChange={(e) => setB({ ...b, description: e.target.value })} />
-              </Field>
-              {!id && (
-                <div role="radiogroup" aria-label={f('kind')} className="imp-modes">
-                  <RadioCard checked={b.kind === 'static'} onSelect={() => setB({ ...b, kind: 'static' })} title={f('kinds.static')} text={f('kinds.staticText')} />
-                  <RadioCard checked={b.kind === 'dynamic'} onSelect={() => setB({ ...b, kind: 'dynamic', rules: b.rules.length ? b.rules : [{ field: 'unit', op: 'under', value: '' }] })} title={f('kinds.dynamic')} text={f('kinds.dynamicText')} />
-                </div>
-              )}
-              {b.kind === 'static' ? <MemberPicker members={members} set={setMembers} /> : <RuleBuilder rules={b.rules} set={(rules) => setB({ ...b, rules })} units={tree.data!.units} groupId={id ?? undefined} />}
-              {d && d.outOfScope > 0 && <p className="muted small">{f('outOfScope', { count: d.outOfScope })}</p>}
-            </div>
+            <fieldset className="ro-fieldset" disabled={!canEdit}>
+              <div className="pform">
+                <Field label={f('name')} htmlFor="g-name">
+                  {/* maxLength: backend sınırı (100) ekranda da uygulanır */}
+                  <input id="g-name" className="ui-input" maxLength={100} value={b.name} onChange={(e) => setB({ ...b, name: e.target.value })} />
+                </Field>
+                <Field label={f('description')} htmlFor="g-desc">
+                  {/* maxLength: backend sınırı (500) */}
+                  <input id="g-desc" className="ui-input" maxLength={500} value={b.description} onChange={(e) => setB({ ...b, description: e.target.value })} />
+                </Field>
+                {!id && (
+                  <div role="radiogroup" aria-label={f('kind')} className="imp-modes">
+                    <RadioCard checked={b.kind === 'static'} onSelect={() => setB({ ...b, kind: 'static' })} title={f('kinds.static')} text={f('kinds.staticText')} />
+                    <RadioCard checked={b.kind === 'dynamic'} onSelect={() => setB({ ...b, kind: 'dynamic', rules: b.rules.length ? b.rules : [{ field: 'unit', op: 'under', value: '' }] })} title={f('kinds.dynamic')} text={f('kinds.dynamicText')} />
+                  </div>
+                )}
+                {b.kind === 'static' ? <MemberPicker members={members} set={setMembers} /> : <RuleBuilder rules={b.rules} set={(rules) => setB({ ...b, rules })} units={tree.data!.units} groupId={id ?? undefined} />}
+                {d && d.outOfScope > 0 && <p className="muted small">{f('outOfScope', { count: d.outOfScope })}</p>}
+              </div>
+            </fieldset>
           )}
         </>
       )}

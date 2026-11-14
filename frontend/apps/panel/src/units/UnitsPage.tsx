@@ -3,6 +3,7 @@
 //
 // Dosya haritası (units/):
 //   UnitsPage.tsx       bu sayfa: seçim, pencereler, pasife alma
+//   UnitTabs.tsx        sekmeler (Birimler · İçe aktarmalar)
 //   UnitTreePanel.tsx   ağaç (arama, aç/kapa, sürükle-bırak) + tür ikonları
 //   UnitDetailPanel.tsx detay (bilgiler, alt birimler, geçmiş, eylemler)
 //   UnitForm.tsx        ekle / düzenle çekmecesi       MoveDialog.tsx  taşıma onayı
@@ -22,6 +23,7 @@ import { MoveDialog } from './MoveDialog';
 import { TypesModal } from './TypesModal';
 import { UnitDetailPanel } from './UnitDetailPanel';
 import { UnitForm } from './UnitForm';
+import { UnitTabs } from './UnitTabs';
 import { UnitTreePanel } from './UnitTreePanel';
 import '../dispatches/wizard/wizard.css';
 import '../surveys/list/list.css';
@@ -119,6 +121,8 @@ export function UnitsPage({ canImport }: { canImport: boolean }) {
           </div>
         )}
       </div>
+      {/* Sekme şeridi yalnız aktarma izni olana çizilir: izinsizde tek sekme kalırdı */}
+      {canImport && <UnitTabs />}
       {!canManage && <p className="muted small">{t('units.readOnly')}</p>}
       {onlyRoot ? (
         <EmptyState icon={Building2} title={t('units.emptyTitle')} text={t('units.emptyText')}

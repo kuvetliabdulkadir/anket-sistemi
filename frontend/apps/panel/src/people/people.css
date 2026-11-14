@@ -61,3 +61,12 @@
 
 /* Grup adı düğmesi: iki satıra kırılınca ortalanmasın */
 .table__main > .table__link.link-btn { text-align: left; }
+
+/* Salt okunur form sarmalı: fieldset içindeki tüm alanları ve düğmeleri kapatır,
+   kendisi görünmez kalır (yetkisiz kullanıcıya açılan grup çekmecesi). */
+.ro-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}

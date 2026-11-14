@@ -25,7 +25,8 @@ export const MENU: MenuItem[] = [
   { key: 'templates', to: '/sablonlar', icon: FileText, group: 'groupWork', visible: (m) => can(m, 'survey.create'), step: 4 },
   { key: 'dispatches', to: '/gonderimler', icon: Send, group: 'groupWork', visible: (m) => can(m, ['dispatch.send', 'automation.manage']), step: 5 },
   { key: 'reports', to: '/raporlar', icon: BarChart3, group: 'groupWork', visible: (m) => can(m, 'report.view'), step: 6 },
-  { key: 'people', to: '/kisiler', icon: Users, group: 'groupDirectory', visible: (m) => can(m, 'people.manage'), step: 7 },
+  // Yalnız grup yetkisi olan yönetici de rehbere girer; /kisiler onu Gruplar sekmesine yönlendirir
+  { key: 'people', to: '/kisiler', icon: Users, group: 'groupDirectory', visible: (m) => can(m, ['people.manage', 'groups.manage']), step: 7 },
   { key: 'units', to: '/birimler', icon: Building2, group: 'groupDirectory', visible: (m) => can(m, ['units.manage', 'people.manage']), step: 7 },
   { key: 'managers', to: '/yoneticiler', icon: ShieldCheck, group: 'groupAdmin', visible: (m) => m.isAdmin, step: 8 },
   { key: 'settings', to: '/ayarlar', icon: Settings, group: 'groupAdmin', visible: (m) => m.isAdmin || can(m, 'messageTemplates.manage'), step: 8 },

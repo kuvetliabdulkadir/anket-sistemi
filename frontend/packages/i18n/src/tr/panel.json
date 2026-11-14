@@ -1951,7 +1951,8 @@
           "xls": "Eski Excel biçimi (.xls) okunamıyor. Dosyayı Excel'de \"Farklı kaydet → .xlsx\" ile kaydedip tekrar yükleyin.",
           "empty": "Dosyada veri bulunamadı.",
           "tooBig": "Dosya çok büyük: en fazla 10 MB ve 20.000 satır."
-        }
+        },
+        "encodingToggle": "Türkçe karakterler bozuk görünüyor"
       },
       "field": {
         "ignore": "Yok say",
@@ -2201,7 +2202,8 @@
         "add": "Ekle: {name}",
         "remove": "Çıkar: {name}",
         "selected": "{count, plural, one {# üye} other {# üye}} seçili"
-      }
+      },
+      "readOnly": "Bu grubu düzenleme yetkiniz yok; yalnız görüntülüyorsunuz."
     }
   },
   "units": {
@@ -2391,7 +2393,30 @@
         "row": "Satır",
         "reason": "Sebep",
         "downloadSkipped": "Atlanan satırları indir",
-        "back": "Birimlere dön"
+        "back": "Birimlere dön",
+        "history": "İçe aktarmalar"
+      }
+    },
+    "tabsLabel": "Birim bölümleri",
+    "tab": {
+      "units": "Birimler",
+      "imports": "İçe aktarmalar"
+    },
+    "imps": {
+      "loadError": "Birim aktarma geçmişi yüklenemedi.",
+      "empty": "Henüz birim aktarımı yapılmadı",
+      "emptyText": "Excel ile birim aktardığında çalışmalar burada listelenir.",
+      "at": "Tarih",
+      "file": "Dosya",
+      "by": "Yapan",
+      "result": "Sonuç",
+      "status": "Durum",
+      "report": "Raporu indir",
+      "row": "Satır",
+      "sum": "{added} eklendi · {updated} güncellendi · {skipped} atlandı · {deactivated} pasife alındı",
+      "st": {
+        "done": "Tamamlandı",
+        "partial": "Kısmen (atlananlar var)"
       }
     }
   },

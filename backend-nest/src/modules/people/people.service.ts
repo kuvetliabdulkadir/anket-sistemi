@@ -96,6 +96,12 @@ const peopleErrors = {
   lockedSource: () => new ApiError(HttpStatus.CONFLICT, 'PERSON_LOCKED_SOURCE'),
   /** Birimi pasif olan kişi aktifleştirilemez; önce birim açılır. */
   unitPassive: () => new ApiError(HttpStatus.CONFLICT, 'PERSON_UNIT_PASSIVE'),
+  /**
+   * Uç izni (people.manage) var ama eylemin kendi izni yok.
+   * PermissionGuard'ın 403'üyle aynı zarf: ekran aynı mesajı basar.
+   */
+  actionForbidden: (permission: string) =>
+    new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN', { permission }),
 };
 
 @Injectable()
@@ -482,6 +488,11 @@ export class PeopleService {
     let birim: { id: string; name: string } | null = null;
 
     if (dto.action === 'addToGroup') {
+      // Grup üyeliği yazmak groups.manage ister. Uç people.manage ile korunuyor; bu eylem
+      // olmasa aynı üyelik POST /groups/:id/members'ın istediği izni atlatarak yazılırdı.
+      if (!yetki.permissions.includes('groups.manage')) {
+        throw peopleErrors.actionForbidden('groups.manage');
+      }
       const bulunan = await this.repo.staticGroupIds(
         user.tenantId,
         dto.value ? [dto.value] : [],

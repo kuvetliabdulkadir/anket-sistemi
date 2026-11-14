@@ -1124,8 +1124,9 @@ describe('geçmiş', () => {
 });
 
 describe('toplu işlem', () => {
+  // Gruba ekleme grup üyeliği yazar: YONETICI'de groups.manage yok, bu yüzden ADMIN oturumu
   it('gruba ekler, zaten üye olanı atlar', async () => {
-    const oturum = await giris(YONETICI);
+    const oturum = await giris(ADMIN);
     const a = await kisiEkle(oturum, { firstName: 'Bir', phone: '0532 191 00 01' });
     const b = await kisiEkle(oturum, { firstName: 'İki', phone: '0532 191 00 02' });
 
@@ -1145,7 +1146,7 @@ describe('toplu işlem', () => {
   });
 
   it('dinamik grup ve olmayan grup reddedilir, kimseye dokunulmaz', async () => {
-    const oturum = await giris(YONETICI);
+    const oturum = await giris(ADMIN);
     const id = await kisiEkle(oturum);
 
     for (const value of [dinamikGrupId, '999999']) {
@@ -1157,6 +1158,22 @@ describe('toplu işlem', () => {
       expect(res.body).toMatchObject({ code: 'VALIDATION', fields: { value: 'invalid' } });
     }
 
+    const uyelik = await pool.query('SELECT 1 FROM people.group_members WHERE person_id = $1', [id]);
+    expect(uyelik.rowCount).toBe(0);
+  });
+
+  it('gruba eklemek groups.manage ister: people.manage tek başına 403', async () => {
+    const oturum = await giris(YONETICI);
+    const id = await kisiEkle(oturum, { firstName: 'Grupsuz', phone: '0532 193 00 01' });
+
+    const res = await sunucu
+      .post('/api/people/bulk')
+      .set('Cookie', oturum)
+      .send({ action: 'addToGroup', ids: [id], value: statikGrupId })
+      .expect(403);
+    expect(res.body).toMatchObject({ code: 'FORBIDDEN', fields: { permission: 'groups.manage' } });
+
+    // Hiçbir üyelik yazılmadı: kontrol hedef doğrulamasından ve transaction'dan önce
     const uyelik = await pool.query('SELECT 1 FROM people.group_members WHERE person_id = $1', [id]);
     expect(uyelik.rowCount).toBe(0);
   });

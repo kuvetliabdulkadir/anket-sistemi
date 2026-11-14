@@ -38,6 +38,8 @@ const KISI_SABLONU = {
 export function StepFile({ state, error, busy, onFile, onChange, template = true, templateData = KISI_SABLONU }: Props) {
   const { t } = useTranslation('panel');
   const f = (k: string, o?: Record<string, unknown>) => t(`people.imp.file.${k}`, o);
+  // CSV kodlama kutusu kapalı başlar: doğru sezildiği sürece kullanıcıya soru sorulmaz
+  const [encOpen, setEncOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const rows = state ? state.sheets[state.sheet].rows : [];
@@ -78,7 +80,8 @@ export function StepFile({ state, error, busy, onFile, onChange, template = true
                 </select>
               </label>
             )}
-            {state.encoding && (
+            {/* Kodlama kendiliğinden sezilir (sheetReader.decodeCsv); kutu yalnız yanlış sezdiğinde açılır */}
+            {state.encoding && encOpen && (
               <label className="imp-inline">
                 <span>{f('encoding')}</span>
                 <select className="ui-input" value={state.encoding} onChange={(e) => onFile(state.file, e.target.value as CsvEncoding)}>
@@ -88,7 +91,9 @@ export function StepFile({ state, error, busy, onFile, onChange, template = true
               </label>
             )}
           </div>
-          {state.encoding && <p className="muted small">{f('encodingHint')}</p>}
+          {state.encoding && (encOpen
+            ? <p className="muted small">{f('encodingHint')}</p>
+            : <Button variant="ghost" size="sm" onClick={() => setEncOpen(true)}>{f('encodingToggle')}</Button>)}
           <p className="imp-label"><FileSpreadsheet size={16} aria-hidden="true" />{f('headerPick')}</p>
           <div className="table-wrap imp-raw">
             <table className="table">

@@ -14,7 +14,7 @@ import { forbidden } from './surveyStore';
 
 const PAGE = 25;
 const notFound = () => HttpResponse.json({ code: 'PERSON_NOT_FOUND' }, { status: 404 });
-const can = (p: 'people.manage' | 'people.revealPhone' | 'units.manage') => currentUser().isAdmin || currentUser().permissions.includes(p);
+const can = (p: 'people.manage' | 'people.revealPhone' | 'units.manage' | 'groups.manage') => currentUser().isAdmin || currentUser().permissions.includes(p);
 const now = () => new Date().toISOString();
 
 function filter(sp: URLSearchParams): MockPerson[] {
@@ -87,6 +87,9 @@ export const peopleHandlers = [
   http.post('/api/people/bulk', async ({ request }) => {
     await delay(500);
     const { action, ids, value } = (await request.json()) as { action: BulkAction; ids: string[]; value?: string };
+    // Gruba ekleme grup üyeliği yazmaktır: uç izni people.manage yetmez, groups.manage da gerekir
+    // (POST /groups/:id/members ile aynı kural; aksi hâlde izin buradan atlatılabilirdi).
+    if (action === 'addToGroup' && !can('groups.manage')) return forbidden();
     let done = 0;
     let skipped = 0;
     ids.map(ownPerson).forEach((p) => {

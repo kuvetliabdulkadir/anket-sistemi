@@ -5,6 +5,7 @@ import { Plus, UsersRound } from 'lucide-react';
 import { formatDate, useTranslation } from '@anket/i18n';
 import type { GroupSummary } from '@anket/api';
 import { Badge, Button, EmptyState, ErrorState, Skeleton } from '@anket/ui';
+import { can, useMe } from '../../auth';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { PeopleTabs } from '../PeopleTabs';
 import { useGroups } from '../queries';
@@ -19,6 +20,9 @@ const nf = new Intl.NumberFormat('tr-TR');
 export function GroupsPage() {
   const { t } = useTranslation('panel');
   const f = (k: string, o?: Record<string, unknown>) => t(`people.grp.${k}`, o);
+  const { data: me } = useMe();
+  // Grup yazma izni yoksa "Grup oluştur" hiç çizilmez: eskiden düğme görünüyordu ve 403 dönüyordu
+  const canManage = can(me, 'groups.manage');
   const { data, isLoading, isError, refetch } = useGroups();
   const [open, setOpen] = useState<{ id: string | null } | null>(null);
   const wide = useMediaQuery('(min-width: 900px)');
@@ -27,13 +31,13 @@ export function GroupsPage() {
     <>
       <div className="page-head">
         <h1 className="page-title">{t('menu.people')}</h1>
-        <Button icon={Plus} onClick={() => setOpen({ id: null })}>{f('create')}</Button>
+        {canManage && <Button icon={Plus} onClick={() => setOpen({ id: null })}>{f('create')}</Button>}
       </div>
       <PeopleTabs />
       {isLoading ? <Skeleton height={240} /> : isError || !data ? (
         <ErrorState title={f('loadError')} action={<Button variant="secondary" onClick={() => refetch()}>{t('error.retry')}</Button>} />
       ) : data.length === 0 ? (
-        <EmptyState icon={UsersRound} title={f('empty')} text={f('emptyText')} action={<Button onClick={() => setOpen({ id: null })}>{f('create')}</Button>} />
+        <EmptyState icon={UsersRound} title={f('empty')} text={f('emptyText')} action={canManage ? <Button onClick={() => setOpen({ id: null })}>{f('create')}</Button> : undefined} />
       ) : !wide ? (
         <GroupCards items={data} onOpen={(id) => setOpen({ id })} />
       ) : (

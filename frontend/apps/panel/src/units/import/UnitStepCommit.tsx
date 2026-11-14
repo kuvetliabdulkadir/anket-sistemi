@@ -85,6 +85,8 @@ export function UnitStepResult({ r }: { r: UnitImportResult }) {
             {f('downloadSkipped')}
           </Button>
         )}
+        {/* Sonuç ekranından geçmişe: aktarma uygulandı, satır raporu orada duruyor */}
+        <Link to="/birimler/ice-aktarmalar" className="ui-btn ui-btn--secondary ui-btn--md">{f('history')}</Link>
         <Link to="/birimler" className="ui-btn ui-btn--primary ui-btn--md">{f('back')}</Link>
       </div>
     </div>

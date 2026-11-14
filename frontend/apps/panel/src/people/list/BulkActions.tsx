@@ -9,6 +9,7 @@ import { UserCheck, UserMinus, X } from 'lucide-react';
 import { peopleApi, type BulkAction, type UnitNode } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button } from '@anket/ui';
+import { can, useMe } from '../../auth';
 import { UnitSelect } from '../../components/UnitSelect';
 import { ConfirmDialog } from '../../surveys/list/ActionDialogs';
 import { useToast } from '../../toast';
@@ -18,6 +19,9 @@ export function BulkActions({ ids, units, allPassive, onDone }: { ids: string[];
   const { t } = useTranslation('panel');
   const qc = useQueryClient();
   const toast = useToast();
+  const { data: me } = useMe();
+  // "Gruba ekle" grup üyeliği yazar: sunucu da bu eylemde groups.manage ister (people.service.bulk)
+  const canGroups = can(me, 'groups.manage');
   const groups = (useGroups().data ?? []).filter((g) => g.kind === 'static' && g.active);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -42,10 +46,12 @@ export function BulkActions({ ids, units, allPassive, onDone }: { ids: string[];
     <div className="bulkbar" role="region" aria-label={t('people.bulk.selected', { count: ids.length })}>
       <strong>{t('people.bulk.selected', { count: ids.length })}</strong>
       <span className="spacer" />
-      <select className="ui-input bulkbar__select" aria-label={t('people.bulk.toGroup')} value="" disabled={busy || !groups.length} onChange={(e) => run('addToGroup', e.target.value)}>
-        <option value="">{t('people.bulk.toGroup')}</option>
-        {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-      </select>
+      {canGroups && (
+        <select className="ui-input bulkbar__select" aria-label={t('people.bulk.toGroup')} value="" disabled={busy || !groups.length} onChange={(e) => run('addToGroup', e.target.value)}>
+          <option value="">{t('people.bulk.toGroup')}</option>
+          {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+        </select>
+      )}
       <UnitSelect units={units} className="bulkbar__select" aria-label={t('people.bulk.toUnit')} value="" empty={t('people.bulk.toUnit')} disabled={busy} onChange={(v) => run('changeUnit', v)} />
       {allPassive ? (
         <Button variant="secondary" size="sm" icon={UserCheck} disabled={busy} onClick={() => run('reactivate')}>{t('people.bulk.reactivate')}</Button>

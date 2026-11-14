@@ -33,6 +33,7 @@ import { ImportsTab } from './people/import/ImportsTab';
 import { GroupsPage } from './people/groups/GroupsPage';
 import { UnitsPage } from './units/UnitsPage';
 import { UnitImportWizard } from './units/import/UnitImportWizard';
+import { UnitImportsTab } from './units/import/UnitImportsTab';
 import { ManagersPage } from './managers/list/ManagersPage';
 import { PendingUsersPage } from './managers/pending/PendingUsersPage';
 import { PackagesPage } from './managers/packages/PackagesPage';
@@ -160,11 +161,15 @@ export function App() {
         <Route path="raporlar" element={<Guard me={me} allow={reportItem.visible}><ReportsPage /></Guard>} />
         <Route path="raporlar/:id" element={<Guard me={me} allow={reportItem.visible}><ReportPage /></Guard>} />
         {/* Kişiler ve Gruplar (Adım 7) */}
-        <Route path="kisiler" element={directory(<PeoplePage canImport={can(me, 'people.import')} />)} />
+        {/* Kişi listesi people.manage ister; yalnız grup yetkisi olan kullanıcı Gruplar sekmesine düşer */}
+        <Route path="kisiler" element={can(me, 'people.manage')
+          ? <PeoplePage canImport={can(me, 'people.import')} />
+          : directory(<Navigate to="/kisiler/gruplar" replace />)} />
         <Route path="birimler" element={<Guard me={me} allow={MENU.find((m) => m.to === '/birimler')!.visible}><UnitsPage canImport={can(me, 'units.import')} /></Guard>} />
         <Route path="birimler/ice-aktar" element={<Guard me={me} allow={(m) => can(m, 'units.import')}><UnitImportWizard /></Guard>} />
-        <Route path="kisiler/gruplar" element={directory(<GroupsPage />)} />
-        <Route path="kisiler/ice-aktarmalar" element={directory(<ImportsTab canImport={can(me, 'people.import')} />)} />
+        <Route path="birimler/ice-aktarmalar" element={<Guard me={me} allow={(m) => can(m, 'units.import')}><UnitImportsTab /></Guard>} />
+        <Route path="kisiler/gruplar" element={directory(<GroupsPage />)} />  {/* people.manage | groups.manage */}
+        <Route path="kisiler/ice-aktarmalar" element={<Guard me={me} allow={(m) => can(m, 'people.import')}><ImportsTab canImport /></Guard>} />
         <Route path="kisiler/ice-aktar" element={<Guard me={me} allow={(m) => can(m, 'people.import')}><ImportWizard /></Guard>} />
         <Route path="kisiler/pasife-al" element={<Guard me={me} allow={(m) => can(m, 'people.import')}><DeactivateWizard /></Guard>} />
         {/* Yöneticiler ve Yetkiler (Adım 8a, yalnız admin) */}
