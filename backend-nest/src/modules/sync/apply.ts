@@ -86,6 +86,22 @@ export class SyncApplyService {
   ): Promise<ApplyResult> {
     const { batchId, fileName, plan, lookup, body } = girdi;
     const kayitlar = this.byId(lookup);
+    // "Olası tekrar" satırında kullanıcı "bu aynı kişi" derse hedef kayıt gerekir; o kayıt
+    // tanımı gereği ne sicille ne telefonla eşleşmiştir, yani yukarıdaki haritalarda YOKTUR
+    // (aynı adlı aday olarak bulunmuştur) ve eskiden satır sessizce atlanıyordu.
+    // Yalnız O SATIRIN adayları okunur: gövdeyle kapsam dışı bir kimlik gönderilemesin.
+    const hedefIds = plan.flatMap((r) => {
+      if (r.status !== 'duplicate') return [];
+      const karar = body.decisions[r.rowNo];
+      if (!karar || karar.action !== 'update') return [];
+      const id = karar.targetId ?? r.candidates[0]?.id;
+      return id && r.candidates.some((c) => c.id === id) ? [id] : [];
+    });
+    if (hedefIds.length > 0) {
+      for (const r of await this.repo.byIds(user.tenantId, hedefIds)) {
+        kayitlar.set(r.id, r);
+      }
+    }
     const gerekce = `Excel içe aktarma${fileName ? ` (${fileName})` : ''}`;
 
     const sonuc: ApplyResult = {

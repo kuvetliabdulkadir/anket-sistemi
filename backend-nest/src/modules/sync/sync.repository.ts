@@ -212,6 +212,24 @@ export class SyncRepository {
   }
 
   /** Sicil / cari koda göre eşleşen kayıtlar (pasifler dahil: tekillik onları da kapsıyor). */
+  /**
+   * Kimliğe göre kayıtlar. "Olası tekrar" satırında kullanıcı "bu aynı kişi" dediğinde
+   * hedef kayıt gerekiyor; o kayıt tanımı gereği ne sicille ne telefonla eşleşmiştir,
+   * yani öteki haritalarda YOKTUR (aynı adlı aday olarak bulunmuştur).
+   */
+  async byIds(tenantId: string, ids: readonly string[]): Promise<ExistingRow[]> {
+    const sayisal = ids.filter((x) => /^\d+$/.test(x));
+    if (sayisal.length === 0) return [];
+    const { rows } = await sql<ExistingRow>`
+      SELECT ${EXISTING_SELECT}
+        FROM people.persons p
+        JOIN org.units cu ON cu.id = p.unit_id
+       WHERE p.tenant_id = ${tenantId}::bigint
+         AND p.id = ANY(${sayisal}::bigint[])
+    `.execute(this.db);
+    return rows;
+  }
+
   async byRef(tenantId: string, refs: readonly string[]): Promise<Map<string, ExistingRow>> {
     if (refs.length === 0) return new Map();
     const { rows } = await sql<ExistingRow>`

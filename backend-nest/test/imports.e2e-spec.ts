@@ -614,6 +614,43 @@ describe('uygulama', () => {
     expect(await kisiBul('S-904')).not.toBeNull();
   });
 
+  it('olası tekrarda "aynı kişi" denirse hedef kayıt güncellenir', async () => {
+    const oturum = await giris(AKTARAN);
+    // Aynı birimde aynı adlı aktif kişi (mevcutId) var; dosyadaki satırın sicili farklı.
+    const p = await onizleme(oturum, [
+      satir({ rowNo: 8, firstName: 'Ahmet', lastName: 'Yılmaz', externalRef: 'S-905', phone: '0532 000 00 55' }),
+    ]);
+    expect(p.rows[0].status).toBe('duplicate');
+
+    const sonuc = await uygula(oturum, p.id, {
+      decisions: { 8: { action: 'update', targetId: mevcutId } },
+    });
+
+    expect(sonuc).toMatchObject({ added: 0, updated: 1 });
+    // Yeni kayıt AÇILMADI, var olan kayda yazıldı
+    expect(await kisiBul('S-905')).toBe(mevcutId);
+    const k = await ham(mevcutId);
+    expect(k.external_ref).toBe('S-905');
+    expect(k.phone_last4).toBe('0055');
+  });
+
+  it('olası tekrarda hedef kayıt bulunamazsa satır sebebiyle atlanır', async () => {
+    const oturum = await giris(AKTARAN);
+    const p = await onizleme(oturum, [
+      satir({ rowNo: 9, firstName: 'Ahmet', lastName: 'Yılmaz', externalRef: 'S-906', phone: '0532 000 00 66' }),
+    ]);
+
+    // Aday listesinde olmayan bir kimlik: sistem tahminle kayıt açmaz, satırı atlar
+    const sonuc = await uygula(oturum, p.id, {
+      decisions: { 9: { action: 'update', targetId: '99999999' } },
+    });
+
+    expect(sonuc).toMatchObject({ added: 0, updated: 0, skipped: 1 });
+    expect(sonuc.skippedRows[0]).toMatchObject({ rowNo: 9 });
+    expect(sonuc.skippedRows[0].reason).toContain('bulunamadı');
+    expect(await kisiBul('S-906')).toBeNull();
+  });
+
   it('uygulanmış parti ikinci kez uygulanamaz: 409', async () => {
     const oturum = await giris(AKTARAN);
     const p = await onizleme(oturum, [satir()]);
