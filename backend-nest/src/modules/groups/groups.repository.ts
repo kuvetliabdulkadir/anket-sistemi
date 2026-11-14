@@ -29,6 +29,12 @@ export interface GroupRow {
   created_by_name: string | null;
   last_used_at: Date | null;
   status: 'active' | 'passive';
+  /**
+   * Satır sürümü (Postgres xmin): aynı grubu iki yönetici aynı anda kaydederse
+   * ikincisi 409 alır. Tabloda updated_at yok; yöneticilerde de aynı yol kullanıldı,
+   * göç gerekmiyor. Sürücü bigint'i METİN veriyor, karşılaştırma Number() ile.
+   */
+  version: string;
 }
 
 /** Üye satırının ham hâli. */
@@ -62,7 +68,8 @@ const KATLA_TO = 'cgiosui';
 /** Ortak select listesi (liste ve detay aynı alanları döndürsün diye tek yerde). */
 const GROUP_SELECT = sql`
   g.id::text AS id, g.name, g.description, g.is_dynamic, g.rule,
-  u.name AS created_by_name, g.last_used_at, g.status
+  u.name AS created_by_name, g.last_used_at, g.status,
+  g.xmin::text::bigint AS version
 `;
 
 /** Yalnız rakamdan oluşan kimlikler; ::bigint dönüşümünü patlatacak değerler atılır. */
@@ -97,7 +104,12 @@ export class GroupsRepository {
   }
 
   /** Tek grup. Grup kaydı kapsamla süzülmez: kapsamı daraltan şey ÜYE listesidir. */
-  async findById(tenantId: string, id: string): Promise<GroupRow | null> {
+  /** `db` verilirse o bağlantıdan okur: kilitten sonra aynı transaction içinde sürüm denetimi için. */
+  async findById(
+    tenantId: string,
+    id: string,
+    db?: Kysely<DB>,
+  ): Promise<GroupRow | null> {
     if (sayisal([id]).length === 0) return null;
 
     const { rows } = await sql<GroupRow>`
@@ -105,7 +117,7 @@ export class GroupsRepository {
         FROM people.groups g
         LEFT JOIN iam.users u ON u.id = g.created_by
        WHERE g.tenant_id = ${tenantId}::bigint AND g.id = ${id}::bigint
-    `.execute(this.db);
+    `.execute(db ?? this.db);
 
     return rows[0] ?? null;
   }
@@ -193,11 +205,16 @@ export class GroupsRepository {
   }
 
   /** Statik grubun kapsam içi üyeleri (ada göre sıralı). */
+  /**
+   * Statik grubun görünen üyeleri. `db` verilirse o bağlantıdan okur: grup satırı
+   * kilitlendikten sonra AYNI transaction içinde okumak için (eşzamanlı kaydetme, 3.1).
+   */
   async staticMembers(
     tenantId: string,
     groupId: string,
     scope: Scope,
     limit?: number,
+    db?: Kysely<DB>,
   ): Promise<MemberRow[]> {
     if (sayisal([groupId]).length === 0) return [];
     const kapsam = this.scopeFragment(scope);
@@ -212,9 +229,27 @@ export class GroupsRepository {
          AND p.status = 'active'
          AND ${kapsam}
        ${this.orderAndLimit(limit)}
-    `.execute(this.db);
+    `.execute(db ?? this.db);
 
     return rows;
+  }
+
+  /**
+   * Grup satırını kilitler (FOR UPDATE). Aynı grubu iki yönetici aynı anda
+   * kaydederse ikincisi birincinin bitmesini bekler; böylece birinin eklediği üye
+   * diğerinin "silinecek" listesine düşmez (Yapılacaklar 3.1).
+   */
+  async lockGroup(
+    trx: Kysely<DB>,
+    tenantId: string,
+    groupId: string,
+  ): Promise<void> {
+    if (sayisal([groupId]).length === 0) return;
+    await sql`
+      SELECT 1 FROM people.groups
+       WHERE tenant_id = ${tenantId}::bigint AND id = ${groupId}::bigint
+       FOR UPDATE
+    `.execute(trx);
   }
 
   /** Kurala uyan kapsam içi kişiler (dinamik grubun üyeleri ve kural önizlemesi). */

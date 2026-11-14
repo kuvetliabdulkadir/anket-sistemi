@@ -30,6 +30,7 @@ function detail(g: MockGroup): GroupDetail {
     // Tanıtımda gönderim kitlesinde hangi grubun seçildiği tutulmaz: grup üyelerinin çoğunu içeren kendi gönderimleri gösterilir
     usedIn: g.lastUsedAt ? myWaves().filter((w) => w.status !== 'draft').slice(0, 2).map((w) => ({ id: w.id, name: w.name, startAt: w.startAt })) : [],
     canEdit: canManage(),
+    version: g.version ?? 1,
   };
 }
 
@@ -76,17 +77,23 @@ export const groupHandlers = [
     const g = groups.find((x) => x.id === params.id);
     if (!g) return notFound();
     const b = (await request.json()) as GroupBody;
+    // Surum denetimi: govdede version varsa ve kayit bu arada degistiyse 409
+    if (b.version !== undefined && b.version !== (g.version ?? 1)) {
+      return HttpResponse.json({ code: 'GROUP_VERSION' }, { status: 409 });
+    }
     const bad = validate({ ...b, kind: g.kind }, g.id);
     if (bad) return bad;
     // Tür (statik/dinamik) sonradan değişmez; statikte kapsam dışı üyeler korunur
     const hidden = g.memberIds.filter((id) => !membersOf({ kind: 'static', memberIds: [id], rules: [] }).some(inScope));
-    Object.assign(g, { name: squash(b.name), description: b.description.trim(), rules: g.kind === 'dynamic' ? b.rules : [], memberIds: g.kind === 'static' ? [...new Set([...b.memberIds, ...hidden])] : [] });
+    Object.assign(g, { name: squash(b.name), description: b.description.trim(), rules: g.kind === 'dynamic' ? b.rules : [], memberIds: g.kind === 'static' ? [...new Set([...b.memberIds, ...hidden])] : [], version: (g.version ?? 1) + 1 });
     return HttpResponse.json(detail(g));
   }),
   http.post('/api/groups/:id/members', async ({ params, request }) => {
     await delay(300);
     const g = groups.find((x) => x.id === params.id && x.kind === 'static');
     if (!g) return notFound();
+    // Pasif gruba yeni uye yazilmaz; cikarma serbest (temizlik zararsiz)
+    if (!g.active) return HttpResponse.json({ code: 'GROUP_PASSIVE' }, { status: 409 });
     const { ids } = (await request.json()) as { ids: string[] };
     const add = ids.filter((id) => !g.memberIds.includes(id));
     g.memberIds.push(...add);

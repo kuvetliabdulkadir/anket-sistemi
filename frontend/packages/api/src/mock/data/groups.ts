@@ -15,6 +15,11 @@ export interface MockGroup {
   createdBy: string;
   lastUsedAt: string | null;
   active: boolean;
+  /**
+   * Satir surumu: her yazmada artar, duzenleme govdesinde geri gonderilir.
+   * Baslangic verisinde yok, o yuzden okurken 1 sayilir (gercekte Postgres xmin).
+   */
+  version?: number;
 }
 
 /** Birim ve tüm alt birimleri */

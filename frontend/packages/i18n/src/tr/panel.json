@@ -2158,7 +2158,8 @@
         "rulesInvalid": "Koşullardan biri geçersiz. Birim, işleç ve değer seçimlerini gözden geçirin.",
         "invalid": "Alanlardan biri geçersiz ya da çok uzun. Ad, açıklama, koşul ve üye sayısını gözden geçirin.",
         "notStatic": "Dinamik grupta üye listesi elle değiştirilemez; üyeler kurala göre hesaplanır.",
-        "save": "Kaydedilemedi. Tekrar deneyin."
+        "save": "Kaydedilemedi. Tekrar deneyin.",
+        "version": "Bu grubu bu arada başka biri değiştirdi. Çekmeceyi kapatıp yeniden açın."
       },
       "toast": {
         "created": "Grup oluşturuldu.",

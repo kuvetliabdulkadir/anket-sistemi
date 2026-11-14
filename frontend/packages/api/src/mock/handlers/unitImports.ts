@@ -180,6 +180,9 @@ function koktenYapraga(plan: Planned[]): Planned[] {
   let ilerleme = true;
   while (kalan.size > 0 && ilerleme) {
     ilerleme = false;
+    // Kopya ZORUNLU: döngünün içinde kalan'dan siliniyor, doğrudan iterator ile
+    // gezilirse silinen öğeden sonrası atlanır.
+    // oxlint-disable-next-line unicorn/no-useless-spread
     for (const p of [...kalan.values()]) {
       const bekliyor = p.parentRowNo;
       if (bekliyor !== null && !yazildi.has(bekliyor) && kalan.has(bekliyor)) continue;

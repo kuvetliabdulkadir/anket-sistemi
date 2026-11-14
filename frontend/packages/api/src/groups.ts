@@ -36,6 +36,8 @@ export interface GroupDetail extends GroupSummary {
   memberRows: GroupMember[];
   usedIn: { id: string; name: string; startAt: string | null }[]; // yalnız kendi gönderimleri
   canEdit: boolean;
+  /** Satır sürümü: düzenleme gövdesinde geri gönderilir, kayıt bu arada değiştiyse 409 GROUP_VERSION. */
+  version: number;
 }
 
 export interface GroupBody {
@@ -44,6 +46,8 @@ export interface GroupBody {
   kind: GroupKind;
   rules: GroupRule[];
   memberIds: string[]; // statikte
+  /** Yalnız düzenlemede: GroupDetail.version. Gönderilmezse eşzamanlı değişiklik denetlenmez. */
+  version?: number;
 }
 
 export const groupsApi = {

@@ -79,6 +79,13 @@ const groupErrors = {
   nameTaken: () => new ApiError(HttpStatus.CONFLICT, 'GROUP_NAME_TAKEN'),
   /** Dinamik grupta üye listesi elle değiştirilemez. */
   notStatic: () => new ApiError(HttpStatus.CONFLICT, 'GROUP_NOT_STATIC'),
+  /**
+   * Pasif gruba üye eklenemez (Yapılacaklar 3.3). Çıkarma serbest: temizlik
+   * yapmak zararsız, pasif gruba yeni üye yazmak ise sessiz bir yanlış olurdu.
+   */
+  passive: () => new ApiError(HttpStatus.CONFLICT, 'GROUP_PASSIVE'),
+  /** Kaydı bu arada başkası değiştirmiş: ekran yeniden yükleyip farkı gösterir. */
+  version: () => new ApiError(HttpStatus.CONFLICT, 'GROUP_VERSION'),
   /** Okuma izni yok; guard'ın yazma uçlarında verdiği hatanın aynısı. */
   forbidden: () =>
     new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN', { permission: MANAGE }),
@@ -167,6 +174,8 @@ export class GroupsService {
       // Gönderim modülü yazılana kadar boş (onaylandı); bkz. groups.types.ts.
       usedIn: [],
       canEdit: yetki.permissions.includes(MANAGE),
+      // xmin bigint olarak geliyor (sürücü metin veriyor); sözleşme sayı istiyor.
+      version: Number(g.version),
     };
   }
 
@@ -277,25 +286,46 @@ export class GroupsService {
         )
       : null;
 
-    // Statikte fark hesabı: görünen üyeler hedefe çekilir, görünmeyenlere dokunulmaz.
-    let eklenecek: string[] = [];
-    let silinecek: string[] = [];
-    if (!g.is_dynamic) {
-      const hedef = new Set(
-        await this.validMembers(user.tenantId, dto.memberIds, yetki.scope),
-      );
-      const gorunen = new Set(
-        (await this.repo.staticMembers(user.tenantId, g.id, yetki.scope)).map(
-          (u) => u.id,
-        ),
-      );
-
-      eklenecek = [...hedef].filter((x) => !gorunen.has(x));
-      silinecek = [...gorunen].filter((x) => !hedef.has(x));
-    }
+    // Statikte hedef üye kümesi: kapsam içi ve aktif olanlar. Mevcut üyelerle
+    // karşılaştırma kilitten SONRA yapılır (aşağıda), yoksa iki yönetici aynı grubu
+    // kaydederken birinin eklediği üye diğerinin "silinecek" listesine düşerdi (3.1).
+    const hedef = g.is_dynamic
+      ? null
+      : new Set(await this.validMembers(user.tenantId, dto.memberIds, yetki.scope));
 
     await this.cakismayiCevir(() =>
       this.repo.transaction(async (trx) => {
+        // Satır kilidi: aynı grubu kaydeden ikinci istek burada bekler.
+        await this.repo.lockGroup(trx, user.tenantId, g.id);
+
+        // Sürüm denetimi kilitten SONRA ve aynı transaction'dan okunarak yapılır:
+        // yoksa iki istek de "sürüm uygun" görüp sırayla yazardı.
+        if (dto.version !== undefined) {
+          const taze = await this.repo.findById(user.tenantId, g.id, trx);
+          if (!taze) throw groupErrors.notFound();
+          // Sürücü xmin'i metin veriyor; karşılaştırma sayı üzerinden.
+          if (Number(taze.version) !== dto.version) throw groupErrors.version();
+        }
+
+        // Fark hesabı kilidin ardında, aynı transaction'dan okunarak yapılır.
+        let eklenecek: string[] = [];
+        let silinecek: string[] = [];
+        if (hedef) {
+          const gorunen = new Set(
+            (
+              await this.repo.staticMembers(
+                user.tenantId,
+                g.id,
+                yetki.scope,
+                undefined,
+                trx,
+              )
+            ).map((u) => u.id),
+          );
+          eklenecek = [...hedef].filter((x) => !gorunen.has(x));
+          silinecek = [...gorunen].filter((x) => !hedef.has(x));
+        }
+
         await this.repo.update(trx, user.tenantId, g.id, {
           name: ad,
           description: squash(dto.description ?? ''),
@@ -334,9 +364,11 @@ export class GroupsService {
     ip: string | null,
   ): Promise<{ added: number }> {
     const { group, scope } = await this.staticGroup(user, id);
+    if (group.status !== 'active') throw groupErrors.passive();
     const uyeler = await this.validMembers(user.tenantId, dto.ids, scope);
 
     const eklendi = await this.repo.transaction(async (trx) => {
+      await this.repo.lockGroup(trx, user.tenantId, group.id);
       const n = await this.repo.addMembers(trx, group.id, uyeler);
       if (n > 0) {
         await this.audit.append(trx, {
@@ -372,6 +404,7 @@ export class GroupsService {
     const uyeler = kisiler.map((p) => p.id);
 
     await this.repo.transaction(async (trx) => {
+      await this.repo.lockGroup(trx, user.tenantId, group.id);
       const n = await this.repo.removeMembers(trx, group.id, uyeler);
       if (n > 0) {
         await this.audit.append(trx, {

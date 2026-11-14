@@ -60,6 +60,8 @@ export interface GroupDetail extends GroupSummary {
   usedIn: { id: string; name: string; startAt: string | null }[];
   /** Ekran düzenleme düğmelerini buna göre çizer ("Grupları yönet" izni). */
   canEdit: boolean;
+  /** Satır sürümü (xmin). Düzenleme gövdesinde geri gönderilir; eskiyse 409. */
+  version: number;
 }
 
 /** Kural önizlemesi: "Şu an 214 kişi" + ilk 20 kişi. */

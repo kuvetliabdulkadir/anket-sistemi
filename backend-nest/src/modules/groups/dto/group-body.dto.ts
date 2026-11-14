@@ -9,6 +9,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsIn,
+  IsInt,
   IsOptional,
   IsString,
   MaxLength,
@@ -66,4 +67,13 @@ export class GroupBodyDto {
   @ArrayMaxSize(5000)
   @IsString({ each: true })
   memberIds!: string[];
+
+  /**
+   * Satır sürümü (yalnız DÜZENLEMEDE). Gönderilirse ve kayıt bu arada değişmişse
+   * 409 GROUP_VERSION döner; gönderilmezse denetim yapılmaz (kişi modülündeki kural
+   * ile aynı). Değer GroupDetail.version'dan gelir.
+   */
+  @IsOptional()
+  @IsInt()
+  version?: number;
 }

@@ -55,6 +55,7 @@ export function GroupDrawer({ id, open, onClose }: { id: string | null; open: bo
       const key = code === 'GROUP_NAME_TAKEN' ? 'err.nameTaken'
         : code === 'VALIDATION_FAILED' ? 'err.invalid' // Nest DTO sınırları (ad 100, açıklama 500, 10 koşul, 5000 üye)
         : code === 'GROUP_NOT_STATIC' ? 'err.notStatic'
+        : code === 'GROUP_VERSION' ? 'err.version'
         : code === 'VALIDATION' ? (rules.startsWith('invalid') ? 'err.rulesInvalid' : 'err.required')
         : 'err.save';
       setErr(f(key));
@@ -66,7 +67,8 @@ export function GroupDrawer({ id, open, onClose }: { id: string | null; open: bo
   // Yazma yetkisi: yeni grupta izne, var olan grupta sunucunun hesapladığı canEdit'e bakılır.
   // Yetki yoksa form salt okunur açılır (fieldset disabled tüm alanları ve alt düğmeleri kapatır).
   const canEdit = id ? !!d?.canEdit : can(me, 'groups.manage');
-  const body: GroupBody = { ...b, memberIds: members.map((m) => m.id) };
+  // Surum yalnız duzenlemede gonderilir: kayit bu arada degistiyse sunucu 409 doner
+  const body: GroupBody = { ...b, memberIds: members.map((m) => m.id), version: id && d ? d.version : undefined };
   const save = () => run(() => (id ? groupsApi.update(id, body) : groupsApi.create(body)), f(id ? 'toast.updated' : 'toast.created'));
   const ready = tree.data && (!id || d);
   const invalid = !b.name.trim() || (b.kind === 'dynamic' && (!b.rules.length || b.rules.some((r) => !r.value)));
