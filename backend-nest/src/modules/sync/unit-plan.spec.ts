@@ -112,6 +112,35 @@ describe('birim planı — eşleştirme', () => {
     expect(plan.rows[0]!.write?.name).toBe('Üretim Müdürlüğü');
   });
 
+  it('üstü dosyada geçen satır, o satır var olan birimle eşleşiyorsa onun altına yazılır', () => {
+    const uretim = birim({ id: 'u2', name: 'Üretim', code: 'URT', parent_id: 'u1', path: 'merkez.urt', depth: 1 });
+    const plan = buildUnitPlan(
+      [
+        satir({ rowNo: 2, name: 'Üretim', code: 'URT', parentRef: 'MERKEZ' }),
+        satir({ rowNo: 3, name: 'Yeni Atölye', code: 'ATL', parentRef: 'URT' }),
+      ],
+      lookup([kok, uretim]),
+    );
+
+    expect(plan.rows[1]!.write?.parentId).toBe('u2');
+    expect(plan.rows[1]!.write?.parentRowNo).toBeNull();
+  });
+
+  it('üstü de dosyada geçen var olan birim ikinci kez yazılmaz (unchanged kalır)', () => {
+    const uretim = birim({ id: 'u2', name: 'Üretim', code: 'URT', parent_id: 'u1', path: 'merkez.urt', depth: 1 });
+    const kalite = birim({ id: 'u3', name: 'Kalite', code: null, parent_id: 'u2', path: 'merkez.urt.u3', depth: 2 });
+    const plan = buildUnitPlan(
+      [
+        satir({ rowNo: 2, name: 'Üretim', code: 'URT', parentRef: 'MERKEZ' }),
+        satir({ rowNo: 3, name: 'Kalite', parentRef: 'URT' }),
+      ],
+      lookup([kok, uretim, kalite]),
+    );
+
+    expect(plan.rows[1]!.status).toBe('unchanged');
+    expect(plan.rows[1]!.matchId).toBe('u3');
+  });
+
   it('eşleşmeyen satır yeni birimdir', () => {
     const plan = buildUnitPlan([satir({ name: 'Lojistik', parentRef: 'Merkez' })], lookup([kok]));
 

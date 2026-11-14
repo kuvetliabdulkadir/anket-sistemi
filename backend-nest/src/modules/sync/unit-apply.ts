@@ -72,6 +72,9 @@ export class UnitApplyService {
         continue;
       }
       if (satir.status === 'unchanged') {
+        // Yazılacak bir şey yok ama kimliği kaydedilir: üstü BU satır olan satırlar
+        // buradan bakıyor, yoksa "üst birim yazılamadı" diye atlanırlardı.
+        if (satir.matchId) yazilan.set(satir.rowNo, satir.matchId);
         await this.sync.setRowOutcome(trx, batchId, satir.rowNo, 'unchanged', null);
         continue;
       }

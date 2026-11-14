@@ -335,6 +335,64 @@ describe('sözleşme uyumu — içe aktarma', () => {
     // SAPMA: sözleşmede olmayan by + at alanları bilerek eklendi (kim kaydetti, ne zaman).
     karsilastir(kaydedilen.body, 'imports.ts', 'ImportLayout', { fazla: ['by', 'at'] });
   });
+
+  it('POST /imports/units/preview → UnitImportPreview ve UnitRowResult', async () => {
+    const res = await sunucu
+      .post('/api/imports/units/preview')
+      .set('Cookie', oturum)
+      .send({
+        fileName: 'birimler.xlsx',
+        hash: `hu-${Date.now()}`,
+        rows: [
+          {
+            rowNo: 2,
+            name: 'Sözleşme Birimi',
+            code: 'SOZ-B1',
+            parentRef: 'E2ECKOK',
+            typeRaw: 'E2E Departman',
+            address: '',
+            city: '',
+            contact: '',
+            warnings: [],
+          },
+        ],
+      })
+      .expect(200);
+
+    karsilastir(res.body, 'unitImports.ts', 'UnitImportPreview');
+    karsilastir(res.body.rows[0], 'unitImports.ts', 'UnitRowResult');
+  });
+
+  it('GET /imports/units/:id/missing → UnitMissingList ve MissingUnit', async () => {
+    const onizleme = await sunucu
+      .post('/api/imports/units/preview')
+      .set('Cookie', oturum)
+      .send({
+        fileName: 'birimler.xlsx',
+        hash: `hu-${Date.now()}-2`,
+        rows: [
+          {
+            rowNo: 2,
+            name: 'Sözleşme Alt Birimi',
+            code: 'SOZ-B2',
+            parentRef: 'E2ECKOK',
+            typeRaw: 'E2E Departman',
+            address: '',
+            city: '',
+            contact: '',
+            warnings: [],
+          },
+        ],
+      })
+      .expect(200);
+
+    const res = await al(`/api/imports/units/${onizleme.body.id}/missing`);
+    karsilastir(res.body, 'unitImports.ts', 'UnitMissingList');
+    // Kiracıda kökten başka birim varsa satır gelir; yoksa alan kontrolü atlanır.
+    if (res.body.units.length > 0) {
+      karsilastir(res.body.units[0], 'unitImports.ts', 'MissingUnit');
+    }
+  });
 });
 
 describe('sözleşme uyumu — yöneticiler', () => {

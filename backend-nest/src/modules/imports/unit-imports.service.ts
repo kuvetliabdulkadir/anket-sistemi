@@ -121,8 +121,10 @@ export class UnitImportsService {
 
         // Pasife alma adayları transaction'dan ÖNCE hesaplanır: dosyadan yeni eklenecek
         // birimler henüz yok, bu yüzden listeye karışmazlar.
+        // İçi dolu birimler de listeye konur: uygulama katmanı transaction içinde
+        // yeniden bakıp onları atlıyor ve sebebiyle raporluyor (kullanıcının kararı).
         const adaylar = dto.deactivateMissing
-          ? (await this.adaylar(user, yetki.scope, plan.rows)).filter((b) => !b.blocked)
+          ? await this.adaylar(user, yetki.scope, plan.rows)
           : [];
 
         return this.repo.transaction(async (trx) => {

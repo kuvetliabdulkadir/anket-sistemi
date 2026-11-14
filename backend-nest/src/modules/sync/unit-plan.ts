@@ -136,6 +136,34 @@ export function buildUnitPlan(rows: SourceUnitRow[], lookup: UnitLookup): UnitSy
     ustCozumu.set(r.rowNo, ustuCoz(ustRef, r.rowNo, lookup, satirKodu, satirAdi, planlanan));
   }
 
+  // Üst bağı iki turda sabitlenir:
+  //   a) Üst dosyadaki bir satırsa ama o satır VAR OLAN bir birimle eşleşmişse, üst o
+  //      birimdir. Yoksa dosyada hem üstü hem altı geçen ağaçta alt satır "yeni" sayılır
+  //      ve var olan birim ikinci kez yazılırdı.
+  //   b) Kodsuz satır, üstü çözüldükten sonra üst + ad ile eşleşebilir.
+  // İki tur, (b) ile eşleşen bir satırın altındaki satırın da (a)'dan yararlanması için.
+  for (let tur = 0; tur < 2; tur += 1) {
+    for (const r of rows) {
+      const satir = planlanan.get(r.rowNo)!;
+      if (satir.status === 'error' || satir.status === 'duplicate') continue;
+
+      const ust = ustCozumu.get(r.rowNo);
+      if (ust?.tur === 'satir') {
+        const ustBirim = eslesen.get(ust.rowNo);
+        if (ustBirim) ustCozumu.set(r.rowNo, { tur: 'mevcut', birim: ustBirim });
+      }
+
+      const cozulmus = ustCozumu.get(r.rowNo);
+      if (!satir.matchId && cozulmus?.tur === 'mevcut') {
+        const bulunan = lookup.byParentAndName.get(adAnahtari(cozulmus.birim.id, satir.name));
+        if (bulunan) {
+          satir.matchId = bulunan.id;
+          eslesen.set(r.rowNo, bulunan);
+        }
+      }
+    }
+  }
+
   for (const r of rows) {
     const satir = planlanan.get(r.rowNo)!;
     if (satir.status === 'error' || satir.status === 'duplicate') continue;
@@ -155,15 +183,6 @@ export function buildUnitPlan(rows: SourceUnitRow[], lookup: UnitLookup): UnitSy
       satir.status = 'error';
       satir.errors.push(hata('Üst birim', r.parentRef, 'Üst birim zinciri kendine dönüyor'));
       continue;
-    }
-
-    // Kodsuz satır: üst çözüldükten SONRA üst + ad ile eşleşebilir.
-    if (!satir.matchId && ust.tur === 'mevcut') {
-      const bulunan = lookup.byParentAndName.get(adAnahtari(ust.birim.id, satir.name));
-      if (bulunan) {
-        satir.matchId = bulunan.id;
-        eslesen.set(r.rowNo, bulunan);
-      }
     }
 
     // Kademe: kök 1. kademedir.
