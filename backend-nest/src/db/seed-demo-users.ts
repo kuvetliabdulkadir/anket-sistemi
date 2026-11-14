@@ -61,6 +61,26 @@ const ROLLER = [
     not: 'Yalnız kendi dalını görür; birim düzenleyemez',
   },
   {
+    hesap: 'demo-rehber',
+    ad: 'Demo Rehber Sorumlusu',
+    rol: 'Demo Rehber Sorumlusu',
+    // Grup YAZMA izni bilerek yok: Gruplar sekmesi görünür ama salt okunur açılır
+    // (canEdit false), "Grup oluştur" ve toplu "Gruba ekle" çizilmez.
+    izinler: ['people.manage', 'people.import'],
+    kapsam: 'kok' as const,
+    not: 'Kişileri yönetir ve Excel ile aktarır; grup YAZAMAZ, birim düzenleyemez',
+  },
+  {
+    hesap: 'demo-grup',
+    ad: 'Demo Grup Sorumlusu',
+    rol: 'Demo Grup Sorumlusu',
+    // Yalnız grup yetkisi: /kisiler bu kullanıcıyı Gruplar sekmesine yönlendirir,
+    // kişi listesi ve içe aktarma sekmesi hiç görünmez.
+    izinler: ['groups.manage'],
+    kapsam: 'kok' as const,
+    not: 'Yalnız grupları yönetir; Kişiler menüsü Gruplar sekmesine götürür',
+  },
+  {
     hesap: 'demo-yetkisiz',
     ad: 'Demo Yetkisiz Kullanıcı',
     rol: null,

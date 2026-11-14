@@ -41,6 +41,13 @@ export interface PeopleListResult {
   total: number;
   pageSize: number;
   canRevealPhone: boolean;
+  /**
+   * `units.manage` izni. DİKKAT: toplu "Birim değiştir" eylemi buna bağlı DEĞİL —
+   * POST /people/bulk yalnız people.manage ister (tekil kişi düzenlemede birim seçmek
+   * de öyle), kapsam denetimi ayrıca yapılıyor. Bu bayrağı birim YÖNETİMİNE giden bir
+   * kısayolu göstermek için kullanın; toplu eylemi gizlemek için kullanmayın, yoksa
+   * arayüz sunucudan katı olur ve çalışan bir yetki gizlenir.
+   */
   canManageUnits: boolean;
 }
 
