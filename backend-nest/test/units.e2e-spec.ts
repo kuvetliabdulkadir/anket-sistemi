@@ -783,6 +783,41 @@ describe('birim türleri', () => {
     expect(res.body.code).toBe('UNIT_TYPE_TAKEN');
   });
 
+  it('kodu çakışan iki tür: ikincisine sayı eklenir', async () => {
+    const oturum = await giris(YONETICI);
+    // İkisi de aynı koda sadeleşir (noktalama alt çizgiye dönüp kırpılıyor),
+    // ama AD olarak farklı oldukları için ikisi de kabul edilir.
+    const bir = await sunucu
+      .post('/api/unit-types')
+      .set('Cookie', oturum)
+      .send({ name: 'E2E Kod Çakışma', icon: 'map', dealerLike: false })
+      .expect(201);
+    const iki = await sunucu
+      .post('/api/unit-types')
+      .set('Cookie', oturum)
+      .send({ name: 'E2E Kod Çakışma!', icon: 'map', dealerLike: false })
+      .expect(201);
+
+    const kodlar = await pool.query<{ id: string; code: string }>(
+      'SELECT id::text AS id, code FROM org.unit_types WHERE id = ANY($1::bigint[]) ORDER BY id',
+      [[bir.body.id, iki.body.id]],
+    );
+    expect(kodlar.rows.map((r) => r.code)).toEqual([
+      'e2e_kod_cakisma',
+      'e2e_kod_cakisma_2',
+    ]);
+  });
+
+  it('olmayan tür kimliğiyle güncelleme 404', async () => {
+    const oturum = await giris(YONETICI);
+    const res = await sunucu
+      .post('/api/unit-types')
+      .set('Cookie', oturum)
+      .send({ id: '999999999', name: 'E2E Hayalet', icon: 'map', dealerLike: false })
+      .expect(404);
+    expect(res.body.code).toBe('UNIT_NOT_FOUND');
+  });
+
   it('listede olmayan ikon 400 VALIDATION_FAILED', async () => {
     const oturum = await giris(YONETICI);
     await sunucu
@@ -790,6 +825,41 @@ describe('birim türleri', () => {
       .set('Cookie', oturum)
       .send({ name: 'E2E İkonsuz', icon: 'rocket', dealerLike: false })
       .expect(400);
+  });
+});
+
+describe('olmayan birim', () => {
+  const YOK = '999999999';
+
+  it('güncelleme, taşıma, pasife alma ve aktifleştirme 404 döner', async () => {
+    const oturum = await giris(YONETICI);
+    // İstekler tek tek kurulur: supertest nesnesini önceden yaratıp sonra beklemek
+    // bağlantıyı bozuyor.
+    const govde = {
+      name: 'Yok',
+      typeId: departmanTuru,
+      parentId: kokId,
+      code: '',
+      address: '',
+      city: '',
+      contact: '',
+    };
+
+    const guncelle = await sunucu
+      .put(`/api/units/${YOK}`)
+      .set('Cookie', oturum)
+      .send(govde)
+      .expect(404);
+    expect(guncelle.body.code).toBe('UNIT_NOT_FOUND');
+
+    for (const yol of [`/api/units/${YOK}/move`, `/api/units/${YOK}/deactivate`, `/api/units/${YOK}/reactivate`]) {
+      const res = await sunucu
+        .post(yol)
+        .set('Cookie', oturum)
+        .send(yol.endsWith('/move') ? { parentId: kokId } : {})
+        .expect(404);
+      expect(res.body.code, yol).toBe('UNIT_NOT_FOUND');
+    }
   });
 });
 
