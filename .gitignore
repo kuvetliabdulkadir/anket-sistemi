@@ -27,3 +27,7 @@ backend-nest/.db-doc.json
 
 # Yerel geliştirme hesapları (depoya girmez)
 docs/Yerel Deneme Hesapları.md
+
+# test kapsam çıktısı (vitest --coverage)
+backend-nest/.cov/
+backend-nest/coverage/
