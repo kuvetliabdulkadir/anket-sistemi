@@ -85,6 +85,22 @@ describe('birim planı — eşleştirme', () => {
     expect(plan.rows[0]!.status).toBe('unchanged');
   });
 
+  it('kodun yalnız yazılışı farklıysa değişiklik sayılmaz (kurulu sistemde kodlar küçük harf)', () => {
+    const mevcut = birim({ id: 'u2', name: 'Kalite', code: 'kalite', parent_id: 'u1', path: 'merkez.kalite', depth: 1 });
+    const plan = buildUnitPlan(
+      [satir({ name: 'Kalite', code: 'KALITE', parentRef: 'MERKEZ' })],
+      lookup([kok, mevcut]),
+    );
+
+    expect(plan.rows[0]!.status).toBe('unchanged');
+  });
+
+  it('kod dosyadaki yazılışıyla yazılır, büyük harfe çevrilmez', () => {
+    const plan = buildUnitPlan([satir({ name: 'Lojistik', code: 'loj-1', parentRef: 'Merkez' })], lookup([kok]));
+
+    expect(plan.rows[0]!.write?.code).toBe('loj-1');
+  });
+
   it('adı değişen birim update olur, yeni ad write içinde gelir', () => {
     const mevcut = birim({ id: 'u2', name: 'Uretim', code: 'URT', parent_id: 'u1', path: 'merkez.urt', depth: 1 });
     const plan = buildUnitPlan(

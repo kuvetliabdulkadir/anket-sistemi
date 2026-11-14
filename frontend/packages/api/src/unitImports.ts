@@ -41,7 +41,8 @@ export interface UnitImportPreview {
 export interface MissingUnit {
   id: string;
   name: string;
-  path: string;
+  path: string; // ekranda gösterilen ad zinciri: "Merkez > Üretim > Kalite"
+  depth: number; // kapatma sırası (yaprak önce); ekran kullanmıyor
   blocked: boolean;
   activePeople: number;
   activeChildren: number;

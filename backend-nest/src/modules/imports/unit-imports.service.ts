@@ -135,7 +135,7 @@ export class UnitImportsService {
               trx,
               user,
               batchId,
-              adaylar.map((b) => ({ id: b.id, name: b.name, path: b.path })),
+              adaylar.map((b) => ({ id: b.id, name: b.name, depth: b.depth })),
               ip,
             );
             deactivated = kapatma.deactivated;

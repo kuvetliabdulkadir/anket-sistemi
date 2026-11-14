@@ -102,7 +102,10 @@ export interface UnitSyncPlan {
 export interface MissingUnit {
   id: string;
   name: string;
+  /** Ekranda gösterilen yol: "Merkez > Üretim > Kalite". Veritabanı path'i değil. */
   path: string;
+  /** Kapatma sırası için: yaprak önce kapanır, böylece üstü de boşalır. */
+  depth: number;
   /** Pasife alınabilir mi; alınamıyorsa sebebi doludur. */
   blocked: boolean;
   activePeople: number;

@@ -11,6 +11,10 @@
 //   3. Denetim günlüğüne tek kayıt (unit.import + sayaçlar); satır bazında iz
 //      people.import_rows tablosunda durur.
 //
+// Satır izinde birim kimliği TUTULMAZ: import_rows.person_id yalnız kişilere bakan bir
+// yabancı anahtar, birim kimliği yazılamaz. Rapor ucu zaten yalnız satır numarası ve
+// sonuç metnini gösteriyor; bağlantı gerekirse tabloya genel bir subject_id eklenir.
+//
 // Ağaca özel tek fark: satırlar KÖKTEN YAPRAĞA doğru yazılır. Üstü dosyadaki başka bir
 // satır olan birimin kimliği, üstü yazılmadan bilinemez.
 import { Injectable } from '@nestjs/common';
@@ -68,7 +72,7 @@ export class UnitApplyService {
         continue;
       }
       if (satir.status === 'unchanged') {
-        await this.sync.setRowOutcome(trx, batchId, satir.rowNo, 'unchanged', satir.matchId);
+        await this.sync.setRowOutcome(trx, batchId, satir.rowNo, 'unchanged', null);
         continue;
       }
 
@@ -126,7 +130,7 @@ export class UnitApplyService {
 
         updated += 1;
         yazilan.set(satir.rowNo, satir.matchId);
-        await this.sync.setRowOutcome(trx, batchId, satir.rowNo, 'updated', satir.matchId);
+        await this.sync.setRowOutcome(trx, batchId, satir.rowNo, 'updated', null);
         continue;
       }
 
@@ -145,7 +149,7 @@ export class UnitApplyService {
 
       created += 1;
       yazilan.set(satir.rowNo, id);
-      await this.sync.setRowOutcome(trx, batchId, satir.rowNo, 'created', id);
+      await this.sync.setRowOutcome(trx, batchId, satir.rowNo, 'created', null);
     }
 
     await this.audit.append(trx, {
@@ -178,14 +182,14 @@ export class UnitApplyService {
     trx: Kysely<DB>,
     user: SessionUser,
     batchId: string,
-    adaylar: { id: string; name: string; path: string }[],
+    adaylar: { id: string; name: string; depth: number }[],
     ip: string | null,
   ): Promise<{ deactivated: number; skippedRows: { rowNo: number; reason: string }[] }> {
     let deactivated = 0;
     const atlanan: { rowNo: number; reason: string }[] = [];
 
     // Derinden yüzeye: yaprak önce.
-    const sirali = [...adaylar].sort((a, b) => b.path.split('.').length - a.path.split('.').length);
+    const sirali = [...adaylar].sort((a, b) => b.depth - a.depth);
 
     for (const aday of sirali) {
       const birim = await this.units.findByIdInTrx(trx, user.tenantId, aday.id);

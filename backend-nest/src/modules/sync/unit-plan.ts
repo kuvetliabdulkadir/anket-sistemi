@@ -190,7 +190,9 @@ export function buildUnitPlan(rows: SourceUnitRow[], lookup: UnitLookup): UnitSy
 
     const write: UnitWrite = {
       name: satir.name,
-      code: normRef(r.code) || null,
+      // Kod dosyadaki yazılışıyla yazılır; tekillik ve karşılaştırma normRef ile yapılır.
+      // (normRef büyük harfe çevirir: onu yazsaydık var olan 'kalite' kodu sessizce 'KALITE' olurdu.)
+      code: squash(r.code) || null,
       typeId:
         (fold(squash(r.typeRaw)) ? lookup.types.get(fold(squash(r.typeRaw))) : null) ??
         eslesmis?.type_id ??
@@ -290,7 +292,9 @@ function kademeHesapla(rowNo: number, ustCozumu: Map<number, UstCozum>): number 
 /** Güncelleme gerekiyor mu: alanlardan biri bile farklıysa evet. */
 function degisiklikVar(mevcut: ExistingUnit, write: UnitWrite, ust: UstCozum): boolean {
   if (fold(mevcut.name) !== fold(write.name)) return true;
-  if ((mevcut.code ?? '') !== (write.code ?? '')) return true;
+  // Kod karşılaştırması `fold` ile: normRef Türkçe büyütme yapıyor ('kalite' → 'KALİTE'),
+  // o yüzden yalnız yazılışı farklı kodlar değişiklik gibi görünürdü.
+  if (fold(mevcut.code ?? '') !== fold(write.code ?? '')) return true;
   if (write.typeId && mevcut.type_id !== write.typeId) return true;
   if (ust.tur === 'mevcut' && mevcut.parent_id !== ust.birim.id) return true;
   // Dosyadaki bir satırın altına taşınıyorsa üst kimliği henüz yok: uygulama anında bakılır.

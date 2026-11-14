@@ -32,9 +32,9 @@ const ROLLER = [
     hesap: 'demo-birim',
     ad: 'Demo Birim Yöneticisi',
     rol: 'Demo Birim Yöneticisi',
-    izinler: ['units.manage', 'report.view'],
+    izinler: ['units.manage', 'units.import', 'report.view'],
     kapsam: 'kok' as const,
-    not: 'Birimler ekranını düzenleyebilir (canManage true)',
+    not: 'Birimler ekranını düzenleyebilir (canManage true) ve Excel ile birim aktarır',
   },
   {
     hesap: 'demo-anket',

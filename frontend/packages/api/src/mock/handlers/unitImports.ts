@@ -157,7 +157,7 @@ function eksikler(plan: Planned[]): MissingUnit[] {
     .map((u) => {
       const kisi = people.filter((x) => x.active && x.unitId === u.id).length;
       const alt = units.filter((c) => c.active && c.parentId === u.id).length;
-      return { id: u.id, name: u.name, path: yol(u), blocked: kisi > 0 || alt > 0, activePeople: kisi, activeChildren: alt };
+      return { id: u.id, name: u.name, path: yol(u), depth: yol(u).split(' > ').length - 1, blocked: kisi > 0 || alt > 0, activePeople: kisi, activeChildren: alt };
     });
 }
 
@@ -286,7 +286,7 @@ export const unitImportHandlers = [
 
     // Pasife alma: yapraktan köke, böylece boşalan üst birim de aynı çalışmada kapanır.
     let deactivated = 0;
-    for (const aday of [...adaylar].sort((a, b2) => b2.path.split(' > ').length - a.path.split(' > ').length)) {
+    for (const aday of [...adaylar].sort((a, b2) => b2.depth - a.depth)) {
       const u = birim(aday.id);
       if (!u || !u.active) continue;
       const kisi = people.filter((x) => x.active && subtreeOf(u.id).has(x.unitId)).length;

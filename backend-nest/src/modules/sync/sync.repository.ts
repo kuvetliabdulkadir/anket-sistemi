@@ -139,13 +139,25 @@ export class SyncRepository {
     const lookup = await this.loadUnitLookup(tenantId, scope);
     const esles = new Set(eslesenler);
 
+    // Ekranda ltree yolu ("merkez.u142") bir şey anlatmaz: ad zinciri kurulur.
+    const adYolu = (u: ExistingUnit): string => {
+      const adlar: string[] = [];
+      let x: ExistingUnit | undefined = u;
+      while (x) {
+        adlar.unshift(x.name);
+        x = x.parent_id ? lookup.all.get(x.parent_id) : undefined;
+      }
+      return adlar.join(' > ');
+    };
+
     return [...lookup.all.values()]
       .filter((u) => u.status === 'active' && u.depth > 0 && !esles.has(u.id))
       .filter((u) => scope.unlimited || lookup.scope.has(u.id))
       .map((u) => ({
         id: u.id,
         name: u.name,
-        path: u.path,
+        path: adYolu(u),
+        depth: u.depth,
         blocked: u.active_people > 0 || u.active_children > 0,
         activePeople: u.active_people,
         activeChildren: u.active_children,
