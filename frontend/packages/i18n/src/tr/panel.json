@@ -2210,7 +2210,7 @@
     },
     "reveal": {
       "title": "Telefonu göster",
-      "text": "{{name}} kişisinin telefonunu açıyorsunuz. Gerekçe işlem günlüğüne yazılır.",
+      "text": "{name} kişisinin telefonunu açıyorsunuz. Gerekçe işlem günlüğüne yazılır.",
       "label": "Gerekçe",
       "hint": "Neden açtığınızı kısaca yazın, örn. \"müşteri geri arayışı\".",
       "submit": "Numarayı göster",
