@@ -8,7 +8,7 @@
 // göstermek için hiçbir numara ÇÖZÜLMEZ.
 import { Inject, Injectable } from '@nestjs/common';
 import { sql, type Kysely } from 'kysely';
-import { fold, normRef } from '../../common/text.js';
+import { fold, likeKacir, normRef, KATLA_FROM, KATLA_TO } from '../../common/text.js';
 import { DATABASE } from '../../db/db.module.js';
 import type { Database } from '../../db/kysely.js';
 import type { DB } from '../../db/types.generated.js';
@@ -100,12 +100,6 @@ export interface PeopleFilter {
   phone?: 'yes' | 'no';
 }
 
-// Türkçe harf duyarsız karşılaştırma. fold() (common/text.ts) ile aynı sonucu vermeli:
-// hem ekran hem sunucu "Ayse" ile "Ayşe"yi aynı saymalı.
-// Son karakter, Postgres lower('İ') sonucunda kalan birleşik noktadır; "to" listesi bir
-// kısa olduğu için translate onu siler.
-const KATLA_FROM = 'çğıöşüİ̇';
-const KATLA_TO = 'cgiosui';
 
 /** Ortak select listesi (liste ve detay aynı alanları döndürsün diye tek yerde). */
 const PERSON_SELECT = sql`
@@ -613,10 +607,8 @@ export class PeopleRepository {
    * üzerinden tekrar kontrolünde kullanılır.
    */
   private searchFragment(ham: string) {
-    // LIKE'ın joker karakterleri kaçırılır, yoksa "%" arayan kullanıcı tüm listeyi getirir.
-    const kacir = (s: string) => s.replace(/[\\%_]/g, '\\$&');
-    const adTerim = `%${kacir(fold(ham))}%`;
-    const kodTerim = `%${kacir(normRef(ham))}%`;
+    const adTerim = `%${likeKacir(fold(ham))}%`;
+    const kodTerim = `%${likeKacir(normRef(ham))}%`;
 
     const parcalar = [
       sql`translate(lower(p.first_name || ' ' || p.last_name), ${KATLA_FROM}, ${KATLA_TO}) LIKE ${adTerim}`,

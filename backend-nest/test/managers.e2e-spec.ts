@@ -373,6 +373,34 @@ describe('yönetici listesi ve detayı', () => {
     expect(admin.scopeSummary.first).toBeNull();
   });
 
+  /**
+   * Arama büyük/küçük harf farkını eşitlemek zorunda. Kusur buydu: metin JS'te Türkçe
+   * kuralla küçültülüyordu ("YÖNETICI" → "yönetıcı"), kolon ise veritabanının lower()'ı
+   * ile; büyük harfle arayan kimseyi bulamıyordu. İşlem günlüğünde de aynı kusur vardı.
+   */
+  it('arama büyük harfle ve Türkçe harfle de bulur', async () => {
+    const oturum = await giris(ADMIN);
+
+    const ara = async (q: string) => {
+      const res = await sunucu
+        .get(`/api/managers?q=${encodeURIComponent(q)}`)
+        .set('Cookie', oturum)
+        .expect(200);
+      return res.body.items.map((x: { id: string }) => x.id) as string[];
+    };
+
+    // Kayıtlı ad: "E2E Sıradan Yönetici".
+    expect(await ara('Yönetici')).toContain(yoneticiId);
+    expect(await ara('YÖNETICI')).toContain(yoneticiId);
+    expect(await ara('yonetici')).toContain(yoneticiId);
+    expect(await ara('SIRADAN')).toContain(yoneticiId);
+    // E-posta da aranıyor.
+    expect(await ara(YONETICI.toLocaleUpperCase('tr'))).toContain(yoneticiId);
+    expect(await ara('bulunmayan-bir-sey')).not.toContain(yoneticiId);
+    // Joker kaçışı: "%" tüm listeyi getirmemeli.
+    expect(await ara('%')).not.toContain(yoneticiId);
+  });
+
   it('davet edilmiş kullanıcı pending sayılır ve davet kuyruğunda görünür', async () => {
     const oturum = await giris(ADMIN);
     const davet = await sunucu

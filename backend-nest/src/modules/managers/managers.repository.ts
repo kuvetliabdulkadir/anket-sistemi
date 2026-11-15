@@ -10,6 +10,7 @@
 //   diğer             -> 'active'
 import { Inject, Injectable } from '@nestjs/common';
 import { sql, type Kysely } from 'kysely';
+import { fold, likeKacir, KATLA_FROM, KATLA_TO } from '../../common/text.js';
 import { DATABASE } from '../../db/db.module.js';
 import type { Database } from '../../db/kysely.js';
 import type { DB } from '../../db/types.generated.js';
@@ -83,8 +84,13 @@ export class ManagersRepository {
     const parcalar = [sql`u.purged_at IS NULL`];
 
     if (filter.q) {
-      const kalip = `%${filter.q.toLocaleLowerCase('tr')}%`;
-      parcalar.push(sql`(lower(u.name) LIKE ${kalip} OR lower(u.email) LIKE ${kalip})`);
+      // Aranan metin fold() ile, kolonlar aynı kuralın SQL karşılığıyla katlanır; küçültme
+      // yalnız JS tarafında yapılırsa "ILKER" → "ılker" olur ve hiçbir satır bulunmaz.
+      const kalip = `%${likeKacir(fold(filter.q))}%`;
+      parcalar.push(
+        sql`(translate(lower(u.name), ${KATLA_FROM}, ${KATLA_TO}) LIKE ${kalip}
+             OR translate(lower(u.email), ${KATLA_FROM}, ${KATLA_TO}) LIKE ${kalip})`,
+      );
     }
     if (filter.status && filter.status !== 'all') {
       if (filter.status === 'pending') parcalar.push(sql`u.password IS NULL AND u.status = 'active'`);

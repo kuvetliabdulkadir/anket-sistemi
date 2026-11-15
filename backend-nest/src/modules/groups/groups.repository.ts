@@ -12,6 +12,7 @@
 // değerler yazılır, geri kalanı süzülüp atılır.
 import { Inject, Injectable } from '@nestjs/common';
 import { sql, type Kysely } from 'kysely';
+import { KATLA_FROM, KATLA_TO } from '../../common/text.js';
 import { DATABASE } from '../../db/db.module.js';
 import type { Database } from '../../db/kysely.js';
 import type { DB } from '../../db/types.generated.js';
@@ -61,9 +62,6 @@ export interface GroupWrite {
   rules: GroupRule[] | null;
 }
 
-// Türkçe harf duyarsız sıralama/karşılaştırma; people.repository'deki ikiliyle aynı olmalı.
-const KATLA_FROM = 'çğıöşüİ̇';
-const KATLA_TO = 'cgiosui';
 
 /** Ortak select listesi (liste ve detay aynı alanları döndürsün diye tek yerde). */
 const GROUP_SELECT = sql`

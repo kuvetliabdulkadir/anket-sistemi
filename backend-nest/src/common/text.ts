@@ -27,6 +27,23 @@ export const fold = (s: string): string =>
     .replace(/ü/g, 'u');
 
 /**
+ * fold()'un SQL karşılığı: `translate(lower(kolon), KATLA_FROM, KATLA_TO)`. Aranan metne
+ * JS'te fold(), kolona SQL'de bu translate uygulanır; iki taraf aynı sonucu vermek zorunda.
+ *
+ * Küçültmeyi tek tarafta yapmak kusur üretir: "IMPORT" Türkçe küçültmede "ımport" olur,
+ * veritabanında ise "import" yazar ve arama hiçbir satır bulamaz (15 Kasım 2026, işlem
+ * günlüğü ve yönetici aramasında bu yüzden kırıldı).
+ *
+ * Son karakter, Postgres lower('İ') sonucunda kalan birleşik noktadır; "to" listesi bir
+ * kısa olduğu için translate onu siler.
+ */
+export const KATLA_FROM = 'çğıöşüİ̇';
+export const KATLA_TO = 'cgiosui';
+
+/** LIKE jokerlerini kaçırır: "%" arayan kullanıcı tüm listeyi değil gerçek "%"yi arar. */
+export const likeKacir = (s: string): string => s.replace(/[\\%_]/g, '\\$&');
+
+/**
  * Ad/soyad yazımı: her kelimenin baş harfi Türkçe kurala göre büyük, kalanı küçük
  * ("aHMET yILMAZ" → "Ahmet Yılmaz"). Kullanıcı nasıl yazarsa yazsın kayıt tek biçimde durur.
  */

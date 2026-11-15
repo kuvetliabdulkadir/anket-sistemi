@@ -4,10 +4,15 @@
 // Süzgeçler: tarih aralığı, kullanıcı, kategori (eylem kodu önekleri), nesne arama,
 // sonuç (ok/denied) ve "yalnız kendi işlemlerim".
 import { Inject, Injectable } from '@nestjs/common';
-import { sql, type Kysely } from 'kysely';
+import { sql, type Kysely, type RawBuilder } from 'kysely';
+import { fold, likeKacir, KATLA_FROM, KATLA_TO } from '../../common/text.js';
 import { DATABASE } from '../../db/db.module.js';
 import type { Database } from '../../db/kysely.js';
 import type { DB } from '../../db/types.generated.js';
+
+/** Kolon tarafı katlama; aranan metne JS'te fold() uygulanır (bkz. common/text.ts). */
+const katla = (ifade: RawBuilder<string>) =>
+  sql<string>`translate(lower(${ifade}), ${KATLA_FROM}, ${KATLA_TO})`;
 
 /** Günlük satırının ham hâli. */
 export interface LogRow {
@@ -58,10 +63,14 @@ export class AuditLogRepository {
       parcalar.push(sql`(${sql.join(onekler, sql` OR `)})`);
     }
     if (f.q) {
-      const kalip = `%${f.q.toLocaleLowerCase('tr')}%`;
+      // Aranan metin fold() ile, kolonlar aynı kuralın SQL karşılığıyla katlanır. Küçültme
+      // tek tarafta yapılırsa kurallar ayrışır ve büyük harfle arayan hiçbir şey bulamaz.
+      const kalip = `%${likeKacir(fold(f.q))}%`;
       parcalar.push(
-        sql`(lower(a.action) LIKE ${kalip} OR lower(coalesce(a.subject_type, '')) LIKE ${kalip}
-             OR lower(coalesce(a.subject_id, '')) LIKE ${kalip} OR lower(u.name) LIKE ${kalip})`,
+        sql`(${katla(sql`a.action`)} LIKE ${kalip}
+             OR ${katla(sql`coalesce(a.subject_type, '')`)} LIKE ${kalip}
+             OR ${katla(sql`coalesce(a.subject_id, '')`)} LIKE ${kalip}
+             OR ${katla(sql`coalesce(u.name, '')`)} LIKE ${kalip})`,
       );
     }
     if (f.result === 'denied') parcalar.push(sql`a.meta->>'result' = 'denied'`);
