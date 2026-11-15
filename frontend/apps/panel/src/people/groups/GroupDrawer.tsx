@@ -22,7 +22,10 @@ export function GroupDrawer({ id, open, onClose }: { id: string | null; open: bo
   const qc = useQueryClient();
   const toast = useToast();
   const g = useGroup(id);
-  const tree = useUnitTree();
+  // Pasifler de çekiliyor: kuralı sonradan pasife alınmış bir birimi gösteren grupta
+  // kutu birimin adını "(pasif)" etiketiyle göstersin. Ağaçta olmasaydı "kapsam dışı"
+  // yazardı — yanlış sebep. Yeni kural için pasif birim seçilemiyor (RuleBuilder).
+  const tree = useUnitTree(true);
   const [b, setB] = useState<GroupBody>(EMPTY);
   const [members, setMembers] = useState<GroupMember[]>([]);
   const [tab, setTab] = useState<'form' | 'used'>('form');

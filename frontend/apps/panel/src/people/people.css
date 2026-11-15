@@ -70,3 +70,13 @@
   padding: 0;
   min-width: 0;
 }
+/* Kural uyarısı: pasif birim gösteren koşulun sebebini yazar (3.2). */
+.rules__warn {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--warning);
+  background: var(--field);
+  color: var(--text-1);
+  font-size: 13px;
+}

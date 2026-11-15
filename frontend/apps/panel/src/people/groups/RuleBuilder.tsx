@@ -26,6 +26,24 @@ export function RuleBuilder({ rules, set, units, groupId }: { rules: GroupRule[]
   const patch = (i: number, p: Partial<GroupRule>) => set(rules.map((r, j) => (j === i ? { ...r, ...p } : r)));
   const valueLabel = (field: GroupRule['field'], v: string) => (field === 'type' ? t(`people.type.${v}`) : field === 'source' ? t(`people.source.${v}`) : f(`portal.${v}`));
 
+  // Kuralı pasife alınmış bir birimi gösteren grup sessizce boşalır (ya da neq'te hiç
+  // kimseyi elemez). Sebebi yazılmazsa kullanıcı grubun bozulduğunu sanıyor.
+  // Pasif birim ağaca GroupDrawer'da isteniyor; yoksa adı bile görünmezdi.
+  const pasifAd = (op: GroupRule['op']) =>
+    [
+      ...new Set(
+        rules
+          .filter((r) => r.field === 'unit' && r.op === op && r.value)
+          .map((r) => units.find((u) => u.id === r.value))
+          .filter((u): u is UnitNode => !!u && !u.active)
+          .map((u) => u.name),
+      ),
+    ].join(', ');
+  // Birim boşaltılmadan pasife alınamıyor: "altında"/"eşittir" koşuluna kimse uymaz.
+  const bosaltan = [pasifAd('under'), pasifAd('eq')].filter(Boolean).join(', ');
+  // "değildir" tersi: var olmayan birimde kimse olmadığına göre koşul kimseyi elemez.
+  const elemeyen = pasifAd('neq');
+
   return (
     <div className="rules">
       {rules.map((r, i) => (
@@ -38,7 +56,8 @@ export function RuleBuilder({ rules, set, units, groupId }: { rules: GroupRule[]
             {OPS[r.field].map((x) => <option key={x} value={x}>{f(`op.${x}`)}</option>)}
           </select>
           {r.field === 'unit' ? (
-            <UnitSelect units={units} aria-label={f('value')} value={r.value} empty={f('pick')} onChange={(v) => patch(i, { value: v })} />
+            /* only: pasif birim YENİ kural için seçilemez, kayıtlı değer görünür. */
+            <UnitSelect units={units} aria-label={f('value')} value={r.value} empty={f('pick')} only={(u) => u.active} onChange={(v) => patch(i, { value: v })} />
           ) : (
             <select className="ui-input" aria-label={f('value')} value={r.value} onChange={(e) => patch(i, { value: e.target.value })}>
               {VALUES[r.field].map((x) => <option key={x} value={x}>{valueLabel(r.field, x)}</option>)}
@@ -57,6 +76,8 @@ export function RuleBuilder({ rules, set, units, groupId }: { rules: GroupRule[]
           {preview.data && preview.data.count > 0 && <button type="button" className="link-btn" onClick={() => setShow(!show)}>{f(show ? 'hide' : 'show')}</button>}
         </div>
       )}
+      {bosaltan && <p className="rules__warn" role="status">{f('passiveEmpty', { units: bosaltan })}</p>}
+      {elemeyen && <p className="rules__warn" role="status">{f('passiveNeq', { units: elemeyen })}</p>}
       {show && preview.data && (
         <ul className="rules__sample">
           {preview.data.sample.map((m) => <li key={m.id}>{m.name} <span className="muted small">· {m.unit}</span></li>)}
