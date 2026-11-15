@@ -131,8 +131,13 @@ export const peopleApi = {
   update: (id: string, body: PersonBody) => apiFetch<PersonDetail>(`/people/${id}`, { method: 'PUT', body }),
   deactivate: (id: string) => apiFetch<void>(`/people/${id}/deactivate`, { method: 'POST' }),
   reactivate: (id: string) => apiFetch<void>(`/people/${id}/reactivate`, { method: 'POST' }),
-  /** Telefonun açık hali: "Telefonu açık görme" izni; her açılış loglanır */
-  revealPhone: (id: string) => apiFetch<{ phone: string }>(`/people/${id}/reveal-phone`, { method: 'POST' }),
+  /**
+   * Telefonun açık hali: "Telefonu açık görme" izni; her açılış loglanır.
+   * Gerekçe ZORUNLU ve her açmaya ayrı yazılır (5 dakikalık kod penceresi boyunca
+   * tekrar kod sorulmasa da gerekçe tekrar sorulur); denetim kaydına geçer.
+   */
+  revealPhone: (id: string, justification: string) =>
+    apiFetch<{ phone: string }>(`/people/${id}/reveal-phone`, { method: 'POST', body: { justification } }),
   history: (id: string) => apiFetch<HistoryRow[]>(`/people/${id}/history`),
   bulk: (action: BulkAction, ids: string[], value?: string) =>
     apiFetch<{ done: number; skipped: number }>('/people/bulk', { method: 'POST', body: { action, ids, value } }),

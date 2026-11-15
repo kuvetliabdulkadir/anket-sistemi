@@ -27,6 +27,7 @@ import { SessionGuard } from '../auth/session.guard.js';
 import { BulkDto } from './dto/bulk.dto.js';
 import { PeopleQueryDto } from './dto/people-query.dto.js';
 import { PersonBodyDto } from './dto/person-body.dto.js';
+import { RevealPhoneDto } from './dto/reveal-phone.dto.js';
 import { PeopleService } from './people.service.js';
 import type {
   BulkResult,
@@ -153,6 +154,7 @@ export class PeopleController {
   /**
    * Telefonun açık hâli. İzin + 2FA + step-up kontrolleri ve denetim kaydı SERVİSTE:
    * guard reddederse "kim denedi" kaydı tutulamazdı (bkz. PeopleService.revealPhone).
+   * Gövdedeki gerekçe zorunlu ve her açmaya ayrı yazılır.
    */
   @Post('people/:id/reveal-phone')
   @HttpCode(HttpStatus.OK)
@@ -160,9 +162,10 @@ export class PeopleController {
   revealPhone(
     @CurrentUser() user: SessionUser,
     @Param('id') id: string,
+    @Body() dto: RevealPhoneDto,
     @Req() req: Request,
   ): Promise<{ phone: string }> {
-    return this.people.revealPhone(user, id, istekIp(req));
+    return this.people.revealPhone(user, id, dto, istekIp(req));
   }
 
   /** Yeniden aktifleştirme. Numara başkasına geçmişse ya da birimi pasifse engellenir. */

@@ -128,15 +128,18 @@ export const peopleHandlers = [
     return ownPerson(String(params.id)) ? HttpResponse.json(historyOf(String(params.id))) : notFound();
   }),
   // Gerçekte her açılış işlem loguna yazılır (kim, kimin numarası, ne zaman)
-  http.post('/api/people/:id/reveal-phone', async ({ params }) => {
+  http.post('/api/people/:id/reveal-phone', async ({ params, request }) => {
     await delay(250);
     const p = ownPerson(String(params.id));
+    // Gerekçe zorunlu: her açmanın kendi sebebi denetim kaydında durur.
+    const gerekce = ((await request.json().catch(() => ({}))) as { justification?: string }).justification?.trim() ?? '';
     if (!can('people.revealPhone')) {
-      record({ ...actor(), category: 'sensitive', action: 'phoneRevealed', target: p ? fullName(p) : '—', result: 'denied', meta: { reason: 'İzin yok' } });
+      record({ ...actor(), category: 'sensitive', action: 'phoneRevealed', target: p ? fullName(p) : '—', result: 'denied', meta: { reason: 'İzin yok', justification: gerekce || '—' } });
       return forbidden();
     }
+    if (!gerekce) return HttpResponse.json({ code: 'VALIDATION', fields: { justification: 'required' } }, { status: 422 });
     if (!p?.phone) return notFound();
-    record({ ...actor(), category: 'sensitive', action: 'phoneRevealed', target: fullName(p), meta: { phone: maskPhone(p.phone) ?? '—' } });
+    record({ ...actor(), category: 'sensitive', action: 'phoneRevealed', target: fullName(p), meta: { phone: maskPhone(p.phone) ?? '—', justification: gerekce } });
     return HttpResponse.json({ phone: `0${p.phone.slice(3, 6)} ${p.phone.slice(6, 9)} ${p.phone.slice(9, 11)} ${p.phone.slice(11)}` });
   }),
 

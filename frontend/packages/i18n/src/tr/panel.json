@@ -1779,7 +1779,7 @@
     "noPhone": "Telefon yok",
     "revealPhone": "Telefonu göster: {name}",
     "hidePhone": "Telefonu gizle: {name}",
-    "revealHint": "Açık numara görüntülenince işlem loguna yazılır.",
+    "revealHint": "Gerekçe sorulur; açık numara işlem günlüğüne yazılır.",
     "lockedHint": "Şirket sisteminden geliyor; kimlik bilgileri orada değiştirilir.",
     "smsYes": "SMS izni var",
     "smsNo": "SMS izni yok",
@@ -2207,6 +2207,15 @@
         "selected": "{count, plural, one {# üye} other {# üye}} seçili"
       },
       "readOnly": "Bu grubu düzenleme yetkiniz yok; yalnız görüntülüyorsunuz."
+    },
+    "reveal": {
+      "title": "Telefonu göster",
+      "text": "{{name}} kişisinin telefonunu açıyorsunuz. Gerekçe işlem günlüğüne yazılır.",
+      "label": "Gerekçe",
+      "hint": "Neden açtığınızı kısaca yazın, örn. \"müşteri geri arayışı\".",
+      "submit": "Numarayı göster",
+      "cancel": "Vazgeç",
+      "close": "Kapat"
     }
   },
   "units": {

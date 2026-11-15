@@ -195,7 +195,7 @@
       "sensitive": "Hassas izin kullanımı"
     },
     "meta": {
-      "reason": "Gerekçe",
+      "reason": "Ret sebebi",
       "version": "Sürüm",
       "recipients": "Alıcı sayısı",
       "channel": "Kanal",
@@ -207,7 +207,8 @@
       "count": "Sayı",
       "phone": "Telefon",
       "range": "Tarih aralığı",
-      "survey": "Anket"
+      "survey": "Anket",
+      "justification": "Gerekçe"
     },
     "field": {
       "parent": "Üst yönetici",

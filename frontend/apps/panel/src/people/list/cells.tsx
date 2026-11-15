@@ -5,6 +5,7 @@ import { ApiError, peopleApi, type PersonListItem, type PersonType } from '@anke
 import { useTranslation } from '@anket/i18n';
 import { Badge, type Tone } from '@anket/ui';
 import { StepUpDialog } from '../../components/StepUpDialog';
+import { RevealReasonDialog } from './RevealReasonDialog';
 import { useToast } from '../../toast';
 
 const TYPE_TONE: Record<PersonType, Tone> = { employee: 'info', customer: 'primary', stakeholder: 'neutral' };
@@ -17,28 +18,42 @@ export function TypeBadge({ type }: { type: PersonType }) {
 /**
  * Maskeli telefon; "Telefonu açık görme" izni varsa göz düğmesi açık halini getirir.
  *
- * Sunucu üç kapı koyuyor (bkz. backend people.service.revealPhone): izin, 2FA kurulumu ve
- * son 5 dakikada girilmiş kod. Son kapı STEPUP_REQUIRED ile bildirilir: kod penceresi
- * açılır, kod doğrulanınca istek KENDİLİĞİNDEN yeniden denenir. Her açılış — reddedilenler
- * dahil — sunucuda denetim günlüğüne yazılır.
+ * Akış: göze basılınca GEREKÇE penceresi açılır (zorunlu, her açmada sorulur), sonra istek
+ * gider. Sunucu üç kapı koyuyor (bkz. backend people.service.revealPhone): izin, 2FA
+ * kurulumu ve son 5 dakikada girilmiş kod. Son kapı STEPUP_REQUIRED ile bildirilir: kod
+ * penceresi açılır, kod doğrulanınca istek AYNI gerekçeyle kendiliğinden yeniden denenir.
+ * Her açılış — reddedilenler dahil — sunucuda denetim günlüğüne yazılır.
  */
 export function PhoneCell({ p, canReveal }: { p: PersonListItem; canReveal: boolean }) {
   const { t } = useTranslation('panel');
   const toast = useToast();
   const [open, setOpen] = useState<string | null>(null);
   const [stepUp, setStepUp] = useState(false);
+  const [sor, setSor] = useState(false);
+  const [bekle, setBekle] = useState(false);
+  // Kod penceresinden sonra yeniden denemek için gerekçe tutulur.
+  const [gerekce, setGerekce] = useState('');
   if (!p.phoneMasked) return <span className="muted">{t('people.noPhone')}</span>;
 
   const ad = `${p.firstName} ${p.lastName}`;
 
-  async function ac(): Promise<void> {
+  async function ac(justification: string): Promise<void> {
+    setBekle(true);
     try {
-      setOpen((await peopleApi.revealPhone(p.id)).phone);
+      setOpen((await peopleApi.revealPhone(p.id, justification)).phone);
+      setSor(false);
     } catch (err) {
       const kod = err instanceof ApiError ? err.code : '';
-      // Kod penceresi açılır; doğrulanınca onDone aynı isteği yeniden dener.
-      if (kod === 'STEPUP_REQUIRED') setStepUp(true);
-      else toast(t(kod === 'TOTP_REQUIRED' ? 'people.err.revealTotp' : 'people.err.reveal'));
+      // Kod penceresi açılır; doğrulanınca onDone aynı gerekçeyle yeniden dener.
+      if (kod === 'STEPUP_REQUIRED') {
+        setSor(false);
+        setStepUp(true);
+      } else {
+        setSor(false);
+        toast(t(kod === 'TOTP_REQUIRED' ? 'people.err.revealTotp' : 'people.err.reveal'));
+      }
+    } finally {
+      setBekle(false);
     }
   }
 
@@ -54,12 +69,25 @@ export function PhoneCell({ p, canReveal }: { p: PersonListItem; canReveal: bool
         )
         : (
           <button type="button" className="icon-btn icon-btn--sm" aria-label={t('people.revealPhone', { name: ad })} title={t('people.revealHint')}
-            onClick={ac}>
+            onClick={() => setSor(true)}>
             <Eye size={14} />
           </button>
         ))}
-      {/* Gerekçe sorulur: denetim kaydına yazılıyor. */}
-      <StepUpDialog open={stepUp} onClose={() => setStepUp(false)} onDone={() => { setStepUp(false); void ac(); }} />
+      {/* Gerekçe zorunlu ve her açmada sorulur; denetim kaydına yazılır. */}
+      <RevealReasonDialog
+        open={sor}
+        personName={ad}
+        loading={bekle}
+        onClose={() => setSor(false)}
+        onSubmit={(g) => { setGerekce(g); void ac(g); }}
+      />
+      {/* Kod penceresinde gerekçe sorulmaz: gerekçe açma isteğinin kendisinde. */}
+      <StepUpDialog
+        open={stepUp}
+        askReason={false}
+        onClose={() => setStepUp(false)}
+        onDone={() => { setStepUp(false); void ac(gerekce); }}
+      />
     </span>
   );
 }

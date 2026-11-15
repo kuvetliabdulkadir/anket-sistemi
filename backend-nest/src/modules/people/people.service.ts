@@ -29,6 +29,7 @@ import { UnitsRepository } from '../units/units.repository.js';
 import type { BulkDto } from './dto/bulk.dto.js';
 import type { PeopleQueryDto } from './dto/people-query.dto.js';
 import type { PersonBodyDto } from './dto/person-body.dto.js';
+import type { RevealPhoneDto } from './dto/reveal-phone.dto.js';
 import { PeopleCryptoService } from './people-crypto.service.js';
 import {
   fieldErrors,
@@ -381,19 +382,26 @@ export class PeopleService {
   async revealPhone(
     user: SessionUser,
     id: string,
+    dto: RevealPhoneDto,
     ip: string | null,
   ): Promise<{ phone: string }> {
     const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
     const kisi = await this.repo.findById(user.tenantId, id, yetki.scope);
+    const gerekce = squash(dto.justification ?? '');
 
     if (!yetki.permissions.includes(REVEAL)) {
-      await this.reddedildi(user, kisi, 'no_permission', ip);
+      await this.reddedildi(user, kisi, 'no_permission', ip, gerekce);
       throw new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN', { permission: REVEAL });
     }
     if (!user.totpConfirmed) {
-      await this.reddedildi(user, kisi, 'no_totp', ip);
+      await this.reddedildi(user, kisi, 'no_totp', ip, gerekce);
       throw new ApiError(HttpStatus.FORBIDDEN, 'TOTP_REQUIRED', { permission: REVEAL });
     }
+    // Gerekçe zorunlu: kod penceresi 5 dakika açık kalsa da her açma kendi sebebini taşır.
+    // Sıra önemli: izin ve 2FA kapıları önce, yoksa yetkisi olmayanın denemesi "gerekçe
+    // yazmadı" diye düşer ve "kim denedi" kaydı tutulamazdı.
+    if (!gerekce) throw peopleErrors.validation({ justification: 'required' });
+
     // Step-up istemek bir reddetme değil, "şu an sen misin" sorusu: günlüğe yazılmaz.
     const tazeMi =
       user.stepupAt != null &&
@@ -426,7 +434,7 @@ export class PeopleService {
         subjectType: 'person',
         subjectId: kisi.id,
         // Günlüğe AÇIK numara yazılmaz: denetim kaydı, numaranın ikinci bir kopyası olmaz.
-        meta: { phone: maskPhone(kisi.phone_last4) ?? '—' },
+        meta: { phone: maskPhone(kisi.phone_last4) ?? '—', justification: gerekce },
         ip,
       }),
     );
@@ -440,6 +448,7 @@ export class PeopleService {
     kisi: PersonDetailRow | null,
     reason: string,
     ip: string | null,
+    justification?: string,
   ): Promise<void> {
     await this.repo.transaction((trx) =>
       this.audit.append(trx, {
@@ -448,7 +457,9 @@ export class PeopleService {
         action: 'phoneRevealed',
         subjectType: 'person',
         subjectId: kisi?.id ?? null,
-        meta: { result: 'denied', reason },
+        // reason = RET sebebi (no_permission/no_totp), justification = kullanıcının
+        // yazdığı gerekçe. İkisi ayrı alan; reddedilen denemede gerekçe boş olabilir.
+        meta: { result: 'denied', reason, ...(justification ? { justification } : {}) },
         ip,
       }),
     );
