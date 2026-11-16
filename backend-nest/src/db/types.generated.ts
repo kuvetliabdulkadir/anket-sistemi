@@ -9,14 +9,6 @@ export type ActActionState = "blocked" | "done" | "in_progress" | "planned";
 
 export type ActPriority = "high" | "low" | "medium";
 
-export type ArrayType<T> = ArrayTypeImpl<T> extends (infer U)[]
-  ? U[]
-  : ArrayTypeImpl<T>;
-
-export type ArrayTypeImpl<T> = T extends ColumnType<infer S, infer I, infer U>
-  ? ColumnType<S[], I[], U[]>
-  : T[];
-
 export type DistChannel = "sms" | "whatsapp";
 
 export type DistDeliveryState = "delivered" | "failed" | "queued" | "read" | "sent";
@@ -132,7 +124,7 @@ export interface DistInvitations {
   lease_until: Timestamp | null;
   opened_at: Timestamp | null;
   person_id: Int8;
-  person_type_snap: PeoplePersonType;
+  person_type_snap: string;
   progress_state: Generated<DistProgressState>;
   reminders_sent: Generated<number>;
   started_at: Timestamp | null;
@@ -259,9 +251,9 @@ export interface IamRoleAssignments {
   id: Generated<Int8>;
   include_descendants: Generated<boolean>;
   /**
-   * kapsamın kişi türü boyutu; NULL = sınır yok. Birim boyutu unit_path ile
+   * kapsamın kişi rolü boyutu (people.roles.code listesi); NULL = tüm roller
    */
-  person_types: ArrayType<PeoplePersonType> | null;
+  person_types: string[] | null;
   role_id: Int8;
   survey_scope: Json | null;
   unit_id: Int8 | null;
@@ -529,6 +521,11 @@ export interface PeoplePersonHistory {
   reason: string | null;
 }
 
+export interface PeoplePersonRoles {
+  person_id: Int8;
+  role_id: Int8;
+}
+
 export interface PeoplePersons {
   created_at: Generated<Timestamp>;
   deactivated_at: Timestamp | null;
@@ -558,6 +555,19 @@ export interface PeoplePersons {
   wa_ok: Generated<boolean>;
 }
 
+export interface PeopleRoles {
+  /**
+   * davet ve cevap anlık görüntülerinde saklanan kalıcı kod; ekran adı name kolonunda
+   */
+  code: string;
+  id: Generated<Int8>;
+  is_system: Generated<boolean>;
+  name: string;
+  sort: Generated<number>;
+  status: Generated<SysRecordStatus>;
+  tenant_id: Int8;
+}
+
 export interface PeopleUnitAssignments {
   id: Generated<Int8>;
   person_id: Int8;
@@ -571,7 +581,7 @@ export interface ReportAggParticipation {
   delivered: Generated<number>;
   invited: Generated<number>;
   opened: Generated<number>;
-  person_type: PeoplePersonType;
+  person_type: string;
   started: Generated<number>;
   unit_path: string;
   wave_id: Int8;
@@ -581,7 +591,7 @@ export interface ReportAggQuestion {
   detractor: Generated<number>;
   n: number;
   option_counts: Generated<Json>;
-  person_type: PeoplePersonType;
+  person_type: string;
   promoter: Generated<number>;
   question_id: Int8;
   row_key: Generated<string>;
@@ -677,7 +687,7 @@ export interface RespResponses {
    * yanıtı veren kişi; iki gizlilik modunda da zorunlu, kimliği yalnız 🔒 izinli çözer
    */
   person_id: Int8;
-  person_type: PeoplePersonType;
+  person_type: string;
   privacy_mode: SurveyPrivacyMode;
   quality_flags: Generated<Json>;
   submitted_at: Timestamp | null;
@@ -786,7 +796,7 @@ export interface SurveyTemplates {
   name: string;
   purpose: string | null;
   source_version_id: Int8 | null;
-  suggested_audience: PeoplePersonType | null;
+  suggested_audience: string | null;
   suggested_mode: Generated<SurveyPrivacyMode>;
   tenant_id: Int8 | null;
 }
@@ -893,7 +903,9 @@ export interface DB {
   "people.import_layouts": PeopleImportLayouts;
   "people.import_rows": PeopleImportRows;
   "people.person_history": PeoplePersonHistory;
+  "people.person_roles": PeoplePersonRoles;
   "people.persons": PeoplePersons;
+  "people.roles": PeopleRoles;
   "people.unit_assignments": PeopleUnitAssignments;
   "report.agg_participation": ReportAggParticipation;
   "report.agg_question": ReportAggQuestion;
