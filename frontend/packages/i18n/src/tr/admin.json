@@ -119,6 +119,12 @@
         "bulk": "Kişilerde toplu işlem yapıldı",
         "bulkDeactivate": "Kişiler toplu pasife alındı"
       },
+      "personRole": {
+        "create": "Kişi rolü eklendi",
+        "update": "Kişi rolü değiştirildi",
+        "deactivate": "Kişi rolü pasife alındı",
+        "reactivate": "Kişi rolü aktifleştirildi"
+      },
       "unit": {
         "create": "Birim eklendi",
         "update": "Birim değiştirildi",

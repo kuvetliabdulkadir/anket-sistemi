@@ -92,6 +92,24 @@ describe('anlık görüntü kolonları', () => {
   });
 });
 
+describe('rol bağı kişinin parçası', () => {
+  it('kişi silinince rolleri de siliniyor', async () => {
+    // 028 her kişiye rol bağladığı için düz yabancı anahtar, kişi silen her yolu
+    // (testlerin temizliği ve saklama süresi dolunca kalıcı silme) kilitliyordu → 029.
+    const { rows } = await pool.query<{ delete_rule: string }>(
+      `SELECT rc.delete_rule
+         FROM information_schema.referential_constraints rc
+         JOIN information_schema.table_constraints tc
+           ON tc.constraint_name = rc.constraint_name
+          AND tc.constraint_schema = rc.constraint_schema
+        WHERE tc.table_schema = 'people' AND tc.table_name = 'person_roles'
+          AND tc.constraint_name = 'person_roles_person_id_fkey'`,
+    );
+
+    expect(rows[0]?.delete_rule).toBe('CASCADE');
+  });
+});
+
 describe('göçün veri taşıması', () => {
   it('göçten önce var olan her kişinin en az bir rolü var', async () => {
     // Göçten SONRA açılan kişiler bu testin dışında: onlara rolü uygulama katmanı

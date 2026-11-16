@@ -12,6 +12,7 @@ import { ManagersModule } from './modules/managers/managers.module.js';
 import { MeModule } from './modules/me/me.module.js';
 import { PeopleModule } from './modules/people/people.module.js';
 import { PermissionsModule } from './modules/permissions/permissions.module.js';
+import { PersonRolesModule } from './modules/person-roles/person-roles.module.js';
 import { SettingsModule } from './modules/settings/settings.module.js';
 import { UnitsModule } from './modules/units/units.module.js';
 
@@ -30,6 +31,7 @@ import { UnitsModule } from './modules/units/units.module.js';
     MeModule,
     PeopleModule,
     PermissionsModule,
+    PersonRolesModule,
     SettingsModule,
     UnitsModule,
   ],
