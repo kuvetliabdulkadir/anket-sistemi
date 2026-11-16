@@ -13,7 +13,6 @@ import { SetPasswordPage } from './auth/SetPasswordPage';
 import { PasswordChangePage } from './auth/PasswordChangePage';
 import { TotpPage } from './auth/TotpPage';
 import { TotpSetupPage } from './auth/TotpSetupPage';
-import { DEMO } from './demo';
 import { useSingleTab } from './hooks/useSingleTab';
 import { DashboardPage } from './dashboard/DashboardPage';
 import { DispatchesPage } from './dispatches/list/DispatchesPage';
@@ -42,7 +41,6 @@ import { SettingsPage } from './settings/SettingsPage';
 import { LogsPage } from './logs/LogsPage';
 import { Shell } from './layout/Shell';
 import { MENU } from './menu';
-import { DemoPortal } from './pages/DemoPortal';
 import { PendingPage } from './pages/PendingPage';
 import { Guard, NotFound, Placeholder } from './pages/SimplePages';
 import { SurveyDetailPage } from './surveys/detail/SurveyDetailPage';
@@ -56,12 +54,9 @@ export function App() {
   // Zorunlu olmayan 2FA kurulumunu kullanıcı "sonra" diyerek geçebilir (oturum boyunca).
   const [setupErtelendi, setSetupErtelendi] = useState(false);
   // Tek sekme: oturum açıkken panel aynı tarayıcıda yalnız bir sekmede kullanılır.
-  // Panelin kendi açtığı yardımcı sekmeler (yazdırma görünümü, örnek portal) kuralın dışındadır.
-  const yardimciSekme = location.pathname === '/tanitim/portal' || location.pathname.endsWith('/yazdir');
+  // Panelin kendi açtığı yazdırma görünümü kuralın dışındadır.
+  const yardimciSekme = location.pathname.endsWith('/yazdir');
   const tekSekme = useSingleTab(!!me && !yardimciSekme);
-
-  // Örnek portal sayfası panel iskeleti olmadan açılır
-  if (DEMO && location.pathname === '/tanitim/portal') return <DemoPortal />;
 
   // Parola sayfaları oturum İSTEMEZ: kullanıcının ya parolası yok ya da unutmuş.
   // Bu yüzden /api/me beklenmeden, kontrollerden önce açılırlar.
@@ -189,7 +184,7 @@ export function App() {
             path={m.to.slice(1) + '/*'}
             element={
               <Guard me={me} allow={m.visible}>
-                <Placeholder titleKey={m.key} step={m.step} />
+                <Placeholder titleKey={m.key} />
               </Guard>
             }
           />

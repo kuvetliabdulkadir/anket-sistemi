@@ -7,13 +7,12 @@ export const FILL_ORIGIN = new URL(FILL_URL).origin;
 
 /**
  * API kaynağı:
- * - `mock`: uçlara sahte API (MSW) cevap verir; tanıtım sürümü böyle çalışır.
+ * - `mock`: uçlara sahte API (MSW) cevap verir; backend'i yapılmamış ekranlar böyle çalışır.
  * - `live`: hiç sahte cevap kurulmaz, her istek gerçek backend'e gider.
  *
  * Ayar yazılmamışsa: geliştirmede (`npm run dev`) `mock`, DERLENMİŞ sürümde `live`.
  * Derlenmiş sürümün varsayılanı bilerek gerçek API: ayarı unutan biri canlıya sahte
- * verili ve rol değiştiricisi açık bir panel koymasın. Tanıtım sürümünü derlemek için
- * `VITE_API_MODE=mock` açıkça yazılır.
+ * verili panel koymasın.
  */
 const istenenMod: string | undefined = import.meta.env.VITE_API_MODE;
 export const API_MODE: 'mock' | 'live' =
@@ -28,9 +27,3 @@ export const LIVE_GROUPS: string[] = (import.meta.env.VITE_LIVE_GROUPS ?? '')
   .split(',')
   .map((s: string) => s.trim())
   .filter(Boolean);
-
-/**
- * Tanıtıma özel arayüz (rol değiştirici, örnek portal sayfası, sahte olay düğmesi).
- * Gerçek API'ye geçince kendiliğinden kapanır; ayrıca VITE_DEMO=false ile de kapatılabilir.
- */
-export const DEMO: boolean = API_MODE === 'mock' && import.meta.env.VITE_DEMO !== 'false';

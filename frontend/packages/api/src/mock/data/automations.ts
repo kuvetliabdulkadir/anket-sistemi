@@ -1,16 +1,33 @@
 // Otomatik gönderim örnek verisi: olay kataloğu, "Satış sonrası memnuniyet" kuralı, 30 günlük olay günlüğü
 // ve takip listesi (yalnız "iletişime geçelim mi?" sorusuna Evet diyen müşteriler, K17-a). Tamamen hayalidir.
-import type { EventLogRow, EventType, FollowUpRow, RuleConfig, RuleStatus, SkipReason } from '../../automations';
+import type { EventLogRow, EventType, FollowUpRow, RuleConfig, RuleStatus, Secenek, SkipReason } from '../../automations';
 import { units } from './org';
 import { people } from './people';
 import { createRandom } from './random';
 import { DEFAULT_SMS } from './waves';
 
+/** Kod + etiket: dış sistem bağlanınca bu liste oradan dolar, ekran değişmez. */
+const sec = (...ciftler: [string, string][]): Secenek[] => ciftler.map(([code, label]) => ({ code, label }));
+
 export const EVENTS: EventType[] = [
-  { type: 'sale_completed', label: 'Satış tamamlandı', categories: ['Altın', 'Pırlanta', 'Gümüş', 'Saat'] },
-  { type: 'repair_delivered', label: 'Servis/tamir teslim edildi', categories: ['Tamir', 'Temizlik', 'Ölçü'] },
-  { type: 'order_delivered', label: 'Sipariş teslim edildi', categories: ['Özel sipariş', 'Online sipariş'] },
+  { type: 'sale_completed', label: 'Satış tamamlandı', categories: sec(['gold', 'Altın'], ['diamond', 'Pırlanta'], ['silver', 'Gümüş'], ['watch', 'Saat']) },
+  { type: 'repair_delivered', label: 'Servis/tamir teslim edildi', categories: sec(['repair', 'Tamir'], ['clean', 'Temizlik'], ['resize', 'Ölçü']) },
+  { type: 'order_delivered', label: 'Sipariş teslim edildi', categories: sec(['custom', 'Özel sipariş'], ['online', 'Online sipariş']) },
+  // Olay değil, kişinin tarih alanı: "işe girişten 40 gün sonra" gibi kurallar böyle kurulur.
+  { type: 'employee_started', label: 'İşe başladı', categories: [], personDateField: 'hireDate' },
+  { type: 'employee_anniversary', label: 'İşe giriş yıl dönümü', categories: [], personDateField: 'hireDate' },
 ];
+
+/** "Kime": entegrasyon bağlanınca dış sistemin kendi segmentleri de buraya eklenir. */
+export const AUDIENCES: Secenek[] = sec(
+  ['customer', 'Müşteri'],
+  ['employee', 'Çalışan'],
+  ['stakeholder', 'Bayi çalışanı'],
+  ['any', 'Hepsi'],
+);
+
+/** Gecikme üst sınırı: yıl dönümü gibi kurallar için 1 yıl. */
+export const DELAY_DAYS_MAX = 365;
 
 export interface StoredRule {
   id: string;

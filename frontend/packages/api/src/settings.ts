@@ -39,6 +39,7 @@ export interface SmsStatus {
   errorCode: string | null;
 }
 
+
 /** Kaydetme gövdesi: secret boşsa mevcut değer korunur */
 export type SmsBody = Omit<SmsSettings, 'secretSet' | 'secretLast4'> & { secret: string };
 
@@ -62,22 +63,6 @@ export interface FillScreenSettings {
   welcome: string;
   thanks: string;
   logoPosition: 'left' | 'center' | 'hidden';
-}
-
-/* ---------- Portal entegrasyonu ---------- */
-export interface PortalKey {
-  id: string;
-  last4: string;
-  createdAt: string;
-  role: 'current' | 'previous'; // geçiş döneminde ikisi birlikte geçerli
-}
-export interface PortalSettings {
-  enabled: boolean;
-  portalUrl: string;
-  frameAncestors: string[]; // paneli gömebilecek adresler (CSP frame-ancestors)
-  keys: PortalKey[];
-  lastLoginAt: string | null;
-  errors24h: { expired: number; badSignature: number; replay: number };
 }
 
 /* ---------- Saklama ---------- */
@@ -136,12 +121,6 @@ export const settingsApi = {
 
   fill: () => apiFetch<FillScreenSettings>('/settings/fill'),
   saveFill: (body: FillScreenSettings) => apiFetch<FillScreenSettings>('/settings/fill', { method: 'PUT', body }),
-
-  portal: () => apiFetch<PortalSettings>('/settings/portal'),
-  savePortal: (body: Pick<PortalSettings, 'enabled' | 'portalUrl' | 'frameAncestors'>) => apiFetch<PortalSettings>('/settings/portal', { method: 'PUT', body }),
-  /** Yeni anahtar üretir; değer YALNIZ bu cevapta bir kez gelir. Eski anahtar "previous" olarak geçerli kalır. */
-  rotatePortalKey: () => apiFetch<{ secret: string; settings: PortalSettings }>('/settings/portal/rotate', { method: 'POST' }),
-  removeOldPortalKey: () => apiFetch<PortalSettings>('/settings/portal/remove-old', { method: 'POST' }),
 
   retention: () => apiFetch<RetentionSettings>('/settings/retention'),
   saveRetention: (body: RetentionSettings) => apiFetch<RetentionSettings>('/settings/retention', { method: 'PUT', body }),

@@ -7,6 +7,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { AuditService } from '../../audit/audit.service.js';
 import { errors } from '../../common/api-error.js';
 import { AuthRepository, type LoginUser } from './auth.repository.js';
+import { totpZorunluMu } from '../../common/totp-enforce.js';
 import { SESSION_TTL_MS } from './cookie.js';
 import { hashPassword, isStrongEnough, verifyPassword } from './password.js';
 
@@ -76,7 +77,7 @@ export class AuthService {
 
     // Buradan sonrası başarı yolu: tek transaction, hata yoksa commit.
     // TOTP onaylıysa oturum "bekliyor" açılır: kod girilene kadar yetkili değil.
-    const needsTotp = kullanici.totpConfirmed;
+    const needsTotp = kullanici.totpConfirmed && totpZorunluMu();
     const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
     const sessionId = await this.repo.transaction(async (trx) => {
       // 2FA bekleniyorsa hatalı deneme sayacı burada sıfırlanmaz (kod doğrulanınca sıfırlanır).

@@ -338,32 +338,6 @@ a { text-decoration: none; }
   cursor: default;
 }
 
-/* Tanıtım rol seçici */
-.demo-role {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.demo-role__badge {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(214, 176, 146, 0.15);
-  color: var(--primary);
-}
-.demo-role select {
-  height: 28px;
-  border-radius: var(--radius-sm);
-  background: var(--field);
-  border: 1px solid var(--border);
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
-  padding: 0 6px;
-}
-
 /* --- Çekmece (bildirimler sağdan, menü soldan) --- */
 .drawer-backdrop {
   position: fixed;
@@ -493,48 +467,6 @@ a { text-decoration: none; }
   margin: 16px 0 0;
   color: var(--text-2);
   font-size: 13px;
-}
-
-/* --- Örnek portal (tanıtım) --- */
-.demo-portal {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  background: #eef0f3; /* portal taklidi: bilerek farklı (açık) görünüm */
-  color: #1f2430;
-}
-.demo-portal__bar {
-  display: flex;
-  align-items: center;
-  gap: 32px;
-  height: 56px;
-  padding: 0 24px;
-  background: #ffffff;
-  border-bottom: 1px solid #d9dde4;
-}
-.demo-portal__bar nav {
-  display: flex;
-  gap: 20px;
-  color: #5b6272;
-}
-.demo-portal__bar .is-active {
-  color: #1f2430;
-  font-weight: 600;
-  border-bottom: 2px solid #b08a68;
-  padding-bottom: 4px;
-}
-.demo-portal__hint {
-  margin: 12px 24px;
-  font-size: 13px;
-  color: #5b6272;
-}
-.demo-portal__frame {
-  flex: 1;
-  margin: 0 24px 24px;
-  border: 1px solid #d9dde4;
-  border-radius: 8px;
-  min-height: 600px;
-  background: var(--bg);
 }
 
 /* --- Ortak sayfa parçaları --- */
@@ -923,19 +855,9 @@ a { text-decoration: none; }
   .content {
     padding: 16px;
   }
-  .demo-role__badge {
-    display: none;
-  }
-  .demo-role select {
-    max-width: 132px; /* rol adları uzun; üst bar 390px'e sığsın */
-  }
   .pending-card__foot {
     flex-direction: column;
     align-items: stretch;
-  }
-  .demo-portal__frame {
-    margin: 0;
-    border-radius: 0;
   }
   .source-grid {
     grid-template-columns: 1fr;

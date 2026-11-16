@@ -57,7 +57,7 @@
   },
   "placeholder": {
     "title": "Bu ekran hazırlanıyor",
-    "text": "Tanıtım sürümünün {step}. adımında eklenecek."
+    "text": "Bu bölüm sonraki sürümde eklenecek."
   },
   "forbidden": {
     "title": "Bu sayfayı görme yetkiniz yok",
@@ -76,20 +76,6 @@
     "title": "Panel başka bir sekmede açık",
     "text": "Panel aynı anda yalnız bir sekmede kullanılabilir. Bu sekmede devam etmek için aşağıdaki düğmeye basın; diğer sekme beklemeye geçer.",
     "use": "Burada kullan"
-  },
-  "demo": {
-    "role": "Tanıtım rolü",
-    "roles": {
-      "admin": "Admin",
-      "ik": "İK — anket yöneticisi",
-      "birim": "Rehber sorumlusu",
-      "calisan": "Çalışan (yönetim yetkisi yok)"
-    },
-    "portalTitle": "Örnek portal",
-    "portalHint": "Şirket portalı taklidi. Anket paneli aşağıda portalın içine gömülü açılır.",
-    "portalMenu": "Anketler",
-    "portalOther": "Duyurular",
-    "portalOther2": "İzinlerim"
   },
   "surveyStatus": {
     "draft": "Taslak",
@@ -244,7 +230,7 @@
       "reminded": "{count, plural, one {# kişiye hatırlatma gönderildi.} other {# kişiye hatırlatma gönderildi.}}",
       "exported": "Liste indirildi.",
       "templateSaved": "Şablon kaydedildi.",
-      "soon": "Bu işlem tanıtımın {step}. adımında eklenecek.",
+      "soon": "Bu işlem sonraki sürümde eklenecek.",
       "error": "İşlem yapılamadı. Lütfen tekrar deneyin.",
       "stateError": "Anketin durumu değişmiş. Liste yenilendi."
     },
@@ -502,8 +488,9 @@
     },
     "conflict": {
       "title": "Anket başka bir pencerede değiştirildi",
-      "text": "Bu anket başka bir pencerede değiştirildi. Son hali yüklensin mi? Bu penceredeki kaydedilmemiş değişiklikler kaybolur.",
-      "load": "Son hali yükle"
+      "text": "Bu anket başka bir pencerede değiştirildi. Son hali yüklenirse buradaki kaydedilmemiş değişiklikler kaybolur. Pencereyi kapatırsan buradaki hal ekranda kalır ama artık kaydedilmez; metni kopyalayıp yeni bir ankette kullanabilirsin.",
+      "load": "Son hali yükle",
+      "banner": "Anket başka bir pencerede değiştirildi. Buradaki değişiklikler kaydedilmiyor."
     },
     "templatesTitle": "Şablondan soru ekle",
     "templatesNote": "Seçtiğiniz şablonun bölümleri anketin sonuna eklenir.",
@@ -753,7 +740,7 @@
     "loadError": "Anket yüklenemedi.",
     "notFoundTitle": "Anket bulunamadı",
     "notFoundText": "Anket silinmiş olabilir veya size ait değil.",
-    "reportSoon": "Rapor ekranı tanıtımın 6. adımında eklenecek.",
+    "reportSoon": "Rapor ekranı sonraki sürümde eklenecek.",
     "reportLocked": "Sonuçlar eşik sayısına ulaşınca açılacak.",
     "noWaves": "Bu anketin henüz gönderimi yok."
   },
@@ -920,7 +907,7 @@
       "s1": "Oluştur",
       "s1Text": "Şablondan veya boş bir anketle soruları hazırlayın.",
       "s2": "Gönder",
-      "s2Text": "Kişileri seçin, SMS veya portal ile gönderin.",
+      "s2Text": "Kişileri seçin, SMS veya panel bildirimiyle gönderin.",
       "s3": "Sonuçları izle",
       "s3Text": "Katılımı takip edin, eşik dolunca raporu açın.",
       "viewTitle": "Henüz anket yok",
@@ -938,7 +925,7 @@
     },
     "channel": {
       "sms": "SMS",
-      "portal": "Portal",
+      "portal": "Panel bildirimi",
       "whatsapp": "WhatsApp"
     },
     "filter": {
@@ -1045,11 +1032,11 @@
       "colType": "Tür",
       "colUnit": "Birim",
       "colPhone": "Telefon",
-      "colPortal": "Portal",
+      "colPortal": "Panel hesabı",
       "hasPhone": "Telefonu var",
       "noPhone": "Telefonu yok",
-      "hasPortal": "Portal hesabı var",
-      "noPortal": "Portal hesabı yok",
+      "hasPortal": "Panel hesabı var",
+      "noPortal": "Panel hesabı yok",
       "noResult": "Aramaya uyan kişi yok.",
       "more": "{total} kişiden ilk {shown} gösteriliyor. Aramayı daraltın.",
       "exclude": "Hariç tut",
@@ -1074,7 +1061,7 @@
       "excluded": "{count, plural, one {# kişi} other {# kişi}} hariç tutuldu.",
       "noPhone": "{count, plural, one {# kişinin} other {# kişinin}} telefonu yok.",
       "noSms": "{count, plural, one {# kişinin} other {# kişinin}} SMS izni yok.",
-      "noPortal": "{count, plural, one {# kişinin} other {# kişinin}} portal hesabı yok.",
+      "noPortal": "{count, plural, one {# kişinin} other {# kişinin}} panel hesabı yok.",
       "unreachable": "Bu {count, plural, one {# kişiye} other {# kişiye}} ulaşılamayacak.",
       "seeList": "Listeyi gör",
       "anon": "Anonim · eşik {count}",
@@ -1083,7 +1070,7 @@
     "ch": {
       "soon": "Yakında",
       "smsText": "Kişinin telefonuna link gider.",
-      "portalText": "Portal hesabı olanların Bekleyen Anketlerim sayfasında görünür.",
+      "portalText": "Panel hesabı olanların Bekleyen Anketlerim sayfasında görünür.",
       "whatsappText": "Ayarlar'dan açılmadı.",
       "template": "Mesaj şablonu",
       "text": "Mesaj metni",
@@ -1095,8 +1082,8 @@
       "preview": "Önizleme (örnek değerlerle)",
       "previewLabel": "SMS önizlemesi",
       "emptyPreview": "Metin boş.",
-      "portalNote": "SMS ve portal aynı daveti kullanır; kişi bir yerden doldurunca diğeri de kapanır.",
-      "portalOnlyWarn": "Yalnız portal seçili: portal hesabı olmayan {count, plural, one {# kişiye} other {# kişiye}} ulaşılamayacak."
+      "portalNote": "SMS ve panel bildirimi aynı daveti kullanır; kişi bir yerden doldurunca diğeri de kapanır.",
+      "portalOnlyWarn": "Yalnız panel bildirimi seçili: panel hesabı olmayan {count, plural, one {# kişiye} other {# kişiye}} ulaşılamayacak."
     },
     "sch": {
       "start": "Başlangıç",
@@ -1135,7 +1122,7 @@
       "audience": "Kitle",
       "channels": "Kanallar",
       "sms": "SMS: {people} kişi × {segs} SMS ≈ {total} SMS",
-      "portal": "Portal: {people} kişi",
+      "portal": "Panel bildirimi: {people} kişi",
       "time": "Zaman",
       "startNow": "Başlangıç: hemen",
       "startAt": "Başlangıç: {date}",
@@ -1149,12 +1136,12 @@
     "block": {
       "belowThreshold": "Anonim gönderim için en az {min} kişi gerekir (şu an {count}).",
       "noneReachable": "Seçilen kanallarla ulaşılabilecek kimse yok.",
-      "noProvider": "SMS sağlayıcısı tanımlı değil. Portal kanalını seçin veya Admin ile görüşün."
+      "noProvider": "SMS sağlayıcısı tanımlı değil. Panel bildirimini seçin veya Admin ile görüşün."
     },
     "reason": {
       "no_phone": "Telefonu yok",
       "no_sms": "SMS izni yok",
-      "no_portal": "Portal hesabı yok"
+      "no_portal": "Panel hesabı yok"
     },
     "unreach": {
       "title": "Ulaşılamayacak kişiler ({count})",
@@ -1383,8 +1370,6 @@
       "category": "İşlem türü",
       "categoryAll": "Tüm işlem türleri",
       "personType": "Kime",
-      "dealerStaff": "Bayi çalışanı",
-      "anyType": "Olaydaki kişi (tür fark etmez)",
       "units": "Bayi / birim süzgeci",
       "unitsAll": "Tüm bayiler (gönderim kapsamınız)",
       "unitsSome": "{count, plural, one {# bayi/bölge} other {# bayi/bölge}} seçili",
@@ -1423,7 +1408,7 @@
       "npsMax": "Düşük puan: tavsiye en fazla",
       "scaleMax": "Düşük puan: memnuniyet en fazla",
       "followUpNoPerm": "Takip listesini görmek için Müşteri takibi yetkisi gerekir.",
-      "noPortal": "Portal kanalı yok: müşteriler portal kullanmaz.",
+      "noPortal": "Panel bildirimi yok: müşterilerin panel hesabı olmaz.",
       "sentence": "{event} olayında, {scope} için, {delay}, {freq}, isimli, SMS ile.",
       "sumFrequency": "aynı kişiye {count} günde en fazla bir kez",
       "sumNoFrequency": "sıklık sınırı olmadan",
@@ -1864,7 +1849,7 @@
       "customerRef": "Cari kod",
       "unit": "Birim",
       "dealer": "Bayi",
-      "dealerHint": "Müşteri ve paydaşlar bir bayiye bağlanır.",
+      "dealerHint": "Bayi olabilir; internet satışı gibi bayi dışı bir birim de olabilir.",
       "unitPick": "Seçin",
       "sms": "SMS izni",
       "smsHint": "Kapalıysa bu kişiye SMS gönderilmez.",

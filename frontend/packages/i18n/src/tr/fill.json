@@ -102,7 +102,7 @@
     "saved": "Cevaplarınız kaydedildi.",
     "anonymous": "Cevaplarınız raporlarda adınızla gösterilmez.",
     "close": "Bu sayfayı kapatabilirsiniz.",
-    "backToPortal": "Portala Dön"
+    "backToPortal": "Panele Dön"
   },
   "uncertain": {
     "title": "Cevabınızın ulaştığını doğrulayamadık",
@@ -151,7 +151,7 @@
     "tryAgain": "Tekrar Dene",
     "portal_link": {
       "title": "Bu bağlantı artık geçerli değil",
-      "text": "Portaldan açılan bağlantılar tek kullanımlıktır ve kısa süre geçerlidir. Anketi portaldaki Bekleyen Anketlerim sayfasından yeniden açın."
+      "text": "Panelden açılan bağlantılar tek kullanımlıktır ve kısa süre geçerlidir. Anketi panelin Bekleyen Anketlerim sayfasından yeniden açın."
     }
   },
   "takeover": {
@@ -170,7 +170,7 @@
   "demo": {
     "title": "Tanıtım senaryoları",
     "text": "Her bağlantı doldurma ekranının bir durumunu açar. Veriler sayfa yenilenince başa döner.",
-    "portalCode": "Portaldan gelme (tek kullanımlık kod)"
+    "portalCode": "Panelden gelme (tek kullanımlık kod)"
   },
   "preview": {
     "band": "Önizleme — cevaplar kaydedilmez."

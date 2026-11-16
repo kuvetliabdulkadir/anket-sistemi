@@ -9,5 +9,7 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.spec.ts'],
+    // Testler 2FA'yı açık görür, .env'de kapalı olsa bile.
+    env: { TOTP_ENFORCE: 'true' },
   },
 });

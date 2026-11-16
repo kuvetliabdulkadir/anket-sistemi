@@ -17,9 +17,10 @@ interface StepProps {
 
 const num = (v: string) => Math.max(0, Math.floor(Number(v) || 0));
 
-export function StepTiming({ c, onChange }: StepProps) {
+export function StepTiming({ c, onChange, meta }: StepProps & { meta: AutomationMeta }) {
   const { t } = useTranslation('panel');
   const d = c.delay;
+  const maxGun = meta.limits.delayDaysMax;
   const setD = (p: Partial<RuleConfig['delay']>) => onChange({ delay: { ...d, ...p } });
   return (
     <section className="st-card" aria-labelledby="rw-h3">
@@ -38,7 +39,7 @@ export function StepTiming({ c, onChange }: StepProps) {
         )}
         {d.kind === 'days' && (
           <Field label={t('auto.w.days')} htmlFor="rw-days">
-            <input id="rw-days" type="number" min={1} max={30} className="ui-input ui-input--short" value={d.days} onChange={(e) => setD({ days: num(e.target.value) })} />
+            <input id="rw-days" type="number" min={1} max={maxGun} className="ui-input ui-input--short" value={d.days} onChange={(e) => setD({ days: num(e.target.value) })} />
           </Field>
         )}
         {d.kind !== 'hours' && (

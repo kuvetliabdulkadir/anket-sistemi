@@ -1,4 +1,4 @@
-// Kişiler süzgeç çubuğu: arama (ad, sicil/cari kod, telefonun son 4 hanesi), tür, birim/bayi, kaynak, durum, telefon, portal.
+// Kişiler süzgeç çubuğu: arama (ad, sicil/cari kod, telefonun son 4 hanesi), tür, birim, kaynak, durum, telefon, panel hesabı.
 import { useEffect, useState } from 'react';
 import { Search } from 'lucide-react';
 import type { PeopleQuery, PersonSource, PersonType, UnitNode } from '@anket/api';

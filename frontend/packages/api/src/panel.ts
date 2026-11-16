@@ -157,9 +157,3 @@ export const notificationsApi = {
   list: () => apiFetch<Notification[]>('/notifications'),
   markAllRead: () => apiFetch<void>('/notifications/read-all', { method: 'POST' }),
 };
-
-/** Yalnız tanıtım: rol değiştirici (portal olmadığı için) */
-export type DemoRole = 'admin' | 'ik' | 'birim' | 'calisan';
-export const demoApi = {
-  setRole: (role: DemoRole) => apiFetch<void>('/demo/role', { method: 'POST', body: { role } }),
-};

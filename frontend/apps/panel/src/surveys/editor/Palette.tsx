@@ -97,7 +97,7 @@ function TypeItem({ type, onAdd }: { type: QuestionType; onAdd: (type: QuestionT
       ref={setNodeRef}
       type="button"
       className={'pal-item' + (isDragging ? ' is-dragging' : '')}
-      data-hint={t(`qtypeHint.${type}`)}
+      title={t(`qtypeHint.${type}`)}
       {...attributes}
       {...listeners}
       // dnd-kit klavye dinleyicisi Boşluk/Enter'ı sürükleme için alır; tıklama ve Enter ekleme yapar

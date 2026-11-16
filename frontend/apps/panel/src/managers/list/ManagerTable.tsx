@@ -1,5 +1,5 @@
 // Yönetici listesi: masaüstünde tablo, telefonda kart. Ad bağlantıdır (detaya gider). Satır menüsü dışarıdan gelir.
-// Kolonlar (tasarım 7.8.1): Ad · E-posta · Portal kimliği · Üst yönetici · Yetki paketi · Gönderim kapsamı · Durum · Son giriş · ⋯
+// Kolonlar (tasarım 7.8.1): Ad · E-posta · Üst yönetici · Yetki paketi · Gönderim kapsamı · Durum · Son giriş · ⋯
 import { Link } from 'react-router';
 import { ShieldCheck } from 'lucide-react';
 import type { ManagerListItem, ManagerStatus } from '@anket/api';

@@ -8,7 +8,7 @@ import { settingsApi, type SmsSettings } from '@anket/api';
 import { formatRelative, useTranslation } from '@anket/i18n';
 import { Badge, Button, Field, Skeleton } from '@anket/ui';
 import { Note } from '../../components/formBits';
-import { DEMO } from '../../demo';
+import { API_MODE } from '../../config';
 import { SettingsCard } from '../SettingsCard';
 import { useSettingForm } from '../useSettingForm';
 
@@ -38,7 +38,7 @@ function ProviderCard() {
         <div className="pform">
           <Field label={t('set.sms.driver')} htmlFor="ss-drv" error={err('driver')}>
             <select id="ss-drv" className="ui-input" value={d.driver} onChange={(e) => f.set({ driver: e.target.value })}>
-              {drivers.data?.filter((x) => !x.devOnly || DEMO).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              {drivers.data?.filter((x) => !x.devOnly || API_MODE === 'mock').map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
             </select>
           </Field>
           {fake && <Note tone="warn">{t('set.sms.fakeNote')}</Note>}

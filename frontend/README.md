@@ -1,7 +1,7 @@
 # Özbağ Anket Sistemi — Arayüz
 
 Tasarım belgesi: `../docs/Anket Sistemi — Frontend Tasarımı.md` (sürüm 1.0).
-Tanıtım sürümünün açılışı ve gezintisi: `../docs/Tanıtım Sürümü — Açma ve Gezinti.md`.
+Ekran tasarımları: `../docs/Anket Sistemi — Frontend Tasarımı.md`.
 
 ## Klasörler
 

@@ -1,13 +1,12 @@
-// İnce üst bar (40px; portal kendi üst barını gösterdiği için logo yok).
-// Solda: (telefonda) menü düğmesi + sayfa adı. Sağda: tanıtım rolü, bildirim zili, kullanıcı menüsü.
+// İnce üst bar (40px).
+// Solda: (telefonda) menü düğmesi + sayfa adı. Sağda: tema, bildirim zili, kullanıcı menüsü.
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Bell, ChevronDown, Menu, Monitor, Moon, Sun } from 'lucide-react';
-import { authApi, demoApi, type DemoRole, type Me } from '@anket/api';
+import { authApi, type Me } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { useThemePref, type ThemePref } from '@anket/ui';
-import { DEMO, getDemoRole, saveDemoRole } from '../demo';
 import { findMenuItem } from '../menu';
 import { NotificationsDrawer, useNotifications } from './NotificationsDrawer';
 
@@ -36,7 +35,6 @@ export function Topbar({ me, onOpenMenu }: Props) {
       </div>
 
       <div className="topbar__right">
-        {DEMO && <DemoRoleSwitcher />}
         <ThemeToggle />
         <button type="button" className="icon-btn topbar__bell" aria-label={t('topbar.notifications')} onClick={() => setNotifOpen(true)}>
           <Bell size={20} />
@@ -119,31 +117,5 @@ function UserMenu({ me, open, setOpen }: { me: Me; open: boolean; setOpen: (v: b
         </div>
       )}
     </div>
-  );
-}
-
-/** Yalnız tanıtım: rol değiştirici. Rol değişince oturum bilgisi ve listeler yenilenir. */
-function DemoRoleSwitcher() {
-  const { t } = useTranslation('panel');
-  const qc = useQueryClient();
-  const [role, setRole] = useState<DemoRole>(getDemoRole());
-
-  async function change(r: DemoRole) {
-    setRole(r);
-    saveDemoRole(r);
-    await demoApi.setRole(r);
-    await qc.invalidateQueries(); // tüm veriler yeni role göre yeniden çekilir
-  }
-
-  return (
-    <label className="demo-role">
-      <span className="demo-role__badge">{t('demoBadge', { ns: 'common' })}</span>
-      <span className="sr-only">{t('demo.role')}</span>
-      <select value={role} onChange={(e) => change(e.target.value as DemoRole)}>
-        {(['admin', 'ik', 'birim', 'calisan'] as const).map((r) => (
-          <option key={r} value={r}>{t(`demo.roles.${r}`)}</option>
-        ))}
-      </select>
-    </label>
   );
 }

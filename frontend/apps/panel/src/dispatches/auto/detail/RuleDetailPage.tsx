@@ -1,6 +1,6 @@
 // Otomatik kural detayı (tasarım 7.4.4, "/gonderimler/otomatik/:id"): Genel · Olay günlüğü · Teslim ve katılım ·
 // Takip listesi (yalnız "Müşteri takibi" yetkisiyle). Duraklat/Devam (duraklatılınca yeni olay davet oluşturmaz),
-// Düzenle, Test olayı, tanıtımda "Örnek satış olayı gönder". "Rapor" anketin rapor sayfasına gider.
+// Düzenle, Test olayı, sahte API'de "Örnek satış olayı gönder". "Rapor" anketin rapor sayfasına gider.
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -9,7 +9,7 @@ import { ApiError, automationsApi } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, EmptyState, ErrorState, Skeleton } from '@anket/ui';
 import { Note } from '../../../components/formBits';
-import { DEMO } from '../../../demo';
+import { API_MODE } from '../../../config';
 import { ConfirmDialog } from '../../../surveys/list/ActionDialogs';
 import { useToast } from '../../../toast';
 import { RuleStatusBadge } from '../AutoListPage';
@@ -74,7 +74,7 @@ export function RuleDetailPage() {
           </div>
         </div>
         <div className="wave-head__acts">
-          {DEMO && r.status !== 'draft' && <Button variant="secondary" icon={Zap} loading={act.isPending && act.variables === 'demo'} onClick={() => act.mutate('demo')}>{t('auto.demoEvent')}</Button>}
+          {API_MODE === 'mock' && r.status !== 'draft' && <Button variant="secondary" icon={Zap} loading={act.isPending && act.variables === 'demo'} onClick={() => act.mutate('demo')}>{t('auto.demoEvent')}</Button>}
           <Button variant="secondary" icon={FlaskConical} loading={act.isPending && act.variables === 'test'} onClick={() => act.mutate('test')}>{t('auto.testEvent')}</Button>
           <Button variant="secondary" icon={Pencil} onClick={() => navigate(`/gonderimler/otomatik/${r.id}/duzenle`)}>{t('auto.actions.edit')}</Button>
           {r.status === 'active' && <Button variant="ghost" icon={Pause} onClick={() => setConfirmPause(true)}>{t('auto.actions.pause')}</Button>}

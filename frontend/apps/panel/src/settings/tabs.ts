@@ -1,14 +1,13 @@
 // Ayarlar sekmeleri (tasarım 7.9): adres, ikon, kim görür, bileşen. Sıra menüdeki sıradır.
 import type { ComponentType } from 'react';
 import {
-  Archive, Building2, Cable, FolderTree, MessageSquareText, MessagesSquare, MonitorSmartphone, Settings2, Smartphone, Tags, Zap,
+  Archive, Building2, FolderTree, MessageSquareText, MessagesSquare, MonitorSmartphone, Settings2, Smartphone, Tags, Zap,
 } from 'lucide-react';
 import type { Me } from '@anket/api';
 import { can } from '../auth';
 import { CategoriesTab } from './categories/CategoriesTab';
 import { FillTab } from './fill/FillTab';
 import { GeneralTab } from './general/GeneralTab';
-import { PortalTab } from './portal/PortalTab';
 import { RetentionTab } from './retention/RetentionTab';
 import { SmsTab } from './sms/SmsTab';
 import { WhatsappTab } from './sms/WhatsappTab';
@@ -32,7 +31,6 @@ export const settingTabs: SettingTab[] = [
   { slug: 'whatsapp', icon: MessagesSquare, visible: admin, component: WhatsappTab, soon: true },
   { slug: 'mesaj-sablonlari', icon: MessageSquareText, visible: (m) => can(m, 'messageTemplates.manage'), component: TemplatesTab },
   { slug: 'doldurma', icon: MonitorSmartphone, visible: admin, component: FillTab },
-  { slug: 'portal', icon: Cable, visible: admin, component: PortalTab },
   { slug: 'kisi-kaynagi', icon: Building2, visible: admin, component: PeopleSourceTab, soon: true },
   { slug: 'olay-kaynagi', icon: Zap, visible: admin, component: EventSourceTab },
   { slug: 'saklama', icon: Archive, visible: admin, component: RetentionTab },

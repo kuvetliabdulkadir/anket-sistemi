@@ -1,17 +1,20 @@
 // Panelin sahte API'si: tanıtım rolleri, Bekleyen Anketlerim, bildirimler.
 // Rol, tanıtım rol değiştiricisiyle seçilir (gerçekte portal HMAC'ten gelir).
 import { delay, http, HttpResponse } from 'msw';
-import type { DemoRole, Me, Notification, PendingSurvey } from '../../panel';
+import type { Me, Notification, PendingSurvey } from '../../panel';
+
+/** Sahte API'nin kullanıcı kalıpları: ekranlar farklı yetkilerle denensin diye. */
+type MockRole = 'admin' | 'ik' | 'birim' | 'calisan';
 import { effectivePerms, managers, packageNameOf } from '../data/managers';
 
 /** Tanıtım rolleri: admin/ik/birim yönetici deposundaki kişilerdir (yetkileri Yöneticiler ekranından değişir) */
-const ROLE_USER: Record<Exclude<DemoRole, 'calisan'>, string> = { admin: 'u-admin', ik: 'u-ik', birim: 'u-birim' };
+const ROLE_USER: Record<Exclude<MockRole, 'calisan'>, string> = { admin: 'u-admin', ik: 'u-ik', birim: 'u-birim' };
 /** Tanıtımda oturum ve 2FA akışları yok: bu alanlar hep "sorun yok" değerinde. */
 const OTURUM_DURUMU = { totpEnabled: false, mustChangePassword: false, totpRequired: false, needsTotp: false } as const;
 
 const CALISAN: Omit<Me, 'pendingCount'> = { id: 'u-calisan', name: 'Ali Veli', packageName: null, isAdmin: false, permissions: [], ...OTURUM_DURUMU };
 
-function roleUser(r: DemoRole): Omit<Me, 'pendingCount'> {
+function roleUser(r: MockRole): Omit<Me, 'pendingCount'> {
   const m = r === 'calisan' ? undefined : managers.find((x) => x.id === ROLE_USER[r]);
   if (!m) return CALISAN;
   const active = m.status === 'active';
@@ -22,7 +25,7 @@ const days = (n: number) => new Date(Date.now() + n * 86400000).toISOString();
 const hoursAgo = (n: number) => new Date(Date.now() - n * 3600000).toISOString();
 
 /** Her rolün bekleyen anketleri (son günü en yakın üstte gösterilir) */
-const PENDING: Record<DemoRole, PendingSurvey[]> = {
+const PENDING: Record<MockRole, PendingSurvey[]> = {
   calisan: [
     { inviteId: 'inv-1', title: 'Çalışan Bağlılık Anketi', description: 'Yılın son çeyreği için kısa anket.', privacy: 'anonymous', deadline: days(3), estimatedMinutes: 5, inProgress: true },
     { inviteId: 'inv-2', title: 'Yemekhane Memnuniyeti', privacy: 'anonymous', deadline: new Date(new Date().setHours(23, 59, 0, 0)).toISOString(), estimatedMinutes: 2, inProgress: false },
@@ -36,7 +39,7 @@ const PENDING: Record<DemoRole, PendingSurvey[]> = {
   admin: [],
 };
 
-const NOTIFS: Record<DemoRole, Notification[]> = {
+const NOTIFS: Record<MockRole, Notification[]> = {
   admin: [
     { id: 'n1', kind: 'pending_user', text: '2 kullanıcı yetki bekliyor.', createdAt: hoursAgo(1), read: false, href: '/yoneticiler/bekleyen' },
     { id: 'n2', kind: 'sms_low', text: 'SMS bakiyesi azaldı (1.250 SMS kaldı).', createdAt: hoursAgo(20), read: false, href: '/ayarlar/sms' },
@@ -56,7 +59,7 @@ export function makePortalCode(ttlMs: number) {
   return 'pk' + (Date.now() + ttlMs).toString(36) + rand;
 }
 
-let role: DemoRole = 'ik';
+let role: MockRole = 'ik';
 
 /** Diğer sahte işleyiciler için: şu anki tanıtım kişisi (anket sahipliği buna göre) */
 export function currentUser() {
@@ -69,10 +72,6 @@ export function notify(n: Pick<Notification, 'kind' | 'text' | 'href'>) {
 }
 
 export const panelHandlers = [
-  http.post('/api/demo/role', async ({ request }) => {
-    role = ((await request.json()) as { role: DemoRole }).role;
-    return new HttpResponse(null, { status: 204 });
-  }),
 
   http.get('/api/me', async () => {
     await delay(250);

@@ -2,7 +2,7 @@
 // Takip listesi "Müşteri takibi" yetkisi ister (yoksa 403) ve yalnız izin veren müşterileri içerir (K17-a).
 import { delay, http, HttpResponse } from 'msw';
 import type { AutomationMeta, FollowStatus, RuleConfig, RuleDetail, RuleStats, RuleSummary, StatsPeriod } from '../../automations';
-import { defaultConfig, EVENTS, seedRules, type StoredRule } from '../data/automations';
+import { defaultConfig, EVENTS, AUDIENCES, seedRules, type StoredRule, DELAY_DAYS_MAX } from '../data/automations';
 import { units } from '../data/org';
 import { currentUser } from './panel';
 import { forbidden, own, surveys } from './surveyStore';
@@ -15,7 +15,7 @@ const ownRule = (id: string) => rules.find((r) => r.id === id && r.ownerId === c
 const can = (p: 'automation.manage' | 'customer.followup') => currentUser().isAdmin || currentUser().permissions.includes(p);
 
 function scopeLabel(c: RuleConfig): string {
-  if (!c.units.length) return c.personType === 'customer' ? 'Tüm bayiler' : 'Tüm kapsam';
+  if (!c.units.length) return 'Tüm kapsam';
   const names = c.units.map((id) => units.find((u) => u.id === id)?.name ?? id);
   return names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', ');
 }
@@ -51,7 +51,10 @@ function invalid(c: RuleConfig, activate: boolean) {
 export const automationHandlers = [
   http.get('/api/automations/meta', async () => {
     await delay(200);
-    return HttpResponse.json<AutomationMeta>({ events: EVENTS, eventSourceConnected: false, canFollowUp: can('customer.followup'), defaults: defaultConfig() });
+    return HttpResponse.json<AutomationMeta>({
+      events: EVENTS, audiences: AUDIENCES, eventSourceConnected: false,
+      canFollowUp: can('customer.followup'), defaults: defaultConfig(), limits: { delayDaysMax: DELAY_DAYS_MAX },
+    });
   }),
   http.get('/api/automations', async () => {
     if (!can('automation.manage')) return forbidden();

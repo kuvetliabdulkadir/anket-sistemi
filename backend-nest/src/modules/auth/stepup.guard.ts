@@ -17,6 +17,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ApiError } from '../../common/api-error.js';
+import { totpZorunluMu } from '../../common/totp-enforce.js';
 import type { RequestWithUser } from './session.guard.js';
 
 const REQUIRE_STEPUP = 'requireStepUp';
@@ -40,6 +41,8 @@ export class StepUpGuard implements CanActivate {
       ctx.getClass(),
     ]);
     if (!gerekli) return true;
+    // 2FA kapalıysa (TOTP_ENFORCE=false) kod sorulmaz.
+    if (!totpZorunluMu()) return true;
 
     const req = ctx.switchToHttp().getRequest<RequestWithUser>();
     const user = req.user;

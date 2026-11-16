@@ -15,6 +15,7 @@ import { useTranslation } from '@anket/i18n';
 import { Button, EmptyState, ErrorState, Skeleton } from '@anket/ui';
 import { can } from '../../auth';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { ucHenuzYok } from '../../lib/listState';
 import { DispatchTabs } from '../auto/DispatchTabs';
 import { useWaveList } from '../queries';
 import { WaveFilters } from './WaveFilters';
@@ -27,7 +28,8 @@ export function DispatchesPage({ me }: { me: Me }) {
   const { t } = useTranslation('panel');
   const p = useWaveParams();
   const wide = useMediaQuery('(min-width: 900px)');
-  const { data, isLoading, isError, refetch } = useWaveList(p.query);
+  const { data, isLoading, isError, error, refetch } = useWaveList(p.query);
+  const ucYok = isError && ucHenuzYok(error);
   const items = data?.items ?? [];
   const canSend = can(me, 'dispatch.send');
 
@@ -49,9 +51,9 @@ export function DispatchesPage({ me }: { me: Me }) {
         <div className="list-skeleton" aria-busy="true">
           {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} height={56} />)}
         </div>
-      ) : isError ? (
+      ) : (isError || !data) && !ucYok ? (
         <ErrorState title={t('waves.loadError')} action={<Button variant="secondary" onClick={() => refetch()}>{t('error.retry')}</Button>} />
-      ) : items.length === 0 && !p.filtered ? (
+      ) : ucYok || (items.length === 0 && !p.filtered) ? (
         <EmptyState icon={Send} title={t('waves.emptyTitle')} text={t('waves.emptyText')} action={newBtn} />
       ) : items.length === 0 ? (
         <EmptyState icon={SearchX} title={t('waves.filteredEmpty')} action={<Button variant="secondary" onClick={p.clear}>{t('waves.clearFilters')}</Button>} />

@@ -18,6 +18,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { ApiError } from '../../common/api-error.js';
 import { isSensitive } from '../../common/permissions.js';
+import { totpZorunluMu } from '../../common/totp-enforce.js';
 import { PermissionsService } from './permissions.service.js';
 import type { RequestWithUser } from './session.guard.js';
 
@@ -52,9 +53,9 @@ export class PermissionGuard implements CanActivate {
       throw new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN', { permission: eksik[0]! });
     }
 
-    // Hassas izin kullanılıyorsa 2FA kurulu olmak zorunda.
+    // Hassas izin kullanılıyorsa 2FA kurulu olmak zorunda (TOTP_ENFORCE ile kapatılabilir).
     const hassas = gerekli.filter(isSensitive);
-    if (hassas.length > 0 && !user.totpConfirmed) {
+    if (hassas.length > 0 && !user.totpConfirmed && totpZorunluMu()) {
       throw new ApiError(HttpStatus.FORBIDDEN, 'TOTP_REQUIRED', { permission: hassas[0]! });
     }
 

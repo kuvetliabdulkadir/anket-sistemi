@@ -35,7 +35,7 @@ export function EventImport() {
   const [readErr, setReadErr] = useState<string | null>(null);
   const send = useMutation({
     mutationFn: () => settingsApi.importEvents(eventType, file!.rows.map((r) => ({
-      phone: r[map.phone] ?? '', name: map.name >= 0 ? r[map.name] ?? '' : '', dealer: r[map.dealer] ?? '', date: toIso(r[map.date] ?? ''),
+      phone: r[map.phone] ?? '', name: map.name >= 0 ? r[map.name] ?? '' : '', dealer: map.dealer >= 0 ? r[map.dealer] ?? '' : '', date: toIso(r[map.date] ?? ''),
     }))),
   });
 
@@ -57,7 +57,8 @@ export function EventImport() {
     }
   }
   const reset = () => { setFile(null); send.reset(); };
-  const ready = !!eventType && !!file && map.phone >= 0 && map.dealer >= 0 && map.date >= 0 && file.rows.length > 0;
+  // Bayi sütunu isteğe bağlı: internet satışında bayi olmayabilir.
+  const ready = !!eventType && !!file && map.phone >= 0 && map.date >= 0 && file.rows.length > 0;
   const r = send.data;
 
   if (r) {

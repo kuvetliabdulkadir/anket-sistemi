@@ -59,7 +59,7 @@ export function findIssues(content: Pick<DraftContent, 'sections' | 'settings'>,
 
   // Ayarlar: eşik alt sınır–üst sınır arasında; anonimde güncelleme aralığı eşikten küçük olamaz (K7)
   const st = content.settings;
-  if (limits && (st.threshold < limits.thresholdFloor || st.threshold > limits.thresholdMax)) {
+  if (st.privacy === 'anonymous' && limits && (st.threshold < limits.thresholdFloor || st.threshold > limits.thresholdMax)) {
     issues.push({ level: 'error', code: 'THRESHOLD_RANGE' });
   }
   if (st.privacy === 'anonymous' && st.refreshEvery < st.threshold) issues.push({ level: 'error', code: 'REFRESH_LOW' });

@@ -55,14 +55,12 @@ export function StepTrigger({ c, onChange, meta, scope }: StepProps & { meta: Au
         <Field label={t('auto.w.category')} htmlFor="rw-cat">
           <select id="rw-cat" className="ui-input" value={c.category ?? ''} onChange={(e) => onChange({ category: e.target.value || null })}>
             <option value="">{t('auto.w.categoryAll')}</option>
-            {ev?.categories.map((x) => <option key={x} value={x}>{x}</option>)}
+            {ev?.categories.map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}
           </select>
         </Field>
         <Field label={t('auto.w.personType')} htmlFor="rw-type">
-          <select id="rw-type" className="ui-input" value={c.personType} onChange={(e) => onChange({ personType: e.target.value as RuleConfig['personType'] })}>
-            <option value="customer">{t('wizard.type.customer')}</option>
-            <option value="stakeholder">{t('auto.w.dealerStaff')}</option>
-            <option value="any">{t('auto.w.anyType')}</option>
+          <select id="rw-type" className="ui-input" value={c.personType} onChange={(e) => onChange({ personType: e.target.value })}>
+            {meta.audiences.map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}
           </select>
         </Field>
       </div>
@@ -71,7 +69,8 @@ export function StepTrigger({ c, onChange, meta, scope }: StepProps & { meta: Au
       <p className="muted small">{c.units.length ? t('auto.w.unitsSome', { count: c.units.length }) : t('auto.w.unitsAll')}</p>
       {scope && (
         <div className="rw-tree">
-          <UnitTree units={scope.units.filter((u) => u.kind !== 'org')} selected={c.units} cascade label={t('auto.w.units')} onToggle={toggle} />
+          {/* Ağacın tamamı: müşteri bayide, çalışan merkez biriminde olabilir. */}
+          <UnitTree units={scope.units} selected={c.units} cascade label={t('auto.w.units')} onToggle={toggle} />
         </div>
       )}
 

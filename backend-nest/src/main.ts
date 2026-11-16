@@ -86,6 +86,9 @@ async function bootstrap() {
         (cfg.get<string>('LOG_RESET_LINKS') === 'true'
           ? ' ve parola sıfırlama bağlantıları bu günlüğe yazılır (LOG_RESET_LINKS=true)'
           : '') +
+        (cfg.get<string>('TOTP_ENFORCE') === 'false'
+          ? ' ve hassas izinlerde 2FA zorunluluğu KAPALI (TOTP_ENFORCE=false)'
+          : '') +
         '. Canlı sunucuda NODE_ENV=production yazın.',
     );
   }

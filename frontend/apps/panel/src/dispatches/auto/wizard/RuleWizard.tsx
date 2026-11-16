@@ -113,7 +113,7 @@ export function RuleWizard() {
   const body = [
     <StepRuleSurvey key="s" c={c} errors={shown} onChange={patch} surveys={wmeta.data.surveys} />,
     <StepTrigger key="t" c={c} errors={shown} onChange={patch} meta={meta.data} scope={scope.data} />,
-    <StepTiming key="ti" c={c} errors={shown} onChange={patch} />,
+    <StepTiming key="ti" c={c} errors={shown} onChange={patch} meta={meta.data} />,
     <StepRules key="r" c={c} errors={shown} onChange={patch} meta={meta.data} />,
     <StepMessage key="m" c={c} errors={shown} onChange={patch} surveyTitle={survey?.title ?? ''} />,
     <StepRuleSummary key="su" c={c} meta={meta.data} surveyTitle={survey?.title} />,

@@ -76,7 +76,9 @@ export interface Selection {
 export function select(s: StoredSurvey, waveId: string | null): Selection {
   const all = sourcesOf(s);
   const anonymous = s.settings.privacy === 'anonymous';
-  const threshold = s.settings.threshold;
+  // Eşik yalnız anonim ankette vardır. İsimlide kim ne cevapladı zaten görülüyor,
+  // 0 verilince soru ve kırılım gizleme de devreden çıkar.
+  const threshold = anonymous ? s.settings.threshold : 0;
   const selectable = all.length > 1 && (!anonymous || all.every((x) => x.completed >= threshold));
   const chosen = waveId && selectable ? all.filter((x) => x.id === waveId) : [];
   const sources = chosen.length ? chosen : all;

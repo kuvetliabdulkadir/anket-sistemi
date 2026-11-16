@@ -245,7 +245,15 @@ async function kullaniciKur(
   );
 
   if (varolan.rows[0]) {
-    // Kilit ve "parolanı değiştir" bayrağı da temizlenir: deneme hesabı hep girilebilir olsun.
+    // Kurulu 2FA silinir: deneme hesabına kod olmadan girilsin.
+    await c.query(
+      'DELETE FROM iam.totp_recovery_codes WHERE user_id = $1',
+      [varolan.rows[0].id],
+    );
+    await c.query('DELETE FROM iam.user_totp WHERE user_id = $1', [
+      varolan.rows[0].id,
+    ]);
+    // Kilit ve "parolanı değiştir" bayrağı da temizlenir: hesap hep girilebilir olsun.
     await c.query(
       `UPDATE iam.users
           SET name = $2, password = $3, is_super_admin = $4, status = 'active',

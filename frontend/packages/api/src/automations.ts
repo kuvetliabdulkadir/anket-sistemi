@@ -6,11 +6,22 @@ import type { DeliveryStats } from './waves';
 
 export type RuleStatus = 'active' | 'paused' | 'draft';
 
+/**
+ * Dış sistemden gelen bir seçenek. Kod kuralda saklanır, etiket ekranda görünür:
+ * ERP'nin kendi kodları bizim adlarımıza uymadığı için eşleme burada tutulur.
+ */
+export interface Secenek {
+  code: string;
+  label: string;
+}
+
 /** Olay kataloğu: koda gömülü değil, entegrasyondan okunur */
 export interface EventType {
   type: string; // sale_completed …
   label: string; // "Satış tamamlandı"
-  categories: string[]; // işlem türü süzgeci için
+  categories: Secenek[]; // işlem türü süzgeci için
+  /** Olay yerine kişinin bir tarih alanını temel alır (ör. işe giriş). Gecikme o tarihten sayılır. */
+  personDateField?: string | null;
 }
 
 export interface RuleConfig {
@@ -18,7 +29,7 @@ export interface RuleConfig {
   surveyId: string | null;
   eventType: string;
   units: string[]; // bayi/birim süzgeci (boş = kapsamın tamamı)
-  personType: 'customer' | 'stakeholder' | 'any';
+  personType: string; // meta.audiences içindeki kod
   category: string | null;
   createMissing: boolean; // olayda gelen kişi sistemde yoksa müşteri olarak oluştur
   delay: { kind: 'hours' | 'nextDay' | 'days'; hours: number; days: number; time: string }; // time: "10:00"
@@ -89,9 +100,11 @@ export interface FollowUpRow {
 
 export interface AutomationMeta {
   events: EventType[];
+  audiences: Secenek[]; // "kime": müşteri, çalışan, bayi çalışanı… entegrasyonla genişler
   eventSourceConnected: boolean; // şirket sistemi bağlı değilse Excel işlem listesiyle çalışır
   canFollowUp: boolean;
   defaults: RuleConfig; // yeni kuralın başlangıç değerleri
+  limits: { delayDaysMax: number }; // gecikme en çok kaç gün
 }
 
 export type StatsPeriod = 'week' | 'month';

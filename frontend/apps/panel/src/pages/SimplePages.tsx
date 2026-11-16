@@ -13,13 +13,13 @@ export function Guard({ me, allow, children }: { me: Me; allow: (me: Me) => bool
   return <>{children}</>;
 }
 
-/** Tanıtımda henüz yapılmamış ekranlar için yer tutucu */
-export function Placeholder({ titleKey, step }: { titleKey: string; step?: number }) {
+/** Henüz yapılmamış ekranlar için yer tutucu */
+export function Placeholder({ titleKey }: { titleKey: string }) {
   const { t } = useTranslation('panel');
   return (
     <>
       <h1 className="page-title">{t(`menu.${titleKey}`)}</h1>
-      <EmptyState icon={Construction} title={t('placeholder.title')} text={t('placeholder.text', { step: step ?? '' })} />
+      <EmptyState icon={Construction} title={t('placeholder.title')} text={t('placeholder.text')} />
     </>
   );
 }

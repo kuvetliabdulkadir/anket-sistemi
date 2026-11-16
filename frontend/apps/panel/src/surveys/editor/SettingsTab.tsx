@@ -71,6 +71,8 @@ export function SettingsTab({ content, limits, readOnly, onChange }: Props) {
         </div>
         <Note>{t('st.privacyLockNote')}</Note>
 
+        {/* Eşik yalnız anonim ankette anlamlı: isimlide kimin ne cevapladığı zaten görünüyor. */}
+        {st.privacy === 'anonymous' && (
         <Field
           label={t('st.threshold')}
           htmlFor="st-threshold"
@@ -91,6 +93,7 @@ export function SettingsTab({ content, limits, readOnly, onChange }: Props) {
             }}
           />
         </Field>
+        )}
 
         {st.privacy === 'anonymous' && (
           <Field

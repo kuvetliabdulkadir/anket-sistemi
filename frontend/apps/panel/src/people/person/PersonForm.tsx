@@ -1,5 +1,5 @@
-// Kişi formu alanları (tasarım 7.6.1). Türe göre alanlar değişir: çalışanda sicil no + portal kimliği,
-// müşteride cari kod + bayi (yalnız bayi gibi davranan birimler). Entegrasyon/portal kaydında kimlik alanları kilitli.
+// Kişi formu alanları (tasarım 7.6.1). Türe göre alanlar değişir: çalışanda sicil no,
+// müşteride cari kod + birim. Entegrasyondan gelen kayıtta kimlik alanları kilitli.
 // Ad, Türkçe kurala göre düzeltilecekse altında yeni hali gösterilir ("aHMET" → "Ahmet").
 import type { GroupSummary, PersonBody, PersonType, UnitTree } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
@@ -28,7 +28,6 @@ export function PersonForm({ b, set, tree, groups, isNew, locked, errors, needRe
   const f = (k: string) => t(`people.form.${k}`);
   const fixed = `${titleCase(b.firstName)} ${titleCase(b.lastName)}`;
   const typed = `${b.firstName.trim()} ${b.lastName.trim()}`;
-  const dealerTypes = new Set(tree.types.filter((x) => x.dealerLike).map((x) => x.id));
   const statics = groups.filter((g) => g.kind === 'static' && g.active);
 
   return (
@@ -66,10 +65,11 @@ export function PersonForm({ b, set, tree, groups, isNew, locked, errors, needRe
       <Field label={b.type === 'customer' ? f('customerRef') : f('employeeRef')} htmlFor="pf-ref" error={errors.externalRef}>
         <input id="pf-ref" className="ui-input" value={b.externalRef} disabled={locked} onChange={(e) => set({ externalRef: e.target.value })} />
       </Field>
-      <Field label={b.type === 'employee' ? f('unit') : f('dealer')} htmlFor="pf-unit" error={errors.unitId}
+      {/* Müşteri de bayi dışı bir birime bağlanabilir (ör. internet satışı). */}
+      <Field label={f('unit')} htmlFor="pf-unit" error={errors.unitId}
         hint={b.type === 'employee' ? undefined : f('dealerHint')}>
         <UnitSelect id="pf-unit" units={tree.units} value={b.unitId} empty={f('unitPick')} disabled={locked}
-          only={b.type === 'employee' ? undefined : (u) => dealerTypes.has(u.typeId)} onChange={(v) => set({ unitId: v })} />
+          onChange={(v) => set({ unitId: v })} />
       </Field>
 
       <Switch checked={b.smsOk} onChange={(v) => set({ smsOk: v })} label={f('sms')} hint={f('smsHint')} />

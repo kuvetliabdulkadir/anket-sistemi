@@ -1,8 +1,8 @@
-// Ayarlar deposu (tanıtım): genel ayarlar, SMS, WhatsApp, doldurma ekranı, portal, saklama, mesaj şablonları,
+// Ayarlar deposu: genel ayarlar, SMS, WhatsApp, doldurma ekranı, saklama, mesaj şablonları,
 // rapor etiketleri ve anket kategorileri. Oluşturucu (eşik alt sınırı, etiketler, kategoriler) ve gönderim sihirbazı
 // (mesaj şablonları, WhatsApp) değerleri buradan okur; Ayarlar'da yapılan değişiklik o ekranlara yansır.
 import type {
-  FillScreenSettings, GeneralSettings, MessageTemplateFull, PortalSettings, ReportTag, RetentionSettings, SmsDriver, SmsSettings,
+  FillScreenSettings, GeneralSettings, MessageTemplateFull, ReportTag, RetentionSettings, SmsDriver, SmsSettings,
 } from '../../settings';
 import { CATEGORY_COLORS, type Category } from '../../surveys';
 import { seedCategories } from './surveys';
@@ -36,15 +36,6 @@ export const fillScreen: FillScreenSettings = {
   logoPosition: 'left',
 };
 
-export const portal: PortalSettings & { secrets: Record<string, string> } = {
-  enabled: true,
-  portalUrl: 'https://portal.ozbag.example',
-  frameAncestors: ['https://portal.ozbag.example'],
-  keys: [{ id: 'k1', last4: 'Q8ZD', createdAt: ago(24 * 120), role: 'current' }],
-  secrets: { k1: 'tanitim-gizli-Q8ZD' },
-  lastLoginAt: ago(0.3),
-  errors24h: { expired: 3, badSignature: 0, replay: 1 },
-};
 
 export const retention: RetentionSettings = { people: 1, users: 1, surveys: 1, responses: 1, audit: 2 };
 

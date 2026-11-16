@@ -1,4 +1,4 @@
-// Ayarlar sahte API'si (tasarım 7.9): genel, SMS, WhatsApp, doldurma ekranı, portal, saklama, olay kaynağı (Excel).
+// Ayarlar sahte API'si (tasarım 7.9): genel, SMS, WhatsApp, doldurma ekranı, saklama, olay kaynağı (Excel).
 // Yalnız admin. Gizli değerler geri okunmaz. Her kaydetme denetim kaydına önce/sonra farkıyla yazılır.
 import { delay, http, HttpResponse } from 'msw';
 import type { EventLogRow } from '../../automations';
@@ -7,7 +7,7 @@ import { record } from '../data/audit';
 import { EVENTS } from '../data/automations';
 import { fold, normPhone, normRef } from '../data/normalize';
 import { units } from '../data/org';
-import { fillScreen, general, portal, retention, SMS_DRIVERS, sms, smsState, whatsapp } from '../data/settings';
+import { fillScreen, general, retention, SMS_DRIVERS, sms, smsState, whatsapp } from '../data/settings';
 import { rules } from './automations';
 import { currentUser } from './panel';
 
@@ -27,10 +27,6 @@ const log = (tab: string, d: ReturnType<typeof diff>) => d.length && record({ ..
 
 const smsView = () => {
   const { secret: _s, ...rest } = sms;
-  return rest;
-};
-const portalView = () => {
-  const { secrets: _s, ...rest } = portal;
   return rest;
 };
 const urlOk = (s: string) => /^https:\/\/[^\s/]+\.[^\s]+$/.test(s.trim());
@@ -108,45 +104,6 @@ export const settingsHandlers = [
     return HttpResponse.json(fillScreen);
   }),
 
-  /* ---------- Portal ---------- */
-  http.get('/api/settings/portal', async () => {
-    await delay(250);
-    return isAdmin() ? HttpResponse.json(portalView()) : forbidden();
-  }),
-  http.put('/api/settings/portal', async ({ request }) => {
-    await delay(350);
-    if (!isAdmin()) return forbidden();
-    const b = (await request.json()) as { enabled: boolean; portalUrl: string; frameAncestors: string[] };
-    const list = [...new Set(b.frameAncestors.map((x) => x.trim().replace(/\/$/, '')).filter(Boolean))];
-    if (!urlOk(b.portalUrl)) return invalid({ portalUrl: 'https' });
-    const bad = list.find((x) => !urlOk(x) || x.includes('*'));
-    if (bad || !list.length) return invalid({ frameAncestors: bad ? 'https' : 'required' });
-    const before = { enabled: portal.enabled, portalUrl: portal.portalUrl, frameAncestors: portal.frameAncestors };
-    Object.assign(portal, { enabled: b.enabled, portalUrl: b.portalUrl.trim().replace(/\/$/, ''), frameAncestors: list });
-    log('Portal entegrasyonu', diff(before, { enabled: portal.enabled, portalUrl: portal.portalUrl, frameAncestors: portal.frameAncestors }));
-    return HttpResponse.json(portalView());
-  }),
-  // Yeni anahtar: değer yalnız bu cevapta bir kez döner; eski anahtar "previous" olarak geçerli kalır (en fazla 2 anahtar)
-  http.post('/api/settings/portal/rotate', async () => {
-    await delay(500);
-    if (!isAdmin()) return forbidden();
-    const bytes = crypto.getRandomValues(new Uint8Array(24));
-    const secret = btoa(String.fromCharCode(...bytes)).replace(/[+/=]/g, '').slice(0, 32);
-    const id = `k${Date.now().toString(36)}`;
-    portal.keys = [{ id, last4: secret.slice(-4).toUpperCase(), createdAt: new Date().toISOString(), role: 'current' as const },
-      ...portal.keys.filter((k) => k.role === 'current').map((k) => ({ ...k, role: 'previous' as const }))];
-    portal.secrets = { [id]: secret };
-    record({ ...me(), category: 'setting', action: 'portalKeyRotated', target: 'Portal entegrasyonu' });
-    return HttpResponse.json({ secret, settings: portalView() });
-  }),
-  http.post('/api/settings/portal/remove-old', async () => {
-    await delay(300);
-    if (!isAdmin()) return forbidden();
-    portal.keys = portal.keys.filter((k) => k.role === 'current');
-    record({ ...me(), category: 'setting', action: 'portalKeyRemoved', target: 'Portal entegrasyonu' });
-    return HttpResponse.json(portalView());
-  }),
-
   /* ---------- Saklama ---------- */
   // Silinecekler: süresi 30 gün içinde dolacak kayıtlar (yaşı sabit örnek kayıtlar; süre uzatılırsa listeden düşer)
 
@@ -166,11 +123,13 @@ export const settingsHandlers = [
       const phone = normPhone(r.phone ?? '');
       const dealer = dealers.find((d) => fold(d.name) === fold(r.dealer ?? '') || normRef(d.code) === normRef(r.dealer ?? ''));
       const date = /^\d{4}-\d{2}-\d{2}$/.test(r.date) && !Number.isNaN(Date.parse(r.date)) ? r.date : null;
+      // Bayi yazılmışsa tanınmalı; hiç yazılmamışsa satır yine kabul edilir (internet satışı).
+      const bayiYazili = !!(r.dealer ?? '').trim();
       if (!phone) res.skipped.push({ row: i + 2, reason: 'no_phone' });
-      else if (!dealer) res.skipped.push({ row: i + 2, reason: 'unknown_dealer' });
+      else if (bayiYazili && !dealer) res.skipped.push({ row: i + 2, reason: 'unknown_dealer' });
       else if (!date) res.skipped.push({ row: i + 2, reason: 'bad_date' });
       else if (seen.has(phone + date)) res.skipped.push({ row: i + 2, reason: 'duplicate' });
-      else { seen.add(phone + date); accepted.push({ phone, name: r.name.trim() || '—', dealer: dealer.name, dealerId: dealer.id, date }); }
+      else { seen.add(phone + date); accepted.push({ phone, name: r.name.trim() || '—', dealer: dealer?.name ?? '—', dealerId: dealer?.id ?? '', date }); }
     });
     res.accepted = accepted.length;
     const active = rules.filter((x) => x.status === 'active' && x.config.eventType === eventType);
@@ -190,7 +149,7 @@ export const settingsHandlers = [
 /**
  * Faz 1'de GERÇEK olan ayar uçları: Genel ve Saklama (backend'de yazıldı).
  * Ayrı grupta duruyorlar ki `VITE_LIVE_GROUPS=settingsCore` ile yalnız bu iki sekme
- * gerçek backend'e gitsin; SMS, WhatsApp, doldurma ekranı, portal, kategoriler ve
+ * gerçek backend'e gitsin; SMS, WhatsApp, doldurma ekranı, kategoriler ve
  * olay içe aktarma kendi fazlarını beklediği için sahte kalsın.
  */
 export const settingsCoreHandlers = [

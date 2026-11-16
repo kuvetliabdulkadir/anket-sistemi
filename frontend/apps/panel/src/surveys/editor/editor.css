@@ -114,6 +114,7 @@
   background: rgba(107, 155, 209, 0.15);
   color: var(--info);
 }
+.ed-banner.is-warn { background: rgba(224, 164, 88, 0.15); color: var(--warning); }
 .ed-banner span { flex: 1; }
 .ed-tabpane {
   flex: 1;
@@ -187,26 +188,6 @@
 }
 .pal-item:hover { background: var(--row-hover); color: var(--text); }
 .pal-item.is-dragging { opacity: 0.5; }
-/* Üzerine gelince küçük açıklama baloncuğu */
-.pal-item:hover::after,
-.pal-item:focus-visible::after {
-  content: attr(data-hint);
-  position: absolute;
-  left: calc(100% + 8px);
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 50;
-  width: 200px;
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
-  background: var(--field);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-pop);
-  color: var(--text);
-  font-size: 12px;
-  line-height: 16px;
-  pointer-events: none;
-}
 .bank-item {
   display: flex;
   flex-direction: column;

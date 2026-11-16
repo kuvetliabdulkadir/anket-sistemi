@@ -54,6 +54,8 @@ export function Editor({ initial, onReload }: { initial: SurveyDraft; onReload: 
   const [previewOpen, setPreviewOpen] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
+  // Çakışma penceresi kapatıldı mı (X/Esc): kapalıyken uyarı şeritte durur
+  const [conflictKapandi, setConflictKapandi] = useState(false);
 
   useShortcuts(s.selectedId, !readOnly && tab === 'edit', {
     save: save.flush,
@@ -147,6 +149,15 @@ export function Editor({ initial, onReload }: { initial: SurveyDraft; onReload: 
           </>
         }
       />
+
+      {/* Çakışma penceresi kapatıldıysa uyarı şeritte durur: kayıt kapalı, karar sonraya bırakıldı */}
+      {save.status === 'conflict' && conflictKapandi && (
+        <div className="ed-banner is-warn" role="alert">
+          <AlertTriangle size={16} aria-hidden="true" />
+          <span>{t('editor.conflict.banner')}</span>
+          <Button size="sm" onClick={onReload}>{t('editor.conflict.load')}</Button>
+        </div>
+      )}
 
       {readOnly && (
         <div className="ed-banner" role="status">
@@ -250,11 +261,11 @@ export function Editor({ initial, onReload }: { initial: SurveyDraft; onReload: 
         </p>
       </Modal>
 
-      {/* Başka pencerede değişmişse kayıt durur; son hal yüklenir */}
+      {/* Başka pencerede değişmişse kayıt durur. Kapatmak (X/Esc) buradaki hali ekranda bırakır. */}
       <Modal
-        open={save.status === 'conflict'}
+        open={save.status === 'conflict' && !conflictKapandi}
         title={t('editor.conflict.title')}
-        onClose={() => {}}
+        onClose={() => setConflictKapandi(true)}
         closeLabel={t('common:actions.close')}
         width={460}
         footer={

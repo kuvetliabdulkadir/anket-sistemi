@@ -5,6 +5,7 @@
 // gördüğü izinle sunucunun uyguladığı izin ayrışmaz.
 import { Controller, Get, UseGuards } from '@nestjs/common';
 import { SENSITIVE_CODES } from '../../common/permissions.js';
+import { totpZorunluMu } from '../../common/totp-enforce.js';
 import { PermissionsService } from '../auth/permissions.service.js';
 import type { SessionUser } from '../auth/auth.repository.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
@@ -56,7 +57,7 @@ export class MeController {
       totpEnabled: user.totpConfirmed,
       mustChangePassword: user.mustChangePassword,
       // Hassas izni olup TOTP kurmamış kullanıcı o izinleri kullanamaz (permission.guard).
-      totpRequired: hassasVarMi(yetki.permissions) && !user.totpConfirmed,
+      totpRequired: totpZorunluMu() && hassasVarMi(yetki.permissions) && !user.totpConfirmed,
       needsTotp: user.totpPending,
     };
   }

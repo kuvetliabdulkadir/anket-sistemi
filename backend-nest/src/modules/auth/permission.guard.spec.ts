@@ -1,6 +1,6 @@
 // İzin guard'ı testleri. Veritabanı ve HTTP sunucusu gerekmez: PermissionsService ile
 // Reflector taklit edilir, guard'ın kararı doğrudan ölçülür.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { PermissionGuard } from './permission.guard.js';
 import type { PermissionsService } from './permissions.service.js';
 import { buildScope } from './scope.js';
@@ -89,6 +89,50 @@ describe('izin guard', () => {
     const { ctx: c } = ctx(kullanici({ totpConfirmed: false }));
     await expect(guard.canActivate(c)).rejects.toMatchObject({
       response: { code: 'TOTP_REQUIRED', fields: { permission: 'people.revealPhone' } },
+    });
+  });
+
+  // 2FA kapalıyken (yalnız geliştirme).
+  describe('TOTP_ENFORCE=false', () => {
+    afterEach(() => {
+      process.env.TOTP_ENFORCE = 'true';
+    });
+
+    it('hassas izin TOTP kurulu olmadan geçer', async () => {
+      process.env.TOTP_ENFORCE = 'false';
+      const guard = new PermissionGuard(
+        perms(['people.revealPhone']),
+        reflector(['people.revealPhone']),
+      );
+      const { ctx: c } = ctx(kullanici({ totpConfirmed: false }));
+      await expect(guard.canActivate(c)).resolves.toBe(true);
+    });
+
+    it('izin yoksa yine 403: anahtar yalnız 2FA kuralını kapatır', async () => {
+      process.env.TOTP_ENFORCE = 'false';
+      const guard = new PermissionGuard(perms([]), reflector(['people.revealPhone']));
+      const { ctx: c } = ctx(kullanici());
+      await expect(guard.canActivate(c)).rejects.toMatchObject({
+        response: { code: 'FORBIDDEN' },
+      });
+    });
+
+    it('NODE_ENV=production iken anahtar etkisiz', async () => {
+      process.env.TOTP_ENFORCE = 'false';
+      const eski = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+      try {
+        const guard = new PermissionGuard(
+          perms(['people.revealPhone']),
+          reflector(['people.revealPhone']),
+        );
+        const { ctx: c } = ctx(kullanici({ totpConfirmed: false }));
+        await expect(guard.canActivate(c)).rejects.toMatchObject({
+          response: { code: 'TOTP_REQUIRED' },
+        });
+      } finally {
+        process.env.NODE_ENV = eski;
+      }
     });
   });
 
