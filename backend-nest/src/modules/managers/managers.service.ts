@@ -13,6 +13,7 @@
 // (anket devri Faz 2'ye bırakıldı, karar 2026-11-13).
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../audit/audit.service.js';
+import { PersonRolesRepository } from '../person-roles/person-roles.repository.js';
 import { ApiError } from '../../common/api-error.js';
 import { PERMISSION_CODES } from '../../common/permissions.js';
 import { squash } from '../../common/text.js';
@@ -61,6 +62,7 @@ export class ManagersService {
     private readonly repo: ManagersRepository,
     private readonly davet: PasswordTokenService,
     private readonly audit: AuditService,
+    private readonly roles: PersonRolesRepository,
   ) {}
 
   /** Liste + davet bekleyen sayısı (ekran sekmede rozet gösteriyor). */
@@ -183,6 +185,20 @@ export class ManagersService {
     };
   }
 
+  /**
+   * Kapsamın rol boyutu artık sabit üçlü değil, kurumun rol kataloğu. Dizi elemanına
+   * yabancı anahtar konamadığı için doğrulama burada: tanınmayan kod yazılırsa kapsam
+   * sessizce hiç kimseyi kapsamayan bir kümeye dönerdi.
+   */
+  private async rolKodlariniDogrula(tenantId: string, kodlar: readonly string[]): Promise<void> {
+    if (kodlar.length === 0) return;
+    const istenen = [...new Set(kodlar)];
+    const bulunan = await this.roles.byCodes(tenantId, istenen);
+    if (bulunan.length !== istenen.length) {
+      throw managerErrors.validation({ types: 'unknown' });
+    }
+  }
+
   // --- Yazma ---
 
   /**
@@ -249,6 +265,8 @@ export class ManagersService {
     const izinler = this.izinleriDogrula(dto);
     // Admin kullanicida paket aranmaz: izni zaten tamdir.
     if (!dto.isAdmin && !dto.packageId) throw managerErrors.validation({ packageId: 'required' });
+
+    await this.rolKodlariniDogrula(user.tenantId, dto.scope.types);
 
     // Ust sinir: alt yonetici ustunun verdiginden fazlasini alamaz.
     const sinir = await this.parentLimit(user, dto.parentId ?? null);
@@ -375,14 +393,18 @@ export class ManagersService {
   /** Seçili kapsamda kaç kişiye gönderilebilir (ekran canlı gösteriyor). */
   async scopePreview(user: SessionUser, dto: ScopePreviewDto): Promise<ScopePreview> {
     this.yetki(user);
-    const rows = await this.repo.scopeCount(user.tenantId, dto.unitIds, dto.types);
+    await this.rolKodlariniDogrula(user.tenantId, dto.types);
+    const { roller, total } = await this.repo.scopeCount(user.tenantId, dto.unitIds, dto.types);
 
-    const byType: Record<string, number> = { employee: 0, customer: 0, stakeholder: 0 };
-    let total = 0;
-    for (const r of rows) {
-      byType[r.type] = r.n;
-      total += r.n;
+    // Kırılım kurumun rol kataloğundan kuruluyor; eskiden üç değer koda gömülüydü ve
+    // kurumun eklediği rol ekranda hiç görünmüyordu. Kimse taşımıyorsa 0 yazar.
+    const katalog = await this.roles.list(user.tenantId);
+    const byType: Record<string, number> = {};
+    for (const r of katalog) {
+      if (r.status === 'active') byType[r.code] = 0;
     }
+    for (const r of roller) byType[r.type] = r.n;
+
     return { total, byType };
   }
 

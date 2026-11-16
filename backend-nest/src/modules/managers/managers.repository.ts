@@ -301,8 +301,9 @@ export class ManagersRepository {
     const birim = veri.unitId
       ? sql`${veri.unitId}::bigint, (SELECT path FROM org.units WHERE id = ${veri.unitId}::bigint)`
       : sql`NULL, NULL`;
-    const turler =
-      veri.types.length > 0 ? sql`${[...veri.types]}::people.person_type[]` : sql`NULL`;
+    // Rol KODU listesi (people.roles.code). Kodların gerçekten var olduğu serviste
+    // doğrulanıyor: dizi elemanına yabancı anahtar konamıyor.
+    const turler = veri.types.length > 0 ? sql`${[...veri.types]}::text[]` : sql`NULL`;
 
     await sql`
       INSERT INTO iam.role_assignments
@@ -382,7 +383,7 @@ export class ManagersRepository {
     tenantId: string,
     unitIds: readonly string[],
     types: readonly string[],
-  ): Promise<{ type: string; n: number }[]> {
+  ): Promise<{ roller: { type: string; n: number }[]; total: number }> {
     const sayilar = unitIds.filter((x) => /^\d+$/.test(x));
     const birim =
       sayilar.length > 0
@@ -391,18 +392,34 @@ export class ManagersRepository {
              WHERE su.id = ANY(${sql.raw(`ARRAY[${sayilar.join(',')}]::bigint[]`)})
           )`
         : sql``;
-    const tur =
-      types.length > 0 ? sql`AND p.type = ANY(${[...types]}::people.person_type[])` : sql``;
+    const tur = types.length > 0 ? sql`AND r.code = ANY(${[...types]}::text[])` : sql``;
 
+    // Sayım ROLE göre: çoklu rolde bir kişi birden fazla satırda görünür (hem çalışan
+    // hem müşteri). Kapsam ekranı "bu rolde kaç kişi" diye sorduğu için doğrusu bu;
+    // toplamı kişi sayısı değildir.
     const { rows } = await sql<{ type: string; n: number }>`
-      SELECT p.type::text AS type, count(*)::int AS n
+      SELECT r.code AS type, count(DISTINCT p.id)::int AS n
         FROM people.persons p
         JOIN org.units cu ON cu.id = p.unit_id
+        JOIN people.person_roles pr ON pr.person_id = p.id
+        JOIN people.roles r ON r.id = pr.role_id
        WHERE p.tenant_id = ${tenantId}::bigint AND p.status = 'active'
        ${birim} ${tur}
-       GROUP BY p.type
+       GROUP BY r.code
     `.execute(this.db);
 
-    return rows;
+    // Toplam AYRI sorgu: rol kırılımının toplamı kişi sayısı değildir, iki rolü olan
+    // kişi iki satırda görünür.
+    const { rows: toplam } = await sql<{ n: number }>`
+      SELECT count(DISTINCT p.id)::int AS n
+        FROM people.persons p
+        JOIN org.units cu ON cu.id = p.unit_id
+        JOIN people.person_roles pr ON pr.person_id = p.id
+        JOIN people.roles r ON r.id = pr.role_id
+       WHERE p.tenant_id = ${tenantId}::bigint AND p.status = 'active'
+       ${birim} ${tur}
+    `.execute(this.db);
+
+    return { roller: rows, total: toplam[0]?.n ?? 0 };
   }
 }

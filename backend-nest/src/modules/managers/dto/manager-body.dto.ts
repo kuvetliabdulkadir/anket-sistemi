@@ -8,15 +8,14 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
-  IsIn,
   IsInt,
   IsObject,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   ValidateNested,
 } from 'class-validator';
-import { PERSON_TYPES } from '../../people/dto/people-query.dto.js';
 
 export class CreateManagerDto {
   @IsString()
@@ -36,9 +35,11 @@ export class ManagerScopeDto {
   unitIds!: string[];
 
   /** Kişi türü sınırı; boş = hepsi. */
+  // Rol KODLARI. Kataloğa bakmak veritabanı gerektirdiği için burada yalnız biçim
+  // denetleniyor; kodun gerçekten var olduğunu servis doğruluyor (422 types: unknown).
   @IsArray()
-  @IsIn(PERSON_TYPES, { each: true })
-  @ArrayMaxSize(3)
+  @Matches(/^[a-z][a-z0-9_]{0,30}$/, { each: true })
+  @ArrayMaxSize(50)
   types!: string[];
 }
 

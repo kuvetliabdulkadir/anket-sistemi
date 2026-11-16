@@ -3,7 +3,6 @@
 // Kurallar sunucuda: alt yöneticinin yetkisi ve kapsamı üst yöneticisini aşamaz, son admin pasife alınamaz,
 // admin kendi admin yetkisini kaldıramaz, anketi olan yönetici devretmeden pasife alınamaz.
 import { apiFetch } from './client';
-import type { PersonType } from './dispatchWizard';
 import type { Permission } from './panel';
 
 export type PermGroup = 'survey' | 'dispatch' | 'report' | 'directory' | 'org' | 'settings';
@@ -26,7 +25,8 @@ export type ManagerStatus = 'active' | 'pending' | 'inactive';
 /** Gönderim kapsamı: seçili birimler (alt birimleri ayrıca seçili gelir) + kişi türleri */
 export interface ManagerScope {
   unitIds: string[];
-  types: PersonType[];
+  /** Rol kodları (PersonRole.code); bos = tum roller. */
+  types: string[];
 }
 
 export interface ManagerListItem {
@@ -82,7 +82,7 @@ export interface ManagerDetail extends ManagerListItem {
   sensitiveUntil: Partial<Record<Permission, string | null>>; // hassas iznin bitiş günü (null = süresiz)
   scope: ManagerScope;
   /** Üst yöneticinin sınırları: bunların dışı seçilemez (üst yok/admin ise hepsi serbest) */
-  parentLimit: { permissions: Permission[] | null; unitIds: string[] | null; types: PersonType[] | null };
+  parentLimit: { permissions: Permission[] | null; unitIds: string[] | null; types: string[] | null };
   children: { id: string; name: string; status: ManagerStatus }[];
   surveys: { total: number; active: number };
   transfers: { at: string; from: string; to: string; count: number }[];
@@ -113,7 +113,8 @@ export interface ActivityRow {
  */
 export interface ScopePreview {
   total: number;
-  byType: Record<PersonType, number>;
+  /** Rol kodu -> kisi sayisi. Toplami `total` DEGILDIR: iki rollu kisi iki kez gecer. */
+  byType: Record<string, number>;
 }
 
 export const managersApi = {

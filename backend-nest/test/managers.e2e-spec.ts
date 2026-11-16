@@ -488,6 +488,15 @@ describe('yönetici listesi ve detayı', () => {
               ($1,'employee','Kapsam','Pasif',$2,'passive',now())`,
       [tenantId, kokId],
     );
+    // Kapsam sayımı artık ROLE bakıyor; ham SQL ile açılan kişiye rolünü vermek gerekiyor.
+    await pool.query(
+      `INSERT INTO people.person_roles (person_id, role_id)
+       SELECT p.id, r.id FROM people.persons p
+         JOIN people.roles r ON r.tenant_id = p.tenant_id AND r.code = p.type::text
+        WHERE p.tenant_id = $1 AND p.first_name = 'Kapsam'
+       ON CONFLICT DO NOTHING`,
+      [tenantId],
+    );
 
     const hepsi = await sunucu
       .post('/api/managers/scope-preview')
@@ -503,6 +512,66 @@ describe('yönetici listesi ve detayı', () => {
       .send({ unitIds: [kokId], types: ['employee'] })
       .expect(200);
     expect(yalnizCalisan.body.total).toBe(1);
+  });
+
+  it('kapsam kırılımı kurumun rol kataloğundan kuruluyor', async () => {
+    // Eskiden üç değer koda gömülüydü: kurumun eklediği rol ekranda hiç görünmüyordu.
+    const oturum = await giris(ADMIN);
+    await pool.query(
+      `INSERT INTO people.roles (tenant_id, code, name, sort) VALUES ($1,'taseron','Taşeron',40)
+       ON CONFLICT (tenant_id, code) DO UPDATE SET status = 'active'`,
+      [tenantId],
+    );
+
+    const res = await sunucu
+      .post('/api/managers/scope-preview')
+      .set('Cookie', oturum)
+      .send({ unitIds: [kokId], types: [] })
+      .expect(200);
+
+    expect(res.body.byType).toHaveProperty('taseron', 0);
+  });
+
+  it('kapsamda tanınmayan rol kodu reddedilir', async () => {
+    // Dizi elemanına yabancı anahtar konamıyor; doğrulama olmasa kapsam sessizce
+    // hiç kimseyi kapsamayan bir kümeye dönerdi.
+    const oturum = await giris(ADMIN);
+    const res = await sunucu
+      .post('/api/managers/scope-preview')
+      .set('Cookie', oturum)
+      .send({ unitIds: [kokId], types: ['yokboyle'] })
+      .expect(422);
+
+    expect(res.body.fields).toMatchObject({ types: 'unknown' });
+  });
+
+  it('iki rollü kişi toplamda bir kez, kırılımda iki kez sayılır', async () => {
+    const oturum = await giris(ADMIN);
+    const kisi = (
+      await pool.query<{ id: string }>(
+        `INSERT INTO people.persons (tenant_id, type, first_name, last_name, unit_id)
+         VALUES ($1,'employee','Çift','Rollü',$2) RETURNING id`,
+        [tenantId, kokId],
+      )
+    ).rows[0]!.id;
+    await pool.query(
+      `INSERT INTO people.person_roles (person_id, role_id)
+       SELECT $1, id FROM people.roles
+        WHERE tenant_id = $2 AND code IN ('employee','customer')`,
+      [kisi, tenantId],
+    );
+
+    const res = await sunucu
+      .post('/api/managers/scope-preview')
+      .set('Cookie', oturum)
+      .send({ unitIds: [kokId], types: [] })
+      .expect(200);
+
+    const toplamKirilim = Object.values(res.body.byType as Record<string, number>).reduce(
+      (a, b) => a + b,
+      0,
+    );
+    expect(toplamKirilim).toBeGreaterThan(res.body.total);
   });
 
   it('olmayan yönetici 404', async () => {

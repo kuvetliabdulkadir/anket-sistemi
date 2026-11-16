@@ -1,7 +1,14 @@
 // POST /api/managers/scope-preview gövdesi ve GET /api/managers süzgeçleri.
 // Karşılığı: frontend/packages/api/src/managers.ts (ManagerScope, ManagerQuery).
-import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
-import { PERSON_TYPES } from '../../people/dto/people-query.dto.js';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsIn,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 
 export class ScopePreviewDto {
   /** Seçili birimler; boş = kurum geneli (kapsam sınırı yok). */
@@ -11,9 +18,11 @@ export class ScopePreviewDto {
   unitIds!: string[];
 
   /** Kişi türü sınırı; boş = hepsi. */
+  // Rol KODLARI. Kataloğa bakmak veritabanı gerektirdiği için burada yalnız biçim
+  // denetleniyor; kodun gerçekten var olduğunu servis doğruluyor (422 types: unknown).
   @IsArray()
-  @IsIn(PERSON_TYPES, { each: true })
-  @ArrayMaxSize(3)
+  @Matches(/^[a-z][a-z0-9_]{0,30}$/, { each: true })
+  @ArrayMaxSize(50)
   types!: string[];
 }
 

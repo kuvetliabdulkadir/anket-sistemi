@@ -2,6 +2,7 @@
 // Rol paketleri + yönetici okuma uçları. Yazma uçları 15d'de eklenecek.
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
+import { PersonRolesModule } from '../person-roles/person-roles.module.js';
 import { ManagersController } from './managers.controller.js';
 import { ManagersRepository } from './managers.repository.js';
 import { ManagersService } from './managers.service.js';
@@ -10,7 +11,7 @@ import { PackagesRepository } from './packages.repository.js';
 import { PackagesService } from './packages.service.js';
 
 @Module({
-  imports: [AuthModule],
+  imports: [AuthModule, PersonRolesModule],
   controllers: [PackagesController, ManagersController],
   providers: [PackagesService, PackagesRepository, ManagersService, ManagersRepository],
 })
