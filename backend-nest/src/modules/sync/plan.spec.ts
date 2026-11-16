@@ -30,6 +30,7 @@ const satir = (o: Partial<SourceRow> = {}): SourceRow => ({
 const kayit = (o: Partial<ExistingRow> = {}): ExistingRow => ({
   id: 'p1',
   type: 'employee',
+  roles: ['employee'],
   first_name: 'Ahmet',
   last_name: 'Yılmaz',
   external_ref: 'S-100',
@@ -180,14 +181,16 @@ describe('buildPlan — eşleşen kayıt', () => {
     );
   });
 
-  it('kişinin türünü değiştirmeye izin vermez', () => {
+  it('dosyadaki farklı tür hata değil, rol eklemesi', () => {
+    // Çoklu rol: mağazadan alışveriş yapan çalışan müşteri listesinde de geçebilir.
+    // Kişinin birincil türü korunur, dosyadaki tür rol olarak eklenir.
     const plan = buildPlan(
       [satir({ type: 'customer', typeRaw: 'Müşteri' })],
       lookup(ile(kayit())),
       bidxOf,
     );
-    expect(plan.rows[0].status).toBe('error');
-    expect(plan.rows[0].errors[0].message).toBe('Kişi türü değiştirilemez');
+    expect(plan.rows[0].status).not.toBe('error');
+    expect(plan.rows[0].warnings).toContain("Rol eklenecek: 'Müşteri'");
   });
 
   it('kapsam dışındaki bir kayıtla eşleşirse reddeder', () => {

@@ -345,7 +345,8 @@ export class SyncApplyService {
     const eposta = yaz.email ? this.crypto.encryptEmail(yaz.email) : eslesen.email_enc;
 
     await this.people.updatePerson(trx, eslesen.id, {
-      type: eslesen.type, // tür değiştirilemez; plan zaten farklıysa satırı hata yapıyor
+      // Birincil tür dosyadan DEĞİŞMEZ; dosyadaki tür farklıysa aşağıda rol olarak eklenir.
+      type: eslesen.type,
       firstName: yaz.firstName,
       lastName: yaz.lastName,
       unitId: yaz.unitId,
@@ -356,6 +357,18 @@ export class SyncApplyService {
       waOk: eslesen.wa_ok,
       phone: telefon,
     });
+
+    // Dosyadaki rol EKLENİR, var olanlar silinmez. Bu planın 2. riski: eşleşen kişinin
+    // rollerini dosyadan gelen tek değerle ezen bir kod yolu veri kaybı olurdu.
+    const mevcutRoller = await this.roles.personCodes(user.tenantId, eslesen.id);
+    if (!mevcutRoller.includes(yaz.type)) {
+      const hepsi = await this.roles.byCodes(user.tenantId, [...mevcutRoller, yaz.type]);
+      await this.roles.setPersonRoles(
+        trx,
+        eslesen.id,
+        hepsi.map((r) => r.id),
+      );
+    }
 
     // Geçmiş: hangi alan değiştiyse o satır. personChanges yerine burada tek tek
     // yazılıyor çünkü karşılaştırma zaten planda yapıldı ve kaynağı dosya.

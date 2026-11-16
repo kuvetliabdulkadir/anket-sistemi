@@ -154,12 +154,18 @@ async function kisiTohumla(veri: {
     `INSERT INTO people.unit_assignments (person_id, unit_id, valid_from) VALUES ($1,$2,now())`,
     [id, veri.unitId],
   );
+  // Rolsüz kişi her içe aktarmada "rol eklenecek" sayılır; gerçek kayıtların rolü olur.
+  await pool.query(
+    `INSERT INTO people.person_roles (person_id, role_id)
+     SELECT $1, id FROM people.roles WHERE tenant_id = $2 AND code = 'employee'`,
+    [id, tenantId],
+  );
   return id;
 }
 
 async function ham(id: string) {
   const r = await pool.query(
-    `SELECT first_name, last_name, unit_id::text AS unit_id, external_ref, status, source,
+    `SELECT first_name, last_name, type, unit_id::text AS unit_id, external_ref, status, source,
             phone_last4, sms_ok, wa_ok,
             (phone_enc IS NOT NULL) AS tel_sifreli, (email_enc IS NOT NULL) AS eposta_sifreli
        FROM people.persons WHERE id = $1`,
@@ -570,6 +576,34 @@ describe('uygulama', () => {
     const birim = g.find((x) => x.field === 'unit');
     expect(birim).toMatchObject({ old_value: 'Üretim', new_value: 'Satış' });
     expect(birim!.reason).toContain('Excel içe aktarma');
+  });
+
+  it('dosyadaki farklı tür rolü EKLER, mevcut rolü silmez', async () => {
+    // Planın 2. riski: eşleşen kişinin rollerini dosyadan gelen tek değerle ezmek.
+    const oturum = await giris(AKTARAN);
+    const p = await onizleme(oturum, [
+      satir({
+        externalRef: 'S-100',
+        firstName: 'Ahmet',
+        lastName: 'Yılmaz',
+        phone: MEVCUT_TEL,
+        type: 'customer',
+        typeRaw: 'Müşteri',
+      }),
+    ]);
+    expect(p.rows[0].status).not.toBe('error');
+
+    const sonuc = await uygula(oturum, p.id);
+    expect(sonuc).toMatchObject({ updated: 1 });
+
+    const roller = await pool.query<{ code: string }>(
+      `SELECT r.code FROM people.person_roles pr JOIN people.roles r ON r.id = pr.role_id
+        WHERE pr.person_id = $1 ORDER BY r.sort`,
+      [mevcutId],
+    );
+    expect(roller.rows.map((r) => r.code)).toEqual(['employee', 'customer']);
+    // Birincil tür dosyadan değişmez.
+    expect((await ham(mevcutId)).type).toBe('employee');
   });
 
   it('onlyNew modunda mevcut kayıt güncellenmez, sebebiyle atlanır', async () => {

@@ -29,7 +29,10 @@ const EXISTING_SELECT = sql`
   p.unit_id::text AS unit_id, cu.name AS unit_name, cu.code AS unit_code,
   cu.path::text AS unit_path,
   p.phone_bidx, p.phone_last4, p.source, p.status,
-  p.sms_ok, p.wa_ok, p.email_enc
+  p.sms_ok, p.wa_ok, p.email_enc,
+  (SELECT coalesce(array_agg(r.code ORDER BY r.sort, r.code), '{}')
+     FROM people.person_roles pr JOIN people.roles r ON r.id = pr.role_id
+    WHERE pr.person_id = p.id) AS roles
 `;
 
 /** Geçmiş listesi satırı (sözleşmedeki ImportHistoryRow). */

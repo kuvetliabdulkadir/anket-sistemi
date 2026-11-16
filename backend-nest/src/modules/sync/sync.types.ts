@@ -31,6 +31,8 @@ export interface SourceRow {
 export interface ExistingRow {
   id: string;
   type: PersonType;
+  /** Kişinin bugünkü rol kodları; dosyadaki rol bunlarda yoksa EKLENİR. */
+  roles: string[];
   first_name: string;
   last_name: string;
   external_ref: string | null;

@@ -155,9 +155,11 @@ export function buildPlan(
       } else if (eslesen.source === 'integration') {
         errors.push(hata('Kaynak', '', 'Kayıt şirket sisteminden geliyor; buradan güncellenemez'));
       }
-      if (r.type && eslesen.type !== r.type) {
-        errors.push(hata('Tür', r.typeRaw, 'Kişi türü değiştirilemez'));
-      }
+      // Çoklu rol: dosyadaki tür kişide yoksa artık HATA değil, rol EKLEME. Mağazadan
+      // alışveriş yapan çalışan müşteri listesinde de geçebilmeli; kişinin birincil türü
+      // korunur, yeni rol üstüne biner (uygulama adımı mevcut rolleri silmez).
+      // Aşağıda `degisenler`e de yazılıyor: yalnız rolü değişen satır "değişmedi"
+      // sayılıp atlanırsa rol hiç eklenmezdi.
       // Numara başkasında duruyorsa güncelleme tekillik kısıtına çarpar (persons_phone_uq).
       const sahibi = bidx
         ? lookup.byPhone.get(bidx.toString('hex'))?.find((x) => x.status === 'active' && x.id !== eslesen.id)
@@ -187,6 +189,9 @@ export function buildPlan(
         degisenler.push(
           `Telefon değişecek: ${maskPhone(eslesen.phone_last4) ?? '—'} → ${maskPhone(n.phone.slice(-4))}`,
         );
+      }
+      if (r.type && !eslesen.roles.includes(r.type)) {
+        degisenler.push(`Rol eklenecek: '${r.typeRaw || r.type}'`);
       }
       if (eslesen.status === 'passive') degisenler.push('Pasif kişi aktifleştirilecek');
       if (n.ref && eslesen.external_ref !== n.ref) {
