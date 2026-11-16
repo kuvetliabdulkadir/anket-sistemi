@@ -23,6 +23,7 @@ import type { SessionUser } from '../auth/auth.repository.js';
 import type { Scope } from '../auth/scope.js';
 import { PeopleCryptoService } from '../people/people-crypto.service.js';
 import { PeopleRepository } from '../people/people.repository.js';
+import { PersonRolesRepository } from '../person-roles/person-roles.repository.js';
 import { phoneWrite } from '../people/person-rules.js';
 import type { PersonType } from '../people/people.types.js';
 import { SyncRepository } from './sync.repository.js';
@@ -72,6 +73,7 @@ export class SyncApplyService {
     private readonly people: PeopleRepository,
     private readonly crypto: PeopleCryptoService,
     private readonly audit: AuditService,
+    private readonly roles: PersonRolesRepository,
   ) {}
 
   /**
@@ -301,6 +303,15 @@ export class SyncApplyService {
         phone: phoneWrite(this.crypto, yaz.phone!),
       },
       'excel',
+    );
+
+    // Dosyadan gelen kişi de rolsüz kalmamalı: türünün rolüyle açılır. Dosyadaki rolün
+    // VAR OLAN rollere eklenmesi (güncelleme yolu) planın 6. adımında.
+    const rol = await this.roles.byCodes(user.tenantId, [yaz.type]);
+    await this.roles.setPersonRoles(
+      trx,
+      id,
+      rol.map((r) => r.id),
     );
 
     await this.people.moveAssignment(trx, id, yaz.unitId, new Date());

@@ -25,6 +25,7 @@ import type { SessionUser } from '../auth/auth.repository.js';
 import { PermissionsService } from '../auth/permissions.service.js';
 import { scopeCovers, type Scope } from '../auth/scope.js';
 import { STEPUP_PENCERE_MS } from '../auth/stepup.guard.js';
+import { PersonRolesRepository } from '../person-roles/person-roles.repository.js';
 import { UnitsRepository } from '../units/units.repository.js';
 import type { BulkDto } from './dto/bulk.dto.js';
 import type { PeopleQueryDto } from './dto/people-query.dto.js';
@@ -114,7 +115,43 @@ export class PeopleService {
     private readonly perms: PermissionsService,
     private readonly crypto: PeopleCryptoService,
     private readonly audit: AuditService,
+    private readonly roles: PersonRolesRepository,
   ) {}
+
+  /**
+   * Gövdedeki rol kodlarını yazılacak rol kimliklerine çevirir.
+   *
+   * GEÇİŞ KURALI: alan gönderilmezse eklemede kişi `type` rolünü alır, düzenlemede
+   * mevcut roller KORUNUR (null döner). Rolleri sessizce silen bir yol bırakmamak için:
+   * rol eklemek serbest, silmek ancak alanı açıkça göndererek olur.
+   */
+  private async rolKimlikleri(
+    tenantId: string,
+    dto: PersonBodyDto,
+    mevcutKodlar: readonly string[] | null,
+  ): Promise<string[] | null> {
+    if (!dto.roles) {
+      if (mevcutKodlar !== null) return null; // düzenleme: dokunma
+      const sistem = await this.roles.byCodes(tenantId, [dto.type]);
+      return sistem.map((r) => r.id);
+    }
+
+    const istenen = [...new Set(dto.roles.map((r) => r.trim()).filter(Boolean))];
+    if (istenen.length === 0) throw peopleErrors.validation({ roles: 'required' });
+    // `type` ile `roles` aynı kişiyi anlatıyor; ayrışmaları sessiz bir tutarsızlık olurdu.
+    if (!istenen.includes(dto.type)) throw peopleErrors.validation({ roles: 'typeMissing' });
+
+    const bulunan = await this.roles.byCodes(tenantId, istenen);
+    if (bulunan.length !== istenen.length) throw peopleErrors.validation({ roles: 'unknown' });
+
+    // Pasif rol YENİ atanamaz; kişi zaten taşıyorsa korunur (3. adımın kuralı).
+    const yeniPasif = bulunan.filter(
+      (r) => r.status === 'passive' && !(mevcutKodlar ?? []).includes(r.code),
+    );
+    if (yeniPasif.length > 0) throw peopleErrors.validation({ roles: 'passive' });
+
+    return bulunan.map((r) => r.id);
+  }
 
   /** Liste + sayfa bilgisi + ekranın düğmeleri açmak için ihtiyaç duyduğu iki izin. */
   async list(user: SessionUser, query: PeopleQueryDto): Promise<PeopleListResult> {
@@ -231,6 +268,7 @@ export class PeopleService {
     const gruplar = await this.repo.staticGroupIds(user.tenantId, dto.groupIds);
     const gerekce = squash(dto.reason ?? '') || null;
     const telefon = phoneWrite(this.crypto, n.phone!);
+    const rolIdleri = (await this.rolKimlikleri(user.tenantId, dto, null)) ?? [];
 
     const id = await this.cakismayiCevir(() =>
       this.repo.transaction(async (trx) => {
@@ -251,6 +289,7 @@ export class PeopleService {
           'manual',
         );
 
+        await this.roles.setPersonRoles(trx, yeniId, rolIdleri);
         await this.repo.moveAssignment(trx, yeniId, birim.id, new Date());
         await this.repo.setGroups(trx, yeniId, gruplar, []);
         await this.repo.appendHistory(trx, {
@@ -697,6 +736,11 @@ export class PeopleService {
     const gerekce = squash(dto.reason ?? '') || null;
     const telefon = n.phone ? phoneWrite(this.crypto, n.phone) : undefined;
     const degisenler = personChanges(kendisi, n, birim, telefon);
+    const rolIdleri = await this.rolKimlikleri(
+      user.tenantId,
+      dto,
+      await this.roles.personCodes(user.tenantId, kendisi.id),
+    );
 
     await this.cakismayiCevir(() =>
       this.repo.transaction(async (trx) => {
@@ -713,6 +757,7 @@ export class PeopleService {
           phone: telefon,
         });
 
+        if (rolIdleri) await this.roles.setPersonRoles(trx, kendisi.id, rolIdleri);
         if (birim.id !== kendisi.unit_id) {
           await this.repo.moveAssignment(trx, kendisi.id, birim.id, new Date());
         }
@@ -892,6 +937,10 @@ export class PeopleService {
     return {
       q: q.q?.trim() || undefined,
       type: q.type,
+      roles: q.roles
+        ?.split(',')
+        .map((r) => r.trim())
+        .filter(Boolean),
       unitId: q.unitId,
       source: q.source,
       status: q.status ?? 'active',
@@ -906,6 +955,7 @@ export class PeopleService {
       firstName: p.first_name,
       lastName: p.last_name,
       type: p.type,
+      roles: p.roles,
       unitId: p.unit_id,
       unitName: p.unit_name,
       // Son 4 hane kolonda düz duruyor; maskeyi çizmek için numara çözülmüyor.

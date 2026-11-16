@@ -5,7 +5,13 @@
 // alanları YOK. Portal kimliği ile kurulan "panele giren kullanıcı = hangi kişi" bağı
 // artık people.persons.user_id kolonunda duruyor.
 
-/** Kişi türü (şemadaki people.person_type). */
+/**
+ * Kişi türü (şemadaki people.person_type).
+ *
+ * GEÇİŞ: tür yerini çoklu role bırakıyor (bkz. `roles`). Kolon ve bu tip, rolü bilmeyen
+ * kod yolları (gönderim, rapor, Excel) çevrilene kadar duruyor ve kişinin İLK rolünün
+ * kopyası sayılıyor. Yeni kod `roles` okumalı.
+ */
 export type PersonType = 'employee' | 'customer' | 'stakeholder';
 
 /** Kaydın nereden geldiği (şemadaki people.person_source). */
@@ -17,6 +23,8 @@ export interface PersonListItem {
   firstName: string;
   lastName: string;
   type: PersonType;
+  /** Kişinin taşıdığı rol kodları (people.roles.code), sıralı. `type` bunların ilki. */
+  roles: string[];
   unitId: string;
   unitName: string;
   /** "•••• 4567"; numarası yoksa null. Açık numara ayrı uçtan, izinle alınır. */

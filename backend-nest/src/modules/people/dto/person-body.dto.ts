@@ -5,12 +5,32 @@
 //
 // Buradaki kontroller yalnız BİÇİM kontrolü (tip, uzunluk, zorunluluk). Tekrar/çakışma,
 // kimlik değişikliği ve kapsam kuralları servis katmanında — veritabanına bakmak gerekiyor.
-import { IsArray, IsBoolean, IsOptional, IsIn, IsString, MaxLength } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 import { PERSON_TYPES } from './people-query.dto.js';
 
 export class PersonBodyDto {
   @IsIn(PERSON_TYPES)
   type!: (typeof PERSON_TYPES)[number];
+
+  /**
+   * Kişinin rolleri (people.roles.code). GEÇİŞ: alan isteğe bağlı — gönderilmezse
+   * eklemede `[type]` kabul edilir, düzenlemede mevcut roller KORUNUR. Gönderilirse
+   * `type` de içinde olmak zorundadır; iki alan aynı kişiyi anlatıyor.
+   */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  @MaxLength(31, { each: true })
+  roles?: string[];
 
   @IsString()
   @MaxLength(80)

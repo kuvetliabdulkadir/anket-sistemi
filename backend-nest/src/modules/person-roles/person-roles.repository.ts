@@ -61,6 +61,52 @@ export class PersonRolesRepository {
     return rows[0]?.var_mi ?? false;
   }
 
+  /** Verilen kodların karşılığı. Tanınmayan kod sonuçta hiç yer almaz. */
+  async byCodes(
+    tenantId: string,
+    codes: readonly string[],
+  ): Promise<{ id: string; code: string; status: 'active' | 'passive' }[]> {
+    if (codes.length === 0) return [];
+    const { rows } = await sql<{ id: string; code: string; status: 'active' | 'passive' }>`
+      SELECT id::text, code, status::text AS status FROM people.roles
+       WHERE tenant_id = ${tenantId}::bigint AND code = ANY(${[...codes]}::text[])
+    `.execute(this.db);
+
+    return rows;
+  }
+
+  /** Kişinin rollerini verilen kümeye getirir (eksikleri ekler, fazlaları siler). */
+  async setPersonRoles(
+    trx: Kysely<DB>,
+    personId: string,
+    roleIds: readonly string[],
+  ): Promise<void> {
+    await sql`
+      DELETE FROM people.person_roles
+       WHERE person_id = ${personId}::bigint
+         AND role_id <> ALL(${[...roleIds]}::bigint[])
+    `.execute(trx);
+
+    if (roleIds.length === 0) return;
+    await sql`
+      INSERT INTO people.person_roles (person_id, role_id)
+      SELECT ${personId}::bigint, x FROM unnest(${[...roleIds]}::bigint[]) AS x
+      ON CONFLICT DO NOTHING
+    `.execute(trx);
+  }
+
+  /** Kişinin bugünkü rol kodları. */
+  async personCodes(tenantId: string, personId: string): Promise<string[]> {
+    const { rows } = await sql<{ code: string }>`
+      SELECT r.code FROM people.person_roles pr
+        JOIN people.roles r ON r.id = pr.role_id
+       WHERE pr.person_id = ${personId}::bigint AND r.tenant_id = ${tenantId}::bigint
+       ORDER BY r.sort
+    `.execute(this.db);
+
+    return rows.map((r) => r.code);
+  }
+
   async insert(
     trx: Kysely<DB>,
     tenantId: string,

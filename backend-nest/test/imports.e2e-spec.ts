@@ -504,6 +504,14 @@ describe('uygulama', () => {
       sms_ok: true,
     });
 
+    // Dosyadan gelen kişi de rolsüz kalmaz: türünün rolüyle açılır (çoklu rol planı).
+    const rol = await pool.query<{ code: string }>(
+      `SELECT r.code FROM people.person_roles pr
+         JOIN people.roles r ON r.id = pr.role_id WHERE pr.person_id = $1`,
+      [id],
+    );
+    expect(rol.rows.map((r) => r.code)).toEqual(['employee']);
+
     // Dosyadaki grup adı statik gruba üyelik olur.
     const uye = await pool.query('SELECT 1 FROM people.group_members WHERE group_id=$1 AND person_id=$2', [statikGrupId, id]);
     expect(uye.rowCount).toBe(1);

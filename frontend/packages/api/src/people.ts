@@ -15,7 +15,10 @@ export interface PersonListItem {
   id: string;
   firstName: string;
   lastName: string;
+  /** GEÇİŞ: rollerin ilki. Yeni ekranlar `roles` okumalı — bkz. personRoles.ts. */
   type: PersonType;
+  /** Kişinin taşıdığı rol kodları (PersonRole.code), sıralı. */
+  roles: string[];
   unitId: string;
   unitName: string;
   phoneMasked: string | null; // "•••• 1234"; telefonu yoksa null
@@ -29,6 +32,7 @@ export interface PersonListItem {
 export interface PeopleQuery {
   q?: string; // ad, sicil/cari kod, telefonun son 4 hanesi
   type?: PersonType;
+  roles?: string; // rol kodları virgülle; kişi BİRİNİ taşıyorsa listeye girer
   unitId?: string; // alt birimler dahil
   source?: PersonSource;
   status?: 'active' | 'inactive' | 'all'; // varsayılan aktif
@@ -63,6 +67,11 @@ export interface PersonDetail extends PersonListItem {
 /** Kaydetme gövdesi. Telefon serbest biçimde gelebilir; sunucu +905xxxxxxxxx biçimine çevirir. */
 export interface PersonBody {
   type: PersonType;
+  /**
+   * Rol kodları. Gönderilmezse eklemede kişi `type` rolünü alır, düzenlemede mevcut
+   * roller KORUNUR. Gönderilirse `type` de içinde olmalıdır.
+   */
+  roles?: string[];
   firstName: string;
   lastName: string;
   phone: string;

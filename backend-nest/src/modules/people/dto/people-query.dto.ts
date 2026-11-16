@@ -19,6 +19,15 @@ export class PeopleQueryDto {
   @IsIn(PERSON_TYPES)
   type?: (typeof PERSON_TYPES)[number];
 
+  /**
+   * Rol kodları, virgülle: `?roles=customer,taseron`. Kişi BİRİNİ taşıyorsa listeye girer.
+   * Adres çubuğunda okunur dursun diye dizi yerine virgüllü metin.
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(400)
+  roles?: string;
+
   /** Bu birim ve altındakiler. */
   @IsOptional()
   @IsString()

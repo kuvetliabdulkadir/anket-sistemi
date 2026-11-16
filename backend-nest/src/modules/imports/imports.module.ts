@@ -6,6 +6,7 @@ import { Module } from '@nestjs/common';
 import { IdempotencyService } from '../../common/idempotency.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { PeopleModule } from '../people/people.module.js';
+import { PersonRolesModule } from '../person-roles/person-roles.module.js';
 import { SyncApplyService } from '../sync/apply.js';
 import { SyncRepository } from '../sync/sync.repository.js';
 import { UnitApplyService } from '../sync/unit-apply.js';
@@ -18,7 +19,7 @@ import { UnitImportsService } from './unit-imports.service.js';
 @Module({
   // PeopleModule: kişi SQL'i ve şifreleme servisi tekrar yazılmıyor, oradan geliyor.
   // UnitsModule: birim yazma SQL'i (path/depth hesabı) aynı sebeple oradan geliyor.
-  imports: [AuthModule, PeopleModule, UnitsModule],
+  imports: [AuthModule, PeopleModule, PersonRolesModule, UnitsModule],
   controllers: [ImportsController, UnitImportsController],
   providers: [
     ImportsService,

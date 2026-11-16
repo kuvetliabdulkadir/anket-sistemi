@@ -388,6 +388,142 @@ describe('pasife alma', () => {
   });
 });
 
+describe('kişinin rolleri', () => {
+  /** Kişi ucunun gövdesi; testler yalnız değişen alanı verir. */
+  function kisiGovde(ustu: Record<string, unknown> = {}) {
+    return {
+      type: 'employee',
+      firstName: 'Çoklu',
+      lastName: 'Rollü',
+      phone: '0555 900 00 11',
+      email: '',
+      externalRef: '',
+      unitId: birimId,
+      smsOk: true,
+      whatsappOk: false,
+      groupIds: [],
+      ...ustu,
+    };
+  }
+
+  it('rol verilmezse kişi türünün rolünü alır', async () => {
+    const oturum = await giris(ADMIN);
+    const res = await sunucu
+      .post('/api/people')
+      .set('Cookie', oturum)
+      .send(kisiGovde())
+      .expect(201);
+
+    expect(res.body.roles).toEqual(['employee']);
+  });
+
+  it('çoklu rolle kişi açılır', async () => {
+    // Planın asıl derdi: mağazadan alışveriş yapan çalışan.
+    const oturum = await giris(ADMIN);
+    const res = await sunucu
+      .post('/api/people')
+      .set('Cookie', oturum)
+      .send(kisiGovde({ roles: ['employee', 'customer'] }))
+      .expect(201);
+
+    expect(res.body.roles).toEqual(['employee', 'customer']); // sort: 10, 20
+  });
+
+  it('tür rollerin içinde değilse reddedilir', async () => {
+    const oturum = await giris(ADMIN);
+    const res = await sunucu
+      .post('/api/people')
+      .set('Cookie', oturum)
+      .send(kisiGovde({ type: 'employee', roles: ['customer'] }))
+      .expect(422);
+
+    expect(res.body.fields).toMatchObject({ roles: 'typeMissing' });
+  });
+
+  it('tanınmayan rol reddedilir', async () => {
+    const oturum = await giris(ADMIN);
+    const res = await sunucu
+      .post('/api/people')
+      .set('Cookie', oturum)
+      .send(kisiGovde({ roles: ['employee', 'yokboyle'] }))
+      .expect(422);
+
+    expect(res.body.fields).toMatchObject({ roles: 'unknown' });
+  });
+
+  it('pasif rol yeni atanamaz', async () => {
+    const oturum = await giris(ADMIN);
+    const rol = await rolEkle(oturum);
+    await sunucu.delete(`/api/person-roles/${rol.id}`).set('Cookie', oturum).expect(204);
+
+    const res = await sunucu
+      .post('/api/people')
+      .set('Cookie', oturum)
+      .send(kisiGovde({ roles: ['employee', rol.code] }))
+      .expect(422);
+
+    expect(res.body.fields).toMatchObject({ roles: 'passive' });
+  });
+
+  it('düzenlemede rol gönderilmezse mevcut roller korunur', async () => {
+    // Rolleri sessizce silen bir yol bırakmamak bu planın 2. riski.
+    const oturum = await giris(ADMIN);
+    const eklenen = await sunucu
+      .post('/api/people')
+      .set('Cookie', oturum)
+      .send(kisiGovde({ roles: ['employee', 'customer'] }))
+      .expect(201);
+
+    const res = await sunucu
+      .put(`/api/people/${eklenen.body.id}`)
+      .set('Cookie', oturum)
+      .send(kisiGovde({ smsOk: false, phone: '' }))
+      .expect(200);
+
+    expect(res.body.roles).toEqual(['employee', 'customer']);
+  });
+
+  it('düzenlemede rol gönderilirse küme o olur', async () => {
+    const oturum = await giris(ADMIN);
+    const eklenen = await sunucu
+      .post('/api/people')
+      .set('Cookie', oturum)
+      .send(kisiGovde({ roles: ['employee', 'customer'] }))
+      .expect(201);
+
+    const res = await sunucu
+      .put(`/api/people/${eklenen.body.id}`)
+      .set('Cookie', oturum)
+      .send(kisiGovde({ roles: ['employee'], phone: '' }))
+      .expect(200);
+
+    expect(res.body.roles).toEqual(['employee']);
+  });
+
+  it('rol süzgeci kişiyi rollerinden BİRİYLE bulur', async () => {
+    const oturum = await giris(ADMIN);
+    await sunucu
+      .post('/api/people')
+      .set('Cookie', oturum)
+      .send(kisiGovde({ roles: ['employee', 'customer'], phone: '0555 900 00 12' }))
+      .expect(201);
+    await sunucu
+      .post('/api/people')
+      .set('Cookie', oturum)
+      .send(kisiGovde({ firstName: 'Yalnız', phone: '0555 900 00 13' }))
+      .expect(201);
+
+    const musteri = await sunucu
+      .get('/api/people?roles=customer')
+      .set('Cookie', oturum)
+      .expect(200);
+
+    const adlar = musteri.body.items.map((k: { firstName: string }) => k.firstName);
+    expect(adlar).toContain('Çoklu');
+    expect(adlar).not.toContain('Yalnız');
+  });
+});
+
 describe('denetim kaydı', () => {
   it('ekleme, değiştirme ve pasife alma günlüğe yazılır', async () => {
     const oturum = await giris(ADMIN);

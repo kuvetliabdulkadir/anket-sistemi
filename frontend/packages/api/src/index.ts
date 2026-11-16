@@ -13,6 +13,7 @@ export * from './dispatchWizard';
 export * from './automations';
 export * from './reports';
 export * from './people';
+export * from './personRoles';
 export * from './units';
 export * from './groups';
 export * from './imports';

@@ -27,7 +27,10 @@ export const fullName = (p: MockPerson) => `${p.firstName} ${p.lastName}`;
 
 export function listItem(p: MockPerson): PersonListItem {
   return {
-    id: p.id, firstName: p.firstName, lastName: p.lastName, type: p.type, unitId: p.unitId, unitName: unitName(p.unitId),
+    id: p.id, firstName: p.firstName, lastName: p.lastName, type: p.type,
+    // Sahte veri hâlâ tek türlü; çoklu rol sahte tarafa planın 12. adımında geliyor.
+    roles: p.roles ?? [p.type],
+    unitId: p.unitId, unitName: unitName(p.unitId),
     phoneMasked: maskPhone(p.phone), externalRef: p.externalRef || null, smsOk: p.smsOk,
     source: p.source, active: p.active, updatedAt: p.updatedAt,
   };

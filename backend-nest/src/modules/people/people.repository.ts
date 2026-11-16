@@ -21,6 +21,7 @@ export interface PersonRow {
   first_name: string;
   last_name: string;
   type: PersonType;
+  roles: string[];
   unit_id: string;
   unit_name: string;
   phone_last4: string | null;
@@ -93,6 +94,8 @@ export interface PeopleFilter {
   /** Ad, sicil/cari kod ya da telefonun son 4 hanesi. */
   q?: string;
   type?: PersonType;
+  /** Rol kodları; kişi BİRİNİ taşıyorsa listeye girer. */
+  roles?: string[];
   /** Bu birim ve ALTINDAKİ birimler. */
   unitId?: string;
   source?: PersonSource;
@@ -104,6 +107,9 @@ export interface PeopleFilter {
 /** Ortak select listesi (liste ve detay aynı alanları döndürsün diye tek yerde). */
 const PERSON_SELECT = sql`
   p.id::text AS id, p.first_name, p.last_name, p.type,
+  (SELECT coalesce(array_agg(r.code ORDER BY r.sort, r.code), '{}')
+     FROM people.person_roles pr JOIN people.roles r ON r.id = pr.role_id
+    WHERE pr.person_id = p.id) AS roles,
   p.unit_id::text AS unit_id, cu.name AS unit_name,
   p.phone_last4, p.external_ref, p.sms_ok, p.wa_ok, p.source, p.status, p.updated_at
 `;
@@ -583,6 +589,15 @@ export class PeopleRepository {
       parcalar.push(sql`p.status = ${f.status === 'active' ? 'active' : 'passive'}`);
     }
     if (f.type) parcalar.push(sql`p.type = ${f.type}`);
+    // Rol süzgeci VEYA'lı: "müşteri ya da paydaş olanlar". Tür süzgeciyle birlikte
+    // gelirse ikisi birden aranır (VE), çünkü ikisi ayrı sorudur.
+    if (f.roles && f.roles.length > 0) {
+      parcalar.push(sql`EXISTS (
+        SELECT 1 FROM people.person_roles pr
+          JOIN people.roles r ON r.id = pr.role_id
+         WHERE pr.person_id = p.id AND r.code = ANY(${f.roles}::text[])
+      )`);
+    }
     if (f.source) parcalar.push(sql`p.source = ${f.source}`);
     if (f.phone) {
       parcalar.push(

@@ -8,6 +8,8 @@ export interface MockPerson {
   firstName: string;
   lastName: string;
   type: 'employee' | 'customer' | 'stakeholder';
+  /** Çoklu rol; verilmezse `[type]` sayılır (sahte veri planın 12. adımında çoklanacak). */
+  roles?: string[];
   unitId: string;
   phone: string | null; // +905550000123; birkaç kişide yok (gönderimde "telefonu yok" uyarısı)
   externalRef: string; // sicil no / cari kod

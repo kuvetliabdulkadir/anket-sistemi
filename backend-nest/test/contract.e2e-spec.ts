@@ -230,6 +230,12 @@ describe('sözleşme uyumu — oturum ve kurum', () => {
     expect(res.body.units.length).toBeGreaterThan(0);
     karsilastir(res.body.units[0], 'units.ts', 'UnitNode');
   });
+
+  it('GET /person-roles → PersonRole', async () => {
+    const res = await al('/api/person-roles');
+    expect(res.body.length).toBeGreaterThan(0);
+    karsilastir(res.body[0], 'personRoles.ts', 'PersonRole');
+  });
 });
 
 describe('sözleşme uyumu — kişiler ve gruplar', () => {
