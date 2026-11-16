@@ -585,4 +585,52 @@ describe('üyelik ve kapsam', () => {
     expect(idler).toContain(altKisi.body.id);
     expect(res.body.members).toBe(2);
   });
+
+  it('tur kurali ROLE bakiyor: ikinci rolu olan kisi de giriyor', async () => {
+    // Coklu rol: kisinin birincil turu calisan ama musteri rolu de var. Eski kural
+    // p.type'a baktigi icin bu kisiyi musteri grubuna hic almazdi.
+    const oturum = await giris(ADMIN);
+    const res = await sunucu
+      .post('/api/people')
+      .set('Cookie', oturum)
+      .send({
+        type: 'employee',
+        roles: ['employee', 'customer'],
+        firstName: 'Cift',
+        lastName: 'Rollu',
+        phone: '0532 303 00 44',
+        email: '',
+        externalRef: '',
+        unitId: kokId,
+        smsOk: true,
+        whatsappOk: false,
+        groupIds: [],
+      })
+      .expect(201);
+
+    const onizleme = await sunucu
+      .post('/api/groups/preview')
+      .set('Cookie', oturum)
+      .send({ rules: [{ field: 'type', op: 'eq', value: 'customer' }] })
+      .expect(200);
+    expect(onizleme.body.sample.map((k: { id: string }) => k.id)).toContain(res.body.id);
+
+    // neq'in karsiligi NOT EXISTS: ayni kisi "musteri olmayanlar"da cikmamali.
+    const tersi = await sunucu
+      .post('/api/groups/preview')
+      .set('Cookie', oturum)
+      .send({ rules: [{ field: 'type', op: 'neq', value: 'customer' }] })
+      .expect(200);
+    expect(tersi.body.sample.map((k: { id: string }) => k.id)).not.toContain(res.body.id);
+  });
+
+  it('kuralda taninmayan rol kodu reddedilir', async () => {
+    const oturum = await giris(ADMIN);
+    const res = await sunucu
+      .post('/api/groups/preview')
+      .set('Cookie', oturum)
+      .send({ rules: [{ field: 'type', op: 'eq', value: 'yokboyle' }] })
+      .expect(422);
+    expect(res.body.fields).toMatchObject({ rules: 'invalidValue' });
+  });
 });

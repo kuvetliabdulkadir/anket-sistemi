@@ -23,6 +23,7 @@ import { PermissionsService } from '../auth/permissions.service.js';
 import { isEmptyScope, type Scope } from '../auth/scope.js';
 import { UnitsRepository } from '../units/units.repository.js';
 import { PeopleRepository } from '../people/people.repository.js';
+import { PersonRolesRepository } from '../person-roles/person-roles.repository.js';
 import type { GroupBodyDto } from './dto/group-body.dto.js';
 import type { MembersDto } from './dto/members.dto.js';
 import type { PreviewDto } from './dto/preview.dto.js';
@@ -66,8 +67,8 @@ const MAX_ROWS = 500;
 /** Kural önizlemesinde gösterilen örnek kişi sayısı (ekran ilk 20'yi listeliyor). */
 const SAMPLE = 20;
 
-/** Kuralda kabul edilen değerler; DTO yalnız "metin" diyebildiği için burada denetlenir. */
-const TYPES = ['employee', 'customer', 'stakeholder'];
+/** Kuralda kabul edilen kaynak değerleri; DTO yalnız "metin" diyebildiği için burada
+ *  denetlenir. Tür değerleri artık sabit liste DEĞİL: kurumun rol kataloğundan gelir. */
 const SOURCES = ['manual', 'excel', 'integration'];
 
 const groupErrors = {
@@ -99,6 +100,7 @@ export class GroupsService {
     private readonly units: UnitsRepository,
     private readonly perms: PermissionsService,
     private readonly audit: AuditService,
+    private readonly roles: PersonRolesRepository,
   ) {}
 
   // ----------------------------------------------------------------- okuma
@@ -541,8 +543,13 @@ export class GroupsService {
       if (r.op === 'under')
         throw groupErrors.validation({ rules: 'invalidOp' });
 
-      const liste = r.field === 'type' ? TYPES : SOURCES;
-      if (!liste.includes(r.value)) {
+      if (r.field === 'type') {
+        // Kural artık "rolleri arasında var mı" demek; değer kurumun rol kodu.
+        const bulunan = await this.roles.byCodes(tenantId, [r.value]);
+        if (bulunan.length === 0) throw groupErrors.validation({ rules: 'invalidValue' });
+        continue;
+      }
+      if (!SOURCES.includes(r.value)) {
         throw groupErrors.validation({ rules: 'invalidValue' });
       }
     }

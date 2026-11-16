@@ -391,12 +391,21 @@ export class GroupsRepository {
         return sql`cu.path IS DISTINCT FROM ${yol}`;
       }
 
-      // Enum kolonları metne çevrilerek karşılaştırılır; değer parametre olarak gider.
-      const kolon =
-        r.field === 'type' ? sql`p.type::text` : sql`p.source::text`;
+      // Tür koşulu artık ROLE bakıyor: kişi birden çok rol taşıyabildiği için soru
+      // "türü bu mu" değil, "rolleri arasında bu var mı". neq'in karşılığı NOT EXISTS;
+      // birim koşulundaki NULL tuzağı burada yok, rolü olmayan kişi doğal olarak uymaz.
+      if (r.field === 'type') {
+        const varMi = sql`EXISTS (
+          SELECT 1 FROM people.person_roles pr
+            JOIN people.roles pr_r ON pr_r.id = pr.role_id
+           WHERE pr.person_id = p.id AND pr_r.code = ${r.value}
+        )`;
+        return r.op === 'neq' ? sql`NOT ${varMi}` : varMi;
+      }
+
       return r.op === 'neq'
-        ? sql`${kolon} <> ${r.value}`
-        : sql`${kolon} = ${r.value}`;
+        ? sql`p.source::text <> ${r.value}`
+        : sql`p.source::text = ${r.value}`;
     });
 
     return sql`(${sql.join(parcalar, sql` AND `)})`;
