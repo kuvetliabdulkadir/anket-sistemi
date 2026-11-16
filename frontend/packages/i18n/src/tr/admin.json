@@ -542,7 +542,8 @@
       "olay-kaynagi": "Olay kaynağı",
       "saklama": "Saklama süreleri",
       "rapor-etiketleri": "Rapor etiketleri",
-      "kategoriler": "Anket kategorileri"
+      "kategoriler": "Anket kategorileri",
+      "kisi-rolleri": "Kişi rolleri"
     },
     "gen": {
       "company": "Şirket",
@@ -838,6 +839,30 @@
         "CATEGORY_EXISTS": "Aynı adda aktif bir kategori var.",
         "VALIDATION": "Geçersiz seçim."
       }
+    },
+    "roles": {
+      "title": "Kişi rolleri",
+      "desc": "Bir kişi birden çok rol taşıyabilir: mağazadan alışveriş yapan bir çalışan hem çalışan hem müşteridir. Anket hedef kitlesi, gruplar ve yönetici kapsamı bu listeden beslenir.",
+      "new": "Yeni rol",
+      "newTitle": "Yeni rol",
+      "add": "Ekle",
+      "edit": "Adını değiştir",
+      "editTitle": "Rolü düzenle",
+      "name": "Rol adı",
+      "code": "Kod",
+      "codeNote": "Kod kalıcıdır: davet ve cevap kayıtlarında saklanır, sonradan değiştirilemez. Ekranda görünen ad serbesttir.",
+      "codeLocked": "Kod değiştirilemez; davet ve cevap kayıtlarında saklanıyor.",
+      "codeTaken": "Bu kod kullanılıyor.",
+      "nameRequired": "Rol adı gerekli.",
+      "system": "Sistem rolü",
+      "systemHint": "Sistem rolü pasife alınamaz; adını değiştirebilirsiniz.",
+      "people": "{count, plural, =0 {Kimse taşımıyor} one {# kişi} other {# kişi}}",
+      "empty": "Henüz rol yok.",
+      "menu": "{name} rolü işlemleri",
+      "added": "{name} rolü eklendi.",
+      "saved": "{name} kaydedildi.",
+      "deactivated": "{name} pasife alındı.",
+      "activated": "{name} aktifleştirildi."
     }
   },
   "log": {
