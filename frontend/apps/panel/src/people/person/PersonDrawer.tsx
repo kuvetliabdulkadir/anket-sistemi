@@ -17,7 +17,7 @@ import { PersonForm } from './PersonForm';
 const EMPTY: PersonBody = { type: 'employee', firstName: '', lastName: '', phone: '', email: '', externalRef: '', unitId: '', smsOk: true, whatsappOk: false, groupIds: [] };
 
 const toBody = (p: PersonDetail): PersonBody => ({
-  type: p.type, firstName: p.firstName, lastName: p.lastName, phone: '', email: p.email ?? '', externalRef: p.externalRef ?? '',
+  type: p.type, roles: p.roles, firstName: p.firstName, lastName: p.lastName, phone: '', email: p.email ?? '', externalRef: p.externalRef ?? '',
   unitId: p.unitId, smsOk: p.smsOk, whatsappOk: p.whatsappOk, groupIds: p.groupIds, version: p.version,
 });
 
@@ -148,7 +148,7 @@ export function PersonDrawer({ id, open, startTab = 'form', onClose }: Props) {
         <>
           {p && !p.active && <Note tone="warn">{t('people.inactiveNote')}</Note>}
           {problem && <Note tone="error">{problem}</Note>}
-          <PersonForm b={b} set={set} tree={tree.data!} groups={groups.data!} isNew={!id} locked={locked} errors={errors} needReason={needReason} />
+          <PersonForm b={b} set={set} tree={tree.data!} groups={groups.data!} locked={locked} errors={errors} needReason={needReason} />
           {id && p?.phoneMasked && !locked && <p className="muted small">{t('people.form.phoneKeep', { phone: p.phoneMasked })}</p>}
         </>
       )}

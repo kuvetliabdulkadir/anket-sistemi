@@ -1,19 +1,20 @@
 // Kişiler süzgeç çubuğu: arama (ad, sicil/cari kod, telefonun son 4 hanesi), tür, birim, kaynak, durum, telefon, panel hesabı.
 import { useEffect, useState } from 'react';
 import { Search } from 'lucide-react';
-import type { PeopleQuery, PersonSource, PersonType, UnitNode } from '@anket/api';
+import type { PeopleQuery, PersonSource, UnitNode } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button } from '@anket/ui';
 import { UnitSelect } from '../../components/UnitSelect';
 import { useDebounced } from '../../hooks/useDebounced';
+import { usePersonRoles } from '../../hooks/usePersonRoles';
 import type { PeopleParams } from './usePeopleParams';
 
-const TYPES: PersonType[] = ['employee', 'customer', 'stakeholder'];
 const SOURCES: PersonSource[] = ['manual', 'excel', 'integration'];
 
 export function PeopleFilters({ p, units }: { p: PeopleParams; units: UnitNode[] }) {
   const { t } = useTranslation('panel');
   const f = (k: string) => t(`people.filter.${k}`);
+  const { roles } = usePersonRoles();
   const [q, setQ] = useState(p.query.q ?? '');
   const term = useDebounced(q, 300);
   useEffect(() => {
@@ -27,9 +28,11 @@ export function PeopleFilters({ p, units }: { p: PeopleParams; units: UnitNode[]
         <span className="sr-only">{f('search')}</span>
         <input className="ui-input" type="search" value={q} placeholder={f('searchPh')} onChange={(e) => setQ(e.target.value)} />
       </label>
-      <select className="ui-input fbar__select" aria-label={f('type')} value={p.query.type ?? ''} onChange={(e) => p.setType(e.target.value as PersonType | '')}>
-        <option value="">{f('typeAll')}</option>
-        {TYPES.map((x) => <option key={x} value={x}>{t(`people.type.${x}`)}</option>)}
+      {/* Rol süzgeci: kişi SEÇİLEN ROLÜ taşıyorsa listeye girer (birincil olması gerekmez).
+          Pasif rol de listede: o rolü taşıyan kişiler hâlâ aranabilmeli. */}
+      <select className="ui-input fbar__select" aria-label={f('role')} value={p.rol ?? ''} onChange={(e) => p.setRole(e.target.value)}>
+        <option value="">{f('roleAll')}</option>
+        {roles.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}
       </select>
       <UnitSelect units={units} className="fbar__select" aria-label={f('unit')} value={p.query.unitId ?? ''} empty={f('unitAll')} onChange={(v) => p.set('birim', v || undefined)} />
       <select className="ui-input fbar__select" aria-label={f('source')} value={p.query.source ?? ''} onChange={(e) => p.set('kaynak', e.target.value || undefined)}>

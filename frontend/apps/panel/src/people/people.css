@@ -80,3 +80,6 @@
   color: var(--text-1);
   font-size: 13px;
 }
+
+/* Rol rozetleri: çoklu rolde hücre taşmasın, alt satıra sarsın. */
+.pl-roles { display: flex; flex-wrap: wrap; gap: 4px; }

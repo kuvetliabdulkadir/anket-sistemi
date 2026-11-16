@@ -1788,7 +1788,9 @@
       "phone": "Telefon",
       "phoneAll": "Telefon: tümü",
       "phoneYes": "Telefonu var",
-      "phoneNo": "Telefonu yok"
+      "phoneNo": "Telefonu yok",
+      "role": "Rol",
+      "roleAll": "Tüm roller"
     },
     "col": {
       "name": "Ad Soyad",
@@ -1802,7 +1804,8 @@
       "source": "Kaynak",
       "status": "Durum",
       "updated": "Son güncelleme",
-      "actions": "İşlemler"
+      "actions": "İşlemler",
+      "roles": "ROLLER"
     },
     "row": {
       "edit": "Düzenle",
@@ -1855,7 +1858,10 @@
       "smsHint": "Kapalıysa bu kişiye SMS gönderilmez.",
       "groups": "Gruplar",
       "noGroups": "Henüz statik grup yok.",
-      "dynamicNote": "Dinamik gruplara üyelik kuraldan gelir, buradan seçilmez."
+      "dynamicNote": "Dinamik gruplara üyelik kuraldan gelir, buradan seçilmez.",
+      "roles": "Roller",
+      "rolesHint": "Bir kişi birden çok rol taşıyabilir. Listedeki ilk rol birincil roldür; sicil/cari kod ve birim alanları ona göre değişir.",
+      "rolePassive": "Pasif rol"
     },
     "err": {
       "required": "Zorunlu alan.",

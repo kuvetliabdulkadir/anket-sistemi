@@ -23,6 +23,7 @@ import { BulkActions } from './BulkActions';
 import { PeopleFilters } from './PeopleFilters';
 import { PeopleCards, PeopleTable } from './PeopleList';
 import { usePeopleParams } from './usePeopleParams';
+import { roleName, usePersonRoles } from '../../hooks/usePersonRoles';
 import { useRowMenu } from './useRowMenu';
 import '../../surveys/list/list.css';
 import '../../dispatches/dispatches.css';
@@ -30,6 +31,7 @@ import '../people.css';
 
 export function PeoplePage({ canImport }: { canImport: boolean }) {
   const { t } = useTranslation('panel');
+  const { roles: katalog } = usePersonRoles();
   const p = usePeopleParams();
   const [sp, setSp] = useSearchParams();
   const wide = useMediaQuery('(min-width: 1000px)');
@@ -55,8 +57,9 @@ export function PeoplePage({ canImport }: { canImport: boolean }) {
   async function exportList() {
     const { items: rows } = await peopleApi.exportRows({ ...p.query, page: undefined });
     downloadXlsx(`kisiler_${new Date().toISOString().slice(0, 10)}`, [
-      [t('people.col.firstName'), t('people.col.lastName'), t('people.col.type'), t('people.col.unit'), t('people.col.phone'), t('people.col.ref'), t('people.col.sms'), t('people.col.source'), t('people.col.status')],
-      ...rows.map((r) => [r.firstName, r.lastName, t(`people.type.${r.type}`), r.unitName, r.phoneMasked ?? '', r.externalRef ?? '',
+      [t('people.col.firstName'), t('people.col.lastName'), t('people.col.roles'), t('people.col.unit'), t('people.col.phone'), t('people.col.ref'), t('people.col.sms'), t('people.col.source'), t('people.col.status')],
+      // Dışa aktarmada kişinin TÜM rolleri tek hücrede, virgülle.
+      ...rows.map((r) => [r.firstName, r.lastName, r.roles.map((c) => roleName(katalog, c)).join(', '), r.unitName, r.phoneMasked ?? '', r.externalRef ?? '',
         t(r.smsOk ? 'people.yes' : 'people.no'), t(`people.source.${r.source}`), t(r.active ? 'people.active' : 'people.inactive')]),
     ]);
   }

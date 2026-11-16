@@ -14,14 +14,20 @@ export function Note({ tone = 'info', children }: { tone?: 'info' | 'warn' | 'er
 }
 
 /** Radyo düğmesi gibi seçilen kart (role=radio; kapsayıcı role=radiogroup olmalı) */
-export function RadioCard({ checked, onSelect, disabled, icon, title, text }: {
-  checked: boolean; onSelect: () => void; disabled?: boolean; icon?: ReactNode; title: string; text?: string;
+/**
+ * Tek seçim (radio) ya da çoklu seçim (checkbox) kartı. `multi` yalnız erişilebilirlik
+ * rolünü değiştirir; görünüm aynı kalır — kişi kartındaki roller çoklu seçilebiliyor.
+ */
+export function RadioCard({ checked, onSelect, disabled, icon, title, text, multi }: {
+  checked: boolean; onSelect: () => void; disabled?: boolean; icon?: ReactNode; title: string; text?: string; multi?: boolean;
 }) {
   return (
     <button
       type="button"
-      role="radio"
+      role={multi ? 'checkbox' : 'radio'}
       aria-checked={checked}
+      // Kart içeriği ikon + başlık + açıklama; erişilebilir ad başlıktan gelsin.
+      aria-label={title}
       disabled={disabled}
       className={'radio-card' + (checked ? ' is-checked' : '')}
       onClick={onSelect}

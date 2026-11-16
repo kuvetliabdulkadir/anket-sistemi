@@ -1,18 +1,27 @@
 // Kişi listesi hücreleri: tür rozeti, maskeli telefon (izinle "Göster"), kaynak, SMS izni, durum.
 import { useState } from 'react';
 import { Check, Eye, EyeOff, Lock, X } from 'lucide-react';
-import { ApiError, peopleApi, type PersonListItem, type PersonType } from '@anket/api';
+import { ApiError, peopleApi, type PersonListItem } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Badge, type Tone } from '@anket/ui';
 import { StepUpDialog } from '../../components/StepUpDialog';
+import { roleName, usePersonRoles } from '../../hooks/usePersonRoles';
 import { RevealReasonDialog } from './RevealReasonDialog';
 import { useToast } from '../../toast';
 
-const TYPE_TONE: Record<PersonType, Tone> = { employee: 'info', customer: 'primary', stakeholder: 'neutral' };
+// Sistem rollerinin alışılmış renkleri; kurumun eklediği rol nötr görünür.
+const TYPE_TONE: Record<string, Tone> = { employee: 'info', customer: 'primary', stakeholder: 'neutral' };
 
-export function TypeBadge({ type }: { type: PersonType }) {
-  const { t } = useTranslation('panel');
-  return <Badge tone={TYPE_TONE[type]}>{t(`people.type.${type}`)}</Badge>;
+/** Kişinin TÜM rolleri. Tek rolü varsa tek rozet; çoklu rolde hepsi yan yana. */
+export function RoleBadges({ roles }: { roles: string[] }) {
+  const { roles: katalog } = usePersonRoles();
+  return (
+    <>
+      {roles.map((code) => (
+        <Badge key={code} tone={TYPE_TONE[code] ?? 'neutral'}>{roleName(katalog, code)}</Badge>
+      ))}
+    </>
+  );
 }
 
 /**

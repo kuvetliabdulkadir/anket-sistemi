@@ -1,16 +1,21 @@
-// Kişiler süzgeçleri adres çubuğunda (?q=ahmet&tur=calisan&birim=u4&durum=pasif&sayfa=2).
+// Kişiler süzgeçleri adres çubuğunda (?q=ahmet&rol=customer&birim=u4&durum=pasif&sayfa=2).
+//
+// Rol süzgeci artık ROL KODUNU taşıyor: roller kurumun kataloğundan geldiği için
+// Türkçe kısaltma eşlemesi (calisan/musteri/paydas) tutulamaz. Eski adresler çalışmaya
+// devam etsin diye `?tur=calisan` biçimi okunup koda çevriliyor.
 import { useSearchParams } from 'react-router';
-import type { PeopleQuery, PersonSource, PersonType } from '@anket/api';
+import type { PeopleQuery, PersonSource } from '@anket/api';
 
-const TYPE: Record<string, PersonType> = { calisan: 'employee', musteri: 'customer', paydas: 'stakeholder' };
-const TYPE_SLUG = Object.fromEntries(Object.entries(TYPE).map(([k, v]) => [v, k])) as Record<PersonType, string>;
+const ESKI_TUR: Record<string, string> = { calisan: 'employee', musteri: 'customer', paydas: 'stakeholder' };
 const STATUS: Record<string, PeopleQuery['status']> = { pasif: 'inactive', tumu: 'all' };
 
 export function usePeopleParams() {
   const [sp, setSp] = useSearchParams();
+  const rolParam = sp.get('rol') ?? sp.get('tur');
+  const rol = rolParam ? (ESKI_TUR[rolParam] ?? rolParam) : undefined;
   const query: PeopleQuery = {
     q: sp.get('q') ?? undefined,
-    type: TYPE[sp.get('tur') ?? ''],
+    roles: rol,
     unitId: sp.get('birim') ?? undefined,
     source: (sp.get('kaynak') as PersonSource | null) ?? undefined,
     status: STATUS[sp.get('durum') ?? ''] ?? 'active',
@@ -31,9 +36,14 @@ export function usePeopleParams() {
 
   return {
     query,
-    filtered: !!(query.q || query.type || query.unitId || query.source || query.phone || query.status !== 'active'),
+    rol,
+    filtered: !!(query.q || query.roles || query.unitId || query.source || query.phone || query.status !== 'active'),
     set,
-    setType: (v: PersonType | '') => set('tur', v ? TYPE_SLUG[v] : undefined),
+    setRole: (code: string) => {
+      // Eski `tur` parametresi kalmasın, iki süzgeç birden görünmesin.
+      if (sp.get('tur')) set('tur', undefined);
+      set('rol', code || undefined);
+    },
     setStatus: (v: NonNullable<PeopleQuery['status']>) => set('durum', v === 'active' ? undefined : v === 'inactive' ? 'pasif' : 'tumu'),
     clear: () => setSp(new URLSearchParams(), { replace: true }),
   };

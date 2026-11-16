@@ -3,7 +3,7 @@
 import type { PersonListItem } from '@anket/api';
 import { formatDate, useTranslation } from '@anket/i18n';
 import { Menu, type MenuItem } from '../../surveys/editor/Menu';
-import { PhoneCell, SourceCell, StatusCell, TypeBadge, YesNo } from './cells';
+import { PhoneCell, RoleBadges, SourceCell, StatusCell, YesNo } from './cells';
 
 interface Props {
   items: PersonListItem[];
@@ -41,7 +41,7 @@ export function PeopleTable({ items, canReveal, selected, onToggle, onToggleAll,
                 onChange={(e) => onToggleAll(e.target.checked)} />
             </th>
             <th scope="col">{c('name')}</th>
-            <th scope="col">{c('type')}</th>
+            <th scope="col">{c('roles')}</th>
             <th scope="col">{c('unit')}</th>
             <th scope="col">{c('phone')}</th>
             <th scope="col">{c('sms')}</th>
@@ -56,7 +56,7 @@ export function PeopleTable({ items, canReveal, selected, onToggle, onToggleAll,
             <tr key={p.id} className={selected.has(p.id) ? 'is-selected' : undefined}>
               <td className="table__check"><input type="checkbox" aria-label={t('people.select', { name: name(p) })} checked={selected.has(p.id)} onChange={() => onToggle(p.id)} /></td>
               <td><NameCell p={p} onOpen={onOpen} /></td>
-              <td><TypeBadge type={p.type} /></td>
+              <td className="pl-roles"><RoleBadges roles={p.roles} /></td>
               <td>{p.unitName}</td>
               <td><PhoneCell p={p} canReveal={canReveal} /></td>
               <td><YesNo on={p.smsOk} yes={t('people.smsYes')} no={t('people.smsNo')} /></td>
@@ -82,7 +82,7 @@ export function PeopleCards({ items, onOpen, menu }: Pick<Props, 'items' | 'onOp
             <NameCell p={p} onOpen={onOpen} />
             <Menu label={t('people.menu', { name: name(p) })} items={menu(p)} backLabel={t('surveys.actions.back')} />
           </div>
-          <div className="scard__badges"><TypeBadge type={p.type} />{!p.active && <StatusCell active={false} />}</div>
+          <div className="scard__badges"><RoleBadges roles={p.roles} />{!p.active && <StatusCell active={false} />}</div>
           <dl className="wcard__facts">
             <div><dt>{t('people.col.unit')}</dt><dd>{p.unitName}</dd></div>
             <div><dt>{t('people.col.phone')}</dt><dd className="table__num">{p.phoneMasked ?? t('people.noPhone')}</dd></div>
