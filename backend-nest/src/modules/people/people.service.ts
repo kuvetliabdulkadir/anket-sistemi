@@ -121,19 +121,27 @@ export class PeopleService {
   /**
    * Gövdedeki rol kodlarını yazılacak rol kimliklerine çevirir.
    *
-   * GEÇİŞ KURALI: alan gönderilmezse eklemede kişi `type` rolünü alır, düzenlemede
-   * mevcut roller KORUNUR (null döner). Rolleri sessizce silen bir yol bırakmamak için:
-   * rol eklemek serbest, silmek ancak alanı açıkça göndererek olur.
+   * GEÇİŞ KURALI: `roles` gönderilmezse kişinin rolleri SİLİNMEZ, yalnız `type` rolü
+   * kümeye eklenir. Böylece rolü bilmeyen eski bir çağrı (ya da "bu kişi artık müşteri
+   * de" demek isteyen bir ekran) kimsenin rolünü düşürmez.
+   *
+   * `roles` gönderilirse küme odur; ÇIKARILAN rol için ayrı kural işler
+   * (bkz. `rolCikarmaKurali`): eklemek serbest, geçmişe geçmiş rolü çıkarmak engelli.
    */
   private async rolKimlikleri(
     tenantId: string,
     dto: PersonBodyDto,
     mevcutKodlar: readonly string[] | null,
-  ): Promise<string[] | null> {
+  ): Promise<{ ids: string[]; codes: string[] } | null> {
     if (!dto.roles) {
-      if (mevcutKodlar !== null) return null; // düzenleme: dokunma
-      const sistem = await this.roles.byCodes(tenantId, [dto.type]);
-      return sistem.map((r) => r.id);
+      if (mevcutKodlar === null) {
+        const sistem = await this.roles.byCodes(tenantId, [dto.type]);
+        return { ids: sistem.map((r) => r.id), codes: sistem.map((r) => r.code) };
+      }
+      if (mevcutKodlar.includes(dto.type)) return null; // değişen bir şey yok
+
+      const hepsi = await this.roles.byCodes(tenantId, [...mevcutKodlar, dto.type]);
+      return { ids: hepsi.map((r) => r.id), codes: hepsi.map((r) => r.code) };
     }
 
     const istenen = [...new Set(dto.roles.map((r) => r.trim()).filter(Boolean))];
@@ -150,7 +158,28 @@ export class PeopleService {
     );
     if (yeniPasif.length > 0) throw peopleErrors.validation({ roles: 'passive' });
 
-    return bulunan.map((r) => r.id);
+    return { ids: bulunan.map((r) => r.id), codes: bulunan.map((r) => r.code) };
+  }
+
+  /**
+   * Rol çıkarma kuralı — eski "tür değiştirilemez" engelinin yerini alır.
+   *
+   * Rol EKLEMEK serbest: kişi zaten o işi yapıyordur, geçmişi bozmaz. ÇIKARMAK ise
+   * yalnız o rolle hiç davet/cevap üretilmemişse serbest; üretilmişse rapor kırılımı
+   * sahipsiz kalacağı için engellenir.
+   */
+  private async rolCikarmaKurali(
+    personId: string,
+    mevcutKodlar: readonly string[],
+    yeniKodlar: readonly string[],
+  ): Promise<void> {
+    const cikan = mevcutKodlar.filter((k) => !yeniKodlar.includes(k));
+    if (cikan.length === 0) return;
+
+    const kullanilan = await this.roles.usedCodes(personId, cikan);
+    if (kullanilan.length > 0) {
+      throw peopleErrors.validation({ roles: 'inUse' });
+    }
   }
 
   /** Liste + sayfa bilgisi + ekranın düğmeleri açmak için ihtiyaç duyduğu iki izin. */
@@ -268,7 +297,7 @@ export class PeopleService {
     const gruplar = await this.repo.staticGroupIds(user.tenantId, dto.groupIds);
     const gerekce = squash(dto.reason ?? '') || null;
     const telefon = phoneWrite(this.crypto, n.phone!);
-    const rolIdleri = (await this.rolKimlikleri(user.tenantId, dto, null)) ?? [];
+    const rolYazimi = await this.rolKimlikleri(user.tenantId, dto, null);
 
     const id = await this.cakismayiCevir(() =>
       this.repo.transaction(async (trx) => {
@@ -289,7 +318,7 @@ export class PeopleService {
           'manual',
         );
 
-        await this.roles.setPersonRoles(trx, yeniId, rolIdleri);
+        await this.roles.setPersonRoles(trx, yeniId, rolYazimi?.ids ?? []);
         await this.repo.moveAssignment(trx, yeniId, birim.id, new Date());
         await this.repo.setGroups(trx, yeniId, gruplar, []);
         await this.repo.appendHistory(trx, {
@@ -736,11 +765,9 @@ export class PeopleService {
     const gerekce = squash(dto.reason ?? '') || null;
     const telefon = n.phone ? phoneWrite(this.crypto, n.phone) : undefined;
     const degisenler = personChanges(kendisi, n, birim, telefon);
-    const rolIdleri = await this.rolKimlikleri(
-      user.tenantId,
-      dto,
-      await this.roles.personCodes(user.tenantId, kendisi.id),
-    );
+    const mevcutRoller = await this.roles.personCodes(user.tenantId, kendisi.id);
+    const rolYazimi = await this.rolKimlikleri(user.tenantId, dto, mevcutRoller);
+    if (rolYazimi) await this.rolCikarmaKurali(kendisi.id, mevcutRoller, rolYazimi.codes);
 
     await this.cakismayiCevir(() =>
       this.repo.transaction(async (trx) => {
@@ -757,7 +784,7 @@ export class PeopleService {
           phone: telefon,
         });
 
-        if (rolIdleri) await this.roles.setPersonRoles(trx, kendisi.id, rolIdleri);
+        if (rolYazimi) await this.roles.setPersonRoles(trx, kendisi.id, rolYazimi.ids);
         if (birim.id !== kendisi.unit_id) {
           await this.repo.moveAssignment(trx, kendisi.id, birim.id, new Date());
         }
@@ -849,7 +876,7 @@ export class PeopleService {
       conflicts,
       similar,
       inactive,
-      identity: identityIssue(kendisi, n, bidx, dto.type, dto.reason ?? null),
+      identity: identityIssue(kendisi, n, bidx, dto.reason ?? null),
       normalized: { firstName: n.first, lastName: n.last, phone: n.phone },
       phoneInvalid: n.phoneInvalid,
     };

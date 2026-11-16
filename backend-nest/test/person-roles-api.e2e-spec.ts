@@ -88,6 +88,11 @@ beforeEach(async () => {
 /** Sistem dışı rolleri ve onlara bağlı kişileri siler; sistem rolleri durur. */
 async function temizle(): Promise<void> {
   await pool.query(
+    `DELETE FROM dist.invitations WHERE person_id IN
+       (SELECT id FROM people.persons WHERE tenant_id = $1)`,
+    [tenantId],
+  );
+  await pool.query(
     `DELETE FROM people.person_roles WHERE person_id IN
        (SELECT id FROM people.persons WHERE tenant_id = $1)`,
     [tenantId],
@@ -498,6 +503,105 @@ describe('kişinin rolleri', () => {
       .expect(200);
 
     expect(res.body.roles).toEqual(['employee']);
+  });
+
+  /**
+   * Kişiye bir rolle davet üretir. Gönderim modülü henüz yok, bu yüzden anket → sürüm →
+   * gönderim zinciri doğrudan veritabanında kuruluyor; sınanan tek şey rol çıkarma kuralı.
+   */
+  async function davetUret(personId: string, rolKodu: string): Promise<void> {
+    const kullanici = (
+      await pool.query<{ id: string }>(
+        'SELECT id FROM iam.users WHERE tenant_id=$1 AND lower(email)=lower($2)',
+        [tenantId, ADMIN],
+      )
+    ).rows[0]!.id;
+
+    const anket = (
+      await pool.query<{ id: string }>(
+        `INSERT INTO survey.surveys (tenant_id, title, owner_id) VALUES ($1,'E2E Rol Anketi',$2)
+         RETURNING id`,
+        [tenantId, kullanici],
+      )
+    ).rows[0]!.id;
+    const surum = (
+      await pool.query<{ id: string }>(
+        'INSERT INTO survey.versions (survey_id, no) VALUES ($1,1) RETURNING id',
+        [anket],
+      )
+    ).rows[0]!.id;
+    const dalga = (
+      await pool.query<{ id: string }>(
+        `INSERT INTO dist.waves (tenant_id, version_id, name, audience_def, opens_at, closes_at, created_by)
+         VALUES ($1,$2,'E2E Rol Gönderimi','{}'::jsonb, now(), now() + interval '7 days', $3)
+         RETURNING id`,
+        [tenantId, surum, kullanici],
+      )
+    ).rows[0]!.id;
+
+    await pool.query(
+      `INSERT INTO dist.invitations
+         (wave_id, person_id, token_hash, unit_id_snap, unit_path_snap, person_type_snap)
+       VALUES ($1,$2,$3,$4,'e2e_roles_kok'::ltree,$5)`,
+      [dalga, personId, Buffer.from(`${personId}-${rolKodu}`.padEnd(32, 'x')), birimId, rolKodu],
+    );
+  }
+
+  it('o rolle davet üretilmişse rol çıkarılamaz', async () => {
+    // Eski "tür değiştirilemez" engelinin yerini alan kural: eklemek serbest, geçmişe
+    // geçmiş rolü çıkarmak engelli (rapor kırılımı sahipsiz kalmasın).
+    const oturum = await giris(ADMIN);
+    const eklenen = await sunucu
+      .post('/api/people')
+      .set('Cookie', oturum)
+      .send(kisiGovde({ roles: ['employee', 'customer'] }))
+      .expect(201);
+    await davetUret(eklenen.body.id as string, 'customer');
+
+    const res = await sunucu
+      .put(`/api/people/${eklenen.body.id}`)
+      .set('Cookie', oturum)
+      .send(kisiGovde({ roles: ['employee'], phone: '' }))
+      .expect(422);
+
+    expect(res.body.fields).toMatchObject({ roles: 'inUse' });
+  });
+
+  it('kullanılmamış rol çıkarılabilir', async () => {
+    const oturum = await giris(ADMIN);
+    const eklenen = await sunucu
+      .post('/api/people')
+      .set('Cookie', oturum)
+      .send(kisiGovde({ roles: ['employee', 'customer'] }))
+      .expect(201);
+    await davetUret(eklenen.body.id as string, 'employee');
+
+    const res = await sunucu
+      .put(`/api/people/${eklenen.body.id}`)
+      .set('Cookie', oturum)
+      .send(kisiGovde({ roles: ['employee'], phone: '' }))
+      .expect(200);
+
+    expect(res.body.roles).toEqual(['employee']);
+  });
+
+  it('tür değişikliği artık engel değil, rol EKLİYOR', async () => {
+    // Eskiden bu istek 409 PERSON_IDENTITY { identity: 'typeChange' } ile dönüyordu.
+    const oturum = await giris(ADMIN);
+    const eklenen = await sunucu
+      .post('/api/people')
+      .set('Cookie', oturum)
+      .send(kisiGovde())
+      .expect(201);
+
+    const res = await sunucu
+      .put(`/api/people/${eklenen.body.id}`)
+      .set('Cookie', oturum)
+      .send(kisiGovde({ type: 'customer', phone: '' }))
+      .expect(200);
+
+    expect(res.body.type).toBe('customer');
+    expect(res.body.roles).toEqual(['employee', 'customer']); // eski rol DÜŞMEDİ
   });
 
   it('rol süzgeci kişiyi rollerinden BİRİYLE bulur', async () => {

@@ -95,6 +95,29 @@ export class PersonRolesRepository {
     `.execute(trx);
   }
 
+  /**
+   * Verilen kodlardan hangileri bu kişi için GEÇMİŞE geçmiş: davet ya da cevap o rolle
+   * etiketlenmiş. Böyle bir rol kişiden çıkarılamaz, yoksa geçmiş rapor kırılımı
+   * sahipsiz kalır.
+   *
+   * Not: iki kolon da Faz 3'e kadar boş (gönderim modülü henüz yok), yani kural bugün
+   * hiçbir satırı engellemiyor. Buraya şimdi yazılmasının sebebi, o modül gelince
+   * kuralın kendiliğinden yürürlüğe girmesi.
+   */
+  async usedCodes(personId: string, codes: readonly string[]): Promise<string[]> {
+    if (codes.length === 0) return [];
+    const { rows } = await sql<{ code: string }>`
+      SELECT DISTINCT kod AS code FROM (
+        SELECT person_type AS kod FROM resp.responses WHERE person_id = ${personId}::bigint
+        UNION ALL
+        SELECT person_type_snap AS kod FROM dist.invitations WHERE person_id = ${personId}::bigint
+      ) k
+       WHERE kod = ANY(${[...codes]}::text[])
+    `.execute(this.db);
+
+    return rows.map((r) => r.code);
+  }
+
   /** Kişinin bugünkü rol kodları. */
   async personCodes(tenantId: string, personId: string): Promise<string[]> {
     const { rows } = await sql<{ code: string }>`

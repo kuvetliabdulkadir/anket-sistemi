@@ -140,9 +140,14 @@ export function personChanges(
 
 /**
  * Kimlik değişikliği kuralları (yalnız düzenlemede):
- *   - tür değişimi      → engel (çalışan kaydı müşteriye çevrilemez; raporlar buna bağlı)
  *   - ad + telefon      → engel (bu artık başka biri; yeni kayıt açılmalı)
  *   - yalnız ad         → gerekçe ister (evlilik, yazım düzeltmesi…)
+ *
+ * TÜR DEĞİŞİMİ artık burada engellenmiyor. Çoklu rolle birlikte "çalışan müşteri olamaz"
+ * kuralı anlamını yitirdi: kişi ikisi birden olabilir. Yerini alan kural rol ÇIKARMA
+ * kuralı (people.service → rolKimlikleri/rolCikarmaKurali): rol eklemek serbest, o rolle
+ * davet/cevap üretilmiş bir rolü çıkarmak engelli. Sözleşmedeki `typeChange` değeri
+ * sahte API'de hâlâ üretildiği için tipte duruyor; sunucu artık döndürmüyor.
  *
  * Telefonun değişip değişmediği kör indeksle anlaşılır: numara ÇÖZÜLMEZ.
  */
@@ -150,7 +155,6 @@ export function identityIssue(
   kendisi: ExistingPerson | null,
   n: Normalized,
   bidx: Buffer | null,
-  yeniTur: PersonType,
   gerekce: string | null,
 ): IdentityIssue {
   if (!kendisi) return null;
@@ -159,7 +163,6 @@ export function identityIssue(
     trLower(`${kendisi.first_name} ${kendisi.last_name}`) !== trLower(`${n.first} ${n.last}`);
   const telefonDegisti = bidx ? !kendisi.phone_bidx || !bidx.equals(kendisi.phone_bidx) : false;
 
-  if (kendisi.type !== yeniTur) return 'typeChange';
   if (adDegisti && telefonDegisti) return 'blocked';
   if (adDegisti && !squash(gerekce ?? '')) return 'reasonRequired';
   return null;

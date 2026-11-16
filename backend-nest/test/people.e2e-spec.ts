@@ -669,7 +669,9 @@ describe('kaydetme öncesi kontrol (check)', () => {
       ).body.identity;
 
     expect(await kontrol({})).toBeNull();
-    expect(await kontrol({ type: 'customer' })).toBe('typeChange');
+    // Tür değişimi artık kimlik engeli DEĞİL: çoklu rolle kişi hem çalışan hem müşteri
+    // olabiliyor, tür değiştirmek rol ekliyor (bkz. person-roles-api.e2e-spec.ts).
+    expect(await kontrol({ type: 'customer' })).toBeNull();
     expect(await kontrol({ lastName: 'Demir' })).toBe('reasonRequired');
     expect(await kontrol({ lastName: 'Demir', reason: 'Evlilik' })).toBeNull();
     expect(await kontrol({ lastName: 'Demir', phone: '0532 444 00 09', reason: 'Evlilik' })).toBe(
@@ -878,7 +880,6 @@ describe('kişi düzenleme', () => {
           .expect(409)
       ).body.fields.identity;
 
-    expect(await dene({ type: 'stakeholder' })).toBe('typeChange');
     expect(await dene({ lastName: 'Demir' })).toBe('reasonRequired');
     expect(await dene({ lastName: 'Demir', phone: '0532 999 00 09', reason: 'Evlilik' })).toBe(
       'blocked',
