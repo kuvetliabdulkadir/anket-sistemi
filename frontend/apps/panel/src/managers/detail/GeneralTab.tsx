@@ -4,6 +4,7 @@ import type { ManagerDetail, ManagerListItem } from '@anket/api';
 import { formatDateTime, useTranslation } from '@anket/i18n';
 import { Field, Switch } from '@anket/ui';
 import { Note } from '../../components/formBits';
+import { SearchSelect } from '../../components/SearchSelect';
 import { StatusBadge } from '../list/ManagerTable';
 import type { ManagerForm } from './useManagerForm';
 
@@ -49,10 +50,16 @@ export function GeneralTab({ d, f, all, adminCount, error }: Props) {
       <section className="ui-card detail-card pform">
         <h2 className="detail-card__title">{t('mgr.gen.hierarchy')}</h2>
         <Field label={t('mgr.col.parent')} htmlFor="mg-parent" error={error}>
-          <select id="mg-parent" className="ui-input" value={form.parentId ?? ''} onChange={(e) => f.patch({ parentId: e.target.value || null })}>
-            <option value="">{t('mgr.gen.noParent')}</option>
-            {options.map((m) => <option key={m.id} value={m.id}>{m.name}{m.isAdmin ? ` (${t('mgr.admin')})` : ''}</option>)}
-          </select>
+          {/* Aramalı seçici: yönetici sayısı arttıkça tarayıcının <select> listesi ekranı kaplıyordu */}
+          <SearchSelect
+            id="mg-parent"
+            value={form.parentId ?? ''}
+            emptyLabel={t('mgr.gen.noParent')}
+            noMatch={t('mgr.gen.parentNoMatch')}
+            placeholder={t('mgr.gen.parentSearch')}
+            options={options.map((m) => ({ value: m.id, label: m.name + (m.isAdmin ? ` (${t('mgr.admin')})` : '') }))}
+            onChange={(v) => f.patch({ parentId: v || null })}
+          />
         </Field>
         <Note>{t('mgr.gen.parentNote')}</Note>
       </section>

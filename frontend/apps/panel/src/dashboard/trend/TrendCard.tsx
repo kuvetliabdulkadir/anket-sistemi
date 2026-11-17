@@ -1,6 +1,7 @@
 // Katılım eğilimi kartı (tasarım 7.1): kapsam (tüm anketlerim / otomatik / tek anket), zaman birimi
 // (haftalık / aylık; günlük yok), grafik ↔ tablo. Dönem üstteki dönem seçicisinden gelir.
 // Kilitli anket seçicide görünür ama seçilemez; grafik yalnız katılım sayısı/oranı gösterir, cevap içeriği yok.
+import { Select } from '../../components/Select';
 import { useState } from 'react';
 import { TrendingUp } from 'lucide-react';
 import type { DashPeriod, TrendScope, TrendUnit } from '@anket/api';
@@ -28,7 +29,7 @@ export function TrendCard({ period }: { period: DashPeriod }) {
 
   const controls = (
     <div className="trend__controls">
-      <select className="ui-input trend__scope" aria-label={t('dash.trend.scope')} value={scope} onChange={(e) => setScope(e.target.value)}>
+      <Select className="ui-input trend__scope" aria-label={t('dash.trend.scope')} value={scope} onChange={(e) => setScope(e.target.value)}>
         <option value="all">{t('dash.trend.all')}</option>
         {auto && <option value="automations">{t('dash.trend.automations')}</option>}
         {options.map((o) => (
@@ -36,7 +37,7 @@ export function TrendCard({ period }: { period: DashPeriod }) {
             {o.locked ? t('dash.trend.lockedOption', { title: o.title }) : o.title}
           </option>
         ))}
-      </select>
+      </Select>
       <div className="seg" role="group" aria-label={t('dash.trend.unit')}>
         {(['week', 'month'] as TrendUnit[]).map((u) => (
           <button key={u} type="button" className={'seg__btn' + (unit === u ? ' is-active' : '')} aria-pressed={unit === u} onClick={() => setUnit(u)}>

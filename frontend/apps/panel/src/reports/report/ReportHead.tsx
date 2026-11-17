@@ -1,6 +1,7 @@
 // Rapor başlığı: anket adı, gönderim seçici, Excel / PDF düğmeleri ve bilgi satırı
 // ("Anonim · 34/50 katılım · Sonuçlar 30 cevapla güncellendi · sonraki güncelleme 4 yeni cevapta").
 // Kilitliyken çıktı düğmeleri kapalıdır ve katılım sayısı yazmaz (K16).
+import { Select } from '../../components/Select';
 import { FileSpreadsheet, FileText } from 'lucide-react';
 import type { ExportFormat, ReportSummary } from '@anket/api';
 import { formatDateTime, useTranslation } from '@anket/i18n';
@@ -22,11 +23,11 @@ function WavePicker({ r, onWave }: Pick<Props, 'r' | 'onWave'>) {
   return (
     <label className="rhead__wave">
       <span className="sr-only">{t('reports.wave.label')}</span>
-      <select className="ui-input" value={r.waveId ?? ''} disabled={off} title={off ? t('reports.wave.anonHint') : undefined}
+      <Select className="ui-input" value={r.waveId ?? ''} disabled={off} title={off ? t('reports.wave.anonHint') : undefined}
         onChange={(e) => onWave(e.target.value || null)}>
         <option value="">{t('reports.wave.all', { count: r.waves.length })}</option>
         {r.waves.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-      </select>
+      </Select>
     </label>
   );
 }

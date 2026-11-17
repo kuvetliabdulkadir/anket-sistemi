@@ -1,6 +1,7 @@
 // SMS sağlayıcı sekmesi (tasarım 7.9-2): Sağlayıcı ayarları · Bağlantı durumu (bakiye, son başarılı gönderim) · Test SMS.
 // Parola/API anahtarı hiçbir zaman gösterilmez: "Değiştir" ile yeni değer girilir, boş bırakılırsa eskisi korunur.
 // "Sahte sürücü (log)" yalnız geliştirme/tanıtım ortamında listelenir.
+import { Select } from '../../components/Select';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CircleCheck, CircleX, KeyRound, RefreshCw, Send } from 'lucide-react';
@@ -37,9 +38,9 @@ function ProviderCard() {
       {d && (
         <div className="pform">
           <Field label={t('set.sms.driver')} htmlFor="ss-drv" error={err('driver')}>
-            <select id="ss-drv" className="ui-input" value={d.driver} onChange={(e) => f.set({ driver: e.target.value })}>
+            <Select id="ss-drv" className="ui-input" value={d.driver} onChange={(e) => f.set({ driver: e.target.value })}>
               {drivers.data?.filter((x) => !x.devOnly || API_MODE === 'mock').map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-            </select>
+            </Select>
           </Field>
           {fake && <Note tone="warn">{t('set.sms.fakeNote')}</Note>}
           <Field label={t('set.sms.apiUrl')} htmlFor="ss-url" error={err('apiUrl')}>

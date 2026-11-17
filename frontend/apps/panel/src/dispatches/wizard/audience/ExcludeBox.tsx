@@ -1,4 +1,5 @@
 // Hariç tut: seçilen kitleden çıkarılacak kişi ve gruplar (çip olarak listelenir, × ile geri alınır).
+import { Select } from '../../../components/Select';
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import type { AudienceScope, AudienceSpec } from '@anket/api';
@@ -64,7 +65,7 @@ export function ExcludeBox({ spec, scope, names, onChange }: Props) {
             </ul>
           )}
         </div>
-        <select
+        <Select
           className="ui-input wz-exclude__group"
           aria-label={t('wizard.aud.excludeGroup')}
           value=""
@@ -72,7 +73,7 @@ export function ExcludeBox({ spec, scope, names, onChange }: Props) {
         >
           <option value="">{t('wizard.aud.excludeGroup')}</option>
           {scope.groups.filter((g) => !spec.excludeGroups.includes(g.id)).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-        </select>
+        </Select>
       </div>
       {(spec.excludePeople.length > 0 || spec.excludeGroups.length > 0) && (
         <ul className="wz-chips">

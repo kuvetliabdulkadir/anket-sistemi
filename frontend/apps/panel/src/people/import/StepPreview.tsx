@@ -1,6 +1,7 @@
 // İçe aktarma ③ Önizleme ve doğrulama: sayaç kartları (Geçerli · Uyarılı · Hatalı · Değişmeyecek · Olası tekrar),
 // sekmeli tablo (Satır no · Ad · Durum · Ayrıntı). Olası tekrar satırlarında karar verilmeden "Devam" açılmaz.
 // Aynı dosya daha önce yüklendiyse uyarı; hatalı satırlar düzeltilip tekrar yüklenmek üzere indirilebilir.
+import { Select } from '../../components/Select';
 import { useState } from 'react';
 import { FileDown } from 'lucide-react';
 import type { DupDecision, PeopleImportPreview, RowResult } from '@anket/api';
@@ -74,7 +75,7 @@ export function StepPreview({ p, skippedRows, decisions, setDecision }: Props) {
                     {r.status === 'duplicate' && (
                       <label className="imp-dup">
                         <span className="muted small">{f('dupWith', { list: r.candidates.map((c) => `${c.name} (${c.unit}${c.phoneLast4 ? `, •••• ${c.phoneLast4}` : ''})`).join(', ') })}</span>
-                        <select className="ui-input" aria-label={f('decisionFor', { n: r.rowNo })} value={decisions[r.rowNo] ? `${decisions[r.rowNo].action}:${decisions[r.rowNo].targetId ?? ''}` : ''}
+                        <Select className="ui-input" aria-label={f('decisionFor', { n: r.rowNo })} value={decisions[r.rowNo] ? `${decisions[r.rowNo].action}:${decisions[r.rowNo].targetId ?? ''}` : ''}
                           onChange={(e) => {
                             const [action, targetId] = e.target.value.split(':');
                             setDecision(r.rowNo, action ? { action: action as DupDecision, targetId: targetId || undefined } : null);
@@ -83,7 +84,7 @@ export function StepPreview({ p, skippedRows, decisions, setDecision }: Props) {
                           {r.candidates.map((c) => <option key={c.id} value={`update:${c.id}`}>{f('updateExisting', { name: c.name })}</option>)}
                           <option value="new:">{f('addAsNew')}</option>
                           <option value="skip:">{f('skip')}</option>
-                        </select>
+                        </Select>
                       </label>
                     )}
                   </td>

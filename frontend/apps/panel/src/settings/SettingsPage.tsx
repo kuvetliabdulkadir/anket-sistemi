@@ -8,6 +8,7 @@
 //   tabs.ts             sekme listesi (adres, ikon, kim görür)
 //   settings.css        bu ekranın stilleri
 //   general/ sms/ templates/ fill/ portal/ sources/ retention/ tags/ categories/   sekmeler
+import { Select } from '../components/Select';
 import { useCallback, useRef, useState } from 'react';
 import { Navigate, NavLink, useNavigate, useParams } from 'react-router';
 import { useTranslation } from '@anket/i18n';
@@ -57,9 +58,9 @@ export function SettingsPage() {
         </nav>
         <label className="setnav-mobile">
           <span className="sr-only">{t('set.navLabel')}</span>
-          <select className="ui-input" value={current.slug} onChange={(e) => go(e.target.value)}>
+          <Select className="ui-input" value={current.slug} onChange={(e) => go(e.target.value)}>
             {tabs.map((x) => <option key={x.slug} value={x.slug}>{t(`set.tab.${x.slug}`)}</option>)}
-          </select>
+          </Select>
         </label>
         <div className="setmain">
           <DirtyContext.Provider value={report}>

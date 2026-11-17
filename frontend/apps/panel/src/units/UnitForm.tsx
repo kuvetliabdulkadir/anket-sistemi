@@ -1,6 +1,7 @@
 // Birim formu (çekmece): Ad*, Tür* (birim türleri listesinden), Üst birim* (ağaç seçici; düzenlemede "Taşı" ile değişir),
 // Kod (benzersiz), bayi gibi davranan türlerde şehir/adres/iletişim. Aynı üst birim altında aynı adlı iki birim açılamaz
 // (büyük/küçük harf ve Türkçe karakter duyarsız) — kontrol sunucuda, hata alanın altında gösterilir.
+import { Select } from '../components/Select';
 import { useEffect, useState } from 'react';
 import { ApiError, unitsApi, type UnitBody, type UnitTree } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
@@ -75,9 +76,9 @@ export function UnitForm({ open, editId, parentId, tree, onClose, onSaved }: Pro
           <input id="u-name" className="ui-input" value={b.name} onChange={(e) => setB({ ...b, name: e.target.value })} />
         </Field>
         <Field label={f('type')} htmlFor="u-type" error={errors.typeId}>
-          <select id="u-type" className="ui-input" value={b.typeId} onChange={(e) => setB({ ...b, typeId: e.target.value })}>
+          <Select id="u-type" className="ui-input" value={b.typeId} onChange={(e) => setB({ ...b, typeId: e.target.value })}>
             {tree.types.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-          </select>
+          </Select>
         </Field>
         <Field label={f('parent')} htmlFor="u-parent" error={errors.parentId} hint={editId ? f('parentHint') : undefined}>
           <UnitSelect id="u-parent" units={tree.units} value={b.parentId} empty={f('pick')} disabled={!!editId} onChange={(v) => setB({ ...b, parentId: v })} />

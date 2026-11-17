@@ -797,6 +797,15 @@ a { text-decoration: none; }
 .combo__label {
   flex: 1;
 }
+.combo__opt.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+/* Süzgeç ve toplu işlem çubuğunda (eskiden <select> sınıfları) kap küçülüp kaybolmasın,
+   kutu kabın yüksekliğini alsın. */
+.combo.fbar__select { min-width: 160px; }
+.combo.bulkbar__select { min-width: 140px; }
+.bulkbar__select .combo__input { height: 32px; }
 .color-pick {
   display: flex;
   flex-wrap: wrap;

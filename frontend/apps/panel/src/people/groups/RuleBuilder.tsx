@@ -1,5 +1,6 @@
 // Dinamik grup kural kurucusu (tasarım 7.6.3): [Birim ▾] [şunun altında ▾] [Üretim Tesisi] VE [Tür] [=] [Çalışan].
 // Koşullar VE ile bağlanır. Canlı "Şu an 214 kişi" sayacı ve "Kişileri gör" (ilk 20 kişi).
+import { Select } from '../../components/Select';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
@@ -53,19 +54,19 @@ export function RuleBuilder({ rules, set, units, groupId }: { rules: GroupRule[]
       {rules.map((r, i) => (
         <div key={i} className="rules__row">
           <span className="rules__and">{i === 0 ? f('where') : f('and')}</span>
-          <select className="ui-input" aria-label={f('fieldLabel')} value={r.field} onChange={(e) => patch(i, blank(e.target.value as GroupRule['field'], firstRole))}>
+          <Select className="ui-input" aria-label={f('fieldLabel')} value={r.field} onChange={(e) => patch(i, blank(e.target.value as GroupRule['field'], firstRole))}>
             {FIELDS.map((x) => <option key={x} value={x}>{f(`field.${x}`)}</option>)}
-          </select>
-          <select className="ui-input" aria-label={f('opLabel')} value={r.op} onChange={(e) => patch(i, { op: e.target.value as GroupRule['op'] })}>
+          </Select>
+          <Select className="ui-input" aria-label={f('opLabel')} value={r.op} onChange={(e) => patch(i, { op: e.target.value as GroupRule['op'] })}>
             {OPS[r.field].map((x) => <option key={x} value={x}>{f(`op.${x}`)}</option>)}
-          </select>
+          </Select>
           {r.field === 'unit' ? (
             /* only: pasif birim YENİ kural için seçilemez, kayıtlı değer görünür. */
             <UnitSelect units={units} aria-label={f('value')} value={r.value} empty={f('pick')} only={(u) => u.active} onChange={(v) => patch(i, { value: v })} />
           ) : (
-            <select className="ui-input" aria-label={f('value')} value={r.value} onChange={(e) => patch(i, { value: e.target.value })}>
+            <Select className="ui-input" aria-label={f('value')} value={r.value} onChange={(e) => patch(i, { value: e.target.value })}>
               {(r.field === 'type' ? roleValues(r.value) : SOURCES).map((x) => <option key={x} value={x}>{valueLabel(r.field, x)}</option>)}
-            </select>
+            </Select>
           )}
           <button type="button" className="icon-btn" aria-label={f('remove')} onClick={() => set(rules.filter((_, j) => j !== i))}><Trash2 size={16} /></button>
         </div>

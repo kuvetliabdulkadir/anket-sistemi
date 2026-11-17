@@ -1,4 +1,7 @@
 {
+  "select": {
+    "noMatch": "Eşleşen seçenek yok."
+  },
   "menu": {
     "pending": "Bekleyen Anketlerim",
     "dashboard": "Genel Bakış",
@@ -2214,6 +2217,7 @@
   "units": {
     "inactiveTag": "pasif",
     "outOfScopeOption": "Kapsam dışı birim",
+    "noMatch": "Eşleşen birim yok.",
     "loadError": "Birimler yüklenemedi.",
     "add": "Birim ekle",
     "typesBtn": "Birim türleri",

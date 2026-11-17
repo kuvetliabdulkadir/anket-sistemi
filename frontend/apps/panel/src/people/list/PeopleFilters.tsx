@@ -1,4 +1,5 @@
 // Kişiler süzgeç çubuğu: arama (ad, sicil/cari kod, telefonun son 4 hanesi), tür, birim, kaynak, durum, telefon, panel hesabı.
+import { Select } from '../../components/Select';
 import { useEffect, useState } from 'react';
 import { Search } from 'lucide-react';
 import type { PeopleQuery, PersonSource, UnitNode } from '@anket/api';
@@ -30,25 +31,25 @@ export function PeopleFilters({ p, units }: { p: PeopleParams; units: UnitNode[]
       </label>
       {/* Rol süzgeci: kişi SEÇİLEN ROLÜ taşıyorsa listeye girer (birincil olması gerekmez).
           Pasif rol de listede: o rolü taşıyan kişiler hâlâ aranabilmeli. */}
-      <select className="ui-input fbar__select" aria-label={f('role')} value={p.rol ?? ''} onChange={(e) => p.setRole(e.target.value)}>
+      <Select className="ui-input fbar__select" aria-label={f('role')} value={p.rol ?? ''} onChange={(e) => p.setRole(e.target.value)}>
         <option value="">{f('roleAll')}</option>
         {roles.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}
-      </select>
+      </Select>
       <UnitSelect units={units} className="fbar__select" aria-label={f('unit')} value={p.query.unitId ?? ''} empty={f('unitAll')} onChange={(v) => p.set('birim', v || undefined)} />
-      <select className="ui-input fbar__select" aria-label={f('source')} value={p.query.source ?? ''} onChange={(e) => p.set('kaynak', e.target.value || undefined)}>
+      <Select className="ui-input fbar__select" aria-label={f('source')} value={p.query.source ?? ''} onChange={(e) => p.set('kaynak', e.target.value || undefined)}>
         <option value="">{f('sourceAll')}</option>
         {SOURCES.map((x) => <option key={x} value={x}>{t(`people.source.${x}`)}</option>)}
-      </select>
-      <select className="ui-input fbar__select" aria-label={f('status')} value={p.query.status} onChange={(e) => p.setStatus(e.target.value as NonNullable<PeopleQuery['status']>)}>
+      </Select>
+      <Select className="ui-input fbar__select" aria-label={f('status')} value={p.query.status} onChange={(e) => p.setStatus(e.target.value as NonNullable<PeopleQuery['status']>)}>
         <option value="active">{f('active')}</option>
         <option value="inactive">{f('inactive')}</option>
         <option value="all">{f('statusAll')}</option>
-      </select>
-      <select className="ui-input fbar__select" aria-label={f('phone')} value={p.query.phone ?? ''} onChange={(e) => p.set('telefon', e.target.value || undefined)}>
+      </Select>
+      <Select className="ui-input fbar__select" aria-label={f('phone')} value={p.query.phone ?? ''} onChange={(e) => p.set('telefon', e.target.value || undefined)}>
         <option value="">{f('phoneAll')}</option>
         <option value="yes">{f('phoneYes')}</option>
         <option value="no">{f('phoneNo')}</option>
-      </select>
+      </Select>
       {p.filtered && <Button variant="ghost" size="sm" onClick={() => { setQ(''); p.clear(); }}>{t('surveys.clearFilters')}</Button>}
     </div>
   );

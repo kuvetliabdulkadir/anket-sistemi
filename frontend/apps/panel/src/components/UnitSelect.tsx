@@ -3,6 +3,7 @@
 import type { SelectHTMLAttributes } from 'react';
 import type { UnitNode } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
+import { SearchSelect, type SearchOption } from './SearchSelect';
 
 /** Ağacı derinlik-önce sıraya dizer: [birim, derinlik] */
 export function treeOrder(units: UnitNode[]): [UnitNode, number][] {
@@ -44,21 +45,37 @@ interface Props extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'onChange'
   only?: (u: UnitNode) => boolean; // ör. yalnız bayi gibi davranan türler
 }
 
-export function UnitSelect({ units, value, onChange, empty, exclude, only, className = '', ...rest }: Props) {
+/**
+ * Aranabilir birim seçici. Birim ağacı yüzlerce satır olabildiği için tarayıcının <select>
+ * kutusu (ekranı kaplıyordu) yerine SearchSelect: liste en fazla 240px, yazarak süzülür.
+ * Ağaç girintisi listede korunur.
+ */
+export function UnitSelect({ units, value, onChange, empty, exclude, only, className = '', id, disabled, ...rest }: Props) {
   const { t } = useTranslation('panel');
   const off = exclude ? descendants(units, exclude) : new Set<string>();
   // Seçili birim listede yoksa (kapsam dışında kalmış kayıtlı bir değer) kutu sessizce
   // boş görünürdü; kullanıcı kuralın silindiğini sanır. Değer korunuyor, nedeni yazılıyor.
   const disi = value !== '' && !units.some((u) => u.id === value);
+  const options: SearchOption[] = [
+    ...(disi ? [{ value, label: t('units.outOfScopeOption'), disabled: true }] : []),
+    ...treeOrder(units).map(([u, d]): SearchOption => ({
+      value: u.id,
+      label: `${u.name}${u.active ? '' : ` (${t('units.inactiveTag')})`}`,
+      indent: d,
+      disabled: off.has(u.id) || (only ? !only(u) : false),
+    })),
+  ];
   return (
-    <select {...rest} className={`ui-input ${className}`} value={value} onChange={(e) => onChange(e.target.value)}>
-      {empty !== undefined && <option value="">{empty}</option>}
-      {disi && <option value={value} disabled>{t('units.outOfScopeOption')}</option>}
-      {treeOrder(units).map(([u, d]) => (
-        <option key={u.id} value={u.id} disabled={off.has(u.id) || (only ? !only(u) : false)}>
-          {'\u00a0\u00a0\u00a0'.repeat(d)}{u.name}{u.active ? '' : ` (${t('units.inactiveTag')})`}
-        </option>
-      ))}
-    </select>
+    <SearchSelect
+      id={id}
+      className={className}
+      aria-label={rest['aria-label']}
+      value={value}
+      options={options}
+      emptyLabel={empty}
+      noMatch={t('units.noMatch')}
+      disabled={disabled}
+      onChange={onChange}
+    />
   );
 }

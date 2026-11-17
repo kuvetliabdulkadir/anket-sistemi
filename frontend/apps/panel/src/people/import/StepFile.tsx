@@ -1,5 +1,6 @@
 // İçe aktarma ① Dosya: sürükle-bırak, "Örnek şablonu indir" (zorunlu değil), sayfa seçici, başlık satırı (otomatik bulunur,
 // yanlışsa önizlemede doğru satıra tıklanır), CSV'de "Karakterler bozuk mu? Kodlamayı değiştir".
+import { Select } from '../../components/Select';
 import { useRef, useState, type DragEvent } from 'react';
 import { FileSpreadsheet, UploadCloud } from 'lucide-react';
 import { useTranslation } from '@anket/i18n';
@@ -75,19 +76,19 @@ export function StepFile({ state, error, busy, onFile, onChange, template = true
             {state.sheets.length > 1 && (
               <label className="imp-inline">
                 <span>{f('sheet')}</span>
-                <select className="ui-input" value={state.sheet} onChange={(e) => onChange({ sheet: Number(e.target.value), headerRow: 0 })}>
+                <Select className="ui-input" value={state.sheet} onChange={(e) => onChange({ sheet: Number(e.target.value), headerRow: 0 })}>
                   {state.sheets.map((s, i) => <option key={i} value={i}>{s.name}</option>)}
-                </select>
+                </Select>
               </label>
             )}
             {/* Kodlama kendiliğinden sezilir (sheetReader.decodeCsv); kutu yalnız yanlış sezdiğinde açılır */}
             {state.encoding && encOpen && (
               <label className="imp-inline">
                 <span>{f('encoding')}</span>
-                <select className="ui-input" value={state.encoding} onChange={(e) => onFile(state.file, e.target.value as CsvEncoding)}>
+                <Select className="ui-input" value={state.encoding} onChange={(e) => onFile(state.file, e.target.value as CsvEncoding)}>
                   <option value="utf-8">UTF-8</option>
                   <option value="windows-1254">{f('turkish')}</option>
-                </select>
+                </Select>
               </label>
             )}
           </div>

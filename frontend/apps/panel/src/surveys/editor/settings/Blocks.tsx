@@ -1,4 +1,5 @@
 // Sağ paneldeki tipe özel ayar blokları (tasarım 5.1 tablo). Hangi tipte hangileri çıkacağı TYPE_META[tip].settings'te.
+import { Select } from '../../../components/Select';
 import { Plus, X } from 'lucide-react';
 import type { PrivacyMode, Question } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
@@ -113,9 +114,9 @@ export function Block({ block, q, privacy, onChange, readOnly }: { block: Settin
       return (
         <>
           <Field label={t('editor.s.format')} htmlFor="s-format">
-            <select id="s-format" className="ui-input" value={q.format ?? 'free'} onChange={(e) => onChange({ format: e.target.value as Question['format'] })}>
+            <Select id="s-format" className="ui-input" value={q.format ?? 'free'} onChange={(e) => onChange({ format: e.target.value as Question['format'] })}>
               {(['free', 'email', 'phone'] as const).map((f) => <option key={f} value={f}>{t(`editor.s.formatOpt.${f}`)}</option>)}
-            </select>
+            </Select>
           </Field>
           {privacy === 'anonymous' && q.format && q.format !== 'free' && <Note warn>{t('issue.ANON_CONTACT_FORMAT')}</Note>}
         </>

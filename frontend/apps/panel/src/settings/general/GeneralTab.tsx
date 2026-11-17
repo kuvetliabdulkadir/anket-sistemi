@@ -1,5 +1,6 @@
 // Genel sekmesi (tasarım 7.9-1): Şirket (ad, logo, dil, saat dilimi) · Sonuç eşiği alt sınırı (K3) · Destek iletişimi.
 // Üç kart aynı ayar kaydını paylaşır; her kart yalnız kendi alanlarını kaydeder.
+import { Select } from '../../components/Select';
 import { useRef, useState } from 'react';
 import { ImageUp, Trash2 } from 'lucide-react';
 import { settingsApi, type GeneralSettings } from '@anket/api';
@@ -55,10 +56,10 @@ function CompanyCard() {
           </Field>
           <div className="pform__row">
             <Field label={t('set.gen.language')} htmlFor="sg-lang">
-              <select id="sg-lang" className="ui-input" value={d.language} onChange={() => {}}>
+              <Select id="sg-lang" className="ui-input" value={d.language} onChange={() => {}}>
                 <option value="tr">Türkçe</option>
                 <option value="en" disabled>{t('set.gen.english')}</option>
-              </select>
+              </Select>
             </Field>
             <Field label={t('set.gen.timezone')} htmlFor="sg-tz" hint={t('set.gen.timezoneHint')}>
               <input id="sg-tz" className="ui-input" value="Europe/Istanbul (UTC+3)" readOnly />

@@ -1,5 +1,6 @@
 // Soldaki kategori listesi (sayılarıyla). Telefonda yer kaplamasın diye açılır liste olur.
 // Yalnız o sekmede şablonu olan kategoriler listelenir.
+import { Select } from '../components/Select';
 import type { Category } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 
@@ -18,7 +19,7 @@ export function CategoryNav({ cats, counts, total, value, onChange, compact }: P
 
   if (compact) {
     return (
-      <select
+      <Select
         className="ui-input tnav__select"
         aria-label={t('templates.categories')}
         value={value ?? ''}
@@ -26,7 +27,7 @@ export function CategoryNav({ cats, counts, total, value, onChange, compact }: P
       >
         <option value="">{t('templates.allCategories')} ({total})</option>
         {shown.map((c) => <option key={c.id} value={c.id}>{c.name} ({counts.get(c.id)})</option>)}
-      </select>
+      </Select>
     );
   }
 

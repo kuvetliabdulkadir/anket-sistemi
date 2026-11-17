@@ -3,6 +3,7 @@
 //
 // Seçimin tamamı pasif kayıtsa "Pasife al" yerine "Aktif yap" çıkar: pasif kişiyi yeniden
 // pasife almak anlamsız. Karışık seçimde "Pasife al" kalır, pasif olanlar sunucuda atlanır.
+import { Select } from '../../components/Select';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { UserCheck, UserMinus, X } from 'lucide-react';
@@ -47,10 +48,10 @@ export function BulkActions({ ids, units, allPassive, onDone }: { ids: string[];
       <strong>{t('people.bulk.selected', { count: ids.length })}</strong>
       <span className="spacer" />
       {canGroups && (
-        <select className="ui-input bulkbar__select" aria-label={t('people.bulk.toGroup')} value="" disabled={busy || !groups.length} onChange={(e) => run('addToGroup', e.target.value)}>
+        <Select className="ui-input bulkbar__select" aria-label={t('people.bulk.toGroup')} value="" disabled={busy || !groups.length} onChange={(e) => run('addToGroup', e.target.value)}>
           <option value="">{t('people.bulk.toGroup')}</option>
           {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-        </select>
+        </Select>
       )}
       <UnitSelect units={units} className="bulkbar__select" aria-label={t('people.bulk.toUnit')} value="" empty={t('people.bulk.toUnit')} disabled={busy} onChange={(v) => run('changeUnit', v)} />
       {allPassive ? (

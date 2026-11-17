@@ -1,5 +1,6 @@
 // Ayarlar sekmesi (tasarım 5.2): tek sütun, 4 kart. Her değişiklik otomatik kaydedilir.
 // Genel · Gizlilik ve sonuçlar · Doldurma deneyimi · Link kuralları
+import { Select } from '../../components/Select';
 import type { ReactNode } from 'react';
 import { Lock, ShieldCheck, UserRound } from 'lucide-react';
 import type { DraftContent, SurveySettings } from '@anket/api';
@@ -155,10 +156,10 @@ export function SettingsTab({ content, limits, readOnly, onChange }: Props) {
         <p className="locked-row"><Lock size={14} aria-hidden="true" />{t('st.singleFill')}</p>
         <Switch checked={st.singleDevice} onChange={(singleDevice) => set({ singleDevice })} label={t('st.singleDevice')} hint={t('st.singleDeviceHint')} disabled={readOnly} />
         <Field label={t('st.takeover')} htmlFor="st-takeover">
-          <select id="st-takeover" className="ui-input" value={st.takeover} disabled={!st.singleDevice} onChange={(e) => set({ takeover: e.target.value as SurveySettings['takeover'] })}>
+          <Select id="st-takeover" className="ui-input" value={st.takeover} disabled={!st.singleDevice} onChange={(e) => set({ takeover: e.target.value as SurveySettings['takeover'] })}>
             <option value="sms">{t('st.takeoverOpt.sms')}</option>
             <option value="none">{t('st.takeoverOpt.none')}</option>
-          </select>
+          </Select>
         </Field>
       </Card>
     </fieldset>

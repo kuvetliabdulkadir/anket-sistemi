@@ -1,5 +1,6 @@
 // SMS mesajı: şablon seçici, düzenlenebilir metin, değişken ekleme, telefon balonunda canlı önizleme,
 // karakter/SMS sayacı ve tahmini toplam SMS. Anonim ankette {ad} kullanılırsa bilgi notu (engel değil).
+import { Select } from '../../components/Select';
 import { useRef } from 'react';
 import type { MessageTemplate } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
@@ -44,7 +45,7 @@ export function SmsComposer({ text, templateId, templates, surveyTitle, endAt, a
       <div className="wz-sms__edit">
         {templates.length > 0 && (
           <Field label={t('wizard.ch.template')} htmlFor="wz-tpl">
-            <select
+            <Select
               id="wz-tpl"
               className="ui-input"
               value={templateId}
@@ -54,7 +55,7 @@ export function SmsComposer({ text, templateId, templates, surveyTitle, endAt, a
               }}
             >
               {templates.filter((x) => x.kind === 'invite').map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-            </select>
+            </Select>
           </Field>
         )}
         <Field label={t('wizard.ch.text')} htmlFor="wz-smstext" error={error ? t(`wizard.err.${error}`) : undefined}>

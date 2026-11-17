@@ -2,6 +2,7 @@
 // Metinler maskeli gelir ([İSİM], [TELEFON]); maskeler vurgulanır. Anonimde tarih sırası yoktur, yalnız karışık sıra.
 // "Ham hali göster" yalnız "Ham yorum görme" yetkisiyle ve her açılış işlem loguna yazılır. Yapay zekâ özeti yakında.
 // Açılan ham metin "Yeniden maskele" ile kapatılır; aynı yorumu yeniden açmak sunucuya gitmez (yeni log düşmez).
+import { Select } from '../../../components/Select';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useMutation } from '@tanstack/react-query';
@@ -62,18 +63,18 @@ export function CommentsTab({ r }: { r: ReportSummary }) {
   return (
     <div className="cm">
       <div className="fbar">
-        <select className="ui-input fbar__select cm__q" aria-label={t('reports.cm.question')} value={data.questionId ?? ''} onChange={(e) => pickQuestion(e.target.value)}>
+        <Select className="ui-input fbar__select cm__q" aria-label={t('reports.cm.question')} value={data.questionId ?? ''} onChange={(e) => pickQuestion(e.target.value)}>
           {data.questions.map((x) => <option key={x.id} value={x.id}>{t('reports.cm.option', { text: x.text, count: x.count })}</option>)}
-        </select>
+        </Select>
         <label className="fbar__search">
           <Search size={16} aria-hidden="true" />
           <span className="sr-only">{t('reports.cm.search')}</span>
           <input className="ui-input" type="search" value={q} placeholder={t('reports.cm.search')} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
         </label>
         {data.sorts.length > 1 ? (
-          <select className="ui-input fbar__select" aria-label={t('reports.cm.sort')} value={sort} onChange={(e) => { setSort(e.target.value as CommentSort); setPage(1); }}>
+          <Select className="ui-input fbar__select" aria-label={t('reports.cm.sort')} value={sort} onChange={(e) => { setSort(e.target.value as CommentSort); setPage(1); }}>
             {data.sorts.map((s) => <option key={s} value={s}>{t(`reports.cm.sorts.${s}`)}</option>)}
-          </select>
+          </Select>
         ) : (
           <span className="muted small" title={t('reports.cm.anonSortHint')}>{t('reports.cm.anonSort')}</span>
         )}

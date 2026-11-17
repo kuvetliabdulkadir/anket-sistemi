@@ -1,6 +1,7 @@
 // Mesaj şablonu düzenleyici (çekmece, tasarım 7.9-4): ad, tür, kanal, kurumsal mı, metin + değişken çipleri (imlece eklenir),
 // canlı telefon önizlemesi (örnek değerlerle), karakter sayacı + SMS sayısı + Türkçe karakter bilgisi, "sadeleştir" önerisi.
 // Davet/hatırlatmada {link}, devralmada {kod} yoksa kaydedilemez. Kaydedilmemiş değişiklikle kapatırken onay sorulur.
+import { Select } from '../../components/Select';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
@@ -76,15 +77,15 @@ export function TemplateDrawer({ open, tpl, whatsapp, onClose }: Props) {
             </Field>
             <div className="pform__row">
               <Field label={t('set.tpl.kind')} htmlFor="tp-kind" error={err('kind')}>
-                <select id="tp-kind" className="ui-input" value={b.kind} disabled={!!tpl?.isDefault} onChange={(e) => set({ kind: e.target.value as TemplateKind })}>
+                <Select id="tp-kind" className="ui-input" value={b.kind} disabled={!!tpl?.isDefault} onChange={(e) => set({ kind: e.target.value as TemplateKind })}>
                   {KINDS.map((k) => <option key={k} value={k}>{t(`set.tpl.kindName.${k}`)}</option>)}
-                </select>
+                </Select>
               </Field>
               <Field label={t('set.tpl.channel')} htmlFor="tp-ch" hint={whatsapp ? undefined : t('set.tpl.waOff')}>
-                <select id="tp-ch" className="ui-input" value={b.channel} onChange={(e) => set({ channel: e.target.value as 'sms' | 'whatsapp' })}>
+                <Select id="tp-ch" className="ui-input" value={b.channel} onChange={(e) => set({ channel: e.target.value as 'sms' | 'whatsapp' })}>
                   <option value="sms">SMS</option>
                   <option value="whatsapp" disabled={!whatsapp}>WhatsApp</option>
-                </select>
+                </Select>
               </Field>
             </div>
             <Switch checked={b.corporate} onChange={(v) => set({ corporate: v })} label={t('set.tpl.corporate')} hint={t('set.tpl.corporateHint')} />

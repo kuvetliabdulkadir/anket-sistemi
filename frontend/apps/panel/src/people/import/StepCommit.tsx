@@ -1,6 +1,7 @@
 // İçe aktarma ④ İşlem: "Yeni kişileri ekle, mevcutları güncelle" / "Yalnız yeni ekle"; isteğe bağlı "Dosyada olmayan kişileri
 // pasife al" (kapsam: birim + tür; kaç kişinin pasife alınacağı gösterilir). Hatalı satırlar atlanır. Altta özet.
 // ⑤ Sonuç: "1.204 eklendi/güncellendi · 7 atlandı · 86 pasife alındı" + atlanan satırları indir.
+import { Select } from '../../components/Select';
 import { Link } from 'react-router';
 import { FileDown } from 'lucide-react';
 import type { ImportResult, PeopleImportPreview, PersonType, UnitTree } from '@anket/api';
@@ -51,10 +52,10 @@ export function StepCommit({ p, c, set, tree, missing }: Props) {
           </label>
           <label className="imp-inline">
             <span>{f('scopeType')}</span>
-            <select className="ui-input" value={c.type} onChange={(e) => set({ type: e.target.value as PersonType | '' })}>
+            <Select className="ui-input" value={c.type} onChange={(e) => set({ type: e.target.value as PersonType | '' })}>
               <option value="">{f('allTypes')}</option>
               {roles.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}
-            </select>
+            </Select>
           </label>
         </div>
       )}

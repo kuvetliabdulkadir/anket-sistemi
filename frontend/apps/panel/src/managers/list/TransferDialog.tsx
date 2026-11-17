@@ -6,6 +6,7 @@ import { managersApi } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, Field, Modal } from '@anket/ui';
 import { Note } from '../../components/formBits';
+import { SearchSelect } from '../../components/SearchSelect';
 import { mqk } from '../queries';
 
 interface Props {
@@ -41,10 +42,9 @@ export function TransferDialog({ open, managerId, name, count, mode, busy, error
       <div className="pform">
         <p className="modal-text">{t(mode === 'deactivate' ? 'mgr.deact.hasSurveys' : 'mgr.transfer.intro', { name, count: count.total, active: count.active })}</p>
         <Field label={t('mgr.transfer.to')} htmlFor="tr-to" hint={t('mgr.transfer.toHint')}>
-          <select id="tr-to" className="ui-input" value={to} onChange={(e) => setTo(e.target.value)} disabled={targets.isLoading}>
-            <option value="">{t('mgr.transfer.pick')}</option>
-            {targets.data?.map((x) => <option key={x.id} value={x.id}>{x.narrower ? t('mgr.transfer.narrowerOpt', { name: x.name }) : x.name}</option>)}
-          </select>
+          <SearchSelect id="tr-to" value={to} emptyLabel={t('mgr.transfer.pick')} noMatch={t('mgr.gen.parentNoMatch')}
+            disabled={targets.isLoading} onChange={setTo}
+            options={(targets.data ?? []).map((x) => ({ value: x.id, label: x.narrower ? t('mgr.transfer.narrowerOpt', { name: x.name }) : x.name }))} />
         </Field>
         {target?.narrower && <Note tone="warn">{t('mgr.transfer.narrower', { name: target.name })}</Note>}
         {target && <Note>{t('mgr.transfer.confirm', { count: count.total, to: target.name })}</Note>}

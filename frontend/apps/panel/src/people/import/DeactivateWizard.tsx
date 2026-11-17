@@ -2,6 +2,7 @@
 // eşleşme önizlemesi: Pasife alınacak · Zaten pasif (tekrar işlenmez) · Bulunamadı · Kilitli kaynak (kaynağında kapatılmalı) ·
 // Dosyada tekrar · Birden fazla eşleşme (ada göre eşleştirmede; PASİFE ALINMAZ) → onay → sonuç.
 // Aynı işlem iki kez gönderilirse tekillik anahtarı ikinciyi yok sayar.
+import { Select } from '../../components/Select';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -137,33 +138,33 @@ export function DeactivateWizard() {
             <div className="wz-row">
               <label className="imp-inline">
                 <span>{f('keyType')}</span>
-                <select className="ui-input" value={keyType} onChange={(e) => setKeyType(e.target.value as DeactivateKey)}>
+                <Select className="ui-input" value={keyType} onChange={(e) => setKeyType(e.target.value as DeactivateKey)}>
                   <option value="externalRef">{f('byRef')}</option>
                   <option value="phone">{f('byPhone')}</option>
                   <option value="name">{f('byName')}</option>
-                </select>
+                </Select>
               </label>
               <label className="imp-inline">
                 <span>{keyType === 'name' ? f('colName') : f('column')}</span>
-                <select className="ui-input" value={col} onChange={(e) => setCol(Number(e.target.value))}>
+                <Select className="ui-input" value={col} onChange={(e) => setCol(Number(e.target.value))}>
                   {headers.map((h, i) => <option key={i} value={i}>{h || t('people.imp.map.noHeader', { n: i + 1 })}</option>)}
-                </select>
+                </Select>
               </label>
               {keyType === 'name' && (
                 <>
                   <label className="imp-inline">
                     <span>{f('colSurname')}</span>
-                    <select className="ui-input" value={col2} onChange={(e) => setCol2(Number(e.target.value))}>
+                    <Select className="ui-input" value={col2} onChange={(e) => setCol2(Number(e.target.value))}>
                       <option value={-1}>{f('sameColumn')}</option>
                       {headers.map((h, i) => <option key={i} value={i}>{h || t('people.imp.map.noHeader', { n: i + 1 })}</option>)}
-                    </select>
+                    </Select>
                   </label>
                   <label className="imp-inline">
                     <span>{f('colUnit')}</span>
-                    <select className="ui-input" value={colUnit} onChange={(e) => setColUnit(Number(e.target.value))}>
+                    <Select className="ui-input" value={colUnit} onChange={(e) => setColUnit(Number(e.target.value))}>
                       <option value={-1}>{f('noColumn')}</option>
                       {headers.map((h, i) => <option key={i} value={i}>{h || t('people.imp.map.noHeader', { n: i + 1 })}</option>)}
-                    </select>
+                    </Select>
                   </label>
                 </>
               )}

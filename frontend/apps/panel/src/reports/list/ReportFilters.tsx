@@ -1,4 +1,5 @@
 // Raporlar süzgeçleri adres çubuğunda (?durum=bitti&donem=90d&kategori=cat-1) + süzgeç çubuğu.
+import { Select } from '../../components/Select';
 import { useSearchParams } from 'react-router';
 import type { Category, ReportListQuery, ReportPeriod, ReportStatus } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
@@ -40,20 +41,20 @@ export function ReportFilters({ p, categories }: { p: ReportParams; categories: 
   const f = (k: string) => t(`reports.filter.${k}`);
   return (
     <div className="fbar" role="search" aria-label={f('label')}>
-      <select className="ui-input fbar__select" aria-label={f('status')} value={p.query.status} onChange={(e) => p.setStatus(e.target.value as ReportStatus | 'all')}>
+      <Select className="ui-input fbar__select" aria-label={f('status')} value={p.query.status} onChange={(e) => p.setStatus(e.target.value as ReportStatus | 'all')}>
         <option value="all">{f('statusAll')}</option>
         {(['active', 'finished', 'archived'] as const).map((s) => <option key={s} value={s}>{t(`surveys.tabs.${s}`)}</option>)}
-      </select>
-      <select className="ui-input fbar__select" aria-label={f('period')} value={p.query.period} onChange={(e) => p.setPeriod(e.target.value as ReportPeriod)}>
+      </Select>
+      <Select className="ui-input fbar__select" aria-label={f('period')} value={p.query.period} onChange={(e) => p.setPeriod(e.target.value as ReportPeriod)}>
         <option value="all">{t('surveys.filter.periodAll')}</option>
         <option value="30d">{t('surveys.filter.period30d')}</option>
         <option value="90d">{t('surveys.filter.period90d')}</option>
         <option value="year">{t('surveys.filter.periodYear')}</option>
-      </select>
-      <select className="ui-input fbar__select" aria-label={t('surveys.filter.category')} value={p.query.categoryId ?? ''} onChange={(e) => p.setCategory(e.target.value || undefined)}>
+      </Select>
+      <Select className="ui-input fbar__select" aria-label={t('surveys.filter.category')} value={p.query.categoryId ?? ''} onChange={(e) => p.setCategory(e.target.value || undefined)}>
         <option value="">{t('surveys.filter.categoryAll')}</option>
         {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-      </select>
+      </Select>
       {p.filtered && <Button variant="ghost" size="sm" onClick={p.clear}>{t('surveys.clearFilters')}</Button>}
     </div>
   );

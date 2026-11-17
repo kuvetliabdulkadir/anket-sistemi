@@ -21,6 +21,7 @@ a.stabs__tab { text-decoration: none; } /* sekmeler sayfa bağlantısı (NavLink
 .fu-card.is-low { border-left: 3px solid var(--warning); }
 .fu-card__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .fu-card__status { width: auto; height: 32px; margin-left: auto; }
+.fu-card__status .combo__input { height: 32px; }
 .fu-card__scores { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; color: var(--text-2); }
 .fu-score strong { color: var(--text); }
 .fu-card__comment { margin: 0; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--field); font-size: 14px; }

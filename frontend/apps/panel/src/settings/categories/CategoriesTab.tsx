@@ -1,6 +1,7 @@
 // Anket kategorileri sekmesi (tasarım 7.9-10): ad, renk, kullanan anket/şablon sayısı, oluşturan, durum.
 // Eylemler: Düzenle (ad + renk), Birleştir (ör. "Isg" → "İş güvenliği"; anket ve şablonlar taşınır, kaynak pasife alınır),
 // Pasife al / Aktifleştir. Hazır şablon kategorisi pasife alınamaz ve başka kategoriye birleştirilemez.
+import { Select } from '../../components/Select';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, FolderTree, Merge, Pencil, Plus, Power } from 'lucide-react';
@@ -114,10 +115,10 @@ export function CategoriesTab() {
         footer={<><Button variant="secondary" onClick={() => setMerge(null)}>{t('set.cancel')}</Button><Button disabled={!target} loading={doMerge.isPending} onClick={() => doMerge.mutate()}>{t('set.cat.merge')}</Button></>}>
         <div className="pform">
           <Field label={t('set.cat.mergeInto')} htmlFor="ct-target">
-            <select id="ct-target" className="ui-input" value={form.target} onChange={(e) => setForm({ ...form, target: e.target.value })}>
+            <Select id="ct-target" className="ui-input" value={form.target} onChange={(e) => setForm({ ...form, target: e.target.value })}>
               <option value="">{t('set.cat.pick')}</option>
               {targets.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+            </Select>
           </Field>
           {merge && target && <Note>{t('set.cat.mergeNote', { surveys: merge.surveyCount, templates: merge.templateCount, from: merge.name, to: target.name })}</Note>}
           {err && <Note tone="error">{err}</Note>}

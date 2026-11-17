@@ -1,6 +1,7 @@
 // Takip listesi (K17-a): YALNIZ anket sonundaki "iletişime geçelim mi?" sorusuna Evet diyen müşteriler.
 // "Hayır" diyen veya boş bırakanın cevabı yalnız toplu raporda kalır. Varsayılan süzgeç "Düşük puan".
 // Ayrı "Müşteri takibi" yetkisi gerekir; her açılış ve durum değişikliği sunucuda loglanır. Telefon maskeli.
+import { Select } from '../../../components/Select';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { automationsApi, type FollowStatus, type FollowUpRow } from '@anket/api';
@@ -27,10 +28,10 @@ function Row({ ruleId, r }: { ruleId: string; r: FollowUpRow }) {
       <div className="fu-card__head">
         <strong>{r.customer}</strong>
         <span className="muted small">{r.phoneMasked} · {r.dealer} · {formatDate(r.txDate)}</span>
-        <select className="ui-input fu-card__status" aria-label={t('auto.fu.status', { name: r.customer })} value={r.status}
+        <Select className="ui-input fu-card__status" aria-label={t('auto.fu.status', { name: r.customer })} value={r.status}
           onChange={(e) => save.mutate({ status: e.target.value as FollowStatus })}>
           {STATUSES.map((s) => <option key={s} value={s}>{t(`auto.fu.st.${s}`)}</option>)}
-        </select>
+        </Select>
       </div>
       <div className="fu-card__scores">
         {r.scores.map((s) => <span key={s.label} className="fu-score">{s.label}: <strong>{s.value}</strong>/{s.max}</span>)}

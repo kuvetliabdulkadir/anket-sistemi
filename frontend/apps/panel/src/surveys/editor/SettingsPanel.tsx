@@ -1,4 +1,5 @@
 // Sağ panel (tasarım 5.1): seçili sorunun ayarları. Hangi blokların çıkacağı TYPE_META[tip].settings'ten gelir.
+import { Select } from '../../components/Select';
 import { AlertTriangle, BookmarkPlus, GitBranch, Trash2 } from 'lucide-react';
 import type { PrivacyMode, Question, QuestionType } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
@@ -61,11 +62,11 @@ export function SettingsPanel({ question: q, number, allQuestions, privacy, repo
         <section className="rp-sec">
           <h3 className="rp-sec__title">{t('editor.rp.basic')}</h3>
           <Field label={t('editor.s.type')} htmlFor="s-type" hint={meta.compatible.length ? undefined : t('editor.s.typeHint')}>
-            <select id="s-type" className="ui-input" value={q.type} onChange={(e) => onChangeType(e.target.value as QuestionType)}>
+            <Select id="s-type" className="ui-input" value={q.type} onChange={(e) => onChangeType(e.target.value as QuestionType)}>
               {TYPES.map((ty) => (
                 <option key={ty} value={ty}>{t(`qtype.${ty}`)}</option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Switch checked={q.required} onChange={(required) => onChange({ required })} label={t('editor.s.required')} disabled={readOnly} />
           <Field label={t('editor.s.description')} htmlFor="s-desc" hint={t('editor.s.descriptionHint')}>
@@ -94,10 +95,10 @@ export function SettingsPanel({ question: q, number, allQuestions, privacy, repo
         <section className="rp-sec">
           <h3 className="rp-sec__title">{t('editor.rp.report')}</h3>
           <Field label={t('editor.s.reportTag')} htmlFor="s-tag" hint={t('editor.s.reportTagHint')}>
-            <select id="s-tag" className="ui-input" value={q.reportTag ?? ''} onChange={(e) => onChange({ reportTag: e.target.value || undefined })}>
+            <Select id="s-tag" className="ui-input" value={q.reportTag ?? ''} onChange={(e) => onChange({ reportTag: e.target.value || undefined })}>
               <option value="">{t('editor.s.noTag')}</option>
               {reportTags.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
-            </select>
+            </Select>
           </Field>
         </section>
 

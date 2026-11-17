@@ -1,5 +1,6 @@
 // Süzgeç çubuğu: arama, gizlilik, kategori, oluşturma dönemi, sıralama, tablo/kart geçişi.
 // Arama yazdıkça 300 ms bekleyip adrese yazılır (her harfte istek atılmasın).
+import { Select } from '../../components/Select';
 import { useEffect, useState } from 'react';
 import { LayoutGrid, List, Search } from 'lucide-react';
 import type { PrivacyMode, SurveyPeriod, SurveySort } from '@anket/api';
@@ -36,7 +37,7 @@ export function FilterBar({ p, showViewToggle }: { p: ListParams; showViewToggle
         />
       </label>
 
-      <select
+      <Select
         className="ui-input fbar__select"
         aria-label={t('surveys.filter.privacy')}
         value={p.query.privacy ?? ''}
@@ -45,9 +46,9 @@ export function FilterBar({ p, showViewToggle }: { p: ListParams; showViewToggle
         <option value="">{t('surveys.filter.privacyAll')}</option>
         <option value="anonymous">{t('surveys.filter.anonymous')}</option>
         <option value="named">{t('surveys.filter.named')}</option>
-      </select>
+      </Select>
 
-      <select
+      <Select
         className="ui-input fbar__select"
         aria-label={t('surveys.filter.category')}
         value={p.query.categoryId ?? ''}
@@ -55,9 +56,9 @@ export function FilterBar({ p, showViewToggle }: { p: ListParams; showViewToggle
       >
         <option value="">{t('surveys.filter.categoryAll')}</option>
         {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-      </select>
+      </Select>
 
-      <select
+      <Select
         className="ui-input fbar__select"
         aria-label={t('surveys.filter.period')}
         value={p.query.period}
@@ -67,9 +68,9 @@ export function FilterBar({ p, showViewToggle }: { p: ListParams; showViewToggle
         <option value="30d">{t('surveys.filter.period30d')}</option>
         <option value="90d">{t('surveys.filter.period90d')}</option>
         <option value="year">{t('surveys.filter.periodYear')}</option>
-      </select>
+      </Select>
 
-      <select
+      <Select
         className="ui-input fbar__select"
         aria-label={t('surveys.filter.sort')}
         value={p.query.sort}
@@ -79,7 +80,7 @@ export function FilterBar({ p, showViewToggle }: { p: ListParams; showViewToggle
         <option value="created">{t('surveys.filter.sortCreated')}</option>
         <option value="deadline">{t('surveys.filter.sortDeadline')}</option>
         <option value="title">{t('surveys.filter.sortTitle')}</option>
-      </select>
+      </Select>
 
       {showViewToggle && (
         <div className="seg" role="group" aria-label={t('surveys.filter.view')}>

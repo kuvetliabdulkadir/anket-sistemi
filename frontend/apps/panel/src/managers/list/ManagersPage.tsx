@@ -11,6 +11,7 @@
 //   pending/                Onay bekleyenler sekmesi
 //   detail/                 yönetici detayı (Genel · Özellik yetkileri · Gönderim kapsamı · Alt yöneticiler · Anketler · Etkinlik)
 //   packages/               Yetki paketleri sekmesi
+import { Select } from '../../components/Select';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Network, Search, SearchX, Table2, UserPlus, Users } from 'lucide-react';
@@ -18,6 +19,7 @@ import type { ManagerQuery } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, EmptyState, ErrorState, Skeleton } from '@anket/ui';
 import { useMe } from '../../auth';
+import { SearchSelect } from '../../components/SearchSelect';
 import { useDebounced } from '../../hooks/useDebounced';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ManagersTabs } from '../ManagersTabs';
@@ -83,20 +85,20 @@ export function ManagersPage() {
           <span className="sr-only">{f('search')}</span>
           <input className="ui-input" type="search" value={q} placeholder={f('searchPh')} onChange={(e) => setQ(e.target.value)} />
         </label>
-        <select className="ui-input fbar__select" aria-label={f('package')} value={query.packageId ?? ''} onChange={(e) => set('paket', e.target.value || undefined)}>
+        <Select className="ui-input fbar__select" aria-label={f('package')} value={query.packageId ?? ''} onChange={(e) => set('paket', e.target.value || undefined)}>
           <option value="">{f('packageAll')}</option>
           <option value="admin">{t('mgr.admin')}</option>
           {pkgs.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
-        <select className="ui-input fbar__select" aria-label={f('status')} value={query.status} onChange={(e) => set('durum', e.target.value === 'active' ? undefined : e.target.value)}>
+        </Select>
+        <Select className="ui-input fbar__select" aria-label={f('status')} value={query.status} onChange={(e) => set('durum', e.target.value === 'active' ? undefined : e.target.value)}>
           <option value="active">{t('mgr.status.active')}</option>
           <option value="inactive">{t('mgr.status.inactive')}</option>
           <option value="all">{f('statusAll')}</option>
-        </select>
-        <select className="ui-input fbar__select" aria-label={f('parent')} value={query.parentId ?? ''} onChange={(e) => set('ust', e.target.value || undefined)}>
-          <option value="">{f('parentAll')}</option>
-          {all.filter((m) => all.some((c) => c.parentId === m.id)).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-        </select>
+        </Select>
+        <SearchSelect className="fbar__select" aria-label={f('parent')} value={query.parentId ?? ''} emptyLabel={f('parentAll')}
+          noMatch={t('mgr.gen.parentNoMatch')}
+          options={all.filter((m) => all.some((c) => c.parentId === m.id)).map((m) => ({ value: m.id, label: m.name }))}
+          onChange={(v) => set('ust', v || undefined)} />
         {filtered && <Button variant="ghost" size="sm" onClick={clear}>{f('clear')}</Button>}
       </div>}
 

@@ -3,6 +3,7 @@
 //
 // Kişi ekranındaki değer eşleme tablosu burada YOK: üst birim serbest metin olarak gidiyor,
 // çözümünü sunucu yapıyor (dosyadaki başka bir satır da üst olabilir).
+import { Select } from '../../components/Select';
 import type { UnitTree } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Field } from '@anket/ui';
@@ -38,9 +39,9 @@ export function UnitStepMapping({ headers, body, m, set, tree }: Props) {
                 <th scope="row">{h || f('noHeader', { n: i + 1 })}</th>
                 <td className="muted small">{body.slice(0, 3).map((r) => r[i]).filter(Boolean).join(' · ') || '—'}</td>
                 <td>
-                  <select className="ui-input" aria-label={f('fieldFor', { name: h })} value={m.columns[i]} onChange={(e) => setCol(i, e.target.value as UnitFieldKey)}>
+                  <Select className="ui-input" aria-label={f('fieldFor', { name: h })} value={m.columns[i]} onChange={(e) => setCol(i, e.target.value as UnitFieldKey)}>
                     {UNIT_FIELDS.map((k) => <option key={k} value={k}>{t(`units.imp.field.${k}`)}</option>)}
-                  </select>
+                  </Select>
                 </td>
               </tr>
             ))}
@@ -50,10 +51,10 @@ export function UnitStepMapping({ headers, body, m, set, tree }: Props) {
 
       {typeCol < 0 && (
         <Field label={f('constType')} htmlFor="uimp-ctype" hint={f('constTypeHint')}>
-          <select id="uimp-ctype" className="ui-input" value={m.constType} onChange={(e) => set({ constType: e.target.value })}>
+          <Select id="uimp-ctype" className="ui-input" value={m.constType} onChange={(e) => set({ constType: e.target.value })}>
             <option value="">{f('pick')}</option>
             {tree.types.map((x) => <option key={x.id} value={x.name}>{x.name}</option>)}
-          </select>
+          </Select>
         </Field>
       )}
 

@@ -1,5 +1,6 @@
 // Adım 4 — Zamanlama ve kurallar: başlangıç (hemen / ileri tarih), bitiş, hatırlatma (yalnız isimli, K11),
 // link kuralları, gizlilik modu (gönderim başlayınca değiştirilemez) ve eşik bilgisi (salt okunur).
+import { Select } from '../../components/Select';
 import { useState } from 'react';
 import { ShieldCheck, UserRound } from 'lucide-react';
 import type { WizardMeta } from '@anket/api';
@@ -83,9 +84,9 @@ export function StepSchedule({ s, meta, errors, onChange }: Props) {
                     onChange={(e) => setR({ maxCount: Number(e.target.value) })} />
                 </Field>
                 <Field label={t('wizard.sch.reminderTpl')} htmlFor="wz-rtpl">
-                  <select id="wz-rtpl" className="ui-input" value={r.templateId} onChange={(e) => setR({ templateId: e.target.value })}>
+                  <Select id="wz-rtpl" className="ui-input" value={r.templateId} onChange={(e) => setR({ templateId: e.target.value })}>
                     {meta.templates.filter((x) => x.kind === 'reminder').map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-                  </select>
+                  </Select>
                 </Field>
               </div>
             )}
@@ -99,10 +100,10 @@ export function StepSchedule({ s, meta, errors, onChange }: Props) {
       <Switch checked={s.singleDevice} onChange={(v) => onChange({ ...s, singleDevice: v })} label={t('wizard.sch.singleDevice')} />
       {s.singleDevice && (
         <Field label={t('wizard.sch.takeover')} htmlFor="wz-takeover">
-          <select id="wz-takeover" className="ui-input" value={s.takeover} onChange={(e) => onChange({ ...s, takeover: e.target.value as WizardState['takeover'] })}>
+          <Select id="wz-takeover" className="ui-input" value={s.takeover} onChange={(e) => onChange({ ...s, takeover: e.target.value as WizardState['takeover'] })}>
             <option value="sms">{t('wizard.sch.takeoverSms')}</option>
             <option value="none">{t('wizard.sch.takeoverNone')}</option>
-          </select>
+          </Select>
         </Field>
       )}
     </section>

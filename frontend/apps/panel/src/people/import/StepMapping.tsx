@@ -1,6 +1,7 @@
 // İçe aktarma ② Sütun eşleme: solda dosyadaki başlık ve ilk 3 değer, sağda sistem alanı ("Yok say" varsayılan).
 // Dosyada olmayan tür/birim için "tüm satırlar için sabit değer"; birim ve tür yazılışları sistemdekilerle tutmuyorsa
 // değer eşleme tablosu (benzerler önerilir). Zorunlu alan eşlenmeden "Devam" kilitli. Düzen adla kaydedilebilir.
+import { Select } from '../../components/Select';
 import type { PersonType, UnitTree } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Field } from '@anket/ui';
@@ -47,9 +48,9 @@ export function StepMapping({ headers, body, m, set, tree, layoutNote, layoutNam
                 <th scope="row">{h || f('noHeader', { n: i + 1 })}</th>
                 <td className="muted small">{body.slice(0, 3).map((r) => r[i]).filter(Boolean).join(' · ') || '—'}</td>
                 <td>
-                  <select className="ui-input" aria-label={f('fieldFor', { name: h })} value={m.columns[i]} onChange={(e) => setCol(i, e.target.value as FieldKey)}>
+                  <Select className="ui-input" aria-label={f('fieldFor', { name: h })} value={m.columns[i]} onChange={(e) => setCol(i, e.target.value as FieldKey)}>
                     {FIELDS.map((k) => <option key={k} value={k}>{t(`people.imp.field.${k}`)}</option>)}
-                  </select>
+                  </Select>
                 </td>
               </tr>
             ))}
@@ -61,10 +62,10 @@ export function StepMapping({ headers, body, m, set, tree, layoutNote, layoutNam
         <div className="wz-row">
           {typeCol < 0 && (
             <Field label={f('constType')} htmlFor="imp-ctype" hint={f('constHint')}>
-              <select id="imp-ctype" className="ui-input" value={m.constType} onChange={(e) => set({ constType: e.target.value as PersonType | '' })}>
+              <Select id="imp-ctype" className="ui-input" value={m.constType} onChange={(e) => set({ constType: e.target.value as PersonType | '' })}>
                 <option value="">{f('pick')}</option>
                 {rolSecenekleri.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}
-              </select>
+              </Select>
             </Field>
           )}
           {unitCol < 0 && (
@@ -93,10 +94,10 @@ export function StepMapping({ headers, body, m, set, tree, layoutNote, layoutNam
                   <tr key={`t-${v}`} className={m.typeValues[v] ? undefined : 'is-missing'}>
                     <th scope="row">{v} <span className="muted small">· {f('typeLabel')}</span></th>
                     <td>
-                      <select className="ui-input" aria-label={f('valueFor', { value: v })} value={m.typeValues[v] ?? ''} onChange={(e) => set({ typeValues: { ...m.typeValues, [v]: e.target.value as PersonType | '' } })}>
+                      <Select className="ui-input" aria-label={f('valueFor', { value: v })} value={m.typeValues[v] ?? ''} onChange={(e) => set({ typeValues: { ...m.typeValues, [v]: e.target.value as PersonType | '' } })}>
                         <option value="">{f('noMatch')}</option>
                         {rolSecenekleri.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}
-                      </select>
+                      </Select>
                     </td>
                   </tr>
                 ))}

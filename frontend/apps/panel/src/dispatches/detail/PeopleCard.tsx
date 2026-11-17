@@ -2,6 +2,7 @@
 // - İsimli gönderim: katılımcı listesi (kişi, birim, teslim, katılım: Doldurdu / Doldurmadı / Süresi doldu) + süzgeç + Excel.
 // - Anonim gönderim: katılımcı listesi YOK, yerine bilgi kartı (K6, K11). Teslim listesi (mesaj iletildi mi)
 //   anonimde de vardır ama doldurma sütunu yoktur — bu bilgi doldurma bilgisi değildir.
+import { Select } from '../../components/Select';
 import { useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
@@ -73,12 +74,12 @@ export function PeopleCard({ w }: { w: WaveDetail }) {
       onRetry={recipients.refetch}
       action={
         <div className="wave-people__tools">
-          <select className="ui-input" aria-label={t('wave.people.filter')} value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
+          <Select className="ui-input" aria-label={t('wave.people.filter')} value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
             <option value="all">{t('wave.people.filterAll')}</option>
             <option value="completed">{t('wave.state.completed')}</option>
             <option value="pending">{t('wave.state.pending')}</option>
             <option value="expired">{t('wave.state.expired')}</option>
-          </select>
+          </Select>
           <Button size="sm" variant="secondary" onClick={exportList} disabled={!rows.length}>{t('wave.people.excel')}</Button>
         </div>
       }

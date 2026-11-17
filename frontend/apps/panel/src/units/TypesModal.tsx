@@ -1,5 +1,6 @@
 // Birim türleri (modal): tür listesi (Şirket, Bina, Tesis, Departman, Bölge, Bayi…), ekle / yeniden adlandır, ikon seç,
 // "bayi gibi davranır" (müşteri bağlanabilir) işareti. Tür silinmez; kimliği sabit kalır, yalnız adı değişir.
+import { Select } from '../components/Select';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
@@ -56,9 +57,9 @@ export function TypesModal({ types, onClose }: { types: UnitType[]; onClose: () 
                 <td>
                   <span className="utypes__icon">
                     <Icon size={16} aria-hidden="true" />
-                    <select className="ui-input" aria-label={f('icon')} value={r.icon} onChange={(e) => patch(i, { icon: e.target.value as UnitIcon })}>
+                    <Select className="ui-input" aria-label={f('icon')} value={r.icon} onChange={(e) => patch(i, { icon: e.target.value as UnitIcon })}>
                       {ICON_KEYS.map((k) => <option key={k} value={k}>{t(`units.icon.${k}`)}</option>)}
-                    </select>
+                    </Select>
                   </span>
                 </td>
                 <td><input type="checkbox" aria-label={f('dealerLike')} checked={r.dealerLike} onChange={(e) => patch(i, { dealerLike: e.target.checked })} /></td>

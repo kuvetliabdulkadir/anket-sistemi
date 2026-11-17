@@ -1,4 +1,5 @@
 // Gönderimler süzgeç çubuğu: durum, anket, başlangıç dönemi.
+import { Select } from '../../components/Select';
 import type { WavePeriod, WaveStatus } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button } from '@anket/ui';
@@ -11,7 +12,7 @@ export function WaveFilters({ p, surveys }: { p: WaveParams; surveys: { id: stri
   const f = (k: string) => t(`waves.filter.${k}`);
   return (
     <div className="fbar" role="search" aria-label={f('label')}>
-      <select
+      <Select
         className="ui-input fbar__select"
         aria-label={f('status')}
         value={p.query.status}
@@ -19,9 +20,9 @@ export function WaveFilters({ p, surveys }: { p: WaveParams; surveys: { id: stri
       >
         <option value="all">{f('statusAll')}</option>
         {STATUSES.map((s) => <option key={s} value={s}>{t(`waves.status.${s}`)}</option>)}
-      </select>
+      </Select>
 
-      <select
+      <Select
         className="ui-input fbar__select wfilter__survey"
         aria-label={f('survey')}
         value={p.query.surveyId ?? ''}
@@ -29,9 +30,9 @@ export function WaveFilters({ p, surveys }: { p: WaveParams; surveys: { id: stri
       >
         <option value="">{f('surveyAll')}</option>
         {surveys.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
-      </select>
+      </Select>
 
-      <select
+      <Select
         className="ui-input fbar__select"
         aria-label={f('period')}
         value={p.query.period}
@@ -41,7 +42,7 @@ export function WaveFilters({ p, surveys }: { p: WaveParams; surveys: { id: stri
         <option value="30d">{f('period30d')}</option>
         <option value="90d">{f('period90d')}</option>
         <option value="year">{f('periodYear')}</option>
-      </select>
+      </Select>
 
       {p.filtered && <Button variant="ghost" size="sm" onClick={p.clear}>{t('waves.clearFilters')}</Button>}
     </div>

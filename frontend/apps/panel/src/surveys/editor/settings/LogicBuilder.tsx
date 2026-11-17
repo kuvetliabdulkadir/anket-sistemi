@@ -1,6 +1,7 @@
 // Koşullu gösterim kural kurucusu (tasarım 5.1, sağ panel):
 // [Soru ▾] [koşul ▾] [değerler]  +  VE / VEYA  +  altta düz Türkçe sonuç cümlesi.
 // Yalnız bu sorudan ÖNCEKİ sorular seçilebilir (döngü olmasın diye).
+import { Select } from '../../../components/Select';
 import { AlertTriangle, Plus, X } from 'lucide-react';
 import type { Logic, LogicRule, Question } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
@@ -70,7 +71,7 @@ export function LogicBuilder({ question: q, all, readOnly, onChange }: Props) {
             {i > 0 && <span className="logic__join">{t(logic?.match === 'any' ? 'logic.orWord' : 'logic.andWord')}</span>}
             <div className="logic__row">
               {/* Bakılan soru */}
-              <select
+              <Select
                 className="ui-input"
                 aria-label={t('logic.question')}
                 value={ref ? r.questionId : ''}
@@ -85,7 +86,7 @@ export function LogicBuilder({ question: q, all, readOnly, onChange }: Props) {
                     {numberOf(x.id)}. {x.text || t('editor.questionPlaceholder')}
                   </option>
                 ))}
-              </select>
+              </Select>
               <button type="button" className="icon-btn icon-btn--sm" aria-label={t('logic.remove', { n: i + 1 })} onClick={() => setRules(rules.filter((_, k) => k !== i))}>
                 <X size={14} />
               </button>
@@ -94,7 +95,7 @@ export function LogicBuilder({ question: q, all, readOnly, onChange }: Props) {
             {ref && (
               <>
                 {/* Koşul */}
-                <select
+                <Select
                   className="ui-input"
                   aria-label={t('logic.condition')}
                   value={r.op}
@@ -108,7 +109,7 @@ export function LogicBuilder({ question: q, all, readOnly, onChange }: Props) {
                   {TYPE_META[ref.type].logicOps.map((op) => (
                     <option key={op} value={op}>{t(`logic.op.${op}`)}</option>
                   ))}
-                </select>
+                </Select>
 
                 {/* Değerler */}
                 {(r.op === 'in' || r.op === 'not_in') && (
@@ -136,14 +137,14 @@ export function LogicBuilder({ question: q, all, readOnly, onChange }: Props) {
                 )}
                 {(r.op === 'gt' || r.op === 'lt') &&
                   (values.length ? (
-                    <select
+                    <Select
                       className="ui-input"
                       aria-label={t('logic.value')}
                       value={String(r.values?.[0] ?? '')}
                       onChange={(e) => setRule(i, { ...r, values: [Number(e.target.value)] })}
                     >
                       {values.map((v) => <option key={String(v.value)} value={String(v.value)}>{v.label}</option>)}
-                    </select>
+                    </Select>
                   ) : (
                     <input
                       type="number"

@@ -1,4 +1,5 @@
 // Adım 1 — Anket: kendi anketlerinden seçim (taslak seçilirse "Önce yayınlayın"), sürüm bilgisi, gönderim adı.
+import { Select } from '../../components/Select';
 import { Link } from 'react-router';
 import type { WizardMeta } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
@@ -23,7 +24,7 @@ export function StepSurvey({ s, meta, errors, onChange }: Props) {
       <h2 id="wz-h1" className="st-card__title">{t('wizard.step.survey')}</h2>
 
       <Field label={t('wizard.survey.pick')} htmlFor="wz-survey" error={errors.survey === 'surveyRequired' ? err('survey') : undefined}>
-        <select
+        <Select
           id="wz-survey"
           className="ui-input"
           value={s.surveyId ?? ''}
@@ -38,7 +39,7 @@ export function StepSurvey({ s, meta, errors, onChange }: Props) {
               {x.status === 'draft' ? t('wizard.survey.draftOption', { title: x.title }) : x.title}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
 
       {sv?.status === 'draft' && (

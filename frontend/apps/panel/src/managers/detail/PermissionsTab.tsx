@@ -1,6 +1,7 @@
 // Özellik yetkileri sekmesi (tasarım 7.8.3): yetki paketi seçici + "pakete ek / paketten çıkar" ince ayarı.
 // Hassas izin (kilitli) işaretlenince onay penceresi açılır: "Bu izin loglanır" + isteğe bağlı bitiş günü (süreli izin).
 // Üst yöneticide olmayan yetki seçilemez; seçili kalmışsa uyarı ile gösterilir (kaydederken sunucu reddeder).
+import { Select } from '../../components/Select';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import type { Permission, PermissionCatalog, RolePackage } from '@anket/api';
@@ -53,10 +54,10 @@ export function PermissionsTab({ f, catalog, packages, errors }: Props) {
       <section className="ui-card detail-card pform">
         <Field label={t('mgr.perm.package')} htmlFor="mg-pkg" error={errors.packageId ? t('mgr.err.packageRequired') : undefined}
           hint={<>{t('mgr.perm.packageHint')} <Link to="/yoneticiler/paketler" className="link-btn">{t('mgr.tab.packages')}</Link></>}>
-          <select id="mg-pkg" className="ui-input" value={form.packageId ?? ''} onChange={(e) => f.setPackage(e.target.value)}>
+          <Select id="mg-pkg" className="ui-input" value={form.packageId ?? ''} onChange={(e) => f.setPackage(e.target.value)}>
             <option value="">{t('mgr.perm.pickPackage')}</option>
             {packages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
+          </Select>
         </Field>
         {errors.permissions && <Note tone="error">{t('mgr.err.permExceeds')}</Note>}
         <p className="muted small">{t('mgr.perm.legend')}</p>

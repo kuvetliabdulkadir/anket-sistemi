@@ -376,6 +376,8 @@
       "fromPortal": "Ad ve e-posta davet sırasında belirlenir; buradan değiştirilemez.",
       "hierarchy": "Kademe",
       "noParent": "Üst yönetici yok",
+      "parentSearch": "Ad yazarak arayın",
+      "parentNoMatch": "Eşleşen yönetici yok.",
       "parentNote": "Üst yönetici, alt yöneticinin anketlerini görmez; yalnız alt yöneticinin yetki ve kapsamı üstününkini aşamaz.",
       "adminSwitch": "Admin yetkisi",
       "adminHint": "Admin tüm ekranlara, tüm yetkilere ve tüm şirkete erişir.",

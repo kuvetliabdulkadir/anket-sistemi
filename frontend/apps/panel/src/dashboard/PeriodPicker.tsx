@@ -1,5 +1,6 @@
 // Dönem seçici: Son 30 gün / Bu çeyrek / Bu yıl / Özel aralık.
 // Özel aralıkta iki tarih kutusu açılır; "Uygula" ile adrese yazılır.
+import { Select } from '../components/Select';
 import { useState } from 'react';
 import type { DashPeriod } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
@@ -16,7 +17,7 @@ export function PeriodPicker({ value, onChange }: { value: DashPeriod; onChange:
 
   return (
     <div className="period">
-      <select
+      <Select
         className="ui-input period__select"
         aria-label={t('dash.period.label')}
         value={custom ? 'custom' : value.kind}
@@ -31,7 +32,7 @@ export function PeriodPicker({ value, onChange }: { value: DashPeriod; onChange:
         <option value="quarter">{t('dash.period.quarter')}</option>
         <option value="year">{t('dash.period.year')}</option>
         <option value="custom">{t('dash.period.custom')}</option>
-      </select>
+      </Select>
       {custom && (
         <div className="period__range">
           <input className="ui-input" type="date" aria-label={t('dash.period.from')} max={today()} value={from} onChange={(e) => setFrom(e.target.value)} />

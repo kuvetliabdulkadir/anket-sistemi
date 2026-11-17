@@ -1,6 +1,7 @@
 // Kural sihirbazı ① Anket ve ② Tetikleyici adımları.
 // Tetikleyici: olay türü (entegrasyonun olay kataloğundan), bayi/birim süzgeci (gönderim kapsamıyla sınırlı),
 // kişi türü, işlem türü; olayda gelen kişi sistemde yoksa ne yapılacağı; sağda son 30 gün tahmini.
+import { Select } from '../../../components/Select';
 import { useQuery } from '@tanstack/react-query';
 import { automationsApi, type AudienceScope, type AutomationMeta, type RuleConfig, type WizardSurvey } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
@@ -23,10 +24,10 @@ export function StepRuleSurvey({ c, errors, onChange, surveys }: StepProps & { s
     <section className="st-card" aria-labelledby="rw-h1">
       <h2 id="rw-h1" className="st-card__title">{t('auto.step.survey')}</h2>
       <Field label={t('wizard.survey.pick')} htmlFor="rw-survey" hint={t('auto.w.surveyHint')} error={err('surveyId')}>
-        <select id="rw-survey" className="ui-input" value={c.surveyId ?? ''} onChange={(e) => onChange({ surveyId: e.target.value || null })}>
+        <Select id="rw-survey" className="ui-input" value={c.surveyId ?? ''} onChange={(e) => onChange({ surveyId: e.target.value || null })}>
           <option value="">{t('wizard.survey.placeholder')}</option>
           {published.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
-        </select>
+        </Select>
       </Field>
       <Field label={t('auto.w.name')} htmlFor="rw-name" hint={t('auto.w.nameHint')} error={err('name')}>
         <input id="rw-name" className="ui-input" maxLength={80} value={c.name} onChange={(e) => onChange({ name: e.target.value })} />
@@ -48,20 +49,20 @@ export function StepTrigger({ c, onChange, meta, scope }: StepProps & { meta: Au
       {est.data && <Note>{t('auto.w.estimate', { count: est.data.events })}</Note>}
       <div className="wz-row">
         <Field label={t('auto.w.event')} htmlFor="rw-event">
-          <select id="rw-event" className="ui-input" value={c.eventType} onChange={(e) => onChange({ eventType: e.target.value, category: null })}>
+          <Select id="rw-event" className="ui-input" value={c.eventType} onChange={(e) => onChange({ eventType: e.target.value, category: null })}>
             {meta.events.map((e) => <option key={e.type} value={e.type}>{e.label}</option>)}
-          </select>
+          </Select>
         </Field>
         <Field label={t('auto.w.category')} htmlFor="rw-cat">
-          <select id="rw-cat" className="ui-input" value={c.category ?? ''} onChange={(e) => onChange({ category: e.target.value || null })}>
+          <Select id="rw-cat" className="ui-input" value={c.category ?? ''} onChange={(e) => onChange({ category: e.target.value || null })}>
             <option value="">{t('auto.w.categoryAll')}</option>
             {ev?.categories.map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}
-          </select>
+          </Select>
         </Field>
         <Field label={t('auto.w.personType')} htmlFor="rw-type">
-          <select id="rw-type" className="ui-input" value={c.personType} onChange={(e) => onChange({ personType: e.target.value })}>
+          <Select id="rw-type" className="ui-input" value={c.personType} onChange={(e) => onChange({ personType: e.target.value })}>
             {meta.audiences.map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}
-          </select>
+          </Select>
         </Field>
       </div>
 

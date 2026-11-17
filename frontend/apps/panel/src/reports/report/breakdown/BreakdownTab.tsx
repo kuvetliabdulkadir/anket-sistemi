@@ -1,6 +1,7 @@
 // Kırılımlar sekmesi: "Kırılım: [Birim]" + "Ölçü: [Genel ortalama]". Tablo + yatay bar; birim ağacında aşağı inilir
 // (merkez → bina → departman), her seviyede aynı gizlilik kuralı. Eşik altı grup "Yetersiz yanıt" (sayı ve değer yok);
 // tamamlayıcı hücre gizlendiyse satırda "Gizlilik nedeniyle gizlendi" ipucu (tasarım 3.2).
+import { Select } from '../../../components/Select';
 import { useState } from 'react';
 import { ChevronRight, EyeOff } from 'lucide-react';
 import type { BreakdownDim, BreakdownRow, ReportSummary } from '@anket/api';
@@ -42,15 +43,15 @@ export function BreakdownTab({ r }: { r: ReportSummary }) {
       <div className="fbar">
         <label className="bd__pick">
           <span>{t('reports.bd.dim')}</span>
-          <select className="ui-input" value={dim} onChange={(e) => { setDim(e.target.value as BreakdownDim); setParentId(undefined); }}>
+          <Select className="ui-input" value={dim} onChange={(e) => { setDim(e.target.value as BreakdownDim); setParentId(undefined); }}>
             {data.dims.map((d) => <option key={d} value={d}>{t(`reports.bd.dims.${d}`)}</option>)}
-          </select>
+          </Select>
         </label>
         <label className="bd__pick bd__pick--wide">
           <span>{t('reports.bd.measure')}</span>
-          <select className="ui-input" value={measure} onChange={(e) => setMeasure(e.target.value)}>
+          <Select className="ui-input" value={measure} onChange={(e) => setMeasure(e.target.value)}>
             {data.measures.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-          </select>
+          </Select>
         </label>
       </div>
 
