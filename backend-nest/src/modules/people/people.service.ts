@@ -121,9 +121,9 @@ export class PeopleService {
   /**
    * Gövdedeki rol kodlarını yazılacak rol kimliklerine çevirir.
    *
-   * GEÇİŞ KURALI: `roles` gönderilmezse kişinin rolleri SİLİNMEZ, yalnız `type` rolü
-   * kümeye eklenir. Böylece rolü bilmeyen eski bir çağrı (ya da "bu kişi artık müşteri
-   * de" demek isteyen bir ekran) kimsenin rolünü düşürmez.
+   * `roles` gönderilmezse kişinin rolleri SİLİNMEZ; varsa eski `type` alanı kümeye
+   * EKLENİR. Böylece rolü bilmeyen eski bir çağrı kimsenin rolünü düşürmez. Eklemede
+   * ne `roles` ne `type` varsa 422 `roles: required`.
    *
    * `roles` gönderilirse küme odur; ÇIKARILAN rol için ayrı kural işler
    * (bkz. `rolCikarmaKurali`): eklemek serbest, geçmişe geçmiş rolü çıkarmak engelli.
@@ -133,21 +133,15 @@ export class PeopleService {
     dto: PersonBodyDto,
     mevcutKodlar: readonly string[] | null,
   ): Promise<{ ids: string[]; codes: string[] } | null> {
-    if (!dto.roles) {
-      if (mevcutKodlar === null) {
-        const sistem = await this.roles.byCodes(tenantId, [dto.type]);
-        return { ids: sistem.map((r) => r.id), codes: sistem.map((r) => r.code) };
-      }
-      if (mevcutKodlar.includes(dto.type)) return null; // değişen bir şey yok
-
-      const hepsi = await this.roles.byCodes(tenantId, [...mevcutKodlar, dto.type]);
-      return { ids: hepsi.map((r) => r.id), codes: hepsi.map((r) => r.code) };
+    let istenen: string[];
+    if (dto.roles) {
+      istenen = [...new Set(dto.roles.map((r) => r.trim()).filter(Boolean))];
+    } else {
+      // Düzenlemede eklenecek bir şey yoksa roller olduğu gibi kalır.
+      if (mevcutKodlar !== null && (!dto.type || mevcutKodlar.includes(dto.type))) return null;
+      istenen = [...new Set([...(mevcutKodlar ?? []), ...(dto.type ? [dto.type] : [])])];
     }
-
-    const istenen = [...new Set(dto.roles.map((r) => r.trim()).filter(Boolean))];
     if (istenen.length === 0) throw peopleErrors.validation({ roles: 'required' });
-    // `type` ile `roles` aynı kişiyi anlatıyor; ayrışmaları sessiz bir tutarsızlık olurdu.
-    if (!istenen.includes(dto.type)) throw peopleErrors.validation({ roles: 'typeMissing' });
 
     const bulunan = await this.roles.byCodes(tenantId, istenen);
     if (bulunan.length !== istenen.length) throw peopleErrors.validation({ roles: 'unknown' });
@@ -305,7 +299,6 @@ export class PeopleService {
           trx,
           user.tenantId,
           {
-            type: dto.type,
             firstName: n.first,
             lastName: n.last,
             unitId: birim.id,
@@ -332,7 +325,7 @@ export class PeopleService {
         });
         await this.denetim(trx, user, 'person.create', yeniId, {
           unitId: birim.id,
-          type: dto.type,
+          roles: rolYazimi?.codes ?? [],
         }, ip);
 
         return yeniId;
@@ -773,7 +766,6 @@ export class PeopleService {
       this.repo.transaction(async (trx) => {
         await this.repo.lockPerson(trx, kendisi.id);
         await this.repo.updatePerson(trx, kendisi.id, {
-          type: dto.type,
           firstName: n.first,
           lastName: n.last,
           unitId: birim.id,

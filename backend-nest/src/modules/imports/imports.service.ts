@@ -140,7 +140,7 @@ export class ImportsService {
     user: SessionUser,
     batchId: string,
     unitId: string,
-    type: '' | 'employee' | 'customer' | 'stakeholder',
+    type: string,
   ): Promise<MissingCount> {
     const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
     const { parti, plan } = await this.partiPlani(user, yetki.scope, batchId);

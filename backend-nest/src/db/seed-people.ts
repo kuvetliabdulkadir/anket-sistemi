@@ -145,13 +145,12 @@ async function main(): Promise<void> {
 
       const kisi = await client.query<{ id: string }>(
         `INSERT INTO people.persons
-           (tenant_id, type, first_name, last_name, unit_id, phone_enc, phone_bidx, phone_last4,
+           (tenant_id, first_name, last_name, unit_id, phone_enc, phone_bidx, phone_last4,
             email_enc, external_ref, sms_ok, wa_ok, source, status, deactivated_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,false,$12,$13,$14)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,false,$11,$12,$13)
          RETURNING id`,
         [
           tenant.id,
-          t.type,
           t.firstName,
           t.lastName,
           birim.id,
@@ -165,6 +164,13 @@ async function main(): Promise<void> {
           t.passive ? 'passive' : 'active',
           t.passive ? new Date() : null,
         ],
+      );
+
+      // Kişinin türü artık rolünden gelir (people.persons.type kolonu yok).
+      await client.query(
+        `INSERT INTO people.person_roles (person_id, role_id)
+         SELECT $1::bigint, id FROM people.roles WHERE tenant_id = $2 AND code = $3`,
+        [kisi.rows[0]!.id, tenant.id, t.type],
       );
 
       // Birim geçmişi: katılım raporları "o anda hangi birimdeydi" sorusunu buradan sorar.

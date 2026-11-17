@@ -3,9 +3,10 @@
 //
 // SÖZLEŞMEDEN SAPMA (onaylandı): `portal` süzgeci YOK, portal kaldırıldı.
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, Matches, MaxLength, Min } from 'class-validator';
 
-export const PERSON_TYPES = ['employee', 'customer', 'stakeholder'] as const;
+/** Rol kodu biçimi: göçteki people.roles kuralının aynısı. Var olup olmadığını servis doğrular. */
+export const ROL_KODU = /^[a-z][a-z0-9_]{0,30}$/;
 export const PERSON_SOURCES = ['manual', 'excel', 'integration'] as const;
 
 export class PeopleQueryDto {
@@ -15,9 +16,11 @@ export class PeopleQueryDto {
   @MaxLength(100)
   q?: string;
 
+  /** Tek rol süzgeci (eski). Çoklu için `roles`. */
   @IsOptional()
-  @IsIn(PERSON_TYPES)
-  type?: (typeof PERSON_TYPES)[number];
+  @IsString()
+  @Matches(ROL_KODU)
+  type?: string;
 
   /**
    * Rol kodları, virgülle: `?roles=customer,taseron`. Kişi BİRİNİ taşıyorsa listeye girer.

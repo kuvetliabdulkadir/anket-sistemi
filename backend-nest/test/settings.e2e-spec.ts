@@ -291,9 +291,9 @@ describe('ayarlar — saklama', () => {
 
     // 1 yıl = 365 gün; uyarı penceresi son 30 gün. 350 gün önce pasife alınan girer.
     await pool.query(
-      `INSERT INTO people.persons (tenant_id, type, first_name, last_name, unit_id, status, deactivated_at)
-       VALUES ($1,'employee','Eski','Kayıt',$2,'passive', now() - interval '350 days'),
-              ($1,'employee','Yeni','Kayıt',$2,'passive', now() - interval '10 days')`,
+      `INSERT INTO people.persons (tenant_id, first_name, last_name, unit_id, status, deactivated_at)
+       VALUES ($1,'Eski','Kayıt',$2,'passive', now() - interval '350 days'),
+              ($1,'Yeni','Kayıt',$2,'passive', now() - interval '10 days')`,
       [tenantId, kokId],
     );
 

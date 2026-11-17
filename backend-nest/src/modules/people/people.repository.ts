@@ -77,7 +77,6 @@ export interface PhoneWrite {
 
 /** Kişi kaydının yazılabilir alanları (ekleme ve düzenleme aynı kümeyi kullanır). */
 export interface PersonWrite {
-  type: PersonType;
   firstName: string;
   lastName: string;
   unitId: string;
@@ -106,7 +105,7 @@ export interface PeopleFilter {
 
 /** Ortak select listesi (liste ve detay aynı alanları döndürsün diye tek yerde). */
 const PERSON_SELECT = sql`
-  p.id::text AS id, p.first_name, p.last_name, p.type,
+  p.id::text AS id, p.first_name, p.last_name, people.primary_role(p.id) AS type,
   (SELECT coalesce(array_agg(r.code ORDER BY r.sort, r.code), '{}')
      FROM people.person_roles pr JOIN people.roles r ON r.id = pr.role_id
     WHERE pr.person_id = p.id) AS roles,
@@ -395,7 +394,6 @@ export class PeopleRepository {
       .insertInto('people.persons')
       .values({
         tenant_id: tenantId,
-        type: veri.type,
         first_name: veri.firstName,
         last_name: veri.lastName,
         unit_id: veri.unitId,
@@ -419,7 +417,6 @@ export class PeopleRepository {
     await trx
       .updateTable('people.persons')
       .set({
-        type: veri.type,
         first_name: veri.firstName,
         last_name: veri.lastName,
         unit_id: veri.unitId,
@@ -588,7 +585,10 @@ export class PeopleRepository {
     if (f.status !== 'all') {
       parcalar.push(sql`p.status = ${f.status === 'active' ? 'active' : 'passive'}`);
     }
-    if (f.type) parcalar.push(sql`p.type = ${f.type}`);
+    // Tür süzgeci: kişinin rollerinden biri bu kod (kolon değil; kolon düşecek)
+    if (f.type) {
+      parcalar.push(sql`EXISTS (SELECT 1 FROM people.person_roles pr JOIN people.roles r ON r.id = pr.role_id WHERE pr.person_id = p.id AND r.code = ${f.type})`);
+    }
     // Rol süzgeci VEYA'lı: "müşteri ya da paydaş olanlar". Tür süzgeciyle birlikte
     // gelirse ikisi birden aranır (VE), çünkü ikisi ayrı sorudur.
     if (f.roles && f.roles.length > 0) {

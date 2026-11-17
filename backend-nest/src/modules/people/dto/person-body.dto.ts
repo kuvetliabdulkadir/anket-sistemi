@@ -9,21 +9,26 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
-  IsIn,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
 } from 'class-validator';
-import { PERSON_TYPES } from './people-query.dto.js';
+import { ROL_KODU } from './people-query.dto.js';
 
 export class PersonBodyDto {
-  @IsIn(PERSON_TYPES)
-  type!: (typeof PERSON_TYPES)[number];
+  /**
+   * ESKİ alan, geriye uyum için duruyor: `roles` yoksa "bu rol kişide olsun" demektir
+   * (eklemede tek rol, düzenlemede mevcutlara eklenir). Yeni çağrılar `roles` göndermeli.
+   */
+  @IsOptional()
+  @IsString()
+  @Matches(ROL_KODU)
+  type?: string;
 
   /**
-   * Kişinin rolleri (people.roles.code). GEÇİŞ: alan isteğe bağlı — gönderilmezse
-   * eklemede `[type]` kabul edilir, düzenlemede mevcut roller KORUNUR. Gönderilirse
-   * `type` de içinde olmak zorundadır; iki alan aynı kişiyi anlatıyor.
+   * Kişinin rolleri (people.roles.code). Gönderilmezse ve `type` de yoksa eklemede
+   * `422 roles: required`, düzenlemede mevcut roller KORUNUR.
    */
   @IsOptional()
   @IsArray()

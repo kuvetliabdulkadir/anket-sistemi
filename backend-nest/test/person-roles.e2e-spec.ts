@@ -136,19 +136,6 @@ describe('göçün veri taşıması', () => {
 
     expect(rows[0]!.yabanci).toBe('0');
   });
-
-  it('tek rollü kişide rol kodu eski türle aynı', async () => {
-    // Çoklu rol henüz hiçbir yerden yazılmıyor; ikinci rol eklenince bu test
-    // yalnız tek rollü kişilere bakmaya devam eder.
-    const { rows } = await pool.query<{ uyusmaz: string }>(
-      `SELECT count(*)::text AS uyusmaz
-       FROM people.persons p
-       JOIN people.person_roles pr ON pr.person_id = p.id
-       JOIN people.roles r ON r.id = pr.role_id
-       WHERE (SELECT count(*) FROM people.person_roles x WHERE x.person_id = p.id) = 1
-         AND r.code <> p.type::text`,
-    );
-
-    expect(rows[0]!.uyusmaz).toBe('0');
-  });
+  // 'tek rollü kişide rol kodu eski türle aynı' testi 031 ile kalktı: karşılaştırdığı
+  // people.persons.type kolonu düştü, tür artık yalnız rollerden türüyor.
 });

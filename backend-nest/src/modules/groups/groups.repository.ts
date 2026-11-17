@@ -43,7 +43,7 @@ export interface MemberRow {
   id: string;
   first_name: string;
   last_name: string;
-  type: 'employee' | 'customer' | 'stakeholder';
+  type: string;
   unit_name: string;
 }
 
@@ -218,7 +218,7 @@ export class GroupsRepository {
     const kapsam = this.scopeFragment(scope);
 
     const { rows } = await sql<MemberRow>`
-      SELECT p.id::text AS id, p.first_name, p.last_name, p.type, cu.name AS unit_name
+      SELECT p.id::text AS id, p.first_name, p.last_name, people.primary_role(p.id) AS type, cu.name AS unit_name
         FROM people.group_members gm
         JOIN people.persons p ON p.id = gm.person_id
         JOIN org.units cu ON cu.id = p.unit_id
@@ -261,7 +261,7 @@ export class GroupsRepository {
     const kapsam = this.scopeFragment(scope);
 
     const { rows } = await sql<MemberRow>`
-      SELECT p.id::text AS id, p.first_name, p.last_name, p.type, cu.name AS unit_name
+      SELECT p.id::text AS id, p.first_name, p.last_name, people.primary_role(p.id) AS type, cu.name AS unit_name
         FROM people.persons p
         JOIN org.units cu ON cu.id = p.unit_id
        WHERE p.tenant_id = ${tenantId}::bigint

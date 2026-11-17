@@ -12,7 +12,8 @@
  * kod yolları (gönderim, rapor, Excel) çevrilene kadar duruyor ve kişinin İLK rolünün
  * kopyası sayılıyor. Yeni kod `roles` okumalı.
  */
-export type PersonType = 'employee' | 'customer' | 'stakeholder';
+/** Rol kodu (people.roles.code). Sabit üçlü değil: kurum kendi rolünü ekleyebilir. */
+export type PersonType = string;
 
 /** Kaydın nereden geldiği (şemadaki people.person_source). */
 export type PersonSource = 'manual' | 'excel' | 'integration';

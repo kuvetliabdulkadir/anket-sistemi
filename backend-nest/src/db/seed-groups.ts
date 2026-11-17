@@ -123,7 +123,7 @@ async function main(): Promise<void> {
 
     // Statik grupların üyeleri mevcut AKTİF kişilerden seçilir.
     const kisiler = await client.query<Kisi>(
-      `SELECT id::text AS id, type::text AS type, source::text AS source
+      `SELECT id::text AS id, people.primary_role(id) AS type, source::text AS source
          FROM people.persons
         WHERE tenant_id = $1 AND status = 'active'
         ORDER BY id`,

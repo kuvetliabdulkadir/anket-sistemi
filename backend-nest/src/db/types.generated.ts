@@ -41,8 +41,6 @@ export type OrgUnitSource = "excel" | "integration" | "manual";
 
 export type PeoplePersonSource = "excel" | "integration" | "manual";
 
-export type PeoplePersonType = "customer" | "employee" | "stakeholder";
-
 export type SurveyPrivacyMode = "anonymous" | "named";
 
 export type SurveyQuestionType = "date" | "dropdown" | "long_text" | "matrix" | "multi" | "multi_text" | "nps" | "scale5" | "semantic_diff" | "short_text" | "single" | "yes_no";
@@ -545,7 +543,6 @@ export interface PeoplePersons {
   source: Generated<PeoplePersonSource>;
   status: Generated<SysRecordStatus>;
   tenant_id: Int8;
-  type: PeoplePersonType;
   unit_id: Int8;
   updated_at: Generated<Timestamp>;
   /**

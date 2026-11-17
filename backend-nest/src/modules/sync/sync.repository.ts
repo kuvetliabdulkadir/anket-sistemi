@@ -25,7 +25,7 @@ const KATLA_TO = 'cgiosui';
 
 /** Eşleşme sorgularının ortak select listesi. */
 const EXISTING_SELECT = sql`
-  p.id::text AS id, p.type, p.first_name, p.last_name, p.external_ref,
+  p.id::text AS id, people.primary_role(p.id) AS type, p.first_name, p.last_name, p.external_ref,
   p.unit_id::text AS unit_id, cu.name AS unit_name, cu.code AS unit_code,
   cu.path::text AS unit_path,
   p.phone_bidx, p.phone_last4, p.source, p.status,
@@ -369,7 +369,9 @@ export class SyncRepository {
     type: PersonType | '',
     eslesenIds: readonly string[],
   ): Promise<{ id: string; name: string; unit_id: string }[]> {
-    const tur = type ? sql`AND p.type = ${type}` : sql``;
+    const tur = type
+      ? sql`AND EXISTS (SELECT 1 FROM people.person_roles pr JOIN people.roles r ON r.id = pr.role_id WHERE pr.person_id = p.id AND r.code = ${type})`
+      : sql``;
     const haric =
       eslesenIds.length > 0 ? sql`AND NOT (p.id = ANY(${[...eslesenIds]}::bigint[]))` : sql``;
 

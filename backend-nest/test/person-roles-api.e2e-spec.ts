@@ -344,8 +344,8 @@ describe('pasife alma', () => {
     // Kişi ve rol bağı doğrudan veritabanında: kişi ucu çoklu rolü planın 4. adımında öğrenecek.
     const personId = (
       await pool.query<{ id: string }>(
-        `INSERT INTO people.persons (tenant_id, type, first_name, last_name, unit_id)
-         VALUES ($1,'employee','Rol','Taşıyan',$2) RETURNING id`,
+        `INSERT INTO people.persons (tenant_id, first_name, last_name, unit_id)
+         VALUES ($1,'Rol','Taşıyan',$2) RETURNING id`,
         [tenantId, birimId],
       )
     ).rows[0]!.id;
@@ -434,15 +434,27 @@ describe('kişinin rolleri', () => {
     expect(res.body.roles).toEqual(['employee', 'customer']); // sort: 10, 20
   });
 
-  it('tür rollerin içinde değilse reddedilir', async () => {
+  it('roles ile eski type çelişirse roles kazanır', async () => {
+    // "type" geriye uyum için duruyor; roles gönderilince yalnız o küme yazılır.
     const oturum = await giris(ADMIN);
     const res = await sunucu
       .post('/api/people')
       .set('Cookie', oturum)
-      .send(kisiGovde({ type: 'employee', roles: ['customer'] }))
-      .expect(422);
+      .send(kisiGovde({ type: 'employee', roles: ['customer'], phone: '0555 900 00 31' }))
+      .expect(201);
 
-    expect(res.body.fields).toMatchObject({ roles: 'typeMissing' });
+    expect(res.body.roles).toEqual(['customer']);
+    expect(res.body.type).toBe('customer');
+  });
+
+  it('ne roles ne type verilirse eklemede reddedilir', async () => {
+    const oturum = await giris(ADMIN);
+    const govde = kisiGovde({ phone: '0555 900 00 32' }) as Record<string, unknown>;
+    delete govde.type;
+    delete govde.roles;
+    const res = await sunucu.post('/api/people').set('Cookie', oturum).send(govde).expect(422);
+
+    expect(res.body.fields).toMatchObject({ roles: 'required' });
   });
 
   it('tanınmayan rol reddedilir', async () => {
@@ -600,8 +612,9 @@ describe('kişinin rolleri', () => {
       .send(kisiGovde({ type: 'customer', phone: '' }))
       .expect(200);
 
-    expect(res.body.type).toBe('customer');
-    expect(res.body.roles).toEqual(['employee', 'customer']); // eski rol DÜŞMEDİ
+    // "type" artık yazılan değil türetilen değer: rollerin sıralamada ilki (çalışan 10, müşteri 20).
+    expect(res.body.type).toBe('employee');
+    expect(res.body.roles).toEqual(['employee', 'customer']); // eski rol DÜŞMEDİ, yenisi eklendi
   });
 
   it('rol süzgeci kişiyi rollerinden BİRİYLE bulur', async () => {

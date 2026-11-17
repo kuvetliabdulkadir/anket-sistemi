@@ -8,14 +8,16 @@ import {
   IsArray,
   IsIn,
   IsInt,
+  Matches,
   IsObject,
   IsOptional,
   IsString,
   MaxLength,
   Min,
   ValidateNested,
+  ValidateIf,
 } from 'class-validator';
-import { PERSON_TYPES } from '../../people/dto/people-query.dto.js';
+import { ROL_KODU } from '../../people/dto/people-query.dto.js';
 
 /** Bir dosyada en fazla kaç satır işlenir. Üstü reddedilir: dosya parçalanarak yüklenir. */
 export const MAX_ROWS = 5000;
@@ -51,8 +53,10 @@ export class ImportRowDto {
   @MaxLength(200)
   unitRaw!: string;
 
-  @IsIn(['', ...PERSON_TYPES])
-  type!: '' | (typeof PERSON_TYPES)[number];
+  /** Rol kodu; boş = süzgeç yok. Kodun varlığını servis doğrular. */
+  @ValidateIf((o: { type?: string }) => o.type !== '')
+  @Matches(ROL_KODU)
+  type!: string;
 
   @IsString()
   @MaxLength(200)
@@ -106,8 +110,10 @@ export class DeactivateMissingDto {
   @IsString()
   unitId!: string;
 
-  @IsIn(['', ...PERSON_TYPES])
-  type!: '' | (typeof PERSON_TYPES)[number];
+  /** Rol kodu; boş = süzgeç yok. Kodun varlığını servis doğrular. */
+  @ValidateIf((o: { type?: string }) => o.type !== '')
+  @Matches(ROL_KODU)
+  type!: string;
 }
 
 export class CommitDto {

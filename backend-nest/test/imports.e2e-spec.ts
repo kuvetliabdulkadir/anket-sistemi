@@ -131,9 +131,9 @@ async function kisiTohumla(veri: {
 
   const r = await pool.query<{ id: string }>(
     `INSERT INTO people.persons
-       (tenant_id, type, first_name, last_name, unit_id, phone_enc, phone_bidx, phone_last4,
+       (tenant_id, first_name, last_name, unit_id, phone_enc, phone_bidx, phone_last4,
         external_ref, source, status, deactivated_at)
-     VALUES ($1,'employee',$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
      RETURNING id::text AS id`,
     [
       tenantId,
@@ -165,7 +165,7 @@ async function kisiTohumla(veri: {
 
 async function ham(id: string) {
   const r = await pool.query(
-    `SELECT first_name, last_name, type, unit_id::text AS unit_id, external_ref, status, source,
+    `SELECT first_name, last_name, people.primary_role(id) AS type, unit_id::text AS unit_id, external_ref, status, source,
             phone_last4, sms_ok, wa_ok,
             (phone_enc IS NOT NULL) AS tel_sifreli, (email_enc IS NOT NULL) AS eposta_sifreli
        FROM people.persons WHERE id = $1`,

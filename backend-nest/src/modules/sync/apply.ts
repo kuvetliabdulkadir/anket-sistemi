@@ -291,7 +291,6 @@ export class SyncApplyService {
       trx,
       user.tenantId,
       {
-        type: yaz.type,
         firstName: yaz.firstName,
         lastName: yaz.lastName,
         unitId: yaz.unitId,
@@ -345,8 +344,6 @@ export class SyncApplyService {
     const eposta = yaz.email ? this.crypto.encryptEmail(yaz.email) : eslesen.email_enc;
 
     await this.people.updatePerson(trx, eslesen.id, {
-      // Birincil tür dosyadan DEĞİŞMEZ; dosyadaki tür farklıysa aşağıda rol olarak eklenir.
-      type: eslesen.type,
       firstName: yaz.firstName,
       lastName: yaz.lastName,
       unitId: yaz.unitId,

@@ -266,8 +266,8 @@ async function sabitAgaciGeriYukle(): Promise<void> {
   // Satış'ta aktif bir kişi: o birim pasife ALINAMAZ.
   const kisi = (
     await pool.query<{ id: string }>(
-      `INSERT INTO people.persons (tenant_id, type, first_name, last_name, unit_id)
-       VALUES ($1,'employee','E2E','Satışçı',$2) RETURNING id::text AS id`,
+      `INSERT INTO people.persons (tenant_id, first_name, last_name, unit_id)
+       VALUES ($1,'E2E','Satışçı',$2) RETURNING id::text AS id`,
       [tenantId, satisId],
     )
   ).rows[0]!.id;

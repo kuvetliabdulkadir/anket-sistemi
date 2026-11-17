@@ -354,7 +354,7 @@ describe('yönetici listesi ve detayı', () => {
     const paket = await sunucu.post('/api/role-packages').set('Cookie', oturum).send(govde()).expect(201);
     await pool.query(
       `INSERT INTO iam.role_assignments (user_id, role_id, unit_id, unit_path, include_descendants, granted_by, person_types)
-       VALUES ($1,$2,$3,$4::ltree,true,$5,'{employee}'::people.person_type[])`,
+       VALUES ($1,$2,$3,$4::ltree,true,$5,'{employee}'::text[])`,
       [yoneticiId, paket.body.id, kokId, KOK_PATH, adminId],
     );
 
@@ -426,7 +426,7 @@ describe('yönetici listesi ve detayı', () => {
     const paket = await sunucu.post('/api/role-packages').set('Cookie', oturum).send(govde()).expect(201);
     await pool.query(
       `INSERT INTO iam.role_assignments (user_id, role_id, unit_id, unit_path, include_descendants, granted_by, person_types)
-       VALUES ($1,$2,$3,$4::ltree,true,$5,'{employee,customer}'::people.person_type[])`,
+       VALUES ($1,$2,$3,$4::ltree,true,$5,'{employee,customer}'::text[])`,
       [yoneticiId, paket.body.id, kokId, KOK_PATH, adminId],
     );
     await pool.query(
@@ -463,7 +463,7 @@ describe('yönetici listesi ve detayı', () => {
     const paket = await sunucu.post('/api/role-packages').set('Cookie', oturum).send(govde()).expect(201);
     await pool.query(
       `INSERT INTO iam.role_assignments (user_id, role_id, unit_id, unit_path, include_descendants, granted_by, person_types)
-       VALUES ($1,$2,$3,$4::ltree,true,$5,'{employee}'::people.person_type[])`,
+       VALUES ($1,$2,$3,$4::ltree,true,$5,'{employee}'::text[])`,
       [yoneticiId, paket.body.id, kokId, KOK_PATH, adminId],
     );
 
@@ -482,17 +482,18 @@ describe('yönetici listesi ve detayı', () => {
     const oturum = await giris(ADMIN);
     // Pasif kayıtta deactivated_at zorunlu (şemadaki CHECK); sayıma girmemeli.
     await pool.query(
-      `INSERT INTO people.persons (tenant_id, type, first_name, last_name, unit_id, status, deactivated_at)
-       VALUES ($1,'employee','Kapsam','Bir',$2,'active',NULL),
-              ($1,'customer','Kapsam','Iki',$2,'active',NULL),
-              ($1,'employee','Kapsam','Pasif',$2,'passive',now())`,
+      `INSERT INTO people.persons (tenant_id, first_name, last_name, unit_id, status, deactivated_at)
+       VALUES ($1,'Kapsam','Bir',$2,'active',NULL),
+              ($1,'Kapsam','Iki',$2,'active',NULL),
+              ($1,'Kapsam','Pasif',$2,'passive',now())`,
       [tenantId, kokId],
     );
     // Kapsam sayımı artık ROLE bakıyor; ham SQL ile açılan kişiye rolünü vermek gerekiyor.
     await pool.query(
       `INSERT INTO people.person_roles (person_id, role_id)
        SELECT p.id, r.id FROM people.persons p
-         JOIN people.roles r ON r.tenant_id = p.tenant_id AND r.code = p.type::text
+         JOIN people.roles r ON r.tenant_id = p.tenant_id
+          AND r.code = CASE p.last_name WHEN 'Iki' THEN 'customer' ELSE 'employee' END
         WHERE p.tenant_id = $1 AND p.first_name = 'Kapsam'
        ON CONFLICT DO NOTHING`,
       [tenantId],
@@ -549,8 +550,8 @@ describe('yönetici listesi ve detayı', () => {
     const oturum = await giris(ADMIN);
     const kisi = (
       await pool.query<{ id: string }>(
-        `INSERT INTO people.persons (tenant_id, type, first_name, last_name, unit_id)
-         VALUES ($1,'employee','Çift','Rollü',$2) RETURNING id`,
+        `INSERT INTO people.persons (tenant_id, first_name, last_name, unit_id)
+         VALUES ($1,'Çift','Rollü',$2) RETURNING id`,
         [tenantId, kokId],
       )
     ).rows[0]!.id;
@@ -712,7 +713,7 @@ describe('yönetici yazma', () => {
 
     await pool.query(
       `INSERT INTO iam.role_assignments (user_id, role_id, unit_id, unit_path, include_descendants, granted_by, person_types)
-       VALUES ($1,$2,$3,$4::ltree,true,$5,'{employee}'::people.person_type[])`,
+       VALUES ($1,$2,$3,$4::ltree,true,$5,'{employee}'::text[])`,
       [yoneticiId, paket.body.id, kokId, KOK_PATH, adminId],
     );
 
@@ -895,7 +896,7 @@ describe('yönetici yazma', () => {
     // YONETICI üst olacak: yalnız dispatch.send + report.view, yalnız kök birim, yalnız çalışan.
     await pool.query(
       `INSERT INTO iam.role_assignments (user_id, role_id, unit_id, unit_path, include_descendants, granted_by, person_types)
-       VALUES ($1,$2,$3,$4::ltree,true,$5,'{employee}'::people.person_type[])`,
+       VALUES ($1,$2,$3,$4::ltree,true,$5,'{employee}'::text[])`,
       [yoneticiId, paket.body.id, kokId, KOK_PATH, adminId],
     );
 
