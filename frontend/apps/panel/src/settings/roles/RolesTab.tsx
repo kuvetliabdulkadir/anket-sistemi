@@ -11,6 +11,7 @@ import { ApiError, foldName, personRolesApi, type PersonRole } from '@anket/api'
 import { useTranslation } from '@anket/i18n';
 import { Badge, Button, EmptyState, Field, Modal, Skeleton } from '@anket/ui';
 import { Note } from '../../components/formBits';
+import { PERSON_ROLES_KEY } from '../../hooks/usePersonRoles';
 import { Menu, type MenuItem } from '../../surveys/editor/Menu';
 import { useToast } from '../../toast';
 import { SettingsCard } from '../SettingsCard';
@@ -39,7 +40,7 @@ export function RolesTab() {
 
   const done = (msg: string) => {
     // Rol adı kişi kartında, grup kuralında ve yönetici kapsamında da görünüyor.
-    [KEY, ['people'], ['groups'], ['managers']].forEach((queryKey) =>
+    [KEY, PERSON_ROLES_KEY, ['people'], ['groups'], ['managers']].forEach((queryKey) =>
       qc.invalidateQueries({ queryKey }),
     );
     toast(msg);

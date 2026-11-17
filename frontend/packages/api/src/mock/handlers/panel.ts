@@ -78,6 +78,12 @@ export const panelHandlers = [
     return HttpResponse.json({ ...roleUser(role), pendingCount: PENDING[role].length } satisfies Me);
   }),
 
+  http.post('/api/auth/logout', () => new HttpResponse(null, { status: 204 })),
+];
+
+// Bekleyen Anketlerim ve bildirimler: backend'de HENÜZ YOK, ayrı grup ('meExtras').
+// 'me' canlıya alınınca bunlar sahte kalmalı; yoksa istek gerçek backend'e gidip 404 alır.
+export const panelExtraHandlers = [
   http.get('/api/me/pending-surveys', async () => {
     await delay(400);
     const list = [...PENDING[role]].sort((a, b) => a.deadline.localeCompare(b.deadline));
@@ -100,6 +106,4 @@ export const panelHandlers = [
     NOTIFS[role].forEach((n) => { n.read = true; });
     return new HttpResponse(null, { status: 204 });
   }),
-
-  http.post('/api/auth/logout', () => new HttpResponse(null, { status: 204 })),
 ];

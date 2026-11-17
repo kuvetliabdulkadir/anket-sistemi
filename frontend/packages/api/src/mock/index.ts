@@ -6,7 +6,7 @@ import { setupWorker } from 'msw/browser';
 import type { RequestHandler } from 'msw';
 import { dashboardHandlers } from './handlers/dashboard';
 import { fillHandlers } from './handlers/fill';
-import { panelHandlers } from './handlers/panel';
+import { panelExtraHandlers, panelHandlers } from './handlers/panel';
 import { surveyListHandlers } from './handlers/surveyList';
 import { surveyHandlers } from './handlers/surveys';
 import { templateHandlers } from './handlers/templates';
@@ -36,7 +36,8 @@ export { people } from './data/people';
 // Not: /api/auth/* (giriş, 2FA, parola) hiç sahtelenmedi; o uçlar her zaman gerçek backend'e gider.
 const GROUPS: Array<[string, RequestHandler[]]> = [
   ['fill', fillHandlers], // anket doldurma: /api/f/*
-  ['me', panelHandlers], // oturum sahibi: /api/me, /api/notifications, çıkış
+  ['me', panelHandlers], // oturum sahibi: /api/me, çıkış
+  ['meExtras', panelExtraHandlers], // Bekleyen Anketlerim + bildirimler (backend'de yok)
   ['surveys', [...surveyListHandlers, ...surveyHandlers]],
   ['templates', templateHandlers],
   ['dashboard', dashboardHandlers],

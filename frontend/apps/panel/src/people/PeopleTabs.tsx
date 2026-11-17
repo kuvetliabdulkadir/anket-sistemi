@@ -19,7 +19,9 @@ export function PeopleTabs() {
     { to: '/kisiler/ice-aktarmalar', end: false, label: t('people.tab.imports'), show: can(me, 'people.import') },
   ].filter((x) => x.show);
 
-  if (tabs.length < 2) return null;
+  // Tek sekme kalınca şerit çizilmez ama başlıkla içerik arasındaki boşluk yine gerekir
+  // (şeridin kendi dış boşluğu yoktu, "Grup oluştur" düğmesi tabloya bitişik kalıyordu).
+  if (tabs.length < 2) return <div className="stabs-gap" aria-hidden="true" />;
   return (
     <nav className="stabs" aria-label={t('people.tabsLabel')}>
       {tabs.map((x) => <NavLink key={x.to} to={x.to} end={x.end} className={cls}>{x.label}</NavLink>)}

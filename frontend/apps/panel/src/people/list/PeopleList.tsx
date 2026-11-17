@@ -56,7 +56,7 @@ export function PeopleTable({ items, canReveal, selected, onToggle, onToggleAll,
             <tr key={p.id} className={selected.has(p.id) ? 'is-selected' : undefined}>
               <td className="table__check"><input type="checkbox" aria-label={t('people.select', { name: name(p) })} checked={selected.has(p.id)} onChange={() => onToggle(p.id)} /></td>
               <td><NameCell p={p} onOpen={onOpen} /></td>
-              <td className="pl-roles"><RoleBadges roles={p.roles} /></td>
+              <td><RoleBadges roles={p.roles} /></td>
               <td>{p.unitName}</td>
               <td><PhoneCell p={p} canReveal={canReveal} /></td>
               <td><YesNo on={p.smsOk} yes={t('people.smsYes')} no={t('people.smsNo')} /></td>

@@ -16,11 +16,11 @@ const TYPE_TONE: Record<string, Tone> = { employee: 'info', customer: 'primary',
 export function RoleBadges({ roles }: { roles: string[] }) {
   const { roles: katalog } = usePersonRoles();
   return (
-    <>
+    <span className="pl-roles">
       {roles.map((code) => (
         <Badge key={code} tone={TYPE_TONE[code] ?? 'neutral'}>{roleName(katalog, code)}</Badge>
       ))}
-    </>
+    </span>
   );
 }
 
