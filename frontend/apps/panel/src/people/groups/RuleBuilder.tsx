@@ -8,23 +8,27 @@ import { useTranslation } from '@anket/i18n';
 import { Button } from '@anket/ui';
 import { UnitSelect } from '../../components/UnitSelect';
 import { useDebounced } from '../../hooks/useDebounced';
+import { roleName, usePersonRoles } from '../../hooks/usePersonRoles';
 
 const FIELDS: GroupRule['field'][] = ['unit', 'type', 'source'];
 const OPS: Record<GroupRule['field'], GroupRule['op'][]> = { unit: ['under', 'eq', 'neq'], type: ['eq', 'neq'], source: ['eq', 'neq'] };
-const VALUES: Record<'type' | 'source', string[]> = {
-  type: ['employee', 'customer', 'stakeholder'], source: ['manual', 'excel', 'integration'],
-};
-const blank = (field: GroupRule['field']): GroupRule => ({ field, op: OPS[field][0], value: field === 'unit' ? '' : VALUES[field][0] });
+// Kaynak gerçekten şema enum'u; rol değerleri ise kurumun kataloğundan gelir (bileşen içinde).
+const SOURCES = ['manual', 'excel', 'integration'];
+const blank = (field: GroupRule['field'], firstRole: string): GroupRule => ({ field, op: OPS[field][0], value: field === 'unit' ? '' : field === 'type' ? firstRole : SOURCES[0]! });
 
 export function RuleBuilder({ rules, set, units, groupId }: { rules: GroupRule[]; set: (r: GroupRule[]) => void; units: UnitNode[]; groupId?: string }) {
   const { t } = useTranslation('panel');
   const f = (k: string, o?: Record<string, unknown>) => t(`people.grp.rule.${k}`, o);
   const [show, setShow] = useState(false);
+  const { roles } = usePersonRoles();
+  const firstRole = roles.find((r) => r.status === 'active')?.code ?? '';
+  // Kayıtlı kuralın pasif rolü seçenekte kalır; yeni kural için yalnız aktifler.
+  const roleValues = (current: string) => roles.filter((r) => r.status === 'active' || r.code === current).map((r) => r.code);
   const ready = rules.length > 0 && rules.every((r) => r.value);
   const debounced = useDebounced(rules, 300);
   const preview = useQuery({ queryKey: ['groups', 'preview', groupId ?? '', debounced], queryFn: () => groupsApi.previewRule(debounced, groupId), enabled: ready, placeholderData: (p) => p });
   const patch = (i: number, p: Partial<GroupRule>) => set(rules.map((r, j) => (j === i ? { ...r, ...p } : r)));
-  const valueLabel = (field: GroupRule['field'], v: string) => (field === 'type' ? t(`people.type.${v}`) : field === 'source' ? t(`people.source.${v}`) : f(`portal.${v}`));
+  const valueLabel = (field: GroupRule['field'], v: string) => (field === 'type' ? roleName(roles, v) : field === 'source' ? t(`people.source.${v}`) : f(`portal.${v}`));
 
   // Kuralı pasife alınmış bir birimi gösteren grup sessizce boşalır (ya da neq'te hiç
   // kimseyi elemez). Sebebi yazılmazsa kullanıcı grubun bozulduğunu sanıyor.
@@ -49,7 +53,7 @@ export function RuleBuilder({ rules, set, units, groupId }: { rules: GroupRule[]
       {rules.map((r, i) => (
         <div key={i} className="rules__row">
           <span className="rules__and">{i === 0 ? f('where') : f('and')}</span>
-          <select className="ui-input" aria-label={f('fieldLabel')} value={r.field} onChange={(e) => patch(i, blank(e.target.value as GroupRule['field']))}>
+          <select className="ui-input" aria-label={f('fieldLabel')} value={r.field} onChange={(e) => patch(i, blank(e.target.value as GroupRule['field'], firstRole))}>
             {FIELDS.map((x) => <option key={x} value={x}>{f(`field.${x}`)}</option>)}
           </select>
           <select className="ui-input" aria-label={f('opLabel')} value={r.op} onChange={(e) => patch(i, { op: e.target.value as GroupRule['op'] })}>
@@ -60,13 +64,13 @@ export function RuleBuilder({ rules, set, units, groupId }: { rules: GroupRule[]
             <UnitSelect units={units} aria-label={f('value')} value={r.value} empty={f('pick')} only={(u) => u.active} onChange={(v) => patch(i, { value: v })} />
           ) : (
             <select className="ui-input" aria-label={f('value')} value={r.value} onChange={(e) => patch(i, { value: e.target.value })}>
-              {VALUES[r.field].map((x) => <option key={x} value={x}>{valueLabel(r.field, x)}</option>)}
+              {(r.field === 'type' ? roleValues(r.value) : SOURCES).map((x) => <option key={x} value={x}>{valueLabel(r.field, x)}</option>)}
             </select>
           )}
           <button type="button" className="icon-btn" aria-label={f('remove')} onClick={() => set(rules.filter((_, j) => j !== i))}><Trash2 size={16} /></button>
         </div>
       ))}
-      <Button variant="ghost" size="sm" icon={Plus} onClick={() => set([...rules, blank(rules.length ? 'type' : 'unit')])}>{f('add')}</Button>
+      <Button variant="ghost" size="sm" icon={Plus} onClick={() => set([...rules, blank(rules.length ? 'type' : 'unit', firstRole)])}>{f('add')}</Button>
       {ready && (
         <div className="rules__count">
           {/* Önizleme sorgusu hata verirse sayaç yerine kısa hata metni */}

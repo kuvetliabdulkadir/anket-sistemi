@@ -2163,7 +2163,7 @@
         "and": "VE",
         "field": {
           "unit": "Birim",
-          "type": "Tür",
+          "type": "Rol",
           "source": "Kaynak"
         },
         "op": {

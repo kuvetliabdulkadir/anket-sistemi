@@ -4,7 +4,8 @@ import { apiFetch } from './client';
 import type { PrivacyMode } from './types';
 import type { Channel } from './waves';
 
-export type PersonType = 'employee' | 'customer' | 'stakeholder';
+/** Rol kodu (people.roles.code). Sabit üçlü değil: kurum kendi rolünü ekleyebilir. */
+export type PersonType = string;
 
 /** Sihirbazın açılışta aldığı bilgiler */
 export interface WizardSurvey {
@@ -48,7 +49,8 @@ export interface AudienceScope {
   units: ScopeUnit[];
   groups: { id: string; name: string; kind: 'static' | 'dynamic'; members: number }[];
   total: number; // kapsamdaki herkes
-  byType: Record<PersonType, number>;
+  /** Rol kodu → o rolü taşıyan kişi sayısı (kurumun rol kataloğundan; sabit üçlü değil) */
+  byType: Record<string, number>;
 }
 
 export interface PersonRow {
@@ -69,7 +71,7 @@ export interface AudienceSpec {
   dealers: string[]; // bölge veya bayi
   dealerMode: 'customers' | 'employees';
   everyone: boolean;
-  types: PersonType[]; // boş = tüm türler
+  types: string[]; // rol kodları; boş = tüm roller
   excludePeople: string[];
   excludeGroups: string[];
 }
@@ -104,7 +106,7 @@ export interface WaveBody {
 export const wizardApi = {
   meta: () => apiFetch<WizardMeta>('/waves/wizard'),
   scope: () => apiFetch<AudienceScope>('/audience/scope'),
-  people: (q: string, type?: PersonType) =>
+  people: (q: string, type?: string) =>
     apiFetch<{ items: PersonRow[]; total: number }>(`/audience/people?${new URLSearchParams({ q, ...(type ? { type } : {}) })}`),
   preview: (spec: AudienceSpec, channels: Channel[]) =>
     apiFetch<AudiencePreview>('/audience/preview', { method: 'POST', body: { spec, channels } }),

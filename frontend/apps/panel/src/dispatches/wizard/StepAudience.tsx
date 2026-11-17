@@ -2,10 +2,11 @@
 // Yalnız yöneticinin gönderim kapsamındaki birim/kişiler listelenir (K2). Sonuç özet panelinde canlı hesaplanır.
 import { useState } from 'react';
 import { Check, Users } from 'lucide-react';
-import type { AudienceScope, AudienceSpec, PersonType } from '@anket/api';
+import type { AudienceScope, AudienceSpec } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { EmptyState, Skeleton, Switch } from '@anket/ui';
 import { RadioCard } from '../../components/formBits';
+import { usePersonRoles } from '../../hooks/usePersonRoles';
 import { ExcludeBox } from './audience/ExcludeBox';
 import { PeoplePicker } from './audience/PeoplePicker';
 import { UnitTree } from './audience/UnitTree';
@@ -13,7 +14,6 @@ import type { WizardState } from './state';
 
 const TABS = ['people', 'groups', 'units', 'dealers', 'everyone'] as const;
 type Tab = (typeof TABS)[number];
-const TYPES: PersonType[] = ['employee', 'customer', 'stakeholder'];
 
 interface Props {
   s: WizardState;
@@ -28,6 +28,9 @@ export function StepAudience({ s, scope, error, onChange }: Props) {
   const { t } = useTranslation('panel');
   const [tab, setTab] = useState<Tab>('units');
   const a = s.audience;
+  // Rol çipleri kurumun kataloğundan; pasif rol yalnız zaten seçiliyse görünür.
+  const { roles } = usePersonRoles();
+  const chipRoles = roles.filter((r) => r.status === 'active' || a.types.includes(r.code));
   const set = (patch: Partial<AudienceSpec>, names?: Record<string, string>) =>
     onChange({ ...s, audience: { ...a, ...patch }, names: names ? { ...s.names, ...names } : s.names });
 
@@ -44,10 +47,10 @@ export function StepAudience({ s, scope, error, onChange }: Props) {
 
       <div className="wz-types" role="group" aria-label={t('wizard.aud.typeFilter')}>
         <span className="muted small">{t('wizard.aud.typeFilter')}</span>
-        {TYPES.map((ty) => (
-          <label key={ty} className="wz-typechip">
-            <input type="checkbox" checked={a.types.includes(ty)} onChange={() => set({ types: toggle(a.types, ty) as PersonType[] })} />
-            {t(`wizard.type.${ty}`)} <span className="muted">{scope.byType[ty]}</span>
+        {chipRoles.map((r) => (
+          <label key={r.code} className="wz-typechip">
+            <input type="checkbox" checked={a.types.includes(r.code)} onChange={() => set({ types: toggle(a.types, r.code) })} />
+            {r.name} <span className="muted">{scope.byType[r.code] ?? 0}</span>
           </label>
         ))}
         {a.types.length === 0 && <span className="muted small">{t('wizard.aud.allTypes')}</span>}

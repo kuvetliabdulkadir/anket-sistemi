@@ -1,7 +1,7 @@
 // Gönderim ekranlarının sunucu sorguları (önbellek anahtarları tek yerde).
 // "Gönderiliyor" durumunda liste ve detay 5 sn'de bir kendiliğinden yenilenir (tasarım 7.4.3).
 import { useQuery } from '@tanstack/react-query';
-import { wavesApi, wizardApi, type AudienceSpec, type Channel, type PersonType, type WaveListQuery } from '@anket/api';
+import { wavesApi, wizardApi, type AudienceSpec, type Channel, type WaveListQuery } from '@anket/api';
 
 const LIVE_MS = 5000;
 
@@ -36,7 +36,7 @@ export const useWave = (id: string) =>
 
 export const useWizardMeta = () => useQuery({ queryKey: wqk.wizard, queryFn: wizardApi.meta });
 export const useScope = () => useQuery({ queryKey: wqk.scope, queryFn: wizardApi.scope, staleTime: 60_000 });
-export const usePeopleSearch = (q: string, type?: PersonType) =>
+export const usePeopleSearch = (q: string, type?: string) =>
   useQuery({ queryKey: ['wizard', 'people', q, type], queryFn: () => wizardApi.people(q, type), placeholderData: (prev) => prev });
 /** Kitle önizlemesi: seçim değiştikçe (bileşen 300 ms bekletir) yeniden hesaplanır */
 export const useAudiencePreview = (spec: AudienceSpec, channels: Channel[], enabled: boolean) =>

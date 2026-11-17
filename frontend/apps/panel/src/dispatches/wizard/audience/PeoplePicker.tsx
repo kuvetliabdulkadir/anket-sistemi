@@ -2,14 +2,13 @@
 // Telefon ve portal hesabı durumu sütunlarda görünür (ulaşılabilirlik için).
 import { useEffect, useState } from 'react';
 import { Check, Minus, Search } from 'lucide-react';
-import type { PersonType } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { usePeopleSearch } from '../../queries';
 
 interface Props {
   selected: string[];
   onToggle: (id: string, name: string) => void;
-  type?: PersonType;
+  type?: string;
 }
 
 function Yes({ ok, label }: { ok: boolean; label: string }) {

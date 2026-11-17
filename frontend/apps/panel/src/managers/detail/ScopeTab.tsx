@@ -3,21 +3,23 @@
 // Üst yöneticinin kapsamı dışındaki dallar soluk ve seçilemez.
 import { useQuery } from '@tanstack/react-query';
 import { Users } from 'lucide-react';
-import { managersApi, type PersonType } from '@anket/api';
+import { managersApi } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Skeleton } from '@anket/ui';
 import { descendants, treeOrder } from '../../components/UnitSelect';
 import { Note } from '../../components/formBits';
 import { useDebounced } from '../../hooks/useDebounced';
+import { usePersonRoles } from '../../hooks/usePersonRoles';
 import { useUnitTree } from '../../people/queries';
 import type { ManagerForm } from './useManagerForm';
-
-const TYPES: PersonType[] = ['employee', 'customer', 'stakeholder'];
 
 export function ScopeTab({ f, errors }: { f: ManagerForm; errors: Record<string, string> }) {
   const { t } = useTranslation('admin');
   const form = f.form!;
   const tree = useUnitTree();
+  // Kutular kurumun rol kataloğundan; pasif rol yalnız yöneticide zaten seçiliyse görünür.
+  const { roles } = usePersonRoles();
+  const rolSecenekleri = roles.filter((r) => r.status === 'active' || form.scope.types.includes(r.code));
   const units = (tree.data?.units ?? []).filter((u) => u.active);
   const scope = useDebounced(form.scope, 250);
   const preview = useQuery({
@@ -48,7 +50,7 @@ export function ScopeTab({ f, errors }: { f: ManagerForm; errors: Record<string,
     const next = on ? [...form.scope.unitIds.filter((x) => !sub.has(x)), id] : form.scope.unitIds.filter((x) => x !== id);
     f.setScope({ ...form.scope, unitIds: next });
   }
-  const toggleType = (x: PersonType, on: boolean) =>
+  const toggleType = (x: string, on: boolean) =>
     f.setScope({ ...form.scope, types: on ? [...form.scope.types, x] : form.scope.types.filter((y) => y !== x) });
 
   const err = (k: string) => (errors[k] ? t(`mgr.err.scope.${k}.${errors[k]}`) : null);
@@ -86,12 +88,13 @@ export function ScopeTab({ f, errors }: { f: ManagerForm; errors: Record<string,
           <h2 className="detail-card__title">{t('mgr.scope.types')}</h2>
           {err('types') && <Note tone="error">{err('types')}</Note>}
           <div className="pform__groups">
-            {TYPES.map((x) => {
+            {rolSecenekleri.map((r) => {
+              const x = r.code;
               const outside = !!limT && !limT.includes(x);
               return (
                 <label key={x} title={outside ? t('mgr.scope.outside') : undefined} className={outside ? 'is-outside' : undefined}>
                   <input type="checkbox" checked={form.scope.types.includes(x)} disabled={outside && !form.scope.types.includes(x)} onChange={(e) => toggleType(x, e.target.checked)} />
-                  {t(`ptype.${x}`)}
+                  {r.name}
                 </label>
               );
             })}
@@ -103,7 +106,7 @@ export function ScopeTab({ f, errors }: { f: ManagerForm; errors: Record<string,
             <div>
               <strong>{t('mgr.scope.reach', { count: preview.data.total })}</strong>
               <ul className="mgr-reach__types">
-                {TYPES.filter((x) => form.scope.types.includes(x)).map((x) => <li key={x}>{t(`ptype.${x}`)}: <span className="table__num">{preview.data!.byType[x]}</span></li>)}
+                {rolSecenekleri.filter((r) => form.scope.types.includes(r.code)).map((r) => <li key={r.code}>{r.name}: <span className="table__num">{preview.data!.byType[r.code] ?? 0}</span></li>)}
               </ul>
             </div>
           ) : <Skeleton height={40} />}
