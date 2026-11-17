@@ -11,6 +11,7 @@ import { Button, Skeleton } from '@anket/ui';
 import { Note } from '../../components/formBits';
 import { Stepper } from '../../dispatches/wizard/Stepper';
 import { guessHeaderRow, hashOf, MAX_ROWS, readSheetFile, SheetError, type CsvEncoding } from '../../lib/sheetReader';
+import { usePersonRoles } from '../../hooks/usePersonRoles';
 import { refreshDirectory, useUnitTree } from '../queries';
 import { autoMap, buildRows, distinct, fold, missingFields, suggestType, suggestUnit, type MapState } from './mapping';
 import { StepCommit, StepResult, type CommitState } from './StepCommit';
@@ -29,6 +30,7 @@ export function ImportWizard() {
   const { t } = useTranslation('panel');
   const qc = useQueryClient();
   const tree = useUnitTree();
+  const { roles } = usePersonRoles();
   const [step, setStep] = useState(0);
   const [reached, setReached] = useState(0);
   const [fs, setFs] = useState<FileState | null>(null);
@@ -77,7 +79,7 @@ export function ImportWizard() {
     setM({
       columns, constType: '', constUnit: '',
       unitValues: Object.fromEntries((u >= 0 ? distinct(body, u) : []).map((v) => [v, hit?.values.unit?.[v] ?? suggestUnit(v, units)])),
-      typeValues: Object.fromEntries((ty >= 0 ? distinct(body, ty) : []).map((v) => [v, (hit?.values.type?.[v] as MapState['typeValues'][string]) ?? suggestType(v)])),
+      typeValues: Object.fromEntries((ty >= 0 ? distinct(body, ty) : []).map((v) => [v, (hit?.values.type?.[v] as MapState['typeValues'][string]) ?? suggestType(v, roles)])),
     });
     setLayoutNote(hit ? t('people.imp.map.layoutApplied', { name: hit.name }) : null);
     setLayoutName(hit?.name ?? '');

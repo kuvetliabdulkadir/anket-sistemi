@@ -6,9 +6,8 @@ import { useTranslation } from '@anket/i18n';
 import { Field } from '@anket/ui';
 import { Note } from '../../components/formBits';
 import { UnitSelect } from '../../components/UnitSelect';
+import { activeRoles, usePersonRoles } from '../../hooks/usePersonRoles';
 import { distinct, FIELDS, missingFields, type FieldKey, type MapState } from './mapping';
-
-const TYPES: PersonType[] = ['employee', 'customer', 'stakeholder'];
 
 interface Props {
   headers: string[];
@@ -24,6 +23,9 @@ interface Props {
 export function StepMapping({ headers, body, m, set, tree, layoutNote, layoutName, onLayoutName }: Props) {
   const { t } = useTranslation('panel');
   const f = (k: string, o?: Record<string, unknown>) => t(`people.imp.map.${k}`, o);
+  // Seçenekler kurumun rol kataloğundan; yalnız aktif roller yeni atama alabilir.
+  const { roles } = usePersonRoles();
+  const rolSecenekleri = activeRoles(roles);
   const unitCol = m.columns.indexOf('unit');
   const typeCol = m.columns.indexOf('type');
   const unitVals = unitCol >= 0 ? distinct(body, unitCol) : [];
@@ -61,7 +63,7 @@ export function StepMapping({ headers, body, m, set, tree, layoutNote, layoutNam
             <Field label={f('constType')} htmlFor="imp-ctype" hint={f('constHint')}>
               <select id="imp-ctype" className="ui-input" value={m.constType} onChange={(e) => set({ constType: e.target.value as PersonType | '' })}>
                 <option value="">{f('pick')}</option>
-                {TYPES.map((x) => <option key={x} value={x}>{t(`people.type.${x}`)}</option>)}
+                {rolSecenekleri.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}
               </select>
             </Field>
           )}
@@ -93,7 +95,7 @@ export function StepMapping({ headers, body, m, set, tree, layoutNote, layoutNam
                     <td>
                       <select className="ui-input" aria-label={f('valueFor', { value: v })} value={m.typeValues[v] ?? ''} onChange={(e) => set({ typeValues: { ...m.typeValues, [v]: e.target.value as PersonType | '' } })}>
                         <option value="">{f('noMatch')}</option>
-                        {TYPES.map((x) => <option key={x} value={x}>{t(`people.type.${x}`)}</option>)}
+                        {rolSecenekleri.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}
                       </select>
                     </td>
                   </tr>

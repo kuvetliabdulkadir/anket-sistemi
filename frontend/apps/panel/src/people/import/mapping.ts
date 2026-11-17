@@ -1,6 +1,6 @@
 // İçe aktarma eşleme mantığı (tasarım 7.6.2-2): başlık tanıma, değer eşleme önerileri, satırları sistem alanlarına çevirme.
 // Sistem tahminle sessizce kayıt yapmaz: her dönüşüm (ad bölme, iki numara, değer eşleme) satıra uyarı olarak yazılır.
-import type { ImportRow, PersonType, UnitNode } from '@anket/api';
+import type { ImportRow, PersonRole, PersonType, UnitNode } from '@anket/api';
 
 export type FieldKey = 'ignore' | 'firstName' | 'lastName' | 'fullName' | 'phone' | 'externalRef' | 'unit' | 'type' | 'email' | 'group';
 export const FIELDS: FieldKey[] = ['ignore', 'firstName', 'lastName', 'fullName', 'phone', 'externalRef', 'unit', 'type', 'email', 'group'];
@@ -46,7 +46,18 @@ const TYPE_WORDS: Record<string, PersonType> = {
   musteri: 'customer', m: 'customer', customer: 'customer', cari: 'customer',
   paydas: 'stakeholder', p: 'stakeholder', 'bayi calisani': 'stakeholder', stakeholder: 'stakeholder',
 };
-export const suggestType = (raw: string): PersonType | '' => TYPE_WORDS[fold(raw)] ?? '';
+/**
+ * Dosyadaki tür yazılışı için rol önerisi. Önce bilinen kelimeler (çalışan, müşteri…), sonra
+ * kataloğun kendi rol adı ya da kodu ("Taşeron" → taseron). Öneri yalnız AKTİF bir rolse verilir:
+ * katalogda olmayan ya da pasif rol önerilirse sunucu satırı reddederdi.
+ */
+export function suggestType(raw: string, roles: PersonRole[]): PersonType | '' {
+  const f = fold(raw);
+  const aktif = roles.filter((r) => r.status === 'active');
+  const bilinen = TYPE_WORDS[f];
+  if (bilinen && aktif.some((r) => r.code === bilinen)) return bilinen;
+  return aktif.find((r) => fold(r.name) === f || fold(r.code) === f)?.code ?? '';
+}
 
 /** Birim önerisi: ad veya kod birebir (harf duyarsız), yoksa önek ("Uretim Tes." → Üretim Tesisi) */
 export function suggestUnit(raw: string, units: UnitNode[]): string {

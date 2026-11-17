@@ -8,6 +8,7 @@ import { useTranslation } from '@anket/i18n';
 import { Button } from '@anket/ui';
 import { Note, RadioCard } from '../../components/formBits';
 import { UnitSelect } from '../../components/UnitSelect';
+import { usePersonRoles } from '../../hooks/usePersonRoles';
 import { downloadXlsx } from '../../lib/xlsx';
 
 export interface CommitState {
@@ -28,6 +29,8 @@ interface Props {
 export function StepCommit({ p, c, set, tree, missing }: Props) {
   const { t } = useTranslation('panel');
   const f = (k: string, o?: Record<string, unknown>) => t(`people.imp.commit.${k}`, o);
+  // Kapsam süzgeci mevcut kişileri filtreler: pasif roller de listede olmalı.
+  const { roles } = usePersonRoles();
   const willUpdate = p.rows.filter((r) => r.status === 'update').length;
   const willAdd = p.rows.filter((r) => r.status === 'new').length;
   return (
@@ -50,7 +53,7 @@ export function StepCommit({ p, c, set, tree, missing }: Props) {
             <span>{f('scopeType')}</span>
             <select className="ui-input" value={c.type} onChange={(e) => set({ type: e.target.value as PersonType | '' })}>
               <option value="">{f('allTypes')}</option>
-              {(['employee', 'customer', 'stakeholder'] as const).map((x) => <option key={x} value={x}>{t(`people.type.${x}`)}</option>)}
+              {roles.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}
             </select>
           </label>
         </div>
