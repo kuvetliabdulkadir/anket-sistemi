@@ -3,7 +3,7 @@
 //
 // Yetki:
 //   - Liste: oturumu olan herkes (anket ekranındaki seçici).
-//   - Yeni kategori: survey.create (anket oluşturan, seçicide yeni kategori açabilir).
+//   - Yeni kategori: survey.create (controller'da @RequirePermission; ortak PermissionGuard).
 //   - Ayarlar ekranı (düzenle, birleştir, aktif/pasif): yalnız süper yönetici.
 //
 // Kurallar:
@@ -17,17 +17,14 @@ import { AuditService } from '../../audit/audit.service.js';
 import { ApiError } from '../../common/api-error.js';
 import { squash, trLower } from '../../common/text.js';
 import type { SessionUser } from '../auth/auth.repository.js';
-import { PermissionsService } from '../auth/permissions.service.js';
 import { CategoriesRepository, type CategoryAdminRow, type CategoryRow } from './categories.repository.js';
 import type { CategoryDto } from './dto/category.dto.js';
 
-const CREATE = 'survey.create';
 const EN_UZUN_AD = 40;
 const RENK = /^#[0-9a-fA-F]{6}$/;
 
 const categoryErrors = {
-  forbidden: (permission?: string) =>
-    new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN', permission ? { permission } : undefined),
+  forbidden: () => new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN'),
   notFound: () => new ApiError(HttpStatus.NOT_FOUND, 'NOT_FOUND'),
   validation: (fields: Record<string, string>) =>
     new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', fields),
@@ -60,7 +57,6 @@ const tekillikIhlali = (e: unknown): boolean =>
 export class CategoriesService {
   constructor(
     private readonly repo: CategoriesRepository,
-    private readonly perms: PermissionsService,
     private readonly audit: AuditService,
   ) {}
 
@@ -69,10 +65,6 @@ export class CategoriesService {
   }
 
   async create(user: SessionUser, dto: CategoryDto, ip: string | null): Promise<Category> {
-    if (!user.isSuperAdmin) {
-      const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
-      if (!yetki.permissions.includes(CREATE)) throw categoryErrors.forbidden(CREATE);
-    }
     const name = squash(dto.name);
     if (!name || name.length > EN_UZUN_AD) throw categoryErrors.validation({ name: 'invalid' });
     if (!RENK.test(dto.color)) throw categoryErrors.validation({ color: 'invalid' });

@@ -3,7 +3,8 @@
 //
 // Kurallar:
 //   1. Kişi yalnız KENDİ anketini açar ve kaydeder; başkasınınki "bulunamadı" (sahte API'deki K2).
-//   2. Oluşturmak ve kaydetmek survey.create ister (Yapılacaklar 1.14: izin sunucuda).
+//   2. Oluşturmak, kaydetmek, yayınlamak survey.create ister: controller'da @RequirePermission
+//      (ortak PermissionGuard; Yapılacaklar 1.14: izin sunucuda).
 //   3. Taslak tek belge (K1): kayıt belgenin tamamını yazar. Etag eskiyse 409 SURVEY_CONFLICT:
 //      başka pencere ya da sekme arada kaydetmiş, üstüne yazılmaz.
 //   4. Yayındaki sürüm (taslağı yok) kaydedilemez: 409 SURVEY_PUBLISHED, önce yeni sürüm.
@@ -16,14 +17,12 @@ import { AuditService } from '../../audit/audit.service.js';
 import { ApiError } from '../../common/api-error.js';
 import { squash } from '../../common/text.js';
 import type { SessionUser } from '../auth/auth.repository.js';
-import { PermissionsService } from '../auth/permissions.service.js';
 import type { CreateSurveyDto, DraftDto } from './dto/survey.dto.js';
 import { bosBelge, durumAdi, etagCoz, etagOf, type SurveyDoc, type SurveyStatus } from './survey-doc.js';
 import { belgeOzeti, yayinPlani } from './survey-publish.js';
 import { sorunlar, yapiHatasi } from './survey-validate.js';
 import { SurveysRepository, type SurveyRow } from './surveys.repository.js';
 
-const CREATE = 'survey.create';
 /** Eşik sınırları (K5): veritabanındaki gönderim kısıtı 5–10; şirket cevap verene kadar böyle. */
 const ESIK_EN_AZ = 5;
 const ESIK_EN_COK = 10;
@@ -32,7 +31,6 @@ const EN_UZUN_BASLIK = 200;
 const EN_BUYUK_BELGE = 2 * 1024 * 1024;
 
 const surveyErrors = {
-  forbidden: () => new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN', { permission: CREATE }),
   notFound: () => new ApiError(HttpStatus.NOT_FOUND, 'SURVEY_NOT_FOUND'),
   validation: (fields: Record<string, string>) =>
     new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', fields),
@@ -62,12 +60,10 @@ export interface SurveyDraft extends SurveyDoc {
 export class SurveysService {
   constructor(
     private readonly repo: SurveysRepository,
-    private readonly perms: PermissionsService,
     private readonly audit: AuditService,
   ) {}
 
   async create(user: SessionUser, dto: CreateSurveyDto, ip: string | null): Promise<{ id: string }> {
-    await this.yetki(user);
     const title = this.baslik(dto.title);
     const categoryId = await this.kategori(user.tenantId, dto.categoryId);
 
@@ -89,13 +85,35 @@ export class SurveysService {
         throw surveyErrors.importNotFound();
     }
 
-    const id = await this.repo.transaction(async (trx) => {
+    return { id: await this.yaz(user, { title, categoryId, doc, source: dto.source.kind }, ip) };
+  }
+
+  /**
+   * Anketlerim → Kopyala (2.7): "… (kopya)" başlıklı yeni taslak. Kategori pasife alınmışsa
+   * kopya kategorisiz açılır (pasif kategoriye yeni anket bağlanmaz).
+   */
+  async duplicate(user: SessionUser, id: string, ip: string | null): Promise<{ id: string }> {
+    const kaynak = await this.repo.acik(user.tenantId, user.userId, id);
+    if (!kaynak) throw surveyErrors.notFound();
+    const title = `${kaynak.title} (kopya)`.slice(0, EN_UZUN_BASLIK);
+    const categoryId =
+      kaynak.category_id && (await this.repo.aktifKategori(user.tenantId, kaynak.category_id)) ? kaynak.category_id : null;
+    return { id: await this.yaz(user, { title, categoryId, doc: structuredClone(belgeOf(kaynak)), source: 'duplicate' }, ip) };
+  }
+
+  /** Yeni anketi ve v1 taslağını yazar, oluşturmayı günlüğe kaydeder. */
+  private yaz(
+    user: SessionUser,
+    v: { title: string; categoryId: string | null; doc: SurveyDoc; source: string },
+    ip: string | null,
+  ): Promise<string> {
+    return this.repo.transaction(async (trx) => {
       const yeni = await this.repo.olustur(trx, {
         tenantId: user.tenantId,
         ownerId: user.userId,
-        title,
-        categoryId,
-        doc,
+        title: v.title,
+        categoryId: v.categoryId,
+        doc: v.doc,
       });
       await this.audit.append(trx, {
         tenantId: user.tenantId,
@@ -103,12 +121,11 @@ export class SurveysService {
         action: 'survey.create',
         subjectType: 'survey',
         subjectId: yeni,
-        meta: { title, source: dto.source.kind },
+        meta: { title: v.title, source: v.source },
         ip,
       });
       return yeni;
     });
-    return { id };
   }
 
   async get(user: SessionUser, id: string): Promise<SurveyDraft> {
@@ -118,7 +135,6 @@ export class SurveysService {
   }
 
   async saveDraft(user: SessionUser, id: string, dto: DraftDto): Promise<{ etag: string; savedAt: string }> {
-    await this.yetki(user);
     const r = await this.repo.acik(user.tenantId, user.userId, id);
     if (!r) throw surveyErrors.notFound();
     if (r.version_state !== 'draft') throw surveyErrors.published();
@@ -154,7 +170,6 @@ export class SurveysService {
    * yazılır, sürüm yayına alınır. Zaten yayındaysa aynı görünümü döner (çift tıklama zararsız).
    */
   async publish(user: SessionUser, id: string, ip: string | null): Promise<SurveyDraft> {
-    await this.yetki(user);
     const r = await this.repo.acik(user.tenantId, user.userId, id);
     if (!r) throw surveyErrors.notFound();
     if (r.version_state !== 'draft') return taslakOf(r);
@@ -192,7 +207,6 @@ export class SurveysService {
    * "anket başına tek taslak" kuralı ikincisini durdurur, o da var olan taslağı alır.
    */
   async newVersion(user: SessionUser, id: string, ip: string | null): Promise<SurveyDraft> {
-    await this.yetki(user);
     const r = await this.repo.acik(user.tenantId, user.userId, id);
     if (!r) throw surveyErrors.notFound();
     if (r.version_state === 'draft') return taslakOf(r);
@@ -217,12 +231,6 @@ export class SurveysService {
   }
 
   /* ---------- yardımcılar ---------- */
-
-  private async yetki(user: SessionUser): Promise<void> {
-    if (user.isSuperAdmin) return;
-    const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
-    if (!yetki.permissions.includes(CREATE)) throw surveyErrors.forbidden();
-  }
 
   private baslik(ham: string): string {
     const t = squash(ham);

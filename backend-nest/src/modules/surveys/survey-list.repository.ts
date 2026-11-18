@@ -1,0 +1,100 @@
+// Anketlerim SQL'i (2.7): liste satırları, sürüm geçmişi, arşiv ve yumuşak silme.
+// Yalnız kişinin KENDİ, silinmemiş anketleri (sahte API'deki K2).
+import { Inject, Injectable } from '@nestjs/common';
+import { sql, type Kysely } from 'kysely';
+import { DATABASE } from '../../db/db.module.js';
+import type { Database } from '../../db/kysely.js';
+import type { DB } from '../../db/types.generated.js';
+import { fold, KATLA_FROM, KATLA_TO, likeKacir } from '../../common/text.js';
+
+export interface ListRow {
+  id: string;
+  title: string;
+  category_id: string | null;
+  state: string;
+  created_at: Date;
+  no: number;
+  updated_at: Date;
+  question_count: number;
+  privacy: string | null;
+  subtitle: string | null;
+  threshold: number | null;
+}
+
+export interface ListFilter {
+  q?: string;
+  privacy?: string;
+  categoryId?: string;
+  sinceDays?: number;
+}
+
+@Injectable()
+export class SurveyListRepository {
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  transaction<T>(is: (trx: Kysely<DB>) => Promise<T>): Promise<T> {
+    return this.db.transaction().execute((trx) => is(trx));
+  }
+
+  /**
+   * Satırlar: açık sürümün (taslak varsa taslak, yoksa son yayın) belgesinden soru sayısı ve
+   * gizlilik. Durum süzgeci burada YOK: sekme sayıları durum dışındaki süzgeçlerle hesaplanır.
+   */
+  async satirlar(tenantId: string, ownerId: string, f: ListFilter = {}, id?: string): Promise<ListRow[]> {
+    const ara = f.q ? `%${likeKacir(fold(f.q))}%` : null;
+    const r = await sql<ListRow>`
+      SELECT s.id::text AS id, s.title, s.category_id::text AS category_id, s.state::text AS state,
+             s.created_at, v.no, v.updated_at,
+             COALESCE((SELECT sum(jsonb_array_length(COALESCE(b->'questions', '[]'::jsonb)))
+                         FROM jsonb_array_elements(COALESCE(d.doc->'sections', '[]'::jsonb)) b), 0)::int AS question_count,
+             d.doc->'settings'->>'privacy' AS privacy,
+             d.doc->>'subtitle' AS subtitle,
+             (d.doc->'settings'->>'threshold')::int AS threshold
+        FROM survey.surveys s
+        JOIN LATERAL (
+          SELECT * FROM survey.versions v WHERE v.survey_id = s.id
+           ORDER BY (v.state = 'draft') DESC, v.no DESC LIMIT 1
+        ) v ON true
+        CROSS JOIN LATERAL (SELECT CASE WHEN v.state = 'draft' THEN v.draft_doc ELSE v.definition END AS doc) d
+       WHERE s.tenant_id = ${tenantId} AND s.owner_id = ${ownerId} AND s.deleted_at IS NULL
+         ${id ? sql`AND s.id = ${id}` : sql``}
+         ${ara ? sql`AND translate(lower(s.title), ${KATLA_FROM}, ${KATLA_TO}) LIKE ${ara}` : sql``}
+         ${f.privacy ? sql`AND COALESCE(d.doc->'settings'->>'privacy', 'anonymous') = ${f.privacy}` : sql``}
+         ${f.categoryId ? sql`AND s.category_id::text = ${f.categoryId}` : sql``}
+         ${f.sinceDays ? sql`AND s.created_at >= now() - make_interval(days => ${f.sinceDays})` : sql``}`.execute(this.db);
+    return r.rows;
+  }
+
+  /** Sürüm geçmişi, yeniden eskiye (taslak sürümde yayın tarihi yok). */
+  async surumler(surveyId: string): Promise<{ no: number; published_at: Date | null }[]> {
+    const r = await sql<{ no: number; published_at: Date | null }>`
+      SELECT no, published_at FROM survey.versions WHERE survey_id = ${surveyId} ORDER BY no DESC`.execute(this.db);
+    return r.rows;
+  }
+
+  /** Durumu beklenen değerdeyse değiştirir; değiştirdiği anketlerin kimliklerini verir. */
+  async durumDegistir(
+    trx: Kysely<DB>,
+    v: { tenantId: string; ownerId: string; ids: string[]; from: string; to: string },
+  ): Promise<string[]> {
+    const sayisal = v.ids.filter((x) => /^\d+$/.test(x));
+    if (!sayisal.length) return [];
+    const r = await sql<{ id: string }>`
+      UPDATE survey.surveys
+         SET state = ${v.to}::survey.survey_state,
+             archived_at = CASE WHEN ${v.to} = 'archived' THEN now() ELSE NULL END
+       WHERE tenant_id = ${v.tenantId} AND owner_id = ${v.ownerId} AND deleted_at IS NULL
+         AND state = ${v.from}::survey.survey_state AND id = ANY(${sayisal}::bigint[])
+       RETURNING id::text AS id`.execute(trx);
+    return r.rows.map((x) => x.id);
+  }
+
+  /** Yumuşak silme: yalnız hiç yayınlanmamış (taslak durumundaki) anket. */
+  async sil(trx: Kysely<DB>, tenantId: string, ownerId: string, id: string): Promise<boolean> {
+    const r = await sql`
+      UPDATE survey.surveys SET deleted_at = now()
+       WHERE tenant_id = ${tenantId} AND owner_id = ${ownerId} AND id = ${id}
+         AND deleted_at IS NULL AND state = 'draft'`.execute(trx);
+    return Number(r.numAffectedRows ?? 0) > 0;
+  }
+}

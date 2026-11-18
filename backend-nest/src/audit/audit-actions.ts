@@ -77,9 +77,12 @@ export const AUDIT_ACTIONS = [
   'setting.general',
   'setting.retention',
   // --- anket (Faz 2)
+  'survey.archive',
   'survey.create',
+  'survey.delete',
   'survey.newVersion',
   'survey.publish',
+  'survey.unarchive',
   // --- anket kategorileri (Faz 2 / 2.2)
   'surveyCategory.activate',
   'surveyCategory.create',

@@ -6,18 +6,20 @@ import type { Request } from 'express';
 import { istekIp } from '../../common/request-ip.js';
 import type { SessionUser } from '../auth/auth.repository.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
+import { PermissionGuard, RequirePermission } from '../auth/permission.guard.js';
 import { SessionGuard } from '../auth/session.guard.js';
 import { CreateSurveyDto, DraftDto } from './dto/survey.dto.js';
 import { SurveysService, type SurveyDraft } from './surveys.service.js';
 
 @Controller('surveys')
-@UseGuards(SessionGuard)
+@UseGuards(SessionGuard, PermissionGuard)
 @ApiTags('Anket')
 export class SurveysController {
   constructor(private readonly surveys: SurveysService) {}
 
   /** Yeni anket: boş ya da kendi anketinin kopyası. Şablon (2.9) ve Excel (2.8) sonra. */
   @Post()
+  @RequirePermission('survey.create')
   create(@CurrentUser() user: SessionUser, @Body() dto: CreateSurveyDto, @Req() req: Request): Promise<{ id: string }> {
     return this.surveys.create(user, dto, istekIp(req));
   }
@@ -30,6 +32,7 @@ export class SurveysController {
 
   /** Yayınlar: içerik kontrolü, tablolara açma, anlık görüntü. Hata varsa 422 SURVEY_INVALID. */
   @Post(':id/publish')
+  @RequirePermission('survey.create')
   @HttpCode(HttpStatus.OK)
   publish(@CurrentUser() user: SessionUser, @Param('id') id: string, @Req() req: Request): Promise<SurveyDraft> {
     return this.surveys.publish(user, id, istekIp(req));
@@ -37,6 +40,7 @@ export class SurveysController {
 
   /** Yayındaki sürümden yeni taslak (v+1). Taslak zaten varsa onu döner. */
   @Post(':id/new-version')
+  @RequirePermission('survey.create')
   @HttpCode(HttpStatus.OK)
   newVersion(@CurrentUser() user: SessionUser, @Param('id') id: string, @Req() req: Request): Promise<SurveyDraft> {
     return this.surveys.newVersion(user, id, istekIp(req));
@@ -44,6 +48,7 @@ export class SurveysController {
 
   /** Taslağın tamamını kaydeder. Etag eskiyse 409 SURVEY_CONFLICT. */
   @Put(':id/draft')
+  @RequirePermission('survey.create')
   saveDraft(
     @CurrentUser() user: SessionUser,
     @Param('id') id: string,

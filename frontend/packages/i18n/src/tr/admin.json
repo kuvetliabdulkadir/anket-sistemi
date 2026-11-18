@@ -154,7 +154,10 @@
       "survey": {
         "create": "Anket oluşturuldu",
         "publish": "Anket yayınlandı",
-        "newVersion": "Anketin yeni sürümü açıldı"
+        "newVersion": "Anketin yeni sürümü açıldı",
+        "archive": "Anket arşivlendi",
+        "unarchive": "Anket arşivden çıkarıldı",
+        "delete": "Anket silindi"
       },
       "surveyCategory": {
         "create": "Anket kategorisi eklendi",

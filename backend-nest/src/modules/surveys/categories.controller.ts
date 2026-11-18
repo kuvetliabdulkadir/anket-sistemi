@@ -8,12 +8,13 @@ import type { Request } from 'express';
 import { istekIp } from '../../common/request-ip.js';
 import type { SessionUser } from '../auth/auth.repository.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
+import { PermissionGuard, RequirePermission } from '../auth/permission.guard.js';
 import { SessionGuard } from '../auth/session.guard.js';
 import { CategoriesService, type Category, type CategoryAdmin } from './categories.service.js';
 import { CategoryActiveDto, CategoryDto, CategoryMergeDto } from './dto/category.dto.js';
 
 @Controller()
-@UseGuards(SessionGuard)
+@UseGuards(SessionGuard, PermissionGuard)
 @ApiTags('Anket')
 export class CategoriesController {
   constructor(private readonly categories: CategoriesService) {}
@@ -26,6 +27,7 @@ export class CategoriesController {
 
   /** Yeni kategori. Aynı adlı aktif kategori varsa 409 CATEGORY_EXISTS + existingId. */
   @Post('survey-categories')
+  @RequirePermission('survey.create')
   create(@CurrentUser() user: SessionUser, @Body() dto: CategoryDto, @Req() req: Request): Promise<Category> {
     return this.categories.create(user, dto, istekIp(req));
   }
