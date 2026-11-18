@@ -16,6 +16,7 @@ import { AppModule } from '../src/app.module.js';
 import { ApiExceptionFilter } from '../src/common/api-exception.filter.js';
 import { LoginRateLimitGuard } from '../src/common/rate-limit.guard.js';
 import { hashPassword } from '../src/modules/auth/password.js';
+import { cerez, rolYaz } from './helpers/e2e.js';
 
 /** Süper yönetici: kapsam sınırı yok, her izni var. */
 const ADMIN = 'e2e-units-admin@ozbag.local';
@@ -40,17 +41,6 @@ let departmanTuru: string;
 let binaTuru: string;
 
 /** Yanıttaki Set-Cookie başlığından oturum çerezini çıkarır. */
-function cerez(res: request.Response): string {
-  const basliklar = res.headers['set-cookie'];
-  const dizi = Array.isArray(basliklar)
-    ? basliklar
-    : basliklar
-      ? [basliklar]
-      : [];
-  const satir = dizi.find((c) => c.startsWith('anket_session='));
-  if (!satir) throw new Error('Oturum çerezi yanıtta yok');
-  return satir.split(';')[0]!;
-}
 
 async function giris(email: string): Promise<string> {
   const res = await sunucu
@@ -259,22 +249,7 @@ async function veriKur(): Promise<void> {
     await c.query('DELETE FROM iam.role_assignments WHERE user_id=$1', [rolsuzId]);
     await c.query('DELETE FROM iam.special_grants WHERE user_id=$1', [rolsuzId]);
 
-    const rolKur = async (ad: string, izinler: string[]) => {
-      const rol = (
-        await c.query(
-          `INSERT INTO iam.roles (tenant_id, name) VALUES ($1,$2)
-           ON CONFLICT (tenant_id, name) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
-          [tenantId, ad],
-        )
-      ).rows[0].id as string;
-      await c.query('DELETE FROM iam.role_permissions WHERE role_id=$1', [rol]);
-      await c.query(
-        `INSERT INTO iam.role_permissions (role_id, permission_id)
-         SELECT $1, id FROM iam.permissions WHERE name = ANY($2::text[])`,
-        [rol, izinler],
-      );
-      return rol;
-    };
+    const rolKur = (ad: string, izinler: string[]) => rolYaz(c, tenantId, ad, izinler);
 
     const yoneticiRol = await rolKur('E2E Birim Yönet', ['units.manage']);
     const okurRol = await rolKur('E2E Birim Oku', ['report.view']);

@@ -20,6 +20,7 @@ import { ApiExceptionFilter } from '../src/common/api-exception.filter.js';
 import { LoginRateLimitGuard } from '../src/common/rate-limit.guard.js';
 import { hashPassword } from '../src/modules/auth/password.js';
 import { PeopleCryptoService } from '../src/modules/people/people-crypto.service.js';
+import { cerez, kullaniciYaz, rolYaz } from './helpers/e2e.js';
 
 /** Süper yönetici: kapsam sınırı yok, her izni var. */
 const ADMIN = 'e2e-imports-admin@ozbag.local';
@@ -50,14 +51,6 @@ let kilitliId: string; // entegrasyondan gelen kayıt: Excel ile değiştirileme
 let mevcutId: string; // sicili S-100 olan aktif kişi
 const MEVCUT_TEL = '+905551230001';
 const KILITLI_TEL = '+905551230002';
-
-function cerez(res: request.Response): string {
-  const basliklar = res.headers['set-cookie'];
-  const dizi = Array.isArray(basliklar) ? basliklar : basliklar ? [basliklar] : [];
-  const satir = dizi.find((c) => c.startsWith('anket_session='));
-  if (!satir) throw new Error('Oturum çerezi yanıtta yok');
-  return satir.split(';')[0]!;
-}
 
 async function giris(email: string): Promise<string> {
   const res = await sunucu.post('/api/auth/login').send({ email, password: PAROLA }).expect(200);
@@ -333,48 +326,14 @@ async function veriKur(): Promise<void> {
       )
     ).rows[0].id;
 
-    const kullaniciKur = async (email: string, ad: string, superAdmin: boolean) => {
-      const v = await c.query(
-        'SELECT id FROM iam.users WHERE tenant_id=$1 AND lower(email)=lower($2)',
-        [tenantId, email],
-      );
-      if (v.rows[0]) {
-        await c.query(
-          `UPDATE iam.users SET name=$2, password=$3, is_super_admin=$4, status='active',
-                  deactivated_at=NULL, failed_login_count=0, locked_until=NULL,
-                  must_change_password=false WHERE id=$1`,
-          [v.rows[0].id, ad, ozet, superAdmin],
-        );
-        return v.rows[0].id as string;
-      }
-      const r = await c.query(
-        `INSERT INTO iam.users (tenant_id, name, email, password, is_super_admin)
-         VALUES ($1,$2,$3,$4,$5) RETURNING id`,
-        [tenantId, ad, email, ozet, superAdmin],
-      );
-      return r.rows[0].id as string;
-    };
+    const kullaniciKur = (email: string, ad: string, superAdmin: boolean) =>
+      kullaniciYaz(c, tenantId, ozet, email, ad, superAdmin);
 
     const adminId = await kullaniciKur(ADMIN, 'E2E Aktarım Admini', true);
     const aktaranId = await kullaniciKur(AKTARAN, 'E2E Aktarımcı', false);
     const okurId = await kullaniciKur(OKUR, 'E2E Aktarım Okuru', false);
 
-    const rolKur = async (ad: string, izinler: string[]) => {
-      const rol = (
-        await c.query(
-          `INSERT INTO iam.roles (tenant_id, name) VALUES ($1,$2)
-           ON CONFLICT (tenant_id, name) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
-          [tenantId, ad],
-        )
-      ).rows[0].id as string;
-      await c.query('DELETE FROM iam.role_permissions WHERE role_id=$1', [rol]);
-      await c.query(
-        `INSERT INTO iam.role_permissions (role_id, permission_id)
-         SELECT $1, id FROM iam.permissions WHERE name = ANY($2::text[])`,
-        [rol, izinler],
-      );
-      return rol;
-    };
+    const rolKur = (ad: string, izinler: string[]) => rolYaz(c, tenantId, ad, izinler);
 
     const aktaranRol = await rolKur('E2E Aktarım Yetkisi', ['people.manage', 'people.import']);
     const okurRol = await rolKur('E2E Aktarım Okuma', ['people.manage']);

@@ -20,6 +20,7 @@ import { LoginRateLimitGuard } from '../src/common/rate-limit.guard.js';
 import { PermissionGuard, RequirePermission } from '../src/modules/auth/permission.guard.js';
 import { SessionGuard } from '../src/modules/auth/session.guard.js';
 import { hashPassword } from '../src/modules/auth/password.js';
+import { cerez } from './helpers/e2e.js';
 
 const ADMIN = 'e2e-admin@ozbag.local';
 const KULLANICI = 'e2e-user@ozbag.local';
@@ -59,13 +60,6 @@ let sunucu: ReturnType<typeof request>;
 let hizSiniri: LoginRateLimitGuard;
 
 /** Yanıttaki Set-Cookie başlığından oturum çerezini çıkarır. */
-function cerez(res: request.Response): string {
-  const basliklar = res.headers['set-cookie'];
-  const dizi = Array.isArray(basliklar) ? basliklar : basliklar ? [basliklar] : [];
-  const satir = dizi.find((c) => c.startsWith('anket_session='));
-  if (!satir) throw new Error('Oturum çerezi yanıtta yok');
-  return satir.split(';')[0]!;
-}
 
 async function giris(email: string, parola = PAROLA): Promise<string> {
   const res = await sunucu.post('/api/auth/login').send({ email, password: parola }).expect(200);

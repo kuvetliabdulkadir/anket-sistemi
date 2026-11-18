@@ -19,6 +19,7 @@ import { AppModule } from '../src/app.module.js';
 import { ApiExceptionFilter } from '../src/common/api-exception.filter.js';
 import { LoginRateLimitGuard } from '../src/common/rate-limit.guard.js';
 import { hashPassword } from '../src/modules/auth/password.js';
+import { cerez } from './helpers/e2e.js';
 
 const ADMIN = 'e2e-roles-admin@ozbag.local';
 /** Süper admin değil: rolleri GÖRÜR, yazamaz. */
@@ -31,14 +32,6 @@ let sunucu: ReturnType<typeof request>;
 let hizSiniri: LoginRateLimitGuard;
 let tenantId: string;
 let birimId: string;
-
-function cerez(res: request.Response): string {
-  const basliklar = res.headers['set-cookie'];
-  const dizi = Array.isArray(basliklar) ? basliklar : basliklar ? [basliklar] : [];
-  const satir = dizi.find((c) => c.startsWith('anket_session='));
-  if (!satir) throw new Error('Oturum çerezi yanıtta yok');
-  return satir.split(';')[0]!;
-}
 
 async function giris(email: string): Promise<string> {
   const res = await sunucu.post('/api/auth/login').send({ email, password: PAROLA }).expect(200);

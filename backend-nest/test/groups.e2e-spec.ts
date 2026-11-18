@@ -24,6 +24,7 @@ import { AppModule } from '../src/app.module.js';
 import { ApiExceptionFilter } from '../src/common/api-exception.filter.js';
 import { LoginRateLimitGuard } from '../src/common/rate-limit.guard.js';
 import { hashPassword } from '../src/modules/auth/password.js';
+import { cerez, rolYaz } from './helpers/e2e.js';
 
 /** Süper yönetici: her izni var, kapsam sınırı yok. */
 const ADMIN = 'e2e-groups-admin@ozbag.local';
@@ -47,14 +48,6 @@ let tenantId: string;
 let kokId: string;
 let altId: string;
 let disId: string;
-
-function cerez(res: request.Response): string {
-  const basliklar = res.headers['set-cookie'];
-  const dizi = Array.isArray(basliklar) ? basliklar : basliklar ? [basliklar] : [];
-  const satir = dizi.find((c) => c.startsWith('anket_session='));
-  if (!satir) throw new Error('Oturum çerezi yanıtta yok');
-  return satir.split(';')[0]!;
-}
 
 async function giris(email: string): Promise<string> {
   const res = await sunucu
@@ -236,22 +229,7 @@ async function veriKur(): Promise<void> {
     const okurId = await kullaniciKur(OKUR, 'E2E Grup Okuru', false);
     const okursuzId = await kullaniciKur(OKURSUZ, 'E2E Rehber Dışı', false);
 
-    const rolKur = async (ad: string, izinler: string[]) => {
-      const rol = (
-        await c.query(
-          `INSERT INTO iam.roles (tenant_id, name) VALUES ($1,$2)
-           ON CONFLICT (tenant_id, name) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
-          [tenantId, ad],
-        )
-      ).rows[0].id as string;
-      await c.query('DELETE FROM iam.role_permissions WHERE role_id=$1', [rol]);
-      await c.query(
-        `INSERT INTO iam.role_permissions (role_id, permission_id)
-         SELECT $1, id FROM iam.permissions WHERE name = ANY($2::text[])`,
-        [rol, izinler],
-      );
-      return rol;
-    };
+    const rolKur = (ad: string, izinler: string[]) => rolYaz(c, tenantId, ad, izinler);
 
     const yazanRol = await rolKur('E2E Grup Yaz', ['people.manage', 'groups.manage']);
     const okurRol = await rolKur('E2E Grup Oku', ['people.manage']);

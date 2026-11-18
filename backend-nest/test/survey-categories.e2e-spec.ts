@@ -15,6 +15,7 @@ import { AppModule } from '../src/app.module.js';
 import { ApiExceptionFilter } from '../src/common/api-exception.filter.js';
 import { LoginRateLimitGuard } from '../src/common/rate-limit.guard.js';
 import { hashPassword } from '../src/modules/auth/password.js';
+import { cerez, rolYaz } from './helpers/e2e.js';
 
 /** Süper admin: Ayarlar ekranını kullanır. */
 const ADMIN = 'e2e-cat-admin@ozbag.local';
@@ -31,14 +32,6 @@ let sunucu: ReturnType<typeof request>;
 let hizSiniri: LoginRateLimitGuard;
 let tenantId: string;
 let adminId: string;
-
-function cerez(res: request.Response): string {
-  const basliklar = res.headers['set-cookie'];
-  const dizi = Array.isArray(basliklar) ? basliklar : basliklar ? [basliklar] : [];
-  const satir = dizi.find((c) => c.startsWith('anket_session='));
-  if (!satir) throw new Error('Oturum çerezi yanıtta yok');
-  return satir.split(';')[0]!;
-}
 
 async function giris(email: string): Promise<string> {
   const res = await sunucu.post('/api/auth/login').send({ email, password: PAROLA }).expect(200);
@@ -145,22 +138,7 @@ async function veriKur(): Promise<void> {
     const anketciId = await kullaniciKur(ANKETCI, 'E2E Anketçi', false);
     const okurId = await kullaniciKur(OKUR, 'E2E Kategori Okuru', false);
 
-    const rolKur = async (ad: string, izinler: string[]) => {
-      const rol = (
-        await c.query(
-          `INSERT INTO iam.roles (tenant_id, name) VALUES ($1,$2)
-           ON CONFLICT (tenant_id, name) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
-          [tenantId, ad],
-        )
-      ).rows[0].id as string;
-      await c.query('DELETE FROM iam.role_permissions WHERE role_id=$1', [rol]);
-      await c.query(
-        `INSERT INTO iam.role_permissions (role_id, permission_id)
-         SELECT $1, id FROM iam.permissions WHERE name = ANY($2::text[])`,
-        [rol, izinler],
-      );
-      return rol;
-    };
+    const rolKur = (ad: string, izinler: string[]) => rolYaz(c, tenantId, ad, izinler);
     const atama = async (userId: string, rolId: string) => {
       await c.query('DELETE FROM iam.role_assignments WHERE user_id=$1', [userId]);
       await c.query(
