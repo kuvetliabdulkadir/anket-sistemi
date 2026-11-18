@@ -1,0 +1,26 @@
+// Hazır paket tanımı katalogla uyumlu mu: yazım hatalı bir izin kodu tohumda sessizce
+// düşerdi (INSERT ... WHERE name = ANY(...) eşleşmeyeni atlar).
+import { describe, expect, it } from 'vitest';
+import { PERMISSION_CATALOG } from '../common/permissions.js';
+import { SYSTEM_PACKAGES } from './system-packages.js';
+
+const kodlar = new Set(PERMISSION_CATALOG.map((i) => i.code));
+
+describe('SYSTEM_PACKAGES', () => {
+  it('her izin kodu katalogda var', () => {
+    for (const p of SYSTEM_PACKAGES) {
+      for (const izin of p.permissions) expect(kodlar.has(izin), `${p.name}: ${izin}`).toBe(true);
+    }
+  });
+
+  it('paket adları tekil ve her pakette en az bir izin var', () => {
+    const adlar = SYSTEM_PACKAGES.map((p) => p.name);
+    expect(new Set(adlar).size).toBe(adlar.length);
+    for (const p of SYSTEM_PACKAGES) expect(p.permissions.length).toBeGreaterThan(0);
+  });
+
+  it('rapor izleyici gönderemez, oluşturamaz', () => {
+    const rapor = SYSTEM_PACKAGES.find((p) => p.name === 'Rapor izleyici');
+    expect(rapor?.permissions).toEqual(['report.view']);
+  });
+});

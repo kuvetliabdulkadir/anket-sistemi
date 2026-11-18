@@ -313,6 +313,7 @@ npm run build           # src TypeScript kodunu dist JavaScript'e derler.
 npm run typecheck       # Türleri kontrol eder, uygulamayı başlatmaz.
 npm run db:migrate      # Bekleyen numaralı SQL göçlerini uygular.
 npm run seed:permissions # İzin kataloğunu DB'ye eşitler.
+npm run seed:packages   # Hazır yetki paketlerini (src/db/system-packages.ts) yazar.
 npm test                # Birim testlerini çalıştırır.
 npm run test:e2e        # Ayrı e2e Vitest ayarıyla gerçek API testlerini çalıştırır.
 ```

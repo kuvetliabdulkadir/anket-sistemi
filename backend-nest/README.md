@@ -25,6 +25,7 @@ cp .env.example .env        # değerleri düzenle (veritabanı, APP_ENCRYPTION_K
 npm run db:migrate          # şemayı kurar (src/db/sql/ altındaki numaralı dosyalar)
 npm run seed:permissions    # izin kataloğu
 npm run seed:admin -- "ad@ornek.com" "Parola1234" "Ad Soyad"
+npm run seed:packages       # hazır yetki paketleri (İK, Birim yöneticisi, Rapor izleyici)
 npm run start:dev           # http://localhost:3000/api
 ```
 
@@ -40,6 +41,7 @@ Uygulanmış bir SQL dosyası sonradan DEĞİŞTİRİLMEZ; değişiklik yeni num
 | `npm test` | Birim testleri |
 | `npm run test:e2e` | Uçtan uca testler (gerçek veritabanına, yalnız `e2e-*` kiracılarına yazar) |
 | `npm run db:migrate` | Bekleyen SQL dosyalarını uygular |
+| `npm run seed:packages` | Hazır yetki paketlerini her kiracıya yazar (tekrar çalıştırılabilir) |
 | `npm run seed:units`, `npm run seed:demo-users` | Örnek birimler ve deneme kullanıcıları |
 | `npm run invite:user` | Kullanıcıya parola belirleme bağlantısı üretir |
 | `npm run db:cleanup-sessions` | Süresi geçmiş oturumları siler |
