@@ -30,7 +30,7 @@ import '../surveys/list/list.css';
 import '../people/people.css';
 import './units.css';
 
-export function UnitsPage({ canImport }: { canImport: boolean }) {
+export function UnitsPage({ canImport, canSeePeople }: { canImport: boolean; canSeePeople: boolean }) {
   const { t } = useTranslation('panel');
   const qc = useQueryClient();
   const toast = useToast();
@@ -98,7 +98,7 @@ export function UnitsPage({ canImport }: { canImport: boolean }) {
   const onlyRoot = tree.units.length <= 1;
 
   const detail = selected && unit(selected) && (
-    <UnitDetailPanel id={selected} units={tree.units} types={tree.types} canManage={canManage} onSelect={setSelected}
+    <UnitDetailPanel id={selected} units={tree.units} types={tree.types} canManage={canManage} canSeePeople={canSeePeople} onSelect={setSelected}
       onEdit={() => setForm({ editId: selected, parentId: null })} onAddChild={() => setForm({ editId: null, parentId: selected })}
       onMove={() => setMove({ id: selected, target: unit(selected)!.parentId ?? '' })} onToggle={(a) => toggle(selected, a)}
       onBack={wide ? undefined : () => setSelected(null)} />

@@ -13,6 +13,8 @@ interface Props {
   units: UnitNode[];
   types: UnitType[];
   canManage: boolean;
+  /** Kişi listesi izni (people.manage) yoksa "Kişileri gör" bağlantısı çizilmez: tıklayınca erişim yok ekranına düşerdi. */
+  canSeePeople: boolean;
   onEdit: () => void;
   onAddChild: () => void;
   onMove: () => void;
@@ -21,7 +23,7 @@ interface Props {
   onBack?: () => void; // telefonda "← Ağaç"
 }
 
-export function UnitDetailPanel({ id, units, types, canManage, onEdit, onAddChild, onMove, onToggle, onSelect, onBack }: Props) {
+export function UnitDetailPanel({ id, units, types, canManage, canSeePeople, onEdit, onAddChild, onMove, onToggle, onSelect, onBack }: Props) {
   const { t } = useTranslation('panel');
   const f = (k: string, o?: Record<string, unknown>) => t(`units.${k}`, o);
   const { data: u, isLoading, isError } = useUnit(id);
@@ -51,7 +53,7 @@ export function UnitDetailPanel({ id, units, types, canManage, onEdit, onAddChil
         {u.address && <div><dt>{f('address')}</dt><dd>{u.address}</dd></div>}
         {u.contact && <div><dt>{f('contact')}</dt><dd>{u.contact}</dd></div>}
       </dl>
-      {u.total > 0 && (
+      {canSeePeople && u.total > 0 && (
         <Link className="link-btn udetail__people" to={`/kisiler?birim=${u.id}`}><Users size={14} aria-hidden="true" />{f('seePeople')}</Link>
       )}
 

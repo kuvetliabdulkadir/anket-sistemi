@@ -160,7 +160,7 @@ export function App() {
         <Route path="kisiler" element={can(me, 'people.manage')
           ? <PeoplePage canImport={can(me, 'people.import')} />
           : directory(<Navigate to="/kisiler/gruplar" replace />)} />
-        <Route path="birimler" element={<Guard me={me} allow={MENU.find((m) => m.to === '/birimler')!.visible}><UnitsPage canImport={can(me, 'units.import')} /></Guard>} />
+        <Route path="birimler" element={<Guard me={me} allow={MENU.find((m) => m.to === '/birimler')!.visible}><UnitsPage canImport={can(me, 'units.import')} canSeePeople={can(me, 'people.manage')} /></Guard>} />
         <Route path="birimler/ice-aktar" element={<Guard me={me} allow={(m) => can(m, 'units.import')}><UnitImportWizard /></Guard>} />
         <Route path="birimler/ice-aktarmalar" element={<Guard me={me} allow={(m) => can(m, 'units.import')}><UnitImportsTab /></Guard>} />
         <Route path="kisiler/gruplar" element={directory(<GroupsPage />)} />  {/* people.manage | groups.manage */}
