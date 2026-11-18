@@ -176,6 +176,24 @@ export const surveyHandlers = [
     return HttpResponse.json(preview);
   }),
 
+  /* ---------- Soru bankası ---------- */
+  http.get('/api/library', async () => {
+    await delay(250);
+    return HttpResponse.json(library);
+  }),
+
+  http.post('/api/library', async ({ request }) => {
+    const { question } = (await request.json()) as { question: Question };
+    await delay(250);
+    const item: LibraryItem = { id: `lib-${crypto.randomUUID().slice(0, 8)}`, scope: 'mine', question: structuredClone(question) };
+    library.push(item);
+    return HttpResponse.json(item, { status: 201 });
+  }),
+];
+
+/** Kategori seçicinin uçları. Faz 2 / 2.2'de GERÇEK oldu (backend: modules/surveys/categories.*);
+ *  `VITE_LIVE_GROUPS=categories` ile anketin geri kalanından ayrı canlıya alınır. */
+export const surveyCategoryHandlers = [
   /* ---------- Kategoriler ---------- */
   http.get('/api/survey-categories', () => HttpResponse.json(categories.map(({ createdBy: _c, ...c }) => c))),
 
@@ -191,19 +209,5 @@ export const surveyHandlers = [
     const c: Category = { id: `cat-${crypto.randomUUID().slice(0, 8)}`, name: clean, color, active: true };
     categories.push({ ...c, createdBy: currentUser().name });
     return HttpResponse.json(c, { status: 201 });
-  }),
-
-  /* ---------- Soru bankası ---------- */
-  http.get('/api/library', async () => {
-    await delay(250);
-    return HttpResponse.json(library);
-  }),
-
-  http.post('/api/library', async ({ request }) => {
-    const { question } = (await request.json()) as { question: Question };
-    await delay(250);
-    const item: LibraryItem = { id: `lib-${crypto.randomUUID().slice(0, 8)}`, scope: 'mine', question: structuredClone(question) };
-    library.push(item);
-    return HttpResponse.json(item, { status: 201 });
   }),
 ];

@@ -72,51 +72,6 @@ export const settingsListHandlers = [
     return HttpResponse.json(tag);
   }),
 
-  /* ---------- Anket kategorileri ---------- */
-  http.get('/api/settings/categories', async () => {
-    await delay(250);
-    return isAdmin() ? HttpResponse.json(categories.map(categoryRow)) : forbidden();
-  }),
-  http.put('/api/settings/categories/:id', async ({ params, request }) => {
-    await delay(300);
-    if (!isAdmin()) return forbidden();
-    const c = categories.find((x) => x.id === params.id);
-    if (!c) return notFound();
-    const b = (await request.json()) as { name: string; color: Category['color'] };
-    const name = squash(b.name);
-    if (!name || name.length > 40) return invalid({ name: 'required' });
-    if (categories.some((x) => x.id !== c.id && x.active !== false && fold(x.name) === fold(name))) return invalid({ name: 'taken' });
-    record({ ...me(), category: 'setting', action: 'categoryChanged', target: name, diff: [['name', c.name, name], ['color', String(c.color), String(b.color)]].filter(([, x, y]) => x !== y).map(([field, before, after]) => ({ field, before, after })) });
-    Object.assign(c, { name, color: b.color });
-    return HttpResponse.json(categoryRow(c));
-  }),
-  http.post('/api/settings/categories/:id/merge', async ({ params, request }) => {
-    await delay(500);
-    if (!isAdmin()) return forbidden();
-    const src = categories.find((x) => x.id === params.id);
-    const { targetId } = (await request.json()) as { targetId: string };
-    const dst = categories.find((x) => x.id === targetId);
-    if (!src || !dst || src.id === dst.id || dst.active === false) return invalid({ targetId: 'required' });
-    if (categoryRow(src).builtIn) return conflict('CATEGORY_BUILTIN');
-    let moved = 0;
-    surveys.filter((s) => s.categoryId === src.id).forEach((s) => { s.categoryId = dst.id; moved += 1; });
-    templates.filter((t) => t.categoryId === src.id).forEach((t) => { t.categoryId = dst.id; moved += 1; });
-    src.active = false;
-    record({ ...me(), category: 'setting', action: 'categoryMerged', target: `${src.name} → ${dst.name}`, meta: { moved: String(moved) } });
-    return HttpResponse.json({ moved });
-  }),
-  http.post('/api/settings/categories/:id/active', async ({ params, request }) => {
-    await delay(250);
-    if (!isAdmin()) return forbidden();
-    const c = categories.find((x) => x.id === params.id);
-    if (!c) return notFound();
-    const { active } = (await request.json()) as { active: boolean };
-    if (!active && categoryRow(c).builtIn) return conflict('CATEGORY_BUILTIN');
-    if (active && categories.some((x) => x.id !== c.id && x.active !== false && fold(x.name) === fold(c.name))) return conflict('CATEGORY_EXISTS');
-    c.active = active;
-    record({ ...me(), category: 'setting', action: active ? 'categoryActivated' : 'categoryDeactivated', target: c.name });
-    return new HttpResponse(null, { status: 204 });
-  }),
 ];
 
 /**
@@ -190,4 +145,53 @@ export const messageTemplateHandlers = [
   }),
 
   /* ---------- Rapor etiketleri ---------- */
+];
+
+/** Ayarlar > Anket kategorileri. Faz 2 / 2.2'de GERÇEK oldu; `categories` grubunda. */
+export const categoryAdminHandlers = [
+  /* ---------- Anket kategorileri ---------- */
+  http.get('/api/settings/categories', async () => {
+    await delay(250);
+    return isAdmin() ? HttpResponse.json(categories.map(categoryRow)) : forbidden();
+  }),
+  http.put('/api/settings/categories/:id', async ({ params, request }) => {
+    await delay(300);
+    if (!isAdmin()) return forbidden();
+    const c = categories.find((x) => x.id === params.id);
+    if (!c) return notFound();
+    const b = (await request.json()) as { name: string; color: Category['color'] };
+    const name = squash(b.name);
+    if (!name || name.length > 40) return invalid({ name: 'required' });
+    if (categories.some((x) => x.id !== c.id && x.active !== false && fold(x.name) === fold(name))) return invalid({ name: 'taken' });
+    record({ ...me(), category: 'setting', action: 'categoryChanged', target: name, diff: [['name', c.name, name], ['color', String(c.color), String(b.color)]].filter(([, x, y]) => x !== y).map(([field, before, after]) => ({ field, before, after })) });
+    Object.assign(c, { name, color: b.color });
+    return HttpResponse.json(categoryRow(c));
+  }),
+  http.post('/api/settings/categories/:id/merge', async ({ params, request }) => {
+    await delay(500);
+    if (!isAdmin()) return forbidden();
+    const src = categories.find((x) => x.id === params.id);
+    const { targetId } = (await request.json()) as { targetId: string };
+    const dst = categories.find((x) => x.id === targetId);
+    if (!src || !dst || src.id === dst.id || dst.active === false) return invalid({ targetId: 'required' });
+    if (categoryRow(src).builtIn) return conflict('CATEGORY_BUILTIN');
+    let moved = 0;
+    surveys.filter((s) => s.categoryId === src.id).forEach((s) => { s.categoryId = dst.id; moved += 1; });
+    templates.filter((t) => t.categoryId === src.id).forEach((t) => { t.categoryId = dst.id; moved += 1; });
+    src.active = false;
+    record({ ...me(), category: 'setting', action: 'categoryMerged', target: `${src.name} → ${dst.name}`, meta: { moved: String(moved) } });
+    return HttpResponse.json({ moved });
+  }),
+  http.post('/api/settings/categories/:id/active', async ({ params, request }) => {
+    await delay(250);
+    if (!isAdmin()) return forbidden();
+    const c = categories.find((x) => x.id === params.id);
+    if (!c) return notFound();
+    const { active } = (await request.json()) as { active: boolean };
+    if (!active && categoryRow(c).builtIn) return conflict('CATEGORY_BUILTIN');
+    if (active && categories.some((x) => x.id !== c.id && x.active !== false && fold(x.name) === fold(c.name))) return conflict('CATEGORY_EXISTS');
+    c.active = active;
+    record({ ...me(), category: 'setting', action: active ? 'categoryActivated' : 'categoryDeactivated', target: c.name });
+    return new HttpResponse(null, { status: 204 });
+  }),
 ];

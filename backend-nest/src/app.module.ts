@@ -14,6 +14,7 @@ import { PeopleModule } from './modules/people/people.module.js';
 import { PermissionsModule } from './modules/permissions/permissions.module.js';
 import { PersonRolesModule } from './modules/person-roles/person-roles.module.js';
 import { SettingsModule } from './modules/settings/settings.module.js';
+import { SurveysModule } from './modules/surveys/surveys.module.js';
 import { UnitsModule } from './modules/units/units.module.js';
 
 @Module({
@@ -33,6 +34,7 @@ import { UnitsModule } from './modules/units/units.module.js';
     PermissionsModule,
     PersonRolesModule,
     SettingsModule,
+    SurveysModule,
     UnitsModule,
   ],
 })

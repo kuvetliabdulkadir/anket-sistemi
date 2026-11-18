@@ -76,6 +76,12 @@ export const AUDIT_ACTIONS = [
   'messageTemplate.update',
   'setting.general',
   'setting.retention',
+  // --- anket kategorileri (Faz 2 / 2.2)
+  'surveyCategory.activate',
+  'surveyCategory.create',
+  'surveyCategory.deactivate',
+  'surveyCategory.merge',
+  'surveyCategory.update',
 ] as const;
 
 /** Yazılabilir eylem kodu. Yeni kod önce yukarıdaki listeye eklenir. */

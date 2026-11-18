@@ -704,6 +704,7 @@ export interface SchemaMigrations {
 export interface SurveyCategories {
   active: Generated<boolean>;
   color: Generated<string>;
+  created_by: Int8 | null;
   id: Generated<Int8>;
   name: string;
   tenant_id: Int8;

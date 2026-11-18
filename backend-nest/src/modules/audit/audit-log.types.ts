@@ -49,6 +49,7 @@ const KATEGORI_KURALLARI: { onek: string; kategori: AuditCategory }[] = [
   { onek: 'setting', kategori: 'setting' },
   { onek: 'channel.', kategori: 'setting' },
   { onek: 'messageTemplate', kategori: 'setting' },
+  { onek: 'surveyCategory.', kategori: 'setting' },
 ];
 
 /** Eşleşme bulunamayan kod: ekranda gizlenmesin diye bir gruba konur. */

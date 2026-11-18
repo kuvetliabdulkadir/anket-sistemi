@@ -8,7 +8,7 @@ import { dashboardHandlers } from './handlers/dashboard';
 import { fillHandlers } from './handlers/fill';
 import { panelExtraHandlers, panelHandlers } from './handlers/panel';
 import { surveyListHandlers } from './handlers/surveyList';
-import { surveyHandlers } from './handlers/surveys';
+import { surveyCategoryHandlers, surveyHandlers } from './handlers/surveys';
 import { templateHandlers } from './handlers/templates';
 import { waveHandlers } from './handlers/waves';
 import { wizardHandlers } from './handlers/wizard';
@@ -23,7 +23,7 @@ import { importHandlers } from './handlers/imports';
 import { unitImportHandlers } from './handlers/unitImports';
 import { managerHandlers } from './handlers/managers';
 import { settingsCoreHandlers, settingsHandlers } from './handlers/settings';
-import { messageTemplateHandlers, settingsListHandlers } from './handlers/settingsLists';
+import { categoryAdminHandlers, messageTemplateHandlers, settingsListHandlers } from './handlers/settingsLists';
 import { auditHandlers } from './handlers/audit';
 
 export { FILL_SCENARIOS } from './handlers/fill';
@@ -38,6 +38,7 @@ const GROUPS: Array<[string, RequestHandler[]]> = [
   ['fill', fillHandlers], // anket doldurma: /api/f/*
   ['me', panelHandlers], // oturum sahibi: /api/me, çıkış
   ['meExtras', panelExtraHandlers], // Bekleyen Anketlerim + bildirimler (backend'de yok)
+  ['categories', [...surveyCategoryHandlers, ...categoryAdminHandlers]], // anket kategorileri: seçici + Ayarlar (Faz 2'de gerçek)
   ['surveys', [...surveyListHandlers, ...surveyHandlers]],
   ['templates', templateHandlers],
   ['dashboard', dashboardHandlers],

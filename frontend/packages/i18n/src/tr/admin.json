@@ -151,6 +151,13 @@
         "setDefault": "Varsayılan şablon değişti",
         "clearDefault": "Şablon varsayılandan çıkarıldı"
       },
+      "surveyCategory": {
+        "create": "Anket kategorisi eklendi",
+        "update": "Kategori değiştirildi",
+        "merge": "Kategoriler birleştirildi",
+        "activate": "Kategori aktifleştirildi",
+        "deactivate": "Kategori pasife alındı"
+      },
       "tagCreated": "Rapor etiketi eklendi",
       "tagChanged": "Rapor etiketi değiştirildi",
       "categoryChanged": "Kategori değiştirildi",

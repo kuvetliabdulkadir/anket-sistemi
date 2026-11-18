@@ -11,7 +11,7 @@
 // için düşen alanlar, Faz 1'de olmayan alanlar ve yalnız yetkiye göre gönderilen alanlar.
 process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -47,7 +47,8 @@ function sozlesmeAlanlari(dosya: string, arayuz: string): Set<string> {
   if (!bas) throw new Error(`Sözleşmede bulunamadı: ${arayuz} (${dosya})`);
 
   const alanlar = new Set<string>();
-  if (bas[2]) for (const x of sozlesmeAlanlari(dosya, bas[2])) alanlar.add(x);
+  // Üst arayüz başka sözleşme dosyasından içe aktarılmış olabilir (CategoryAdmin extends Category).
+  if (bas[2]) for (const x of sozlesmeAlanlari(ustDosya(dosya, bas[2]), bas[2])) alanlar.add(x);
 
   let derinlik = 1;
   const satirlar = metin.slice(bas.index + bas[0].length).split('\n');
@@ -64,6 +65,17 @@ function sozlesmeAlanlari(dosya: string, arayuz: string): Set<string> {
     if (derinlik <= 0) break;
   }
   return alanlar;
+}
+
+/** Arayüzün tanımlandığı dosya: önce aynı dosya, yoksa sözleşme kökündeki diğer .ts dosyaları. */
+function ustDosya(dosya: string, arayuz: string): string {
+  const desen = new RegExp(`export interface ${arayuz}\\b`);
+  if (desen.test(readFileSync(join(SOZLESME, dosya), 'utf8'))) return dosya;
+  const bulunan = readdirSync(SOZLESME).find(
+    (f) => f.endsWith('.ts') && desen.test(readFileSync(join(SOZLESME, f), 'utf8')),
+  );
+  if (!bulunan) throw new Error(`Sözleşmede bulunamadı: ${arayuz} (üst arayüz)`);
+  return bulunan;
 }
 
 /** Yanıt anahtarları ile sözleşme alanlarını karşılaştırır. */
@@ -566,5 +578,21 @@ describe('sözleşme uyumu — günlük ve ayarlar', () => {
   it('GET /settings/general → GeneralSettings', async () => {
     const res = await al('/api/settings/general');
     karsilastir(res.body, 'settings.ts', 'GeneralSettings');
+  });
+});
+
+describe('sözleşme uyumu — anket (Faz 2)', () => {
+  it('GET /survey-categories → Category; GET /settings/categories → CategoryAdmin', async () => {
+    const olusan = await sunucu
+      .post('/api/survey-categories')
+      .set('Cookie', oturum)
+      .send({ name: 'Sözleşme Kategorisi', color: '#6b9bd1' });
+    expect([201, 409]).toContain(olusan.status);
+
+    const liste = await al('/api/survey-categories');
+    karsilastir(liste.body[0], 'surveys.ts', 'Category');
+
+    const yonetim = await al('/api/settings/categories');
+    karsilastir(yonetim.body[0], 'settings.ts', 'CategoryAdmin');
   });
 });
