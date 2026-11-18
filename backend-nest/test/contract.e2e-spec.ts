@@ -595,4 +595,15 @@ describe('sözleşme uyumu — anket (Faz 2)', () => {
     const yonetim = await al('/api/settings/categories');
     karsilastir(yonetim.body[0], 'settings.ts', 'CategoryAdmin');
   });
+
+  it('POST /surveys → { id }; GET /surveys/:id → SurveyDraft', async () => {
+    const olusan = await sunucu
+      .post('/api/surveys')
+      .set('Cookie', oturum)
+      .send({ title: 'Sözleşme Anketi', categoryId: null, source: { kind: 'blank' } })
+      .expect(201);
+    expect(Object.keys(olusan.body)).toEqual(['id']);
+    const res = await al(`/api/surveys/${olusan.body.id}`);
+    karsilastir(res.body, 'surveys.ts', 'SurveyDraft');
+  });
 });

@@ -76,6 +76,8 @@ export const AUDIT_ACTIONS = [
   'messageTemplate.update',
   'setting.general',
   'setting.retention',
+  // --- anket (Faz 2)
+  'survey.create',
   // --- anket kategorileri (Faz 2 / 2.2)
   'surveyCategory.activate',
   'surveyCategory.create',

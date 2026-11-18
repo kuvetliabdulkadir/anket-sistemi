@@ -821,6 +821,7 @@ export interface SurveyVersions {
   published_at: Timestamp | null;
   state: Generated<SurveyVersionState>;
   survey_id: Int8;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface SysFeatures {

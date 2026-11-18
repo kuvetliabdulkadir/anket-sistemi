@@ -151,6 +151,9 @@
         "setDefault": "Varsayılan şablon değişti",
         "clearDefault": "Şablon varsayılandan çıkarıldı"
       },
+      "survey": {
+        "create": "Anket oluşturuldu"
+      },
       "surveyCategory": {
         "create": "Anket kategorisi eklendi",
         "update": "Kategori değiştirildi",

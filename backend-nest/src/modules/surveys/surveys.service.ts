@@ -1,0 +1,188 @@
+// Anket oluşturma, açma ve taslak kaydı (Faz 2 / Adım 2.3).
+// Sözleşme: frontend/packages/api/src/surveys.ts (surveysApi.create/get/saveDraft).
+//
+// Kurallar:
+//   1. Kişi yalnız KENDİ anketini açar ve kaydeder; başkasınınki "bulunamadı" (sahte API'deki K2).
+//   2. Oluşturmak ve kaydetmek survey.create ister (Yapılacaklar 1.14: izin sunucuda).
+//   3. Taslak tek belge (K1): kayıt belgenin tamamını yazar. Etag eskiyse 409 SURVEY_CONFLICT:
+//      başka pencere ya da sekme arada kaydetmiş, üstüne yazılmaz.
+//   4. Yayındaki sürüm (taslağı yok) kaydedilemez: 409 SURVEY_PUBLISHED, önce yeni sürüm.
+//   5. Otomatik kayıt birkaç saniyede bir geliyor; her kayıt işlem günlüğüne YAZILMAZ
+//      (günlük gürültüye boğulurdu). Oluşturma yazılır; yayınlama 2.5'te yazılacak.
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { AuditService } from '../../audit/audit.service.js';
+import { ApiError } from '../../common/api-error.js';
+import { squash } from '../../common/text.js';
+import type { SessionUser } from '../auth/auth.repository.js';
+import { PermissionsService } from '../auth/permissions.service.js';
+import type { CreateSurveyDto, DraftDto } from './dto/survey.dto.js';
+import { bosBelge, durumAdi, etagCoz, etagOf, type SurveyDoc, type SurveyStatus } from './survey-doc.js';
+import { SurveysRepository, type SurveyRow } from './surveys.repository.js';
+
+const CREATE = 'survey.create';
+const EN_UZUN_BASLIK = 200;
+/** Belgenin JSON hâli en çok bu kadar olabilir (veritabanını ve editörü korumak için). */
+const EN_BUYUK_BELGE = 2 * 1024 * 1024;
+
+const surveyErrors = {
+  forbidden: () => new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN', { permission: CREATE }),
+  notFound: () => new ApiError(HttpStatus.NOT_FOUND, 'SURVEY_NOT_FOUND'),
+  validation: (fields: Record<string, string>) =>
+    new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', fields),
+  conflict: () => new ApiError(HttpStatus.CONFLICT, 'SURVEY_CONFLICT'),
+  published: () => new ApiError(HttpStatus.CONFLICT, 'SURVEY_PUBLISHED'),
+  // Şablon (2.9) ve Excel (2.8) kaynakları kendi adımlarında gelecek; o zamana kadar bulunamaz.
+  templateNotFound: () => new ApiError(HttpStatus.NOT_FOUND, 'TEMPLATE_NOT_FOUND'),
+  importNotFound: () => new ApiError(HttpStatus.NOT_FOUND, 'IMPORT_NOT_FOUND'),
+};
+
+/** Sözleşmedeki SurveyDraft. */
+export interface SurveyDraft extends SurveyDoc {
+  id: string;
+  title: string;
+  categoryId: string | null;
+  status: SurveyStatus;
+  version: number;
+  published: boolean;
+  etag: string;
+  updatedAt: string;
+}
+
+@Injectable()
+export class SurveysService {
+  constructor(
+    private readonly repo: SurveysRepository,
+    private readonly perms: PermissionsService,
+    private readonly audit: AuditService,
+  ) {}
+
+  async create(user: SessionUser, dto: CreateSurveyDto, ip: string | null): Promise<{ id: string }> {
+    await this.yetki(user);
+    const title = this.baslik(dto.title);
+    const categoryId = await this.kategori(user.tenantId, dto.categoryId);
+
+    let doc: SurveyDoc;
+    switch (dto.source.kind) {
+      case 'blank':
+        doc = bosBelge();
+        break;
+      case 'copy': {
+        // Yalnız kendi anketinden kopyalanır; açık sürümün içeriği alınır.
+        const kaynak = await this.repo.acik(user.tenantId, user.userId, dto.source.surveyId ?? '');
+        if (!kaynak) throw surveyErrors.notFound();
+        doc = structuredClone(belgeOf(kaynak));
+        break;
+      }
+      case 'template':
+        throw surveyErrors.templateNotFound();
+      case 'import':
+        throw surveyErrors.importNotFound();
+    }
+
+    const id = await this.repo.transaction(async (trx) => {
+      const yeni = await this.repo.olustur(trx, {
+        tenantId: user.tenantId,
+        ownerId: user.userId,
+        title,
+        categoryId,
+        doc,
+      });
+      await this.audit.append(trx, {
+        tenantId: user.tenantId,
+        actorId: user.userId,
+        action: 'survey.create',
+        subjectType: 'survey',
+        subjectId: yeni,
+        meta: { title, source: dto.source.kind },
+        ip,
+      });
+      return yeni;
+    });
+    return { id };
+  }
+
+  async get(user: SessionUser, id: string): Promise<SurveyDraft> {
+    const r = await this.repo.acik(user.tenantId, user.userId, id);
+    if (!r) throw surveyErrors.notFound();
+    return taslakOf(r);
+  }
+
+  async saveDraft(user: SessionUser, id: string, dto: DraftDto): Promise<{ etag: string; savedAt: string }> {
+    await this.yetki(user);
+    const r = await this.repo.acik(user.tenantId, user.userId, id);
+    if (!r) throw surveyErrors.notFound();
+    if (r.version_state !== 'draft') throw surveyErrors.published();
+
+    // Etag başka sürüme aitse ya da bozuksa: çakışma (eski pencere).
+    const e = etagCoz(dto.etag);
+    if (!e || e.no !== r.no) throw surveyErrors.conflict();
+
+    const title = this.baslik(dto.title);
+    const categoryId = await this.kategori(user.tenantId, dto.categoryId, r.category_id);
+    const doc: SurveyDoc = {
+      subtitle: squash(dto.subtitle),
+      welcomeText: dto.welcomeText.trim(),
+      thankYouText: dto.thankYouText.trim(),
+      settings: dto.settings,
+      sections: dto.sections,
+    };
+    if (JSON.stringify(doc).length > EN_BUYUK_BELGE) throw surveyErrors.validation({ sections: 'tooLarge' });
+
+    return this.repo.transaction(async (trx) => {
+      const yazildi = await this.repo.taslakYaz(trx, r.version_id, e.rev, doc);
+      if (!yazildi) throw surveyErrors.conflict();
+      await this.repo.basligiYaz(trx, r.id, title, categoryId);
+      return { etag: etagOf(r.no, yazildi.draft_rev), savedAt: yazildi.updated_at.toISOString() };
+    });
+  }
+
+  /* ---------- yardımcılar ---------- */
+
+  private async yetki(user: SessionUser): Promise<void> {
+    if (user.isSuperAdmin) return;
+    const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
+    if (!yetki.permissions.includes(CREATE)) throw surveyErrors.forbidden();
+  }
+
+  private baslik(ham: string): string {
+    const t = squash(ham);
+    if (!t) throw surveyErrors.validation({ title: 'required' });
+    if (t.length > EN_UZUN_BASLIK) throw surveyErrors.validation({ title: 'tooLong' });
+    return t;
+  }
+
+  /**
+   * Kategori: boş olabilir; doluysa kurumun aktif kategorisi olmalı. Ankete zaten bağlı
+   * kategori sonradan pasife alınmışsa taslak yine kaydedilebilir (kullanıcı kilitlenmesin).
+   */
+  private async kategori(tenantId: string, id: string | null | undefined, mevcut?: string | null): Promise<string | null> {
+    if (!id) return null;
+    if (id === mevcut) return id;
+    if (!(await this.repo.aktifKategori(tenantId, id))) throw surveyErrors.validation({ categoryId: 'invalid' });
+    return id;
+  }
+}
+
+/** Açık sürümün belgesi: taslaksa çalışma kopyası, yayındaysa değişmez anlık görüntü. */
+function belgeOf(r: SurveyRow): SurveyDoc {
+  return (r.version_state === 'draft' ? r.draft_doc : r.definition) ?? bosBelge();
+}
+
+function taslakOf(r: SurveyRow): SurveyDraft {
+  const doc = belgeOf(r);
+  return {
+    id: r.id,
+    title: r.title,
+    subtitle: doc.subtitle,
+    categoryId: r.category_id,
+    status: durumAdi(r.state),
+    version: r.no,
+    published: r.version_state !== 'draft',
+    etag: etagOf(r.no, r.draft_rev),
+    welcomeText: doc.welcomeText,
+    thankYouText: doc.thankYouText,
+    settings: doc.settings,
+    sections: doc.sections,
+    updatedAt: r.updated_at.toISOString(),
+  };
+}

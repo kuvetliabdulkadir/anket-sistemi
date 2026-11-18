@@ -1,0 +1,40 @@
+// Anket uçları (Faz 2 / 2.3): oluştur, aç, taslak kaydet. Kurallar serviste.
+// Sözleşme: frontend/packages/api/src/surveys.ts (surveysApi).
+import { Body, Controller, Get, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import type { Request } from 'express';
+import { istekIp } from '../../common/request-ip.js';
+import type { SessionUser } from '../auth/auth.repository.js';
+import { CurrentUser } from '../auth/current-user.decorator.js';
+import { SessionGuard } from '../auth/session.guard.js';
+import { CreateSurveyDto, DraftDto } from './dto/survey.dto.js';
+import { SurveysService, type SurveyDraft } from './surveys.service.js';
+
+@Controller('surveys')
+@UseGuards(SessionGuard)
+@ApiTags('Anket')
+export class SurveysController {
+  constructor(private readonly surveys: SurveysService) {}
+
+  /** Yeni anket: boş ya da kendi anketinin kopyası. Şablon (2.9) ve Excel (2.8) sonra. */
+  @Post()
+  create(@CurrentUser() user: SessionUser, @Body() dto: CreateSurveyDto, @Req() req: Request): Promise<{ id: string }> {
+    return this.surveys.create(user, dto, istekIp(req));
+  }
+
+  /** Editörün açtığı sürüm: taslak varsa taslak, yoksa yayındaki. */
+  @Get(':id')
+  get(@CurrentUser() user: SessionUser, @Param('id') id: string): Promise<SurveyDraft> {
+    return this.surveys.get(user, id);
+  }
+
+  /** Taslağın tamamını kaydeder. Etag eskiyse 409 SURVEY_CONFLICT. */
+  @Put(':id/draft')
+  saveDraft(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Body() dto: DraftDto,
+  ): Promise<{ etag: string; savedAt: string }> {
+    return this.surveys.saveDraft(user, id, dto);
+  }
+}
