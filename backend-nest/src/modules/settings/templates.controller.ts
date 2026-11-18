@@ -1,17 +1,19 @@
 // Mesaj şablonu uçları. Sözleşme: frontend/packages/api/src/settings.ts
-// (messageTemplatesApi). Yetki kuralı serviste: messageTemplates.manage.
+// (messageTemplatesApi). Yetki: messageTemplates.manage (sınıf düzeyinde guard).
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { istekIp } from '../../common/request-ip.js';
 import type { SessionUser } from '../auth/auth.repository.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
+import { PermissionGuard, RequirePermission } from '../auth/permission.guard.js';
 import { SessionGuard } from '../auth/session.guard.js';
 import { TemplateDto } from './dto/template.dto.js';
 import { TemplatesService, type MessageTemplateFull } from './templates.service.js';
 
 @Controller('message-templates')
-@UseGuards(SessionGuard)
+@UseGuards(SessionGuard, PermissionGuard)
+@RequirePermission('messageTemplates.manage')
 @ApiTags('Ayarlar')
 export class TemplatesController {
   constructor(private readonly templates: TemplatesService) {}

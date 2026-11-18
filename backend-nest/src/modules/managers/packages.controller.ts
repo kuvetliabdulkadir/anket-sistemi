@@ -8,13 +8,15 @@ import type { Request } from 'express';
 import { istekIp } from '../../common/request-ip.js';
 import type { SessionUser } from '../auth/auth.repository.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
+import { PermissionGuard, RequireSuperAdmin } from '../auth/permission.guard.js';
 import { SessionGuard } from '../auth/session.guard.js';
 import { PackageDto } from './dto/package.dto.js';
 import type { RolePackage } from './managers.types.js';
 import { PackagesService } from './packages.service.js';
 
 @Controller('role-packages')
-@UseGuards(SessionGuard)
+@UseGuards(SessionGuard, PermissionGuard)
+@RequireSuperAdmin()
 @ApiTags('Yöneticiler')
 export class PackagesController {
   constructor(private readonly packages: PackagesService) {}

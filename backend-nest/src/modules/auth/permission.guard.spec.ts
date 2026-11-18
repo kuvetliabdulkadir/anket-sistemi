@@ -6,9 +6,11 @@ import type { PermissionsService } from './permissions.service.js';
 import { buildScope } from './scope.js';
 import type { SessionUser } from './auth.repository.js';
 
-/** Guard'ın sorduğu izinleri döndüren taklit Reflector. */
-const reflector = (codes: string[] | undefined) =>
-  ({ getAllAndOverride: () => codes }) as unknown as import('@nestjs/core').Reflector;
+/** Guard'ın sorduğu izinleri (ve istenirse "yalnız süper yönetici" işaretini) döndüren taklit Reflector. */
+const reflector = (codes: string[] | undefined, superAdmin = false) =>
+  ({
+    getAllAndOverride: (key: string) => (key === 'requiredSuperAdmin' ? superAdmin : codes),
+  }) as unknown as import('@nestjs/core').Reflector;
 
 /** Kullanıcının etkin izinlerini döndüren taklit servis. */
 const perms = (permissions: string[]) =>
@@ -52,6 +54,18 @@ describe('izin guard', () => {
   it('izin istenmeyen uçta serbest geçer', async () => {
     const guard = new PermissionGuard(perms([]), reflector(undefined));
     const { ctx: c } = ctx(kullanici());
+    await expect(guard.canActivate(c)).resolves.toBe(true);
+  });
+
+  it('@RequireSuperAdmin: süper yönetici olmayan FORBIDDEN alır (izni olsa bile)', async () => {
+    const guard = new PermissionGuard(perms(['report.view']), reflector(undefined, true));
+    const { ctx: c } = ctx(kullanici());
+    await expect(guard.canActivate(c)).rejects.toMatchObject({ response: { code: 'FORBIDDEN' } });
+  });
+
+  it('@RequireSuperAdmin: süper yönetici geçer', async () => {
+    const guard = new PermissionGuard(perms([]), reflector(undefined, true));
+    const { ctx: c } = ctx(kullanici({ isSuperAdmin: true }));
     await expect(guard.canActivate(c)).resolves.toBe(true);
   });
 

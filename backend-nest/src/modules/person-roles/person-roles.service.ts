@@ -24,7 +24,6 @@ import { PersonRolesRepository, type RoleRow } from './person-roles.repository.j
 import type { PersonRole } from './person-roles.types.js';
 
 const roleErrors = {
-  forbidden: () => new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN'),
   notFound: () => new ApiError(HttpStatus.NOT_FOUND, 'ROLE_NOT_FOUND'),
   codeTaken: () => new ApiError(HttpStatus.CONFLICT, 'ROLE_CODE_TAKEN'),
   /** Sistem rolü pasife alınamaz. */
@@ -52,7 +51,6 @@ export class PersonRolesService {
     dto: PersonRoleCreateDto,
     ip: string | null,
   ): Promise<PersonRole> {
-    this.yetki(user);
     const name = squash(dto.name);
     if (!name) throw roleErrors.validation({ name: 'required' });
     if (await this.repo.codeTaken(user.tenantId, dto.code)) throw roleErrors.codeTaken();
@@ -84,7 +82,6 @@ export class PersonRolesService {
     dto: PersonRoleUpdateDto,
     ip: string | null,
   ): Promise<PersonRole> {
-    this.yetki(user);
     const name = squash(dto.name);
     if (!name) throw roleErrors.validation({ name: 'required' });
     const mevcut = await this.bul(user.tenantId, id);
@@ -106,7 +103,6 @@ export class PersonRolesService {
   }
 
   async deactivate(user: SessionUser, id: string, ip: string | null): Promise<void> {
-    this.yetki(user);
     const rol = await this.bul(user.tenantId, id);
     if (rol.is_system) throw roleErrors.isSystem();
     if (rol.status === 'active' && (await this.repo.activeCount(user.tenantId)) <= 1) {
@@ -117,7 +113,6 @@ export class PersonRolesService {
   }
 
   async reactivate(user: SessionUser, id: string, ip: string | null): Promise<void> {
-    this.yetki(user);
     const rol = await this.bul(user.tenantId, id);
     await this.durumYaz(user, rol, 'active', 'personRole.reactivate', ip);
   }
@@ -167,7 +162,4 @@ export class PersonRolesService {
     };
   }
 
-  private yetki(user: SessionUser): void {
-    if (!user.isSuperAdmin) throw roleErrors.forbidden();
-  }
 }

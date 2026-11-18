@@ -43,7 +43,6 @@ const GENEL_ANAHTAR: Record<keyof GeneralSettings, string> = {
 };
 
 const settingsErrors = {
-  forbidden: () => new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN'),
   validation: (fields: Record<string, string>) =>
     new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', fields),
 };
@@ -58,7 +57,6 @@ export class SettingsService {
   // --- Genel ---
 
   async general(user: SessionUser): Promise<GeneralSettings> {
-    this.yetki(user);
     return this.genelOku(user.tenantId);
   }
 
@@ -67,8 +65,6 @@ export class SettingsService {
     dto: GeneralDto,
     ip: string | null,
   ): Promise<GeneralSettings> {
-    this.yetki(user);
-
     const eski = await this.genelOku(user.tenantId);
     const yeni: GeneralSettings = {
       companyName: squash(dto.companyName),
@@ -112,7 +108,6 @@ export class SettingsService {
   // --- Saklama ---
 
   async retention(user: SessionUser): Promise<RetentionSettings> {
-    this.yetki(user);
     return this.saklamaOku(user.tenantId);
   }
 
@@ -121,8 +116,6 @@ export class SettingsService {
     dto: RetentionDto,
     ip: string | null,
   ): Promise<RetentionSettings> {
-    this.yetki(user);
-
     const eski = await this.saklamaOku(user.tenantId);
     const yeni = {} as RetentionSettings;
 
@@ -158,7 +151,6 @@ export class SettingsService {
 
   /** Yaklaşan kalıcı silmeler (silinmeden 30 gün önce uyarı). */
   async upcomingPurges(user: SessionUser): Promise<UpcomingPurge[]> {
-    this.yetki(user);
     const yil = await this.saklamaOku(user.tenantId);
     const rows = await this.repo.upcoming(user.tenantId, {
       people: yil.people * 365,
@@ -236,7 +228,4 @@ export class SettingsService {
     return satirlar;
   }
 
-  private yetki(user: SessionUser): void {
-    if (!user.isSuperAdmin) throw settingsErrors.forbidden();
-  }
 }

@@ -39,7 +39,6 @@ import type {
 } from './managers.types.js';
 
 const managerErrors = {
-  forbidden: () => new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN'),
   notFound: () => new ApiError(HttpStatus.NOT_FOUND, 'MANAGER_NOT_FOUND'),
   /** Kaydi baskasi degistirmis: ekran yeniden yukleyip farki gosterir. */
   version: () => new ApiError(HttpStatus.CONFLICT, 'MANAGER_VERSION'),
@@ -70,8 +69,6 @@ export class ManagersService {
     user: SessionUser,
     filter: ManagerFilter,
   ): Promise<{ items: ManagerListItem[]; pendingCount: number }> {
-    this.yetki(user);
-
     const rows = await this.repo.list(user.tenantId, filter);
     const atamalar = await this.repo.assignments(
       user.tenantId,
@@ -87,7 +84,6 @@ export class ManagersService {
 
   /** Davet kuyruğu: davet edildi, bağlantıyı henüz kullanmadı. */
   async pending(user: SessionUser): Promise<PendingUser[]> {
-    this.yetki(user);
     const rows = await this.repo.pending(user.tenantId);
 
     return rows.map((r) => ({
@@ -103,7 +99,6 @@ export class ManagersService {
   }
 
   async detail(user: SessionUser, id: string): Promise<ManagerDetail> {
-    this.yetki(user);
     const row = await this.repo.byId(user.tenantId, id);
     if (!row) throw managerErrors.notFound();
 
@@ -146,7 +141,6 @@ export class ManagersService {
    * Üst yoksa ya da üst süper adminse sınır yok (null).
    */
   async parentLimit(user: SessionUser, parentId: string | null): Promise<ParentLimit> {
-    this.yetki(user);
     if (!parentId) return { permissions: null, unitIds: null, types: null };
 
     const ust = await this.repo.byId(user.tenantId, parentId);
@@ -210,7 +204,6 @@ export class ManagersService {
     dto: CreateManagerDto,
     ip: string | null,
   ): Promise<{ manager: ManagerDetail; link: string; expiresAt: string }> {
-    this.yetki(user);
     const ad = squash(dto.name);
     const eposta = squash(dto.email);
     if (!ad) throw managerErrors.validation({ name: 'required' });
@@ -240,7 +233,6 @@ export class ManagersService {
     dto: ManagerBodyDto,
     ip: string | null,
   ): Promise<ManagerDetail> {
-    this.yetki(user);
     const kendisi = await this.repo.byId(user.tenantId, id);
     if (!kendisi) throw managerErrors.notFound();
     // Surucu xmin'i metin veriyor; karsilastirma sayi uzerinden yapilir.
@@ -320,7 +312,6 @@ export class ManagersService {
    * Faz 2'de eklenecek (karar 2026-11-13).
    */
   async deactivate(user: SessionUser, id: string, ip: string | null): Promise<void> {
-    this.yetki(user);
     const kendisi = await this.repo.byId(user.tenantId, id);
     if (!kendisi) throw managerErrors.notFound();
     if (kendisi.id === user.userId) throw managerErrors.self();
@@ -344,7 +335,6 @@ export class ManagersService {
   }
 
   async reactivate(user: SessionUser, id: string, ip: string | null): Promise<void> {
-    this.yetki(user);
     const kendisi = await this.repo.byId(user.tenantId, id);
     if (!kendisi) throw managerErrors.notFound();
     if (kendisi.status === 'active') return;
@@ -369,7 +359,6 @@ export class ManagersService {
    * denetim kaydi ona bagli.
    */
   async reject(user: SessionUser, id: string, ip: string | null): Promise<void> {
-    this.yetki(user);
     const kendisi = await this.repo.byId(user.tenantId, id);
     if (!kendisi) throw managerErrors.notFound();
     // Parolasini kurmus kullanici "davetli" degildir; onu pasife alma ucu kapatir.
@@ -392,7 +381,6 @@ export class ManagersService {
 
   /** Seçili kapsamda kaç kişiye gönderilebilir (ekran canlı gösteriyor). */
   async scopePreview(user: SessionUser, dto: ScopePreviewDto): Promise<ScopePreview> {
-    this.yetki(user);
     await this.rolKodlariniDogrula(user.tenantId, dto.types);
     const { roller, total } = await this.repo.scopeCount(user.tenantId, dto.unitIds, dto.types);
 
@@ -410,7 +398,6 @@ export class ManagersService {
 
   /** Kişinin panelde yaptığı işlemler. İçerik yok, yalnız üst veri. */
   async activity(user: SessionUser, id: string): Promise<ActivityRow[]> {
-    this.yetki(user);
     const row = await this.repo.byId(user.tenantId, id);
     if (!row) throw managerErrors.notFound();
 
@@ -526,7 +513,4 @@ export class ManagersService {
     return izinler.filter((g) => g.mode === mode).map((g) => g.code);
   }
 
-  private yetki(user: SessionUser): void {
-    if (!user.isSuperAdmin) throw managerErrors.forbidden();
-  }
 }

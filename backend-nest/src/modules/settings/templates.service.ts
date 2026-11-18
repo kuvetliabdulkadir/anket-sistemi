@@ -17,7 +17,6 @@ import { AuditService } from '../../audit/audit.service.js';
 import { ApiError } from '../../common/api-error.js';
 import { squash } from '../../common/text.js';
 import type { SessionUser } from '../auth/auth.repository.js';
-import { PermissionsService } from '../auth/permissions.service.js';
 import type { TemplateDto } from './dto/template.dto.js';
 import { TemplatesRepository, type TemplateRow } from './templates.repository.js';
 
@@ -28,10 +27,8 @@ const YER_TUTUCULAR = ['ad', 'anket_adi', 'son_tarih', 'link'] as const;
  *  değil sınır koymuyoruz — yalnız üst sınır (veritabanını ve sağlayıcıyı korumak için). */
 const EN_FAZLA_UZUNLUK = 1000;
 
-const MANAGE = 'messageTemplates.manage';
 
 const templateErrors = {
-  forbidden: () => new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN', { permission: MANAGE }),
   notFound: () => new ApiError(HttpStatus.NOT_FOUND, 'TEMPLATE_NOT_FOUND'),
   /** Varsayılan şablon silinemez: önce başka bir şablon varsayılan yapılır. */
   isDefault: () => new ApiError(HttpStatus.CONFLICT, 'TEMPLATE_DEFAULT'),
@@ -56,12 +53,10 @@ export interface MessageTemplateFull {
 export class TemplatesService {
   constructor(
     private readonly repo: TemplatesRepository,
-    private readonly perms: PermissionsService,
     private readonly audit: AuditService,
   ) {}
 
   async list(user: SessionUser): Promise<MessageTemplateFull[]> {
-    await this.yetki(user);
     const rows = await this.repo.list(user.tenantId, user.userId);
     return rows.map((r) => this.sablon(r));
   }
@@ -71,7 +66,6 @@ export class TemplatesService {
     dto: TemplateDto,
     ip: string | null,
   ): Promise<MessageTemplateFull> {
-    await this.yetki(user);
     const veri = this.dogrula(dto);
 
     const id = await this.repo.transaction(async (trx) => {
@@ -97,7 +91,6 @@ export class TemplatesService {
     dto: TemplateDto,
     ip: string | null,
   ): Promise<MessageTemplateFull> {
-    await this.yetki(user);
     const mevcut = await this.sahiplik(user, id);
     const veri = this.dogrula(dto);
 
@@ -123,7 +116,6 @@ export class TemplatesService {
 
   /** Varsayılan şablon silinemez; kullanılmış şablon pasife alınır. */
   async remove(user: SessionUser, id: string, ip: string | null): Promise<void> {
-    await this.yetki(user);
     const mevcut = await this.sahiplik(user, id);
     if (mevcut.is_default) throw templateErrors.isDefault();
 
@@ -147,7 +139,6 @@ export class TemplatesService {
 
   /** Kanal + tür başına tek varsayılan: eskisi düşer, yenisi işaretlenir. */
   async setDefault(user: SessionUser, id: string, ip: string | null): Promise<void> {
-    await this.yetki(user);
     const mevcut = await this.sahiplik(user, id);
     // Kişisel şablon varsayılan olamaz: varsayılanı herkes kullanacak.
     if (!mevcut.corporate) throw templateErrors.validation({ corporate: 'required' });
@@ -168,7 +159,6 @@ export class TemplatesService {
 
   /** Varsayılanlığı kaldırır: işaret düşer, şablon silinebilir hale gelir. */
   async clearDefault(user: SessionUser, id: string, ip: string | null): Promise<void> {
-    await this.yetki(user);
     const mevcut = await this.sahiplik(user, id);
     // Zaten varsayılan değilse yapacak bir şey yok; tekrar çağrılması hata değil.
     if (!mevcut.is_default) return;
@@ -243,9 +233,4 @@ export class TemplatesService {
     return { name, kind: dto.kind, channel: dto.channel, body, corporate: dto.corporate };
   }
 
-  private async yetki(user: SessionUser): Promise<void> {
-    if (user.isSuperAdmin) return;
-    const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
-    if (!yetki.permissions.includes(MANAGE)) throw templateErrors.forbidden();
-  }
 }

@@ -18,7 +18,6 @@ import type { RolePackage } from './managers.types.js';
 import { PackagesRepository, type PackageRow } from './packages.repository.js';
 
 const packageErrors = {
-  forbidden: () => new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN'),
   notFound: () => new ApiError(HttpStatus.NOT_FOUND, 'PACKAGE_NOT_FOUND'),
   /** Hazır paket düzenlenemez. */
   builtIn: () => new ApiError(HttpStatus.CONFLICT, 'PACKAGE_BUILT_IN'),
@@ -36,13 +35,11 @@ export class PackagesService {
   ) {}
 
   async list(user: SessionUser): Promise<RolePackage[]> {
-    this.yetki(user);
     const rows = await this.repo.list(user.tenantId);
     return rows.map((r) => this.paket(r));
   }
 
   async create(user: SessionUser, dto: PackageDto, ip: string | null): Promise<RolePackage> {
-    this.yetki(user);
     const veri = this.dogrula(dto);
 
     const id = await this.cakismayiCevir(() =>
@@ -72,7 +69,6 @@ export class PackagesService {
     dto: PackageDto,
     ip: string | null,
   ): Promise<RolePackage> {
-    this.yetki(user);
     const mevcut = await this.repo.byId(user.tenantId, id);
     if (!mevcut) throw packageErrors.notFound();
     if (mevcut.is_system) throw packageErrors.builtIn();
@@ -105,7 +101,6 @@ export class PackagesService {
 
   /** Hazır paketi değiştirmenin tek yolu: kopyala, kopyayı düzenle. */
   async duplicate(user: SessionUser, id: string, ip: string | null): Promise<RolePackage> {
-    this.yetki(user);
     const kaynak = await this.repo.byId(user.tenantId, id);
     if (!kaynak) throw packageErrors.notFound();
 
@@ -179,7 +174,4 @@ export class PackagesService {
     }
   }
 
-  private yetki(user: SessionUser): void {
-    if (!user.isSuperAdmin) throw packageErrors.forbidden();
-  }
 }

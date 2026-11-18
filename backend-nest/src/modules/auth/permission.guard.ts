@@ -23,9 +23,16 @@ import { PermissionsService } from './permissions.service.js';
 import type { RequestWithUser } from './session.guard.js';
 
 const REQUIRED_PERMISSION = 'requiredPermission';
+const REQUIRED_SUPER_ADMIN = 'requiredSuperAdmin';
 
 /** Bu uç için gereken izin. Birden fazla verilirse biri yetmez — **hepsi** gerekir. */
 export const RequirePermission = (...codes: string[]) => SetMetadata(REQUIRED_PERMISSION, codes);
+
+/**
+ * Bu uç yalnız süper yöneticiye açık (Ayarlar, Yöneticiler, yetki paketleri, kişi rolleri yazma).
+ * 18 Kasım 2026'ya kadar aynı kontrol dört serviste elle `yetki()` olarak kopyaydı.
+ */
+export const RequireSuperAdmin = () => SetMetadata(REQUIRED_SUPER_ADMIN, true);
 
 @Injectable()
 export class PermissionGuard implements CanActivate {
@@ -39,12 +46,18 @@ export class PermissionGuard implements CanActivate {
       ctx.getHandler(),
       ctx.getClass(),
     ]);
-    if (!gerekli || gerekli.length === 0) return true;
+    const superGerekli = this.reflector.getAllAndOverride<boolean>(REQUIRED_SUPER_ADMIN, [
+      ctx.getHandler(),
+      ctx.getClass(),
+    ]);
+    if ((!gerekli || gerekli.length === 0) && !superGerekli) return true;
 
     const req = ctx.switchToHttp().getRequest<RequestWithUser>();
     const user = req.user;
     // SessionGuard'ın önce çalışması gerekir; çalışmadıysa bu bir programlama hatasıdır.
     if (!user) throw new Error('PermissionGuard için SessionGuard önce çalışmalı');
+    if (superGerekli && !user.isSuperAdmin) throw new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN');
+    if (!gerekli || gerekli.length === 0) return true;
 
     const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
 

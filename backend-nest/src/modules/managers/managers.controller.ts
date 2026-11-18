@@ -21,6 +21,7 @@ import type { Request } from 'express';
 import { istekIp } from '../../common/request-ip.js';
 import type { SessionUser } from '../auth/auth.repository.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
+import { PermissionGuard, RequireSuperAdmin } from '../auth/permission.guard.js';
 import { SessionGuard } from '../auth/session.guard.js';
 import { CreateManagerDto, ManagerBodyDto } from './dto/manager-body.dto.js';
 import { ManagerQueryDto, ScopePreviewDto } from './dto/scope-preview.dto.js';
@@ -35,7 +36,8 @@ import type {
 } from './managers.types.js';
 
 @Controller('managers')
-@UseGuards(SessionGuard)
+@UseGuards(SessionGuard, PermissionGuard)
+@RequireSuperAdmin()
 @ApiTags('Yöneticiler')
 export class ManagersController {
   constructor(private readonly managers: ManagersService) {}

@@ -8,13 +8,15 @@ import type { Request } from 'express';
 import { istekIp } from '../../common/request-ip.js';
 import type { SessionUser } from '../auth/auth.repository.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
+import { PermissionGuard, RequireSuperAdmin } from '../auth/permission.guard.js';
 import { SessionGuard } from '../auth/session.guard.js';
 import { GeneralDto, RetentionDto } from './dto/settings.dto.js';
 import { SettingsService } from './settings.service.js';
 import type { GeneralSettings, RetentionSettings, UpcomingPurge } from './settings.types.js';
 
 @Controller('settings')
-@UseGuards(SessionGuard)
+@UseGuards(SessionGuard, PermissionGuard)
+@RequireSuperAdmin()
 @ApiTags('Ayarlar')
 export class SettingsController {
   constructor(private readonly settings: SettingsService) {}
