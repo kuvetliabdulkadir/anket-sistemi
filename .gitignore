@@ -25,8 +25,11 @@ Thumbs.db
 # veritabanı dokümanı üretiminin ara dosyası
 backend-nest/.db-doc.json
 
-# Yerel geliştirme hesapları (depoya girmez)
-docs/Yerel Deneme Hesapları.md
+# Belgeler depoya girmez (18 Kasım 2026 kararı; geçmişten de ayıklandı). Yalnız yerelde.
+docs/
+
+# Office'in açık dosya kilitleri (~$Dosya.xlsx)
+~$*
 
 # test kapsam çıktısı (vitest --coverage)
 backend-nest/.cov/
