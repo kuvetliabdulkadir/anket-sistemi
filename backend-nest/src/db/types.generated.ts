@@ -43,7 +43,7 @@ export type PeoplePersonSource = "excel" | "integration" | "manual";
 
 export type SurveyPrivacyMode = "anonymous" | "named";
 
-export type SurveyQuestionType = "date" | "dropdown" | "long_text" | "matrix" | "multi" | "multi_text" | "nps" | "scale5" | "semantic_diff" | "short_text" | "single" | "yes_no";
+export type SurveyQuestionType = "date" | "dropdown" | "long_text" | "matrix" | "multi" | "multi_text" | "nps" | "number" | "ranking" | "repeat_list" | "scale5" | "semantic_diff" | "short_text" | "single" | "star" | "yes_no";
 
 export type SurveySurveyState = "archived" | "closed" | "draft" | "live" | "scheduled";
 
@@ -702,6 +702,8 @@ export interface SchemaMigrations {
 }
 
 export interface SurveyCategories {
+  active: Generated<boolean>;
+  color: Generated<string>;
   id: Generated<Int8>;
   name: string;
   tenant_id: Int8;
@@ -775,6 +777,7 @@ export interface SurveySurveys {
   archived_at: Timestamp | null;
   category_id: Int8 | null;
   created_at: Generated<Timestamp>;
+  deleted_at: Timestamp | null;
   id: Generated<Int8>;
   owner_id: Int8;
   owner_unit_id: Int8 | null;
@@ -790,6 +793,7 @@ export interface SurveyTemplates {
   created_by: Int8 | null;
   definition: Json;
   id: Generated<Int8>;
+  is_corporate: Generated<boolean>;
   name: string;
   purpose: string | null;
   source_version_id: Int8 | null;
