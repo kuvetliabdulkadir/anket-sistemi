@@ -1,4 +1,5 @@
 // Kişi uçlarının iş kuralları. Sözleşme: frontend/packages/api/src/people.ts
+// Toplu işlem people-bulk.service.ts'te, telefon açma phone-reveal.service.ts'te (18 Kasım'da ayrıldı).
 //
 // Okuma kuralları:
 //   - Yönetici yalnız kendi kapsamındaki kişileri görür; kapsam dışı kişi "bulunamadı"dır
@@ -18,20 +19,17 @@ import type { Kysely } from 'kysely';
 import { AuditService } from '../../audit/audit.service.js';
 import type { AuditAction } from '../../audit/audit-actions.js';
 import { ApiError } from '../../common/api-error.js';
-import { formatPhone, maskPhone } from '../../common/phone.js';
 import { fold, squash } from '../../common/text.js';
 import type { DB } from '../../db/types.generated.js';
 import type { SessionUser } from '../auth/auth.repository.js';
 import { PermissionsService } from '../auth/permissions.service.js';
 import { scopeCovers, type Scope } from '../auth/scope.js';
-import { STEPUP_PENCERE_MS } from '../auth/stepup.guard.js';
 import { PersonRolesRepository } from '../person-roles/person-roles.repository.js';
 import { UnitsRepository } from '../units/units.repository.js';
-import type { BulkDto } from './dto/bulk.dto.js';
 import type { PeopleQueryDto } from './dto/people-query.dto.js';
 import type { PersonBodyDto } from './dto/person-body.dto.js';
-import type { RevealPhoneDto } from './dto/reveal-phone.dto.js';
 import { PeopleCryptoService } from './people-crypto.service.js';
+import { aktifBirim, kisiCakismasiniCevir, kisiDenetimi, peopleErrors } from './people-shared.js';
 import {
   fieldErrors,
   identityIssue,
@@ -48,7 +46,6 @@ import {
   type PersonRow,
 } from './people.repository.js';
 import type {
-  BulkResult,
   DuplicateCheck,
   HistoryRow,
   PeopleListResult,
@@ -60,8 +57,6 @@ import type {
 /** Bir sayfadaki satır sayısı; ekran da bu değeri kullanıyor. */
 const PAGE_SIZE = 25;
 
-/** "Telefonu açık görme" izni (hassas: 2FA + step-up ister). */
-const REVEAL = 'people.revealPhone';
 
 /**
  * Geçmişteki alan kodlarının Türkçe karşılığı. Veritabanında İNGİLİZCE kod duruyor:
@@ -77,35 +72,6 @@ const ALAN_ADLARI: Record<string, string> = {
   status: 'Durum',
 };
 
-const peopleErrors = {
-  /** Yok ya da kapsam dışı. */
-  notFound: () => new ApiError(HttpStatus.NOT_FOUND, 'PERSON_NOT_FOUND'),
-  /** Alan bazlı doğrulama (ekran ilgili alanı kırmızıya boyar). */
-  validation: (fields: Record<string, string>) =>
-    new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', fields),
-  /** Birim yok, pasif ya da yöneticinin kapsamı dışında. */
-  unitOutOfScope: () =>
-    new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'UNIT_OUT_OF_SCOPE'),
-  /** Numara ya da sicil/cari kod başka kayıtta. */
-  conflict: () => new ApiError(HttpStatus.CONFLICT, 'PERSON_CONFLICT'),
-  /** Aynı birimde aynı adlı kişi var, gerekçe yazılmamış. */
-  similar: () => new ApiError(HttpStatus.CONFLICT, 'PERSON_SIMILAR'),
-  /** Kimlik değişikliği engeli; `identity` hangi kural olduğunu söyler. */
-  identity: (kind: string) =>
-    new ApiError(HttpStatus.CONFLICT, 'PERSON_IDENTITY', { identity: kind }),
-  /** Kaydı başkası değiştirmiş: ekran yeniden yükleyip farkı gösterir. */
-  version: () => new ApiError(HttpStatus.CONFLICT, 'PERSON_VERSION'),
-  /** Entegrasyondan gelen kayıt panelden pasife alınamaz. */
-  lockedSource: () => new ApiError(HttpStatus.CONFLICT, 'PERSON_LOCKED_SOURCE'),
-  /** Birimi pasif olan kişi aktifleştirilemez; önce birim açılır. */
-  unitPassive: () => new ApiError(HttpStatus.CONFLICT, 'PERSON_UNIT_PASSIVE'),
-  /**
-   * Uç izni (people.manage) var ama eylemin kendi izni yok.
-   * PermissionGuard'ın 403'üyle aynı zarf: ekran aynı mesajı basar.
-   */
-  actionForbidden: (permission: string) =>
-    new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN', { permission }),
-};
 
 @Injectable()
 export class PeopleService {
@@ -425,107 +391,6 @@ export class PeopleService {
     );
   }
 
-  /**
-   * Telefonun açık hâli. Sistemdeki en hassas tek işlem: numara şifreli duruyor, bu uç
-   * onu çözen tek yer.
-   *
-   * Üç kapı var ve sırası önemli:
-   *   1. "Telefonu açık görme" izni  — yoksa denetim günlüğüne REDDEDİLDİ yazılır
-   *   2. TOTP kurulu olmak           — hassas izin 2FA olmadan kullanılamaz
-   *   3. Son 5 dakikada kod girilmiş olmak (step-up) — oturum 8 saat açık duruyor
-   *
-   * İzin kontrolü neden guard'da değil: guard isteği handler'a hiç sokmadan reddeder,
-   * o zaman "kim denedi" kaydı tutulamaz. KVKK tarafında tam da bunu bilmek gerekiyor,
-   * bu yüzden üç kapı da burada ve reddedilen denemeler de yazılıyor. Rotada yalnız
-   * "Kişileri yönet" izni aranıyor; hassas izin kuralı (2FA zorunluluğu) burada,
-   * PermissionGuard'daki kuralın aynısı olarak tekrarlanıyor.
-   */
-  async revealPhone(
-    user: SessionUser,
-    id: string,
-    dto: RevealPhoneDto,
-    ip: string | null,
-  ): Promise<{ phone: string }> {
-    const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
-    const kisi = await this.repo.findById(user.tenantId, id, yetki.scope);
-    const gerekce = squash(dto.justification ?? '');
-
-    if (!yetki.permissions.includes(REVEAL)) {
-      await this.reddedildi(user, kisi, 'no_permission', ip, gerekce);
-      throw new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN', { permission: REVEAL });
-    }
-    if (!user.totpConfirmed) {
-      await this.reddedildi(user, kisi, 'no_totp', ip, gerekce);
-      throw new ApiError(HttpStatus.FORBIDDEN, 'TOTP_REQUIRED', { permission: REVEAL });
-    }
-    // Gerekçe zorunlu: kod penceresi 5 dakika açık kalsa da her açma kendi sebebini taşır.
-    // Sıra önemli: izin ve 2FA kapıları önce, yoksa yetkisi olmayanın denemesi "gerekçe
-    // yazmadı" diye düşer ve "kim denedi" kaydı tutulamazdı.
-    if (!gerekce) throw peopleErrors.validation({ justification: 'required' });
-
-    // Step-up istemek bir reddetme değil, "şu an sen misin" sorusu: günlüğe yazılmaz.
-    const tazeMi =
-      user.stepupAt != null &&
-      Date.now() - user.stepupAt.getTime() < STEPUP_PENCERE_MS;
-    if (!tazeMi) {
-      throw new ApiError(HttpStatus.FORBIDDEN, 'STEPUP_REQUIRED', {
-        windowSeconds: String(STEPUP_PENCERE_MS / 1000),
-      });
-    }
-
-    // Kapsam dışı kişi ve numarası olmayan kişi aynı yanıtı verir: "bulunamadı".
-    // Burada bir şey açılmadığı için günlüğe de yazılmaz.
-    if (!kisi) throw peopleErrors.notFound();
-    const sifreli = await this.repo.phoneEncOf(user.tenantId, kisi.id, yetki.scope);
-    if (!sifreli) throw peopleErrors.notFound();
-
-    let acik: string;
-    try {
-      acik = this.crypto.decryptPhone(sifreli);
-    } catch {
-      // Anahtar değişmiş ya da kayıt bozuk: numara "yok" sayılır, 500 verilmez.
-      throw peopleErrors.notFound();
-    }
-
-    await this.repo.transaction((trx) =>
-      this.audit.append(trx, {
-        tenantId: user.tenantId,
-        actorId: user.userId,
-        action: 'phoneRevealed',
-        subjectType: 'person',
-        subjectId: kisi.id,
-        // Günlüğe AÇIK numara yazılmaz: denetim kaydı, numaranın ikinci bir kopyası olmaz.
-        meta: { phone: maskPhone(kisi.phone_last4) ?? '—', justification: gerekce },
-        ip,
-      }),
-    );
-
-    return { phone: formatPhone(acik) };
-  }
-
-  /** Reddedilen "telefonu göster" denemesi. Kişi kapsam dışıysa kimliği yazılmaz. */
-  private async reddedildi(
-    user: SessionUser,
-    kisi: PersonDetailRow | null,
-    reason: string,
-    ip: string | null,
-    justification?: string,
-  ): Promise<void> {
-    await this.repo.transaction((trx) =>
-      this.audit.append(trx, {
-        tenantId: user.tenantId,
-        actorId: user.userId,
-        action: 'phoneRevealed',
-        subjectType: 'person',
-        subjectId: kisi?.id ?? null,
-        // reason = RET sebebi (no_permission/no_totp), justification = kullanıcının
-        // yazdığı gerekçe. İkisi ayrı alan; reddedilen denemede gerekçe boş olabilir.
-        meta: { result: 'denied', reason, ...(justification ? { justification } : {}) },
-        ip,
-      }),
-    );
-  }
-
   /** Kişi geçmişi. Alan kodları ve durum değerleri burada Türkçeye çevrilir. */
   async history(user: SessionUser, id: string): Promise<HistoryRow[]> {
     const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
@@ -542,164 +407,6 @@ export class PeopleService {
       to: this.gecmisDeger(h.field, h.new_value, h.field === 'created' ? 'Eklendi' : '—'),
       reason: h.reason,
     }));
-  }
-
-  /**
-   * Toplu işlem: gruba ekle, birim değiştir, pasife al. Hata vermek yerine sayar —
-   * 200 kişilik seçimde tek kilitli kayıt yüzünden işlemin tamamı iptal olmaz.
-   * "Atlandı" sayısına girenler: kapsam dışı, kilitli kaynak, zaten öyle olanlar.
-   */
-  async bulk(
-    user: SessionUser,
-    dto: BulkDto,
-    ip: string | null,
-  ): Promise<BulkResult> {
-    const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
-
-    // Hedef (grup/birim) baştan doğrulanır: yanlışsa hiç kimseye dokunulmadan hata döner.
-    let grupId: string | null = null;
-    let birim: { id: string; name: string } | null = null;
-
-    if (dto.action === 'addToGroup') {
-      // Grup üyeliği yazmak groups.manage ister. Uç people.manage ile korunuyor; bu eylem
-      // olmasa aynı üyelik POST /groups/:id/members'ın istediği izni atlatarak yazılırdı.
-      if (!yetki.permissions.includes('groups.manage')) {
-        throw peopleErrors.actionForbidden('groups.manage');
-      }
-      const bulunan = await this.repo.staticGroupIds(
-        user.tenantId,
-        dto.value ? [dto.value] : [],
-      );
-      grupId = bulunan[0] ?? null;
-      if (!grupId) throw peopleErrors.validation({ value: 'invalid' });
-    }
-    if (dto.action === 'changeUnit') {
-      if (!dto.value) throw peopleErrors.validation({ value: 'required' });
-      birim = await this.birim(user.tenantId, dto.value, yetki.scope);
-    }
-
-    const kisiler = await this.repo.findManyByIds(
-      user.tenantId,
-      dto.ids,
-      yetki.scope,
-    );
-    const bulunanlar = new Map(kisiler.map((p) => [p.id, p]));
-
-    // Aktifleştirmenin iki engeli, kişi başına sorgu atmadan:
-    const numarasiAlinmis =
-      dto.action === 'reactivate'
-        ? await this.repo.phoneTakenBy(user.tenantId, dto.ids)
-        : new Set<string>();
-    // Aynı birim birçok kişide tekrar eder; bir kez sorulur.
-    const birimDurumu = new Map<string, boolean>();
-    const birimAcik = async (unitId: string): Promise<boolean> => {
-      if (!birimDurumu.has(unitId)) {
-        const b = await this.units.findById(user.tenantId, unitId, yetki.scope);
-        birimDurumu.set(unitId, !!b && b.status === 'active');
-      }
-      return birimDurumu.get(unitId)!;
-    };
-
-    let done = 0;
-    let skipped = 0;
-    const an = new Date();
-
-    await this.cakismayiCevir(() =>
-      this.repo.transaction(async (trx) => {
-        for (const id of dto.ids) {
-          const p = bulunanlar.get(id);
-          // Kapsam dışı ya da olmayan kimlik: sessizce atlanır (varlığını bile söylemeyiz).
-          if (!p) {
-            skipped += 1;
-            continue;
-          }
-          const kilitli = p.source === 'integration';
-
-          if (dto.action === 'addToGroup') {
-            // Gruba eklemek kimlik alanına dokunmaz; kilitli kayıt da gruba girebilir.
-            const eklendi = await this.repo.addToGroup(trx, grupId!, p.id);
-            if (eklendi) done += 1;
-            else skipped += 1;
-            continue;
-          }
-
-          if (dto.action === 'changeUnit') {
-            if (kilitli || p.unit_id === birim!.id) {
-              skipped += 1;
-              continue;
-            }
-            await this.repo.setUnit(trx, p.id, birim!.id);
-            await this.repo.moveAssignment(trx, p.id, birim!.id, an);
-            await this.repo.appendHistory(trx, {
-              personId: p.id,
-              field: 'unit',
-              oldValue: p.unit_name,
-              newValue: birim!.name,
-              reason: null,
-              changedBy: user.userId,
-            });
-            done += 1;
-            continue;
-          }
-
-          if (dto.action === 'reactivate') {
-            // Tekil aktifleştirmedeki iki engelin aynısı; burada hata atılmaz, satır atlanır:
-            // 200 kişilik seçimde tek kusurlu kayıt yüzünden işlemin tamamı iptal olmamalı.
-            if (p.status === 'active') {
-              skipped += 1;
-              continue;
-            }
-            if (numarasiAlinmis.has(p.id)) {
-              skipped += 1; // numarası bu arada başka bir aktif kişiye verilmiş
-              continue;
-            }
-            if (!(await birimAcik(p.unit_id))) {
-              skipped += 1; // birimi pasif: önce birim açılmalı, yoksa kişi ağaçta kayıp olur
-              continue;
-            }
-            await this.repo.lockPerson(trx, p.id);
-            await this.repo.setStatus(trx, p.id, true);
-            await this.repo.moveAssignment(trx, p.id, p.unit_id, an);
-            await this.repo.appendHistory(trx, {
-              personId: p.id,
-              field: 'status',
-              oldValue: 'passive',
-              newValue: 'active',
-              reason: null,
-              changedBy: user.userId,
-            });
-            done += 1;
-            continue;
-          }
-
-          if (kilitli || p.status !== 'active') {
-            skipped += 1;
-            continue;
-          }
-          await this.repo.setStatus(trx, p.id, false);
-          await this.repo.closeAssignment(trx, p.id, an);
-          await this.repo.appendHistory(trx, {
-            personId: p.id,
-            field: 'status',
-            oldValue: 'active',
-            newValue: 'passive',
-            reason: null,
-            changedBy: user.userId,
-          });
-          done += 1;
-        }
-
-        // Tek denetim satırı: kaç kişiye dokunuldu, hangi işlem, hangi hedef.
-        await this.denetim(trx, user, 'person.bulk', null, {
-          op: dto.action,
-          value: dto.value ?? null,
-          done: String(done),
-          skipped: String(skipped),
-        }, ip);
-      }),
-    );
-
-    return { done, skipped };
   }
 
   /** Geçmişte gösterilecek değer; durum kodları Türkçeye çevrilir, boşluk tire olur. */
@@ -898,57 +605,26 @@ export class PeopleService {
     if (Object.keys(hatalar).length > 0) throw peopleErrors.validation(hatalar);
   }
 
-  /** Hedef birim: var olmalı, AKTİF olmalı ve yöneticinin kapsamında olmalı. */
-  private async birim(
-    tenantId: string,
-    unitId: string,
-    scope: Scope,
-  ): Promise<{ id: string; name: string }> {
-    const birim = await this.units.findById(tenantId, unitId, scope);
-    // Pasif birime kişi bağlanamaz: birim pasife alınırken "aktif kişisi yok" diye
-    // kontrol ediliyor, sonradan kişi eklenmesi o kuralı arkadan dolanmak olurdu.
-    if (!birim || birim.status !== 'active') throw peopleErrors.unitOutOfScope();
-    return { id: birim.id, name: birim.name };
+  /** Hedef birim: var olmalı, AKTİF olmalı ve yöneticinin kapsamında olmalı (people-shared.ts). */
+  private birim(tenantId: string, unitId: string, scope: Scope): Promise<{ id: string; name: string }> {
+    return aktifBirim(this.units, tenantId, unitId, scope);
   }
 
-  /**
-   * Kontrol ile yazma arasına başka bir istek girip aynı numarayı/kodu alabilir.
-   * Son söz veritabanındaki tekillik kısıtlarında: o hatayı 500 yerine 409 yapar.
-   */
-  private async cakismayiCevir<T>(is: () => Promise<T>): Promise<T> {
-    try {
-      return await is();
-    } catch (err) {
-      const pg = err as { code?: string; constraint?: string };
-      if (
-        pg?.code === '23505' &&
-        (pg.constraint === 'persons_phone_uq' || pg.constraint === 'persons_extref_uq')
-      ) {
-        throw peopleErrors.conflict();
-      }
-      throw err;
-    }
+  /** Tekillik ihlalini 409'a çevirir (people-shared.ts). */
+  private cakismayiCevir<T>(is: () => Promise<T>): Promise<T> {
+    return kisiCakismasiniCevir(is);
   }
 
-  /** Denetim kaydı. Transaction içinde çağrılır (hash zinciri kilidi oradadır). */
-  private async denetim(
+  /** Denetim kaydı (people-shared.ts). Transaction içinde çağrılır. */
+  private denetim(
     trx: Kysely<DB>,
     user: SessionUser,
     action: AuditAction,
-    /** Toplu işlemde tek bir özne yok: null geçilir. */
     subjectId: string | null,
     meta: Record<string, unknown> | null,
     ip: string | null,
   ): Promise<void> {
-    await this.audit.append(trx, {
-      tenantId: user.tenantId,
-      actorId: user.userId,
-      action,
-      subjectType: 'person',
-      subjectId,
-      meta,
-      ip,
-    });
+    return kisiDenetimi(this.audit, trx, user, action, subjectId, meta, ip);
   }
 
   /** Sorgu parametreleri → repository süzgeci (varsayılan: yalnız aktifler). */

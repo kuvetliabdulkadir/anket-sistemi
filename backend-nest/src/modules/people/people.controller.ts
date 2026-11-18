@@ -28,7 +28,9 @@ import { BulkDto } from './dto/bulk.dto.js';
 import { PeopleQueryDto } from './dto/people-query.dto.js';
 import { PersonBodyDto } from './dto/person-body.dto.js';
 import { RevealPhoneDto } from './dto/reveal-phone.dto.js';
+import { PeopleBulkService } from './people-bulk.service.js';
 import { PeopleService } from './people.service.js';
+import { PhoneRevealService } from './phone-reveal.service.js';
 import type {
   BulkResult,
   DuplicateCheck,
@@ -43,7 +45,11 @@ import { ApiTags } from '@nestjs/swagger';
 @UseGuards(SessionGuard, PermissionGuard)
 @ApiTags('Kişiler')
 export class PeopleController {
-  constructor(private readonly people: PeopleService) {}
+  constructor(
+    private readonly people: PeopleService,
+    private readonly bulkOps: PeopleBulkService,
+    private readonly phones: PhoneRevealService,
+  ) {}
 
   /** Liste. Süzgeçler sorgu dizesinde; sayfa boyutu sunucuda sabit (25). */
   @Get('people')
@@ -126,7 +132,7 @@ export class PeopleController {
     @Body() body: BulkDto,
     @Req() req: Request,
   ): Promise<BulkResult> {
-    return this.people.bulk(user, body, istekIp(req));
+    return this.bulkOps.bulk(user, body, istekIp(req));
   }
 
   /** Kişi geçmişi: ne zaman, kim, hangi alan, neyden neye, gerekçe. */
@@ -153,7 +159,7 @@ export class PeopleController {
 
   /**
    * Telefonun açık hâli. İzin + 2FA + step-up kontrolleri ve denetim kaydı SERVİSTE:
-   * guard reddederse "kim denedi" kaydı tutulamazdı (bkz. PeopleService.revealPhone).
+   * guard reddederse "kim denedi" kaydı tutulamazdı (bkz. PhoneRevealService.revealPhone).
    * Gövdedeki gerekçe zorunlu ve her açmaya ayrı yazılır.
    */
   @Post('people/:id/reveal-phone')
@@ -165,7 +171,7 @@ export class PeopleController {
     @Body() dto: RevealPhoneDto,
     @Req() req: Request,
   ): Promise<{ phone: string }> {
-    return this.people.revealPhone(user, id, dto, istekIp(req));
+    return this.phones.revealPhone(user, id, dto, istekIp(req));
   }
 
   /** Yeniden aktifleştirme. Numara başkasına geçmişse ya da birimi pasifse engellenir. */
