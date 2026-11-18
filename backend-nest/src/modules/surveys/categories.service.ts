@@ -4,7 +4,7 @@
 // Yetki:
 //   - Liste: oturumu olan herkes (anket ekranındaki seçici).
 //   - Yeni kategori: survey.create (controller'da @RequirePermission; ortak PermissionGuard).
-//   - Ayarlar ekranı (düzenle, birleştir, aktif/pasif): yalnız süper yönetici.
+//   - Ayarlar ekranı (düzenle, birleştir, aktif/pasif): yalnız süper yönetici (@RequireSuperAdmin).
 //
 // Kurallar:
 //   1. Ad 1–40 karakter; AKTİF kategoriler arasında büyük/küçük harf duyarsız tekil.
@@ -24,7 +24,6 @@ const EN_UZUN_AD = 40;
 const RENK = /^#[0-9a-fA-F]{6}$/;
 
 const categoryErrors = {
-  forbidden: () => new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN'),
   notFound: () => new ApiError(HttpStatus.NOT_FOUND, 'NOT_FOUND'),
   validation: (fields: Record<string, string>) =>
     new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', fields),
@@ -96,12 +95,10 @@ export class CategoriesService {
   /* ---------- Ayarlar → Anket kategorileri (süper yönetici) ---------- */
 
   async adminList(user: SessionUser): Promise<CategoryAdmin[]> {
-    this.yonetici(user);
     return (await this.repo.adminList(user.tenantId)).map(yonetimSatiri);
   }
 
   async update(user: SessionUser, id: string, dto: CategoryDto, ip: string | null): Promise<CategoryAdmin> {
-    this.yonetici(user);
     const mevcut = await this.bul(user.tenantId, id);
     const name = squash(dto.name);
     if (!name || name.length > EN_UZUN_AD) throw categoryErrors.validation({ name: 'required' });
@@ -130,7 +127,6 @@ export class CategoriesService {
   }
 
   async merge(user: SessionUser, id: string, targetId: string, ip: string | null): Promise<{ moved: number }> {
-    this.yonetici(user);
     const kaynak = await this.repo.byId(user.tenantId, id);
     const hedef = await this.repo.byId(user.tenantId, targetId);
     if (!kaynak || !hedef || kaynak.id === hedef.id || !hedef.active) {
@@ -155,7 +151,6 @@ export class CategoriesService {
   }
 
   async setActive(user: SessionUser, id: string, active: boolean, ip: string | null): Promise<void> {
-    this.yonetici(user);
     const mevcut = await this.bul(user.tenantId, id);
     if (mevcut.active === active) return;
     if (!active && (await this.yonetimTek(user.tenantId, id))?.builtIn) throw categoryErrors.builtIn();
@@ -182,9 +177,6 @@ export class CategoriesService {
 
   /* ---------- yardımcılar ---------- */
 
-  private yonetici(user: SessionUser): void {
-    if (!user.isSuperAdmin) throw categoryErrors.forbidden();
-  }
 
   private async bul(tenantId: string, id: string): Promise<CategoryRow> {
     const r = await this.repo.byId(tenantId, id);

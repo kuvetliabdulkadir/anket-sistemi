@@ -1,14 +1,14 @@
 // Anket kategorisi uçları. İki ekran kullanıyor:
 //   /survey-categories       → anket oluştururken kategori seçici (categoriesApi)
 //   /settings/categories     → Ayarlar → Anket kategorileri (categoryAdminApi)
-// Yetki kuralları serviste.
+// Yetki: guard (seçici: oturum / survey.create; Ayarlar: süper yönetici).
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { istekIp } from '../../common/request-ip.js';
 import type { SessionUser } from '../auth/auth.repository.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
-import { PermissionGuard, RequirePermission } from '../auth/permission.guard.js';
+import { PermissionGuard, RequirePermission, RequireSuperAdmin } from '../auth/permission.guard.js';
 import { SessionGuard } from '../auth/session.guard.js';
 import { CategoriesService, type Category, type CategoryAdmin } from './categories.service.js';
 import { CategoryActiveDto, CategoryDto, CategoryMergeDto } from './dto/category.dto.js';
@@ -34,11 +34,13 @@ export class CategoriesController {
 
   /** Ayarlar listesi: anket/şablon sayısı, hazır mı, kim açtı. */
   @Get('settings/categories')
+  @RequireSuperAdmin()
   adminList(@CurrentUser() user: SessionUser): Promise<CategoryAdmin[]> {
     return this.categories.adminList(user);
   }
 
   @Put('settings/categories/:id')
+  @RequireSuperAdmin()
   update(
     @CurrentUser() user: SessionUser,
     @Param('id') id: string,
@@ -50,6 +52,7 @@ export class CategoriesController {
 
   /** Kaynağın anket ve şablonlarını hedefe taşır, kaynağı pasife alır. */
   @Post('settings/categories/:id/merge')
+  @RequireSuperAdmin()
   @HttpCode(HttpStatus.OK)
   merge(
     @CurrentUser() user: SessionUser,
@@ -61,6 +64,7 @@ export class CategoriesController {
   }
 
   @Post('settings/categories/:id/active')
+  @RequireSuperAdmin()
   @HttpCode(HttpStatus.NO_CONTENT)
   setActive(
     @CurrentUser() user: SessionUser,
