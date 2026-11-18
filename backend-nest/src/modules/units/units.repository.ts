@@ -11,6 +11,7 @@ import { DATABASE } from '../../db/db.module.js';
 import type { Database } from '../../db/kysely.js';
 import type { DB } from '../../db/types.generated.js';
 import type { Scope } from '../auth/scope.js';
+import { kapsamSql } from '../auth/scope-sql.js';
 
 /** Ağaç satırı: birim + iki kişi sayısı. */
 export interface UnitRow {
@@ -553,14 +554,7 @@ export class UnitsRepository {
    * hiçbir şey görmez" kuralı scope.ts'te de böyle.
    */
   private scopeFragment(scope: Scope) {
-    if (scope.unlimited) return sql`TRUE`;
-
-    const parcalar = [
-      ...scope.subtreePaths.map((p) => sql`u.path <@ ${p}::ltree`),
-      ...scope.exactPaths.map((p) => sql`u.path = ${p}::ltree`),
-    ];
-    if (parcalar.length === 0) return sql`FALSE`;
-
-    return sql`(${sql.join(parcalar, sql` OR `)})`;
+    // Kural tek yerde: auth/scope-sql.ts (güvenlik; kopyası tutulmaz).
+    return kapsamSql(scope, 'u.path');
   }
 }

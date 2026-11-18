@@ -13,6 +13,7 @@ import { DATABASE } from '../../db/db.module.js';
 import type { Database } from '../../db/kysely.js';
 import type { DB } from '../../db/types.generated.js';
 import type { Scope } from '../auth/scope.js';
+import { kapsamSql } from '../auth/scope-sql.js';
 import type { PersonSource, PersonType } from './people.types.js';
 
 /** Liste ve detay sorgularının ortak satırı. */
@@ -639,14 +640,7 @@ export class PeopleRepository {
    * (FALSE) — units.repository'deki kuralın aynısı.
    */
   private scopeFragment(scope: Scope) {
-    if (scope.unlimited) return sql`TRUE`;
-
-    const parcalar = [
-      ...scope.subtreePaths.map((p) => sql`cu.path <@ ${p}::ltree`),
-      ...scope.exactPaths.map((p) => sql`cu.path = ${p}::ltree`),
-    ];
-    if (parcalar.length === 0) return sql`FALSE`;
-
-    return sql`(${sql.join(parcalar, sql` OR `)})`;
+    // Kural tek yerde: auth/scope-sql.ts (güvenlik; kopyası tutulmaz).
+    return kapsamSql(scope, 'cu.path');
   }
 }

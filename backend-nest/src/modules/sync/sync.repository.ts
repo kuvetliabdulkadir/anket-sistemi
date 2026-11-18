@@ -15,6 +15,7 @@ import { DATABASE } from '../../db/db.module.js';
 import type { Database } from '../../db/kysely.js';
 import type { DB } from '../../db/types.generated.js';
 import type { Scope } from '../auth/scope.js';
+import { kapsamSql } from '../auth/scope-sql.js';
 import type { PersonType } from '../people/people.types.js';
 import type { CandidateRef, ExistingRow, SourceRow, SyncLookup } from './sync.types.js';
 import type { ExistingUnit, MissingUnit, UnitLookup } from './unit-sync.types.js';
@@ -662,14 +663,7 @@ export class SyncRepository {
 
   /** people.repository'deki ile aynı kural; birim tablosu her sorguda cu diye bağlanır. */
   private kapsam(scope: Scope) {
-    if (scope.unlimited) return sql`TRUE`;
-
-    const parcalar = [
-      ...scope.subtreePaths.map((p) => sql`cu.path <@ ${p}::ltree`),
-      ...scope.exactPaths.map((p) => sql`cu.path = ${p}::ltree`),
-    ];
-    if (parcalar.length === 0) return sql`FALSE`;
-
-    return sql`(${sql.join(parcalar, sql` OR `)})`;
+    // Kural tek yerde: auth/scope-sql.ts (güvenlik; kopyası tutulmaz).
+    return kapsamSql(scope, 'cu.path');
   }
 }

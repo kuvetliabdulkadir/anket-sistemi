@@ -23,6 +23,8 @@ const ADMIN = 'e2e-units-admin@ozbag.local';
 const YONETICI = 'e2e-units-manager@ozbag.local';
 /** Yalnız rapor izni: ağacı görür ama değiştiremez. */
 const OKUR = 'e2e-units-reader@ozbag.local';
+/** Hiç rol ataması olmayan kullanıcı: kapsamı boş, hiçbir birimi görmemeli. */
+const ROLSUZ = 'e2e-units-norole@ozbag.local';
 const PAROLA = 'E2eParola123';
 
 /** Kök birimin ltree etiketi. Alt birimlerin yolu bunun altına kurulur. */
@@ -253,6 +255,9 @@ async function veriKur(): Promise<void> {
       false,
     );
     const okurId = await kullaniciKur(OKUR, 'E2E Birim Okuru', false);
+    const rolsuzId = await kullaniciKur(ROLSUZ, 'E2E Rolsüz', false);
+    await c.query('DELETE FROM iam.role_assignments WHERE user_id=$1', [rolsuzId]);
+    await c.query('DELETE FROM iam.special_grants WHERE user_id=$1', [rolsuzId]);
 
     const rolKur = async (ad: string, izinler: string[]) => {
       const rol = (
@@ -301,6 +306,15 @@ async function veriKur(): Promise<void> {
 }
 
 describe('ağaç okuma', () => {
+  // GET /units izin istemiyor ama kapsamı kullanıyor: kapsam boşsa SQL FALSE dönmeli.
+  // 18 Kasım: kural bilerek bozulduğunda (boş kapsam → TRUE) hiçbir e2e kırılmamıştı; bu test o boşluk için.
+  it('rol ataması olmayan kullanıcı hiçbir birimi görmez', async () => {
+    const oturum = await giris(ROLSUZ);
+    const res = await sunucu.get('/api/units').set('Cookie', oturum).expect(200);
+    expect(res.body.units).toEqual([]);
+    expect(res.body.canManage).toBe(false);
+  });
+
   it('oturumsuz 401 UNAUTHENTICATED', async () => {
     const res = await sunucu.get('/api/units').expect(401);
     expect(res.body.code).toBe('UNAUTHENTICATED');
