@@ -7,7 +7,8 @@
 //   3. Taslak tek belge (K1): kayıt belgenin tamamını yazar. Etag eskiyse 409 SURVEY_CONFLICT:
 //      başka pencere ya da sekme arada kaydetmiş, üstüne yazılmaz.
 //   4. Yayındaki sürüm (taslağı yok) kaydedilemez: 409 SURVEY_PUBLISHED, önce yeni sürüm.
-//   5. Otomatik kayıt birkaç saniyede bir geliyor; her kayıt işlem günlüğüne YAZILMAZ
+//   5. Belgenin YAPISI her kayıtta denetlenir (survey-validate.ts); içerik eksikliği yayında.
+//   6. Otomatik kayıt birkaç saniyede bir geliyor; her kayıt işlem günlüğüne YAZILMAZ
 //      (günlük gürültüye boğulurdu). Oluşturma yazılır; yayınlama 2.5'te yazılacak.
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../audit/audit.service.js';
@@ -17,6 +18,7 @@ import type { SessionUser } from '../auth/auth.repository.js';
 import { PermissionsService } from '../auth/permissions.service.js';
 import type { CreateSurveyDto, DraftDto } from './dto/survey.dto.js';
 import { bosBelge, durumAdi, etagCoz, etagOf, type SurveyDoc, type SurveyStatus } from './survey-doc.js';
+import { yapiHatasi } from './survey-validate.js';
 import { SurveysRepository, type SurveyRow } from './surveys.repository.js';
 
 const CREATE = 'survey.create';
@@ -119,6 +121,9 @@ export class SurveysService {
 
     const title = this.baslik(dto.title);
     const categoryId = await this.kategori(user.tenantId, dto.categoryId, r.category_id);
+    // Taslak eksik olabilir ama bozuk olamaz (2.4): bozuk yerin yolu döner.
+    const bozukYer = yapiHatasi(dto.sections);
+    if (bozukYer) throw surveyErrors.validation({ sections: bozukYer });
     const doc: SurveyDoc = {
       subtitle: squash(dto.subtitle),
       welcomeText: dto.welcomeText.trim(),

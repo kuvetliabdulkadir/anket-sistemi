@@ -347,6 +347,23 @@ describe('taslak kaydı', () => {
     await sunucu.put(`/api/surveys/${id}/draft`).set('Cookie', oturum).send(taslak('1.0', { categoryId: kat })).expect(200);
   });
 
+  it('bozuk belge 422 ve bozuk yerin yolu; eksik ama düzgün taslak kaydedilir (2.4)', async () => {
+    const oturum = await giris(ANKETCI);
+    const id = await olustur(oturum);
+    const bozuk = await sunucu
+      .put(`/api/surveys/${id}/draft`)
+      .set('Cookie', oturum)
+      .send(taslak('1.0', { sections: [{ id: 's1', title: 'G', questions: [{ id: 'q1', type: 'video', text: 'x' }] }] }))
+      .expect(422);
+    expect(bozuk.body).toEqual({ code: 'VALIDATION', fields: { sections: 'sections[0].questions[0].type' } });
+    // Metni boş, seçeneği olmayan soru: yayında engellenir ama taslakta serbest.
+    await sunucu
+      .put(`/api/surveys/${id}/draft`)
+      .set('Cookie', oturum)
+      .send(taslak('1.0', { sections: [{ id: 's1', title: '', questions: [{ id: 'q1', type: 'single', text: '' }] }] }))
+      .expect(200);
+  });
+
   it('bilinmeyen alan 400 (gövde biçimi DTO ile denetlenir)', async () => {
     const oturum = await giris(ANKETCI);
     const id = await olustur(oturum);
