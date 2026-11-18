@@ -152,7 +152,8 @@
         "clearDefault": "Şablon varsayılandan çıkarıldı"
       },
       "survey": {
-        "create": "Anket oluşturuldu"
+        "create": "Anket oluşturuldu",
+        "publish": "Anket yayınlandı"
       },
       "surveyCategory": {
         "create": "Anket kategorisi eklendi",

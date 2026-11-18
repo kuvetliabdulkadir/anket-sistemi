@@ -5,8 +5,9 @@ import { Inject, Injectable } from '@nestjs/common';
 import { sql, type Kysely } from 'kysely';
 import { DATABASE } from '../../db/db.module.js';
 import type { Database } from '../../db/kysely.js';
-import type { DB } from '../../db/types.generated.js';
+import type { DB, SurveyQuestionType } from '../../db/types.generated.js';
 import type { SurveyDoc } from './survey-doc.js';
+import type { YayinPlani } from './survey-publish.js';
 
 export interface SurveyRow {
   id: string;
@@ -99,5 +100,106 @@ export class SurveysRepository {
 
   async basligiYaz(trx: Kysely<DB>, id: string, title: string, categoryId: string | null): Promise<void> {
     await trx.updateTable('survey.surveys').set({ title, category_id: categoryId }).where('id', '=', id).execute();
+  }
+
+  /* ---------- yayınlama (2.5) ---------- */
+
+  /** Kurumun eşik alt sınırı (Ayarlar → Genel); ayar yoksa null. */
+  async esikTabani(tenantId: string): Promise<number | null> {
+    const r = await sql<{ value: unknown }>`
+      SELECT value FROM sys.settings WHERE tenant_id = ${tenantId} AND key = 'privacy.min_group_floor'`.execute(this.db);
+    const n = Number(r.rows[0]?.value);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  /**
+   * Taslak satırını kilitler ve sayacını verir. Yayın bitene kadar aynı taslağa kayıt
+   * bekler; böylece okunan belge ile yayınlanan belge arasına başka kayıt giremez.
+   */
+  async taslagiKilitle(trx: Kysely<DB>, versionId: string): Promise<number | null> {
+    const r = await sql<{ draft_rev: number }>`
+      SELECT draft_rev FROM survey.versions WHERE id = ${versionId} AND state = 'draft' FOR UPDATE`.execute(trx);
+    return r.rows[0]?.draft_rev ?? null;
+  }
+
+  /** Önceki yayındaki soruların soy kimlikleri: editör kimliği → lineage_id. */
+  async soyHatlari(trx: Kysely<DB>, surveyId: string): Promise<Map<string, string>> {
+    const r = await sql<{ cid: string; lineage_id: string }>`
+      SELECT q.settings->>'id' AS cid, q.lineage_id::text AS lineage_id
+        FROM survey.questions q
+       WHERE q.version_id = (SELECT id FROM survey.versions
+                              WHERE survey_id = ${surveyId} AND state <> 'draft'
+                              ORDER BY no DESC LIMIT 1)`.execute(trx);
+    return new Map(r.rows.filter((x) => x.cid).map((x) => [x.cid, x.lineage_id]));
+  }
+
+  /**
+   * Planı tablolara yazar ve sürümü yayına alır. Sıra önemli: satırlar sürüm hâlâ TASLAKKEN
+   * yazılır (kilit tetikleyicisi yayındaki sürüme yazmayı reddeder), en son durum değişir.
+   */
+  async yayinla(
+    trx: Kysely<DB>,
+    v: { surveyId: string; versionId: string; plan: YayinPlani; soy: Map<string, string>; doc: SurveyDoc; ozet: Buffer },
+  ): Promise<void> {
+    const bolumIdleri: string[] = [];
+    for (const b of v.plan.bolumler) {
+      const r = await trx
+        .insertInto('survey.sections')
+        .values({ version_id: v.versionId, title: b.title, sort: b.sort })
+        .returning(sql<string>`id::text`.as('id'))
+        .executeTakeFirstOrThrow();
+      bolumIdleri.push(r.id);
+    }
+
+    for (const q of v.plan.sorular) {
+      const soru = await trx
+        .insertInto('survey.questions')
+        .values({
+          version_id: v.versionId,
+          section_id: bolumIdleri[q.bolum]!,
+          key: q.key,
+          ...(v.soy.has(q.clientId) ? { lineage_id: v.soy.get(q.clientId)! } : {}),
+          type: q.type as SurveyQuestionType,
+          text: q.text,
+          help_text: q.helpText,
+          required: q.required,
+          settings: JSON.stringify(q.settings),
+          dimension: q.dimension,
+          reverse: q.reverse,
+          sort: q.sort,
+        })
+        .returning(sql<string>`id::text`.as('id'))
+        .executeTakeFirstOrThrow();
+
+      if (q.secenekler.length) {
+        await trx
+          .insertInto('survey.question_options')
+          .values(q.secenekler.map((o) => ({ question_id: soru.id, value: o.value, label: o.label, sort: o.sort, is_other: o.isOther })))
+          .execute();
+      }
+      if (q.satirlar.length) {
+        await trx
+          .insertInto('survey.matrix_rows')
+          .values(q.satirlar.map((r) => ({ question_id: soru.id, row_key: r.rowKey, label: r.label, sort: r.sort })))
+          .execute();
+      }
+      if (q.kosul) {
+        await trx
+          .insertInto('survey.logic_rules')
+          .values({ version_id: v.versionId, target_question_id: soru.id, condition: JSON.stringify(q.kosul) })
+          .execute();
+      }
+    }
+
+    // Önceki yayın emekliye ayrılır: yeni gönderimler yeni sürümle yapılır.
+    await sql`UPDATE survey.versions SET state = 'retired'
+               WHERE survey_id = ${v.surveyId} AND state = 'published'`.execute(trx);
+    await sql`UPDATE survey.versions
+                 SET state = 'published', definition = ${JSON.stringify(v.doc)}::jsonb,
+                     definition_hash = ${v.ozet}, published_at = now(), updated_at = now()
+               WHERE id = ${v.versionId}`.execute(trx);
+    // İlk yayında anket "Planlı" olur; gönderim (Faz 3) başlayınca "Aktif" (sahte API ile aynı).
+    await sql`UPDATE survey.surveys SET state = 'scheduled'
+               WHERE id = ${v.surveyId} AND state = 'draft'`.execute(trx);
   }
 }

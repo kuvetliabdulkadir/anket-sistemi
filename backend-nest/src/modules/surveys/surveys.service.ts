@@ -9,7 +9,8 @@
 //   4. Yayındaki sürüm (taslağı yok) kaydedilemez: 409 SURVEY_PUBLISHED, önce yeni sürüm.
 //   5. Belgenin YAPISI her kayıtta denetlenir (survey-validate.ts); içerik eksikliği yayında.
 //   6. Otomatik kayıt birkaç saniyede bir geliyor; her kayıt işlem günlüğüne YAZILMAZ
-//      (günlük gürültüye boğulurdu). Oluşturma yazılır; yayınlama 2.5'te yazılacak.
+//      (günlük gürültüye boğulurdu). Oluşturma ve yayınlama yazılır.
+//   7. Yayın (2.5): içerik kontrolü sunucuda (panelle aynı kurallar), eşik 5–10 (K5).
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../audit/audit.service.js';
 import { ApiError } from '../../common/api-error.js';
@@ -18,10 +19,14 @@ import type { SessionUser } from '../auth/auth.repository.js';
 import { PermissionsService } from '../auth/permissions.service.js';
 import type { CreateSurveyDto, DraftDto } from './dto/survey.dto.js';
 import { bosBelge, durumAdi, etagCoz, etagOf, type SurveyDoc, type SurveyStatus } from './survey-doc.js';
-import { yapiHatasi } from './survey-validate.js';
+import { belgeOzeti, yayinPlani } from './survey-publish.js';
+import { sorunlar, yapiHatasi } from './survey-validate.js';
 import { SurveysRepository, type SurveyRow } from './surveys.repository.js';
 
 const CREATE = 'survey.create';
+/** Eşik sınırları (K5): veritabanındaki gönderim kısıtı 5–10; şirket cevap verene kadar böyle. */
+const ESIK_EN_AZ = 5;
+const ESIK_EN_COK = 10;
 const EN_UZUN_BASLIK = 200;
 /** Belgenin JSON hâli en çok bu kadar olabilir (veritabanını ve editörü korumak için). */
 const EN_BUYUK_BELGE = 2 * 1024 * 1024;
@@ -33,6 +38,9 @@ const surveyErrors = {
     new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', fields),
   conflict: () => new ApiError(HttpStatus.CONFLICT, 'SURVEY_CONFLICT'),
   published: () => new ApiError(HttpStatus.CONFLICT, 'SURVEY_PUBLISHED'),
+  /** Yayın öncesi kontrolde hata var: ilk sorunun kodu ve toplam hata sayısı. */
+  invalid: (issue: string, count: number) =>
+    new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'SURVEY_INVALID', { issue, count: String(count) }),
   // Şablon (2.9) ve Excel (2.8) kaynakları kendi adımlarında gelecek; o zamana kadar bulunamaz.
   templateNotFound: () => new ApiError(HttpStatus.NOT_FOUND, 'TEMPLATE_NOT_FOUND'),
   importNotFound: () => new ApiError(HttpStatus.NOT_FOUND, 'IMPORT_NOT_FOUND'),
@@ -139,6 +147,43 @@ export class SurveysService {
       await this.repo.basligiYaz(trx, r.id, title, categoryId);
       return { etag: etagOf(r.no, yazildi.draft_rev), savedAt: yazildi.updated_at.toISOString() };
     });
+  }
+
+  /**
+   * Yayınlama (2.5): içerik kontrolü → belge tablolara açılır, değişmez anlık görüntü ve özeti
+   * yazılır, sürüm yayına alınır. Zaten yayındaysa aynı görünümü döner (çift tıklama zararsız).
+   */
+  async publish(user: SessionUser, id: string, ip: string | null): Promise<SurveyDraft> {
+    await this.yetki(user);
+    const r = await this.repo.acik(user.tenantId, user.userId, id);
+    if (!r) throw surveyErrors.notFound();
+    if (r.version_state !== 'draft') return taslakOf(r);
+
+    const doc = r.draft_doc ?? bosBelge();
+    const bozukYer = yapiHatasi(doc.sections);
+    if (bozukYer) throw surveyErrors.validation({ sections: bozukYer });
+    const taban = Math.max(ESIK_EN_AZ, (await this.repo.esikTabani(user.tenantId)) ?? ESIK_EN_AZ);
+    const hatalar = sorunlar(doc, { thresholdFloor: taban, thresholdMax: ESIK_EN_COK }).filter((s) => s.level === 'error');
+    if (hatalar.length) throw surveyErrors.invalid(hatalar[0]!.code, hatalar.length);
+
+    const plan = yayinPlani(doc.sections);
+    await this.repo.transaction(async (trx) => {
+      // Okunan belge hâlâ en son kayıt mı: arada kaydedildiyse eski içerik yayınlanmaz.
+      const rev = await this.repo.taslagiKilitle(trx, r.version_id);
+      if (rev !== r.draft_rev) throw surveyErrors.conflict();
+      const soy = await this.repo.soyHatlari(trx, r.id);
+      await this.repo.yayinla(trx, { surveyId: r.id, versionId: r.version_id, plan, soy, doc, ozet: belgeOzeti(doc) });
+      await this.audit.append(trx, {
+        tenantId: user.tenantId,
+        actorId: user.userId,
+        action: 'survey.publish',
+        subjectType: 'survey',
+        subjectId: r.id,
+        meta: { title: r.title, version: r.no, questions: plan.sorular.length },
+        ip,
+      });
+    });
+    return this.get(user, id);
   }
 
   /* ---------- yardımcılar ---------- */

@@ -1,6 +1,6 @@
-// Anket uçları (Faz 2 / 2.3): oluştur, aç, taslak kaydet. Kurallar serviste.
+// Anket uçları (Faz 2 / 2.3–2.5): oluştur, aç, taslak kaydet, yayınla. Kurallar serviste.
 // Sözleşme: frontend/packages/api/src/surveys.ts (surveysApi).
-import { Body, Controller, Get, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { istekIp } from '../../common/request-ip.js';
@@ -26,6 +26,13 @@ export class SurveysController {
   @Get(':id')
   get(@CurrentUser() user: SessionUser, @Param('id') id: string): Promise<SurveyDraft> {
     return this.surveys.get(user, id);
+  }
+
+  /** Yayınlar: içerik kontrolü, tablolara açma, anlık görüntü. Hata varsa 422 SURVEY_INVALID. */
+  @Post(':id/publish')
+  @HttpCode(HttpStatus.OK)
+  publish(@CurrentUser() user: SessionUser, @Param('id') id: string, @Req() req: Request): Promise<SurveyDraft> {
+    return this.surveys.publish(user, id, istekIp(req));
   }
 
   /** Taslağın tamamını kaydeder. Etag eskiyse 409 SURVEY_CONFLICT. */

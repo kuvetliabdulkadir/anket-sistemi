@@ -370,3 +370,183 @@ describe('taslak kaydı', () => {
     await sunucu.put(`/api/surveys/${id}/draft`).set('Cookie', oturum).send(taslak('1.0', { status: 'active' })).expect(400);
   });
 });
+
+/* ---------- yayınlama (2.5) ---------- */
+
+/** Yayına hazır, eksiksiz anket içeriği: 2 bölüm, seçimli + ölçek + koşullu matris. */
+const TAM = [
+  {
+    id: 's1',
+    title: 'Genel',
+    questions: [
+      {
+        id: 'qa',
+        type: 'single',
+        text: 'Bölümünüz?',
+        required: true,
+        options: [
+          { id: 'o1', label: 'Satış' },
+          { id: 'o2', label: 'Üretim' },
+        ],
+        allowOther: true,
+      },
+      { id: 'qb', type: 'scale5', text: 'Memnuniyet', required: true, reportTag: 'Bağlılık' },
+    ],
+  },
+  {
+    id: 's2',
+    title: 'Ek',
+    questions: [
+      {
+        id: 'qc',
+        type: 'matrix',
+        text: 'Değerlendirin',
+        required: false,
+        rows: [{ id: 'r1', label: 'Ücret' }],
+        logic: { match: 'all', rules: [{ questionId: 'qa', op: 'in', values: ['o1'] }] },
+      },
+    ],
+  },
+];
+const HAZIR_AYAR = { privacy: 'anonymous', threshold: 5, refreshEvery: 5 };
+
+async function hazirAnket(oturum: string, ustu: Record<string, unknown> = {}): Promise<string> {
+  const id = await olustur(oturum);
+  await sunucu
+    .put(`/api/surveys/${id}/draft`)
+    .set('Cookie', oturum)
+    .send(taslak('1.0', { sections: TAM, settings: HAZIR_AYAR, ...ustu }))
+    .expect(200);
+  return id;
+}
+
+async function satirSayilari(surveyId: string) {
+  const r = await pool.query(
+    `SELECT (SELECT count(*)::int FROM survey.sections s JOIN survey.versions v ON v.id = s.version_id
+              WHERE v.survey_id = $1) AS bolum,
+            (SELECT count(*)::int FROM survey.questions q JOIN survey.versions v ON v.id = q.version_id
+              WHERE v.survey_id = $1) AS soru`,
+    [surveyId],
+  );
+  return r.rows[0];
+}
+
+describe('yayınlama', () => {
+  it('belge tablolara açılır, anlık görüntü ve özeti yazılır, anket Planlı olur', async () => {
+    const oturum = await giris(ANKETCI);
+    const id = await hazirAnket(oturum);
+    const res = await sunucu.post(`/api/surveys/${id}/publish`).set('Cookie', oturum).expect(200);
+    expect(res.body).toMatchObject({ id, published: true, status: 'scheduled', version: 1 });
+
+    const sorular = await pool.query(
+      `SELECT q.key, q.type::text AS type, q.dimension, q.settings->>'id' AS cid,
+              (SELECT array_agg(o.value ORDER BY o.sort) FROM survey.question_options o WHERE o.question_id = q.id) AS secenek,
+              (SELECT array_agg(m.row_key) FROM survey.matrix_rows m WHERE m.question_id = q.id) AS satir,
+              (SELECT l.condition FROM survey.logic_rules l WHERE l.target_question_id = q.id) AS kosul
+         FROM survey.questions q JOIN survey.versions v ON v.id = q.version_id
+        WHERE v.survey_id = $1 ORDER BY q.sort`,
+      [id],
+    );
+    expect(sorular.rows).toEqual([
+      { key: 'Q1', type: 'single', dimension: null, cid: 'qa', secenek: ['o1', 'o2', '__other'], satir: null, kosul: null },
+      { key: 'Q2', type: 'scale5', dimension: 'Bağlılık', cid: 'qb', secenek: null, satir: null, kosul: null },
+      {
+        key: 'Q3',
+        type: 'matrix',
+        dimension: null,
+        cid: 'qc',
+        secenek: null,
+        satir: ['r1'],
+        kosul: { and: [{ in: [{ var: 'Q1' }, ['o1']] }] },
+      },
+    ]);
+
+    // Özet, veritabanından GERİ OKUNAN belgeyle de tutmalı (jsonb anahtar sırasını değiştirir).
+    const { belgeOzeti } = await import('../src/modules/surveys/survey-publish.js');
+    const v = (await pool.query('SELECT definition, definition_hash FROM survey.versions WHERE survey_id = $1', [id])).rows[0];
+    expect(belgeOzeti(v.definition).equals(v.definition_hash)).toBe(true);
+
+    const log = await pool.query('SELECT action FROM audit.log WHERE tenant_id = $1 AND subject_id = $2 ORDER BY id', [
+      tenantId,
+      id,
+    ]);
+    expect(log.rows.map((r) => r.action)).toEqual(['survey.create', 'survey.publish']);
+  });
+
+  it('ikinci yayın aynı görünümü döner, satırları ikilemez; yayındaki taslak kaydedilemez', async () => {
+    const oturum = await giris(ANKETCI);
+    const id = await hazirAnket(oturum);
+    await sunucu.post(`/api/surveys/${id}/publish`).set('Cookie', oturum).expect(200);
+    await sunucu.post(`/api/surveys/${id}/publish`).set('Cookie', oturum).expect(200);
+    expect(await satirSayilari(id)).toEqual({ bolum: 2, soru: 3 });
+    await sunucu.put(`/api/surveys/${id}/draft`).set('Cookie', oturum).send(taslak('1.1')).expect(409);
+  });
+
+  it('eksik anket 422 SURVEY_INVALID; hiçbir satır yazılmaz', async () => {
+    const oturum = await giris(ANKETCI);
+    const bos = await olustur(oturum);
+    const r1 = await sunucu.post(`/api/surveys/${bos}/publish`).set('Cookie', oturum).expect(422);
+    expect(r1.body).toEqual({ code: 'SURVEY_INVALID', fields: { issue: 'NO_QUESTIONS', count: '1' } });
+
+    const eksik = await hazirAnket(oturum, {
+      sections: [{ id: 's1', title: 'G', questions: [{ id: 'q1', type: 'single', text: '', options: [] }] }],
+    });
+    const r2 = await sunucu.post(`/api/surveys/${eksik}/publish`).set('Cookie', oturum).expect(422);
+    expect(r2.body.fields).toEqual({ issue: 'TEXT_EMPTY', count: '2' });
+    expect(await satirSayilari(eksik)).toEqual({ bolum: 0, soru: 0 });
+  });
+
+  it('eşik 5–10 dışında ya da kurum alt sınırının altında 422 THRESHOLD_RANGE', async () => {
+    const oturum = await giris(ANKETCI);
+    const yuksek = await hazirAnket(oturum, { settings: { ...HAZIR_AYAR, threshold: 11, refreshEvery: 11 } });
+    const r1 = await sunucu.post(`/api/surveys/${yuksek}/publish`).set('Cookie', oturum).expect(422);
+    expect(r1.body.fields.issue).toBe('THRESHOLD_RANGE');
+
+    await pool.query(
+      `INSERT INTO sys.settings (tenant_id, key, value) VALUES ($1, 'privacy.min_group_floor', '7'::jsonb)
+       ON CONFLICT (tenant_id, key) DO UPDATE SET value = EXCLUDED.value`,
+      [tenantId],
+    );
+    try {
+      const alt = await hazirAnket(oturum, { settings: { ...HAZIR_AYAR, threshold: 6, refreshEvery: 6 } });
+      const r2 = await sunucu.post(`/api/surveys/${alt}/publish`).set('Cookie', oturum).expect(422);
+      expect(r2.body.fields.issue).toBe('THRESHOLD_RANGE');
+    } finally {
+      await pool.query(`DELETE FROM sys.settings WHERE tenant_id = $1 AND key = 'privacy.min_group_floor'`, [tenantId]);
+    }
+  });
+
+  it('yeni sürümde aynı soru aynı soy kimliğini taşır; önceki sürüm emekliye ayrılır', async () => {
+    const oturum = await giris(ANKETCI);
+    const id = await hazirAnket(oturum);
+    await sunucu.post(`/api/surveys/${id}/publish`).set('Cookie', oturum).expect(200);
+    // "Yeni sürüm" ucu 2.6'da; burada v2 taslağı doğrudan SQL ile açılır.
+    await pool.query(
+      `INSERT INTO survey.versions (survey_id, no, draft_doc, parent_version_id)
+       SELECT survey_id, 2, definition, id FROM survey.versions WHERE survey_id = $1`,
+      [id],
+    );
+    await sunucu.post(`/api/surveys/${id}/publish`).set('Cookie', oturum).expect(200);
+
+    const soy = await pool.query(
+      `SELECT v.no, v.state::text AS state, q.lineage_id::text AS lineage
+         FROM survey.questions q JOIN survey.versions v ON v.id = q.version_id
+        WHERE v.survey_id = $1 AND q.settings->>'id' = 'qa' ORDER BY v.no`,
+      [id],
+    );
+    expect(soy.rows.map((r) => [r.no, r.state])).toEqual([
+      [1, 'retired'],
+      [2, 'published'],
+    ]);
+    expect(soy.rows[0].lineage).toBe(soy.rows[1].lineage);
+  });
+
+  it('başkasının anketi 404; izinsiz 403', async () => {
+    const oturum = await giris(ANKETCI);
+    const id = await hazirAnket(oturum);
+    const diger = await giris(DIGER);
+    const okur = await giris(OKUR);
+    await sunucu.post(`/api/surveys/${id}/publish`).set('Cookie', diger).expect(404);
+    await sunucu.post(`/api/surveys/${id}/publish`).set('Cookie', okur).expect(403);
+  });
+});
