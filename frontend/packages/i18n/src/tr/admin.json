@@ -153,7 +153,8 @@
       },
       "survey": {
         "create": "Anket oluşturuldu",
-        "publish": "Anket yayınlandı"
+        "publish": "Anket yayınlandı",
+        "newVersion": "Anketin yeni sürümü açıldı"
       },
       "surveyCategory": {
         "create": "Anket kategorisi eklendi",

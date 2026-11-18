@@ -186,6 +186,36 @@ export class SurveysService {
     return this.get(user, id);
   }
 
+  /**
+   * Yeni sürüm (2.6): yayındaki sürümün içeriğinden v+1 taslağı açılır. Eski gönderimler eski
+   * sürümle sürer. Taslak zaten varsa onu döner; aynı anda iki istek gelirse veritabanındaki
+   * "anket başına tek taslak" kuralı ikincisini durdurur, o da var olan taslağı alır.
+   */
+  async newVersion(user: SessionUser, id: string, ip: string | null): Promise<SurveyDraft> {
+    await this.yetki(user);
+    const r = await this.repo.acik(user.tenantId, user.userId, id);
+    if (!r) throw surveyErrors.notFound();
+    if (r.version_state === 'draft') return taslakOf(r);
+
+    try {
+      await this.repo.transaction(async (trx) => {
+        await this.repo.yeniSurumAc(trx, { surveyId: r.id, parentId: r.version_id, no: r.no + 1, doc: belgeOf(r) });
+        await this.audit.append(trx, {
+          tenantId: user.tenantId,
+          actorId: user.userId,
+          action: 'survey.newVersion',
+          subjectType: 'survey',
+          subjectId: r.id,
+          meta: { title: r.title, version: r.no + 1 },
+          ip,
+        });
+      });
+    } catch (e) {
+      if (!(typeof e === 'object' && e !== null && (e as { code?: string }).code === '23505')) throw e;
+    }
+    return this.get(user, id);
+  }
+
   /* ---------- yardımcılar ---------- */
 
   private async yetki(user: SessionUser): Promise<void> {

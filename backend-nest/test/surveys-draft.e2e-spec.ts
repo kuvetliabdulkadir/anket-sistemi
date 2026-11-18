@@ -520,12 +520,7 @@ describe('yayınlama', () => {
     const oturum = await giris(ANKETCI);
     const id = await hazirAnket(oturum);
     await sunucu.post(`/api/surveys/${id}/publish`).set('Cookie', oturum).expect(200);
-    // "Yeni sürüm" ucu 2.6'da; burada v2 taslağı doğrudan SQL ile açılır.
-    await pool.query(
-      `INSERT INTO survey.versions (survey_id, no, draft_doc, parent_version_id)
-       SELECT survey_id, 2, definition, id FROM survey.versions WHERE survey_id = $1`,
-      [id],
-    );
+    await sunucu.post(`/api/surveys/${id}/new-version`).set('Cookie', oturum).expect(200);
     await sunucu.post(`/api/surveys/${id}/publish`).set('Cookie', oturum).expect(200);
 
     const soy = await pool.query(
@@ -539,6 +534,45 @@ describe('yayınlama', () => {
       [2, 'published'],
     ]);
     expect(soy.rows[0].lineage).toBe(soy.rows[1].lineage);
+  });
+
+  it('yeni sürüm: v2 taslağı yayındaki içerikle açılır, eski etag reddedilir, ikinci çağrı aynı taslağı döner', async () => {
+    const oturum = await giris(ANKETCI);
+    const id = await hazirAnket(oturum);
+    await sunucu.post(`/api/surveys/${id}/publish`).set('Cookie', oturum).expect(200);
+    const v2 = await sunucu.post(`/api/surveys/${id}/new-version`).set('Cookie', oturum).expect(200);
+    expect(v2.body).toMatchObject({ version: 2, published: false, etag: '2.0', status: 'scheduled' });
+    expect(v2.body.sections).toHaveLength(2);
+
+    const tekrar = await sunucu.post(`/api/surveys/${id}/new-version`).set('Cookie', oturum).expect(200);
+    expect(tekrar.body.version).toBe(2);
+    const surumler = await pool.query(
+      `SELECT no, state::text AS state, parent_version_id IS NOT NULL AS ebeveyn FROM survey.versions WHERE survey_id = $1 ORDER BY no`,
+      [id],
+    );
+    expect(surumler.rows).toEqual([
+      { no: 1, state: 'published', ebeveyn: false },
+      { no: 2, state: 'draft', ebeveyn: true },
+    ]);
+
+    // v1'den kalma pencere: etag "1.1" artık geçersiz.
+    const eski = await sunucu.put(`/api/surveys/${id}/draft`).set('Cookie', oturum).send(taslak('1.1')).expect(409);
+    expect(eski.body.code).toBe('SURVEY_CONFLICT');
+    await sunucu.put(`/api/surveys/${id}/draft`).set('Cookie', oturum).send(taslak('2.0', { sections: TAM, settings: HAZIR_AYAR })).expect(200);
+  });
+
+  it('aynı anda iki "yeni sürüm" isteği tek taslak açar', async () => {
+    const oturum = await giris(ANKETCI);
+    const id = await hazirAnket(oturum);
+    await sunucu.post(`/api/surveys/${id}/publish`).set('Cookie', oturum).expect(200);
+    const [a, b] = await Promise.all([
+      sunucu.post(`/api/surveys/${id}/new-version`).set('Cookie', oturum),
+      sunucu.post(`/api/surveys/${id}/new-version`).set('Cookie', oturum),
+    ]);
+    expect([a.status, b.status]).toEqual([200, 200]);
+    expect([a.body.version, b.body.version]).toEqual([2, 2]);
+    const n = await pool.query(`SELECT count(*)::int AS n FROM survey.versions WHERE survey_id = $1 AND state = 'draft'`, [id]);
+    expect(n.rows[0].n).toBe(1);
   });
 
   it('başkasının anketi 404; izinsiz 403', async () => {

@@ -1,4 +1,4 @@
-// Anket uçları (Faz 2 / 2.3–2.5): oluştur, aç, taslak kaydet, yayınla. Kurallar serviste.
+// Anket uçları (Faz 2 / 2.3–2.6): oluştur, aç, taslak kaydet, yayınla, yeni sürüm. Kurallar serviste.
 // Sözleşme: frontend/packages/api/src/surveys.ts (surveysApi).
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
@@ -33,6 +33,13 @@ export class SurveysController {
   @HttpCode(HttpStatus.OK)
   publish(@CurrentUser() user: SessionUser, @Param('id') id: string, @Req() req: Request): Promise<SurveyDraft> {
     return this.surveys.publish(user, id, istekIp(req));
+  }
+
+  /** Yayındaki sürümden yeni taslak (v+1). Taslak zaten varsa onu döner. */
+  @Post(':id/new-version')
+  @HttpCode(HttpStatus.OK)
+  newVersion(@CurrentUser() user: SessionUser, @Param('id') id: string, @Req() req: Request): Promise<SurveyDraft> {
+    return this.surveys.newVersion(user, id, istekIp(req));
   }
 
   /** Taslağın tamamını kaydeder. Etag eskiyse 409 SURVEY_CONFLICT. */

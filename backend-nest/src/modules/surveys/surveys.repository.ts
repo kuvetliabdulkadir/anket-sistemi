@@ -102,6 +102,14 @@ export class SurveysRepository {
     await trx.updateTable('survey.surveys').set({ title, category_id: categoryId }).where('id', '=', id).execute();
   }
 
+  /** Yayındaki sürümden yeni taslak sürüm açar (2.6). İçerik yayın anındaki anlık görüntü. */
+  async yeniSurumAc(trx: Kysely<DB>, v: { surveyId: string; parentId: string; no: number; doc: SurveyDoc }): Promise<void> {
+    await trx
+      .insertInto('survey.versions')
+      .values({ survey_id: v.surveyId, no: v.no, draft_doc: JSON.stringify(v.doc), parent_version_id: v.parentId })
+      .execute();
+  }
+
   /* ---------- yayınlama (2.5) ---------- */
 
   /** Kurumun eşik alt sınırı (Ayarlar → Genel); ayar yoksa null. */
