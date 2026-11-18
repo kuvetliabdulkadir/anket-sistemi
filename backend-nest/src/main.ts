@@ -21,6 +21,10 @@ async function bootstrap() {
   // Oturum çerezini okumak için gerekli (httpOnly çerez + iam.sessions, B4).
   app.use(cookieParser());
 
+  // Gövde sınırı. Express varsayılanı 100 KB: ~500 satırı aşan Excel önizlemesi 413 alıyordu
+  // (18 Kasım'da 600 satırla doğrulandı). Panel en çok 10 MB / 20.000 satırlık dosya kabul
+  // ediyor (sheetReader.ts MAX_BYTES); satırlar JSON'a çevrilince bu sınırın altında kalır.
+  app.useBodyParser('json', { limit: '10mb' });
   // Frontend bütün çağrıları /api altına yapıyor (packages/api/src/client.ts).
   app.setGlobalPrefix('api');
 

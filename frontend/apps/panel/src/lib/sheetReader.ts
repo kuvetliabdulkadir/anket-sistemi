@@ -18,7 +18,9 @@ export class SheetError extends Error {
 }
 
 export const MAX_BYTES = 10 * 1024 * 1024;
-export const MAX_ROWS = 20000;
+// Sunucuyla aynı sınır (backend imports/dto/import.dto.ts MAX_ROWS). 18 Kasım'a kadar 20.000'di:
+// 5.001–20.000 satırlık dosya sunucuda sebepsiz bir hatayla reddediliyordu.
+export const MAX_ROWS = 5000;
 
 /* ---------- CSV ---------- */
 

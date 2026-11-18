@@ -1928,7 +1928,7 @@
       },
       "file": {
         "drop": "Dosyayı buraya bırakın",
-        "limits": "XLSX veya CSV, en fazla 10 MB / 20.000 satır",
+        "limits": "XLSX veya CSV, en fazla 10 MB / 5.000 satır",
         "pick": "Dosya seç",
         "change": "Başka dosya seç",
         "templateText": "Kendi düzeninizdeki dosya da olur; kolonlar sonraki adımda eşlenir.",
@@ -1944,7 +1944,7 @@
           "unreadable": "Dosya okunamadı. Parolasız XLSX veya CSV olarak kaydedip tekrar deneyin.",
           "xls": "Eski Excel biçimi (.xls) okunamıyor. Dosyayı Excel'de \"Farklı kaydet → .xlsx\" ile kaydedip tekrar yükleyin.",
           "empty": "Dosyada veri bulunamadı.",
-          "tooBig": "Dosya çok büyük: en fazla 10 MB ve 20.000 satır."
+          "tooBig": "Dosya çok büyük: en fazla 10 MB ve 5.000 satır. Daha büyük listeyi parçalara bölüp ayrı ayrı yükleyin."
         },
         "encodingToggle": "Türkçe karakterler bozuk görünüyor"
       },
