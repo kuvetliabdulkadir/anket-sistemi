@@ -14,11 +14,10 @@
 //     değişikliği gerekçe ister (başka birinin kaydını devralmanın önü kesilir)
 //   - Kayıt başkası tarafından değiştirilmişse (sürüm damgası uymuyorsa) 409
 //   - Entegrasyondan gelen kayıtta kimlik alanları panelden değiştirilemez
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { Kysely } from 'kysely';
 import { AuditService } from '../../audit/audit.service.js';
 import type { AuditAction } from '../../audit/audit-actions.js';
-import { ApiError } from '../../common/api-error.js';
 import { fold, squash } from '../../common/text.js';
 import type { DB } from '../../db/types.generated.js';
 import type { SessionUser } from '../auth/auth.repository.js';
