@@ -205,17 +205,17 @@ describe('ayarlar — genel', () => {
     expect(logo).toEqual({ field: 'logo', before: 'boş', after: 'dolu' });
   });
 
-  it('eşik alt sınırı 3–10 dışında reddedilir', async () => {
+  it('eşik alt sınırı 5 altında ya da teknik tavan (1000) üstünde reddedilir', async () => {
     const oturum = await giris(ADMIN);
     await sunucu
       .put('/api/settings/general')
       .set('Cookie', oturum)
-      .send(genel({ thresholdFloor: 2 }))
+      .send(genel({ thresholdFloor: 4 }))
       .expect(400);
     await sunucu
       .put('/api/settings/general')
       .set('Cookie', oturum)
-      .send(genel({ thresholdFloor: 11 }))
+      .send(genel({ thresholdFloor: 1001 }))
       .expect(400);
   });
 });

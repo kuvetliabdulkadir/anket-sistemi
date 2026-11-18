@@ -44,7 +44,7 @@ export function Editor({ initial, onReload }: { initial: SurveyDraft; onReload: 
   const { data: meta } = useSurveyMeta();
 
   const readOnly = initial.published; // yayındaki sürüm değiştirilemez
-  const limits = meta ?? { thresholdFloor: 5, thresholdMax: 50 }; // ayarlar yüklenene kadar varsayılan (K3)
+  const limits = meta ?? { thresholdFloor: 5, thresholdMax: 1000 }; // ayarlar yüklenene kadar varsayılan (K3)
   const s = useEditorState(initial, limits);
   const save = useAutosave(initial.id, s.content, initial.etag, !readOnly);
   const dnd = useEditorDnd(s);

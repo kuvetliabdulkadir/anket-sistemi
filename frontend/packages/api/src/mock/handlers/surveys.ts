@@ -29,7 +29,7 @@ export const surveyHandlers = [
   // Eşik alt sınırı ve rapor etiketleri Ayarlar'dan gelir
   http.get('/api/meta/survey', () =>
     HttpResponse.json({
-      thresholdFloor: general.thresholdFloor, thresholdMax: 50,
+      thresholdFloor: general.thresholdFloor, thresholdMax: 1000, // üst sınır yok; 1000 teknik tavan
       reportTags: reportTags.filter((t) => t.active).map((t) => t.name),
     }),
   ),

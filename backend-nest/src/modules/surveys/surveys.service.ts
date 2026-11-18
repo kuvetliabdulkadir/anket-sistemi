@@ -11,10 +11,11 @@
 //   5. Belgenin YAPISI her kayıtta denetlenir (survey-validate.ts); içerik eksikliği yayında.
 //   6. Otomatik kayıt birkaç saniyede bir geliyor; her kayıt işlem günlüğüne YAZILMAZ
 //      (günlük gürültüye boğulurdu). Oluşturma ve yayınlama yazılır.
-//   7. Yayın (2.5): içerik kontrolü sunucuda (panelle aynı kurallar), eşik 5–10 (K5).
+//   7. Yayın (2.5): içerik kontrolü sunucuda (panelle aynı kurallar), eşik en az 5, üst sınır yok (K5).
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../audit/audit.service.js';
 import { ApiError } from '../../common/api-error.js';
+import { ESIK_EN_AZ, ESIK_TAVANI } from '../../common/privacy-limits.js';
 import { squash } from '../../common/text.js';
 import type { SessionUser } from '../auth/auth.repository.js';
 import type { CreateSurveyDto, DraftDto } from './dto/survey.dto.js';
@@ -23,9 +24,6 @@ import { belgeOzeti, yayinPlani } from './survey-publish.js';
 import { sorunlar, yapiHatasi } from './survey-validate.js';
 import { SurveysRepository, type SurveyRow } from './surveys.repository.js';
 
-/** Eşik sınırları (K5): veritabanındaki gönderim kısıtı 5–10; şirket cevap verene kadar böyle. */
-const ESIK_EN_AZ = 5;
-const ESIK_EN_COK = 10;
 const EN_UZUN_BASLIK = 200;
 /** Belgenin JSON hâli en çok bu kadar olabilir (veritabanını ve editörü korumak için). */
 const EN_BUYUK_BELGE = 2 * 1024 * 1024;
@@ -178,7 +176,7 @@ export class SurveysService {
     const bozukYer = yapiHatasi(doc.sections);
     if (bozukYer) throw surveyErrors.validation({ sections: bozukYer });
     const taban = Math.max(ESIK_EN_AZ, (await this.repo.esikTabani(user.tenantId)) ?? ESIK_EN_AZ);
-    const hatalar = sorunlar(doc, { thresholdFloor: taban, thresholdMax: ESIK_EN_COK }).filter((s) => s.level === 'error');
+    const hatalar = sorunlar(doc, { thresholdFloor: taban, thresholdMax: ESIK_TAVANI }).filter((s) => s.level === 'error');
     if (hatalar.length) throw surveyErrors.invalid(hatalar[0]!.code, hatalar.length);
 
     const plan = yayinPlani(doc.sections);

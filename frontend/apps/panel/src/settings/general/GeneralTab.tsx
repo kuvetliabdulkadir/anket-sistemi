@@ -82,7 +82,7 @@ function ThresholdCard() {
         <div className="pform">
           <Field label={t('set.gen.thresholdLabel')} htmlFor="sg-th" hint={t('set.gen.thresholdHint')} error={f.errors.thresholdFloor ? t('set.gen.thresholdRange') : undefined}>
             <div className="setnum">
-              <input id="sg-th" className="ui-input" type="number" min={3} max={10} step={1} value={v}
+              <input id="sg-th" className="ui-input" type="number" min={5} max={1000} step={1} value={v}
                 onChange={(e) => f.set({ thresholdFloor: Math.round(Number(e.target.value)) })} />
               <span className="muted small">{t('set.gen.thresholdUnit')}</span>
             </div>

@@ -1,6 +1,7 @@
 // PUT /api/settings/general ve /api/settings/retention gövdeleri.
 // Karşılığı: frontend/packages/api/src/settings.ts
 import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { ESIK_EN_AZ, ESIK_TAVANI } from '../../../common/privacy-limits.js';
 
 export class GeneralDto {
   @IsString()
@@ -22,8 +23,8 @@ export class GeneralDto {
 
   /** Rapor eşiğinin alt sınırı: 3–10. */
   @IsInt()
-  @Min(3)
-  @Max(10)
+  @Min(ESIK_EN_AZ)
+  @Max(ESIK_TAVANI)
   thresholdFloor!: number;
 
   @IsString()

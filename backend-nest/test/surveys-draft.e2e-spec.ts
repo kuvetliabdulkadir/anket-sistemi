@@ -474,9 +474,12 @@ describe('yayınlama', () => {
     expect(await satirSayilari(eksik)).toEqual({ bolum: 0, soru: 0 });
   });
 
-  it('eşik 5–10 dışında ya da kurum alt sınırının altında 422 THRESHOLD_RANGE', async () => {
+  it('eşik 5 altı, teknik tavan üstü ya da kurum alt sınırının altı 422 THRESHOLD_RANGE; 5 üstü serbest', async () => {
     const oturum = await giris(ANKETCI);
-    const yuksek = await hazirAnket(oturum, { settings: { ...HAZIR_AYAR, threshold: 11, refreshEvery: 11 } });
+    // Karar (18 Kasım): üst sınır yok; 25 kişilik eşik yayınlanabilir.
+    const serbest = await hazirAnket(oturum, { settings: { ...HAZIR_AYAR, threshold: 25, refreshEvery: 25 } });
+    await sunucu.post(`/api/surveys/${serbest}/publish`).set('Cookie', oturum).expect(200);
+    const yuksek = await hazirAnket(oturum, { settings: { ...HAZIR_AYAR, threshold: 1001, refreshEvery: 1001 } });
     const r1 = await sunucu.post(`/api/surveys/${yuksek}/publish`).set('Cookie', oturum).expect(422);
     expect(r1.body.fields.issue).toBe('THRESHOLD_RANGE');
 

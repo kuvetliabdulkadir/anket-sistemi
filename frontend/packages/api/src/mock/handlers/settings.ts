@@ -163,7 +163,7 @@ export const settingsCoreHandlers = [
     const b = (await request.json()) as GeneralSettings;
     const f: Record<string, string> = {};
     if (!b.companyName.trim()) f.companyName = 'required';
-    if (!Number.isInteger(b.thresholdFloor) || b.thresholdFloor < 3 || b.thresholdFloor > 10) f.thresholdFloor = 'range';
+    if (!Number.isInteger(b.thresholdFloor) || b.thresholdFloor < 5 || b.thresholdFloor > 1000) f.thresholdFloor = 'range';
     if (b.logo && !/^data:image\/(png|svg\+xml);/.test(b.logo)) f.logo = 'type';
     if (Object.keys(f).length) return invalid(f);
     const before = { ...general };
