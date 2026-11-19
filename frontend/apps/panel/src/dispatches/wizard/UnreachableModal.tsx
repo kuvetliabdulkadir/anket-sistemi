@@ -1,4 +1,4 @@
-// Ulaşılamayacak kişiler: ad + neden (telefon yok / SMS izni yok / portal hesabı yok). Excel'e (CSV) indirilebilir.
+// Ulaşılamayacak kişiler: ad + neden (telefon yok / SMS izni yok). Excel'e (CSV) indirilebilir.
 import type { AudiencePreview } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, Modal } from '@anket/ui';

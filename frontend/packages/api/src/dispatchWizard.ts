@@ -59,7 +59,6 @@ export interface PersonRow {
   type: PersonType;
   unit: string;
   hasPhone: boolean;
-  hasPortal: boolean;
 }
 
 /** Kitle tanımı: seçimlerin birleşimi, eksi hariç tutulanlar; kişi türü süzgeci hepsine uygulanır */
@@ -83,9 +82,8 @@ export interface AudiencePreview {
   excluded: number;
   noPhone: number;
   noSms: number; // SMS izni yok
-  noPortal: number; // portal hesabı yok
   unreachable: number; // seçilen kanallardan hiçbiriyle ulaşılamayan
-  unreachableList: { id: string; name: string; reason: 'no_phone' | 'no_sms' | 'no_portal' }[];
+  unreachableList: { id: string; name: string; reason: 'no_phone' | 'no_sms' }[];
 }
 
 export interface WaveBody {

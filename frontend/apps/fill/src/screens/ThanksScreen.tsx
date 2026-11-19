@@ -4,7 +4,7 @@ import type { PrivacyMode } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Layout } from '../components/Layout';
 
-export function ThanksScreen({ privacy, text, fromPortal }: { privacy: PrivacyMode; text?: string; fromPortal: boolean }) {
+export function ThanksScreen({ privacy, text }: { privacy: PrivacyMode; text?: string }) {
   const { t } = useTranslation('fill');
   return (
     <Layout>
@@ -19,11 +19,6 @@ export function ThanksScreen({ privacy, text, fromPortal }: { privacy: PrivacyMo
         </p>
         {/* Anketi oluşturanın özel teşekkür metni */}
         {text && <p className="status__text">{text}</p>}
-        {fromPortal && (
-          <div className="status__actions">
-            <a className="btn btn--secondary btn--lg" href="/">{t('thanks.backToPortal')}</a>
-          </div>
-        )}
         <p className="status__code">{t('thanks.close')}</p>
       </div>
     </Layout>

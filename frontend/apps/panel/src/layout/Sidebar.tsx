@@ -39,10 +39,6 @@ export function Sidebar({ me, collapsed, onToggle, onNavigate }: Props) {
               >
                 <item.icon size={20} />
                 {!collapsed && <span className="nav-item__label">{t(`menu.${item.key}`)}</span>}
-                {/* Bekleyen anket sayısı rozeti */}
-                {item.key === 'pending' && me.pendingCount > 0 && (
-                  <span className="nav-item__count">{me.pendingCount}</span>
-                )}
               </NavLink>
             </div>
           );

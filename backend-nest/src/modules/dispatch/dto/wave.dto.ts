@@ -30,7 +30,7 @@ export class WaveBodyDto {
   @ValidateNested() @Type(() => AudienceSpecDto) audience!: AudienceSpecDto;
   @IsArray()
   @ArrayMaxSize(3)
-  @IsIn(['sms', 'whatsapp', 'portal'], { each: true })
+  @IsIn(['sms', 'whatsapp'], { each: true })
   channels!: string[];
   @IsOptional() @IsString() @MaxLength(2000) smsText!: string | null;
   @IsOptional() @IsString() startAt!: string | null;

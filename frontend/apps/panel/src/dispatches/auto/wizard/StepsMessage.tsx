@@ -1,11 +1,10 @@
 // Kural sihirbazı ⑤ Kanal ve mesaj ve ⑥ Özet adımları.
-// Kanal: SMS (ek değişkenler {bayi_adi}, {islem_tarihi}), WhatsApp (özellik açıksa). Portal kanalı yok (müşteriler portal kullanmaz).
+// Kanal: SMS (ek değişkenler {bayi_adi}, {islem_tarihi}), WhatsApp (özellik açıksa).
 // Özet: kuralı tek cümleyle anlatır; ana eylemler sayfanın alt çubuğunda (Kuralı etkinleştir / Taslak kaydet).
 import { MessageCircle, MessageSquare } from 'lucide-react';
 import type { AutomationMeta, RuleConfig } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Badge } from '@anket/ui';
-import { Note } from '../../../components/formBits';
 import { AUTO_VARS, SMS_VARS } from '../../../lib/sms';
 import { SmsComposer } from '../../wizard/SmsComposer';
 
@@ -52,7 +51,6 @@ export function StepMessage({ c, errors, onChange, surveyTitle }: StepProps & { 
         vars={[...SMS_VARS, ...AUTO_VARS]}
         onChange={(p) => p.smsText !== undefined && onChange({ smsText: p.smsText })}
       />
-      <Note>{t('auto.w.noPortal')}</Note>
     </section>
   );
 }

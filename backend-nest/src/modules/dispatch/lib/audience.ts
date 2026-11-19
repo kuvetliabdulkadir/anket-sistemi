@@ -62,7 +62,7 @@ export function birlestir(
   };
 }
 
-/** SMS ile ulaşılamama sebebi; ulaşılabiliyorsa null. Portal kanalı kaldırıldı (K7). */
+/** SMS ile ulaşılamama sebebi; ulaşılabiliyorsa null. */
 export function ulasilamaz(k: KitleKisisi): UnreachableReason | null {
   if (!k.hasPhone) return 'no_phone';
   if (!k.smsOk) return 'no_sms';
@@ -89,7 +89,6 @@ export function onizleme(
     excluded: sonuc.excluded,
     noPhone: kisiler.filter((k) => !k.hasPhone).length,
     noSms: kisiler.filter((k) => k.hasPhone && !k.smsOk).length,
-    noPortal: 0,
     unreachable: liste.length,
     unreachableList: liste.slice(0, ULASILAMAZ_LISTE_SINIRI),
   };

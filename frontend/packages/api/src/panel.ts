@@ -1,6 +1,5 @@
-// Panelin ortak API çağrıları: oturumdaki kişi, Bekleyen Anketlerim, bildirimler.
+// Panelin ortak API çağrıları: oturumdaki kişi, bildirimler.
 import { apiFetch } from './client';
-import type { PrivacyMode } from './types';
 
 /**
  * Panel yetkileri (tasarım 7.8.3). Liste sunucudan da gelir (permissions.catalog);
@@ -8,7 +7,7 @@ import type { PrivacyMode } from './types';
  */
 export type Permission =
   | 'survey.create' | 'template.save' | 'survey.import'
-  | 'dispatch.send' | 'automation.manage' | 'channel.sms' | 'channel.portal' | 'channel.whatsapp'
+  | 'dispatch.send' | 'automation.manage' | 'channel.sms' | 'channel.whatsapp'
   | 'dispatch.named' | 'customer.followup'
   | 'report.view' | 'report.export' | 'report.rawComments'
   // Faz 5 için sunucu kataloğunda tanımlı hassas izinler (uçları sonra gelecek)
@@ -25,22 +24,10 @@ export interface Me {
   packageName: string | null; // yetki paketi adı (yoksa yönetim yetkisi yok)
   isAdmin: boolean;
   permissions: Permission[];
-  pendingCount: number; // menüdeki "Bekleyen Anketlerim" rozeti
   totpEnabled: boolean; // iki adımlı doğrulama kurulu mu
   mustChangePassword: boolean; // geçici parola: önce parola değiştirilir
   totpRequired: boolean; // hassas izni var ama 2FA kurulu değil: kurulum zorunlu
   needsTotp: boolean; // giriş yarım: kod bekleniyor
-}
-
-/** Bekleyen anket kartı (tasarım 8.3). Tamamlananlar ve zaman bilgisi gelmez. */
-export interface PendingSurvey {
-  inviteId: string; // opak davet kimliği
-  title: string;
-  description?: string;
-  privacy: PrivacyMode;
-  deadline: string;
-  estimatedMinutes: number;
-  inProgress: boolean; // yarım kaldı mı
 }
 
 export interface Notification {
@@ -146,14 +133,6 @@ export interface InviteResult {
   link: string;
   expiresAt: string;
 }
-
-export const meApi = {
-  /** Oturumdaki çalışanın bekleyen davetleri */
-  pendingSurveys: () => apiFetch<PendingSurvey[]>('/me/pending-surveys'),
-  /** Doldurma için 60 sn'lik tek kullanımlık kod; tıklama saati loglanmaz */
-  launchSurvey: (inviteId: string) =>
-    apiFetch<{ code: string }>(`/me/pending-surveys/${inviteId}/launch`, { method: 'POST' }),
-};
 
 export const notificationsApi = {
   list: () => apiFetch<Notification[]>('/notifications'),

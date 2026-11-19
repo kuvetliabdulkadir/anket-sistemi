@@ -24,7 +24,7 @@ import { ToastProvider } from './toast';
 const oturumDustu = (hata: unknown) => hata instanceof ApiError && hata.status === 401;
 const meyiYenile = () => void queryClient.invalidateQueries({ queryKey: ['me'] });
 
-// Sunucu verisi önbelleği: sekmeye dönünce veriler yenilenir (ör. Bekleyen Anketlerim)
+// Sunucu verisi önbelleği: sekmeye dönünce veriler yenilenir
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 30_000, refetchOnWindowFocus: true } },
   queryCache: new QueryCache({

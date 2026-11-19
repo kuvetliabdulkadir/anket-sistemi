@@ -1,5 +1,5 @@
 // "Bu cihazda devam et" penceresi (tasarım F-05d, plan K8 + K16).
-// SMS ile gelen kişi: kayıtlı telefonuna kod gider, kodu girer. Portaldan gelen: yalnız onay.
+// SMS ile gelen kişi: kayıtlı telefonuna kod gider, kodu girer.
 // K16: davet başına günde en çok 1, toplam 3 kod; her kodda 5 deneme. Sınırları SUNUCU uygular;
 // burada yalnız gelen hata kodu anlaşılır metne çevrilir (yeniden gönder geri sayımı yok).
 import { useState } from 'react';
@@ -10,7 +10,6 @@ import { BottomSheet } from '../components/BottomSheet';
 interface Props {
   open: boolean;
   token: string;
-  fromPortal: boolean;
   phoneLast4?: string;
   onClose: () => void;
   onDone: () => void; // devralma başarılı → anket yeniden yüklenir
@@ -26,7 +25,7 @@ const HATA_METNI: Record<string, string> = {
   TAKEOVER_CODE_EXPIRED: 'takeover.expired',
 };
 
-export function TakeoverSheet({ open, token, fromPortal, phoneLast4, onClose, onDone }: Props) {
+export function TakeoverSheet({ open, token, phoneLast4, onClose, onDone }: Props) {
   const { t } = useTranslation('fill');
   const [step, setStep] = useState<'start' | 'code'>('start');
   const [code, setCode] = useState('');
@@ -70,28 +69,9 @@ export function TakeoverSheet({ open, token, fromPortal, phoneLast4, onClose, on
     }
   }
 
-  // Portaldan gelen: kimliği belli, kod istenmez (K8)
-  async function portalContinue() {
-    setBusy(true);
-    try {
-      await fillApi.verifyTakeover(token, 'portal');
-      onDone();
-    } catch {
-      setError(t('status.network.title'));
-      setBusy(false);
-    }
-  }
-
   return (
     <BottomSheet open={open} title={t('takeover.title')} onClose={onClose}>
-      {fromPortal ? (
-        <>
-          <p className="sheet__text">{t('takeover.portalText')}</p>
-          <button type="button" className="btn btn--primary btn--lg btn--block" disabled={busy} onClick={portalContinue}>
-            {t('takeover.portalOk')}
-          </button>
-        </>
-      ) : step === 'start' ? (
+      {step === 'start' ? (
         <>
           <p className="sheet__text">{t('takeover.smsText', { last4: phoneLast4 ?? '••••' })}</p>
           <button type="button" className="btn btn--primary btn--lg btn--block" disabled={busy} onClick={sendCode}>

@@ -100,7 +100,7 @@ export const managerHandlers = [
     return m ? HttpResponse.json(detail(m)) : notFound();
   }),
 
-  // Önceden kayıt: portalda henüz giriş yapmamış kişi; onay bekleyenlerde "Henüz giriş yapmadı" görünür
+  // Önceden kayıt: henüz giriş yapmamış kişi; onay bekleyenlerde "Henüz giriş yapmadı" görünür
   http.post('/api/managers', async ({ request }) => {
     await delay(350);
     if (!isAdmin()) return forbidden();
@@ -112,9 +112,9 @@ export const managerHandlers = [
     else if (b.email.trim() && managers.some((m) => m.email && trLower(m.email) === trLower(b.email))) fields.email = 'taken';
     if (Object.keys(fields).length) return err('VALIDATION', 422, { fields });
     const m: StoredManager = {
-      id: `u-${Date.now().toString(36)}`, name: squash(b.name), email: b.email.trim(), portalSub: '', parentId: null, isAdmin: false,
+      id: `u-${Date.now().toString(36)}`, name: squash(b.name), email: b.email.trim(), parentId: null, isAdmin: false,
       packageId: null, extra: [], removed: [], sensitiveUntil: {}, scope: { unitIds: [], types: ['employee'] }, status: 'pending',
-      lastLoginAt: null, firstLoginAt: new Date().toISOString(), portalTitle: null, portalUnit: null, transfers: [], version: 1,
+      lastLoginAt: null, firstLoginAt: new Date().toISOString(), transfers: [], version: 1,
     };
     managers.push(m);
     record({ ...me(), category: 'permission', action: 'managerCreated', target: m.name });

@@ -83,7 +83,7 @@ export const wizardHandlers = [
       .filter((x) => !q || foldName(`${x.firstName} ${x.lastName}`).includes(q) || x.externalRef.toLowerCase().includes(q));
     const items = list.slice(0, 50).map((x) => ({
       id: x.id, name: `${x.firstName} ${x.lastName}`, type: x.type,
-      unit: units.find((u) => u.id === x.unitId)?.name ?? '', hasPhone: !!x.phone, hasPortal: !!x.portalSub,
+      unit: units.find((u) => u.id === x.unitId)?.name ?? '', hasPhone: !!x.phone,
     }));
     return HttpResponse.json({ items, total: list.length });
   }),

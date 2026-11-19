@@ -1,5 +1,5 @@
 // Kişi çekmecesi (sağdan 480px; ekle/düzenle): Bilgiler · Geçmiş. Kaydetmeden önce bütünlük kontrolü (7.6.4):
-//   kesin çakışma (telefon, sicil/cari, portal kimliği) → engel + çakışan kayıt; aynı kişi pasif → "aktifleştirilsin mi?";
+//   kesin çakışma (telefon, sicil/cari) → engel + çakışan kayıt; aynı kişi pasif → "aktifleştirilsin mi?";
 //   olası tekrar → "Bu kişi zaten var mı?"; ad+telefon birlikte değişirse engel; yalnız ad değişirse gerekçe istenir.
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';

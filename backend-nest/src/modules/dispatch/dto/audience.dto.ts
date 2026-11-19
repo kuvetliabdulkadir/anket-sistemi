@@ -37,10 +37,9 @@ export class AudienceSpecDto {
 
 export class AudiencePreviewDto {
   @ValidateNested() @Type(() => AudienceSpecDto) spec!: AudienceSpecDto;
-  // 'portal' eski sözleşmeden kalma; kabul edilir ama etkisi yok (K7).
   @IsArray()
   @ArrayMaxSize(3)
-  @IsIn(['sms', 'whatsapp', 'portal'], { each: true })
+  @IsIn(['sms', 'whatsapp'], { each: true })
   channels!: string[];
 }
 

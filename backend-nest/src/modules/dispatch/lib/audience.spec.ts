@@ -65,7 +65,6 @@ describe('önizleme', () => {
       total: 3,
       noPhone: 1,
       noSms: 1,
-      noPortal: 0,
       unreachable: 2,
     });
     expect(p.unreachableList).toEqual([

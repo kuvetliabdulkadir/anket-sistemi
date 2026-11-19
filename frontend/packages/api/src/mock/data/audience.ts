@@ -63,13 +63,11 @@ export function resolve(spec: AudienceSpec) {
 }
 
 /** Kişi seçilen kanallardan biriyle ulaşılabilir mi; değilse neden */
-export function unreachableReason(p: MockPerson, channels: Channel[]): 'no_phone' | 'no_sms' | 'no_portal' | null {
+export function unreachableReason(p: MockPerson, channels: Channel[]): 'no_phone' | 'no_sms' | null {
   const sms = channels.includes('sms') || channels.includes('whatsapp');
-  if (channels.includes('portal') && p.portalSub) return null;
   if (sms && p.phone && p.smsOk) return null;
   if (sms && !p.phone) return 'no_phone';
-  if (sms && !p.smsOk) return 'no_sms';
-  return 'no_portal';
+  return 'no_sms';
 }
 
 export function preview(spec: AudienceSpec, channels: Channel[]): AudiencePreview {
@@ -85,7 +83,6 @@ export function preview(spec: AudienceSpec, channels: Channel[]): AudiencePrevie
     excluded,
     noPhone: list.filter((p) => !p.phone).length,
     noSms: list.filter((p) => p.phone && !p.smsOk).length,
-    noPortal: list.filter((p) => !p.portalSub).length,
     unreachable: unreachable.length,
     unreachableList: unreachable,
   };

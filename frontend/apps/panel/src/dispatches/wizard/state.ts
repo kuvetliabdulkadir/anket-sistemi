@@ -41,7 +41,7 @@ export function initialState(meta: WizardMeta): WizardState {
   const invite = meta.templates.find((x) => x.kind === 'invite');
   return {
     surveyId: null, name: '', audience: emptyAudience(),
-    channels: meta.features.smsProvider ? ['sms'] : ['portal'],
+    channels: meta.features.smsProvider ? ['sms'] : [],
     smsTemplateId: invite?.id ?? '', smsText: invite?.text ?? '',
     startMode: 'now', startAt: toLocalInput(tomorrow), endAt: '',
     reminder: { enabled: false, everyDays: 3, maxCount: 2, templateId: meta.templates.find((x) => x.kind === 'reminder')?.id ?? '' },

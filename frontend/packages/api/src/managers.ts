@@ -55,8 +55,7 @@ export interface ManagerQuery {
 /**
  * Davet kuyruğu satırı: davet edildi, bağlantıyı henüz kullanmadı.
  *
- * Portal kaldırıldığı için (karar 2026-11-13) eski portal alanları yerine davetin
- * kendisi veriliyor.
+ * Davetin kendisi veriliyor.
  */
 export interface PendingUser {
   id: string;

@@ -1,5 +1,5 @@
 // Kişi arama + çoklu seçim tablosu (Kişiler sekmesi). Ad veya sicil/cari koduyla aranır; en fazla 50 sonuç.
-// Telefon ve portal hesabı durumu sütunlarda görünür (ulaşılabilirlik için).
+// Telefon durumu sütunda görünür (ulaşılabilirlik için).
 import { useEffect, useState } from 'react';
 import { Check, Minus, Search } from 'lucide-react';
 import { useTranslation } from '@anket/i18n';
@@ -47,7 +47,6 @@ export function PeoplePicker({ selected, onToggle, type }: Props) {
               <th scope="col">{t('wizard.aud.colType')}</th>
               <th scope="col">{t('wizard.aud.colUnit')}</th>
               <th scope="col">{t('wizard.aud.colPhone')}</th>
-              <th scope="col">{t('wizard.aud.colPortal')}</th>
             </tr>
           </thead>
           <tbody>
@@ -60,7 +59,6 @@ export function PeoplePicker({ selected, onToggle, type }: Props) {
                 <td className="muted">{t(`wizard.type.${p.type}`)}</td>
                 <td className="muted">{p.unit}</td>
                 <td><Yes ok={p.hasPhone} label={t(p.hasPhone ? 'wizard.aud.hasPhone' : 'wizard.aud.noPhone')} /></td>
-                <td><Yes ok={p.hasPortal} label={t(p.hasPortal ? 'wizard.aud.hasPortal' : 'wizard.aud.noPortal')} /></td>
               </tr>
             ))}
           </tbody>

@@ -3,7 +3,6 @@
     "noMatch": "Eşleşen seçenek yok."
   },
   "menu": {
-    "pending": "Bekleyen Anketlerim",
     "dashboard": "Genel Bakış",
     "surveys": "Anketlerim",
     "templates": "Şablonlar",
@@ -14,7 +13,6 @@
     "managers": "Yöneticiler ve Yetkiler",
     "settings": "Ayarlar",
     "logs": "İşlem Logları",
-    "groupPersonal": "Bana Özel",
     "groupWork": "Çalışma Alanı",
     "groupDirectory": "Rehber",
     "groupAdmin": "Yönetim",
@@ -38,25 +36,6 @@
     "title": "Bildirimler",
     "markAllRead": "Tümünü okundu işaretle",
     "empty": "Yeni bildiriminiz yok."
-  },
-  "pending": {
-    "title": "Bekleyen Anketlerim",
-    "subtitle": "Doldurmanız beklenen anketler.",
-    "fill": "Doldur",
-    "opened": "Yeni sekmede açıldı.",
-    "popupBlocked": "Tarayıcı yeni sekmeyi engelledi.",
-    "openHere": "Açmak için tıklayın",
-    "inProgress": "Yarım kaldı",
-    "deadline": "{date}",
-    "today": "Bugün {time}",
-    "daysLeft": "{count, plural, one {# gün kaldı} other {# gün kaldı}}",
-    "minutes": "~{count} dk",
-    "anonymous": "Anonim",
-    "named": "İsimli",
-    "note": "Anketler ayrı bir sayfada açılır. Anonim anketlerde cevaplarınız kimseyle eşleştirilmez.",
-    "emptyTitle": "Bekleyen anketiniz yok",
-    "emptyText": "Yeni anket gönderildiğinde burada görünür.",
-    "errorTitle": "Anketler şu an yüklenemedi"
   },
   "placeholder": {
     "title": "Bu ekran hazırlanıyor",
@@ -945,7 +924,6 @@
     },
     "channel": {
       "sms": "SMS",
-      "portal": "Panel bildirimi",
       "whatsapp": "WhatsApp"
     },
     "filter": {
@@ -1052,11 +1030,8 @@
       "colType": "Tür",
       "colUnit": "Birim",
       "colPhone": "Telefon",
-      "colPortal": "Panel hesabı",
       "hasPhone": "Telefonu var",
       "noPhone": "Telefonu yok",
-      "hasPortal": "Panel hesabı var",
-      "noPortal": "Panel hesabı yok",
       "noResult": "Aramaya uyan kişi yok.",
       "more": "{total} kişiden ilk {shown} gösteriliyor. Aramayı daraltın.",
       "exclude": "Hariç tut",
@@ -1081,7 +1056,6 @@
       "excluded": "{count, plural, one {# kişi} other {# kişi}} hariç tutuldu.",
       "noPhone": "{count, plural, one {# kişinin} other {# kişinin}} telefonu yok.",
       "noSms": "{count, plural, one {# kişinin} other {# kişinin}} SMS izni yok.",
-      "noPortal": "{count, plural, one {# kişinin} other {# kişinin}} panel hesabı yok.",
       "unreachable": "Bu {count, plural, one {# kişiye} other {# kişiye}} ulaşılamayacak.",
       "seeList": "Listeyi gör",
       "anon": "Anonim · eşik {count}",
@@ -1090,7 +1064,6 @@
     "ch": {
       "soon": "Yakında",
       "smsText": "Kişinin telefonuna link gider.",
-      "portalText": "Panel hesabı olanların Bekleyen Anketlerim sayfasında görünür.",
       "whatsappText": "Ayarlar'dan açılmadı.",
       "template": "Mesaj şablonu",
       "text": "Mesaj metni",
@@ -1101,9 +1074,7 @@
       "nameNote": "Ad yalnız SMS'te görünür, cevaplarla ilişkilendirilmez.",
       "preview": "Önizleme (örnek değerlerle)",
       "previewLabel": "SMS önizlemesi",
-      "emptyPreview": "Metin boş.",
-      "portalNote": "SMS ve panel bildirimi aynı daveti kullanır; kişi bir yerden doldurunca diğeri de kapanır.",
-      "portalOnlyWarn": "Yalnız panel bildirimi seçili: panel hesabı olmayan {count, plural, one {# kişiye} other {# kişiye}} ulaşılamayacak."
+      "emptyPreview": "Metin boş."
     },
     "sch": {
       "start": "Başlangıç",
@@ -1142,7 +1113,6 @@
       "audience": "Kitle",
       "channels": "Kanallar",
       "sms": "SMS: {people} kişi × {segs} SMS ≈ {total} SMS",
-      "portal": "Panel bildirimi: {people} kişi",
       "time": "Zaman",
       "startNow": "Başlangıç: hemen",
       "startAt": "Başlangıç: {date}",
@@ -1160,8 +1130,7 @@
     },
     "reason": {
       "no_phone": "Telefonu yok",
-      "no_sms": "SMS izni yok",
-      "no_portal": "Panel hesabı yok"
+      "no_sms": "SMS izni yok"
     },
     "unreach": {
       "title": "Ulaşılamayacak kişiler ({count})",
@@ -1435,7 +1404,6 @@
       "npsMax": "Düşük puan: tavsiye en fazla",
       "scaleMax": "Düşük puan: memnuniyet en fazla",
       "followUpNoPerm": "Takip listesini görmek için Müşteri takibi yetkisi gerekir.",
-      "noPortal": "Panel bildirimi yok: müşterilerin panel hesabı olmaz.",
       "sentence": "{event} olayında, {scope} için, {delay}, {freq}, isimli, SMS ile.",
       "sumFrequency": "aynı kişiye {count} günde en fazla bir kez",
       "sumNoFrequency": "sıklık sınırı olmadan",
@@ -2214,10 +2182,6 @@
         "pick": "Seçin",
         "remove": "Koşulu kaldır",
         "add": "Koşul ekle",
-        "portal": {
-          "yes": "Bağlı",
-          "no": "Yok"
-        },
         "count": "Şu an {count, plural, one {# kişi} other {# kişi}}",
         "show": "Kişileri gör",
         "hide": "Gizle",

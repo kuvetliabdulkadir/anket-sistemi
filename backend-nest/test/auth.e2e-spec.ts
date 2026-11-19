@@ -293,7 +293,7 @@ describe('oturum', () => {
   it('/api/me oturumdaki kişiyi döner', async () => {
     const c = await giris(ADMIN);
     const res = await sunucu.get('/api/me').set('Cookie', c).expect(200);
-    expect(res.body).toMatchObject({ name: 'E2E Yönetici', isAdmin: true, pendingCount: 0 });
+    expect(res.body).toMatchObject({ name: 'E2E Yönetici', isAdmin: true });
     expect(res.body.permissions.length).toBeGreaterThan(0);
   });
 

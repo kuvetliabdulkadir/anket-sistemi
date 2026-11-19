@@ -26,7 +26,6 @@ interface Me {
   packageName: string | null;
   isAdmin: boolean;
   permissions: string[];
-  pendingCount: number;
   /** 2FA kurulu mu (Adım 8'de ekranlarda kullanılacak). */
   totpEnabled: boolean;
   /** Geçici parola: ekran parola değiştirmeye yönlendirir. */
@@ -68,9 +67,6 @@ export class MeController {
       packageName: yetki.packageName,
       isAdmin: user.isSuperAdmin,
       permissions: yetki.permissions,
-      // Bekleyen anket sayısı: iam.users ile people.persons arasında bağ olmadığı için
-      // şimdilik 0. "Bekleyen Anketlerim" sonraki fazda bağlanacak.
-      pendingCount: 0,
       totpEnabled: user.totpConfirmed,
       mustChangePassword: user.mustChangePassword,
       // Hassas izni olup TOTP kurmamış kullanıcı o izinleri kullanamaz (permission.guard).

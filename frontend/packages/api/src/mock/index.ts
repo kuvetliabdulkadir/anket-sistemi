@@ -27,7 +27,6 @@ import { categoryAdminHandlers, messageTemplateHandlers, reportTagHandlers } fro
 import { auditHandlers } from './handlers/audit';
 
 export { FILL_SCENARIOS } from './handlers/fill';
-export { makePortalCode } from './handlers/panel';
 export { units } from './data/org';
 export { people } from './data/people';
 
@@ -37,7 +36,7 @@ export { people } from './data/people';
 const GROUPS: Array<[string, RequestHandler[]]> = [
   ['fill', fillHandlers], // anket doldurma: /api/f/*
   ['me', panelHandlers], // oturum sahibi: /api/me, çıkış
-  ['meExtras', panelExtraHandlers], // Bekleyen Anketlerim + bildirimler (backend'de yok)
+  ['meExtras', panelExtraHandlers], // bildirimler (backend'de yok)
   ['categories', [...surveyCategoryHandlers, ...categoryAdminHandlers]], // anket kategorileri: seçici + Ayarlar (Faz 2'de gerçek)
   ['surveys', [...surveyListHandlers, ...surveyHandlers]], // anketler + soru bankası + /meta/survey (Faz 2'de gerçek)
   ['templates', templateHandlers], // Faz 2 / 2.9'da gerçek

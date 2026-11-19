@@ -1,11 +1,6 @@
 // Kişiler API'si — tasarım 7.6.1 ve 7.6.4. Yönetici yalnız KENDİ kapsamındaki birimlerin kişilerini görür.
 // Telefon varsayılan maskeli gelir ("•••• 1234"); açık hali özel izinle istenir ve her açılış loglanır.
 // Kayıt bütünlüğü sunucuda uygulanır; arayüz "checkDuplicates" ile sonucu kaydetmeden önce gösterir.
-//
-// PORTAL KALDIRILDI (karar 2026-11-05/11): sistem portalın içine gömülmüyor, kendi giriş
-// paneli var. Bu yüzden kişide portal kimliği (portalSub) ve "portalı var mı" (hasPortal)
-// alanları YOK; "panele giren kullanıcı = hangi kişi" bağı sunucuda people.persons.user_id
-// kolonunda duruyor ve arayüze kişi alanı olarak çıkmıyor.
 import { apiFetch } from './client';
 import type { PersonType } from './dispatchWizard';
 

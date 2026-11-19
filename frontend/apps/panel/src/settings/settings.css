@@ -76,14 +76,6 @@
 .setret li:first-child { border-top: none; padding-top: 0; }
 .setret label { display: flex; flex-direction: column; gap: 2px; }
 
-/* Portal */
-.setkeys { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.setkeys li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.setsecretbox { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); background: var(--field); }
-.setsecretbox code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14px; user-select: all; }
-.setchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
-.setchips li { display: inline-flex; align-items: center; gap: 2px; padding: 2px 2px 2px 10px; border-radius: 999px; background: var(--field); font-size: 13px; }
-
 /* Olay içe aktarma */
 .evmap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 

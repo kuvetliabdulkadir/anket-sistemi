@@ -101,8 +101,7 @@
     "title": "Teşekkür ederiz.",
     "saved": "Cevaplarınız kaydedildi.",
     "anonymous": "Cevaplarınız raporlarda adınızla gösterilmez.",
-    "close": "Bu sayfayı kapatabilirsiniz.",
-    "backToPortal": "Panele Dön"
+    "close": "Bu sayfayı kapatabilirsiniz."
   },
   "uncertain": {
     "title": "Cevabınızın ulaştığını doğrulayamadık",
@@ -148,11 +147,7 @@
     },
     "supportCode": "Kod: {code}",
     "continueHere": "Bu Cihazda Devam Et",
-    "tryAgain": "Tekrar Dene",
-    "portal_link": {
-      "title": "Bu bağlantı artık geçerli değil",
-      "text": "Panelden açılan bağlantılar tek kullanımlıktır ve kısa süre geçerlidir. Anketi panelin Bekleyen Anketlerim sayfasından yeniden açın."
-    }
+    "tryAgain": "Tekrar Dene"
   },
   "takeover": {
     "title": "Bu cihazda devam et",
@@ -161,8 +156,6 @@
     "codeLabel": "6 haneli kod",
     "verify": "Doğrula",
     "wrongCode": "Kod hatalı. {remaining} deneme hakkınız kaldı.",
-    "portalText": "Diğer cihazdaki oturum kapanacak. Devam edilsin mi?",
-    "portalOk": "Devam Et",
     "locked": "Bu kodun deneme hakkı doldu. Yeni kodu yarın isteyebilirsiniz.",
     "expired": "Kodun süresi doldu ya da kod kullanıldı. Yeni kodu yarın isteyebilirsiniz.",
     "limit": "Bugün için kod hakkınız doldu. Yarın tekrar deneyebilirsiniz.",
@@ -174,8 +167,7 @@
   },
   "demo": {
     "title": "Tanıtım senaryoları",
-    "text": "Her bağlantı doldurma ekranının bir durumunu açar. Veriler sayfa yenilenince başa döner.",
-    "portalCode": "Panelden gelme (tek kullanımlık kod)"
+    "text": "Her bağlantı doldurma ekranının bir durumunu açar. Veriler sayfa yenilenince başa döner."
   },
   "preview": {
     "band": "Önizleme — cevaplar kaydedilmez."

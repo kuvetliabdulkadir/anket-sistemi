@@ -86,7 +86,6 @@ export function FillFlow({ token, backend, onAnswersChange }: Props) {
   const lastProgress = useRef({ pos: -1, pct: 0 });
 
   const survey = res?.survey;
-  const fromPortal = !!res?.fromPortal;
 
   /* ---------- Sayfalar ---------- */
   // Müşteri anketinde sona eklenen "iletişime geçelim mi?" sorusu
@@ -429,14 +428,12 @@ export function FillFlow({ token, backend, onAnswersChange }: Props) {
         <StatusScreen
           kind={status}
           date={status === 'not_started' ? res?.opensAt : res?.closedAt}
-          fromPortal={fromPortal}
           onRetry={load}
           onContinueHere={() => setTakeoverOpen(true)}
         />
         <TakeoverSheet
           open={takeoverOpen}
           token={token}
-          fromPortal={fromPortal}
           phoneLast4={res?.phoneLast4}
           onClose={() => setTakeoverOpen(false)}
           onDone={() => {
@@ -467,7 +464,7 @@ export function FillFlow({ token, backend, onAnswersChange }: Props) {
     );
   }
 
-  if (phase === 'thanks') return <ThanksScreen privacy={survey.privacy} text={survey.thankYouText} fromPortal={fromPortal} />;
+  if (phase === 'thanks') return <ThanksScreen privacy={survey.privacy} text={survey.thankYouText} />;
   if (phase === 'uncertain') return <UncertainScreen checking={submitting} onCheck={checkUncertain} />;
 
   if (phase === 'review') {

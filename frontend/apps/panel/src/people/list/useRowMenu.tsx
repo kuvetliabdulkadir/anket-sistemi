@@ -1,5 +1,5 @@
 // Kişi satırının ⋯ menüsü: Düzenle, Gruba ekle (alt menü: statik gruplar), Pasife al / Aktifleştir, Geçmişi gör.
-// Kaynağı entegrasyon/portal olan kişi buradan pasife alınamaz (kaynağında kapatılmalı); menüde açıklamayla kapalı görünür.
+// Kaynağı entegrasyon olan kişi buradan pasife alınamaz (kaynağında kapatılmalı); menüde açıklamayla kapalı görünür.
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { History, Pencil, UserCheck, UserMinus, UsersRound } from 'lucide-react';

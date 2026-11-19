@@ -1,7 +1,7 @@
 // Tanıtım senaryo sayfası (tasarım 11.2): her bağlantı doldurma ekranının bir durumunu açar.
 // Gerçek sürümde görünmez (VITE_API_MODE=live ya da VITE_DEMO=false).
 import { ChevronRight } from 'lucide-react';
-import { FILL_SCENARIOS, makePortalCode } from '@anket/api/mock';
+import { FILL_SCENARIOS } from '@anket/api/mock';
 import { useTranslation } from '@anket/i18n';
 import { Layout } from './components/Layout';
 
@@ -19,11 +19,6 @@ export function DemoPage() {
             <ChevronRight size={18} aria-hidden="true" />
           </a>
         ))}
-        {/* Portal kodu 60 sn geçerli; bu yüzden tıklama anında üretilir */}
-        <a className="demo-link" href="/p/" onClick={(e) => { e.preventDefault(); location.href = `/p/${makePortalCode(60_000)}`; }}>
-          <span>{t('demo.portalCode')}</span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </a>
       </nav>
     </Layout>
   );

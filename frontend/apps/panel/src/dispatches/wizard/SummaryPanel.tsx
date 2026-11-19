@@ -1,5 +1,5 @@
 // Seçim özeti (yapışkan sağ panel; telefonda altta açılır çekmece): tekil kişi sayısı, kaynağa göre dağılım,
-// çift seçilenler, hariçler, telefonu/izni/portal hesabı olmayanlar, ulaşılamayanlar, gizlilik + eşik.
+// çift seçilenler, hariçler, telefonu/izni olmayanlar, ulaşılamayanlar, gizlilik + eşik.
 // Kitle hesaplanırken sayı yerine dönen ikon gösterilir.
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, Loader2, ShieldCheck, TriangleAlert, UserRound, Users } from 'lucide-react';
@@ -26,7 +26,6 @@ export function SummaryPanel({ s, meta, preview: pv, loading }: Props) {
   const sv = meta.surveys.find((x) => x.id === s.surveyId);
   const empty = audienceEmpty(s.audience);
   const sms = s.channels.includes('sms');
-  const portalOnly = s.channels.length === 1 && s.channels[0] === 'portal';
 
   const total = loading && !pv ? <Loader2 size={18} className="ui-spin" aria-label={t('wizard.sum.calculating')} /> : nf.format(empty ? 0 : pv?.total ?? 0);
 
@@ -50,7 +49,6 @@ export function SummaryPanel({ s, meta, preview: pv, loading }: Props) {
           <ul className="wz-sum__warn">
             {sms && pv.noPhone > 0 && <li><TriangleAlert size={14} aria-hidden="true" />{t('wizard.sum.noPhone', { count: pv.noPhone })}</li>}
             {sms && pv.noSms > 0 && <li><TriangleAlert size={14} aria-hidden="true" />{t('wizard.sum.noSms', { count: pv.noSms })}</li>}
-            {portalOnly && pv.noPortal > 0 && <li><TriangleAlert size={14} aria-hidden="true" />{t('wizard.sum.noPortal', { count: pv.noPortal })}</li>}
           </ul>
           {pv.unreachable > 0 && (
             <p className="wz-sum__unreach">

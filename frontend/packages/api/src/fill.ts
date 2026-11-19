@@ -11,10 +11,6 @@ export const fillApi = {
   /** Linkin durumunu ve anketi getirir */
   resolve: (token: string) => apiFetch<FillResolveResponse>(`/f/${token}`),
 
-  /** Portal kodunu davet oturumuna çevirir; karşılığında doldurma token'ı döner */
-  exchange: (code: string) =>
-    apiFetch<{ token: string }>(`/f/exchange`, { method: 'POST', body: { code } }),
-
   /** "Aynı anda tek cihaz" kilidini alır */
   acquireLease: (token: string) =>
     apiFetch<{ leaseId: string }>(`/f/${token}/lease`, { method: 'POST' }),

@@ -160,7 +160,7 @@ export const peopleHandlers = [
     if (c.similar.length && !b.reason?.trim()) return HttpResponse.json({ code: 'PERSON_SIMILAR' }, { status: 409 });
     const p: MockPerson = {
       id: `p${people.length + 1}-${Date.now().toString(36)}`, firstName: c.normalized.firstName, lastName: c.normalized.lastName,
-      type: b.type as MockPerson['type'], unitId: b.unitId, phone: c.normalized.phone, externalRef: b.externalRef.trim(), portalSub: null,
+      type: b.type as MockPerson['type'], unitId: b.unitId, phone: c.normalized.phone, externalRef: b.externalRef.trim(),
       source: 'manual', smsOk: b.smsOk, whatsappOk: b.whatsappOk, email: b.email.trim() || null, active: true, updatedAt: now(), version: 1,
     };
     people.push(p);

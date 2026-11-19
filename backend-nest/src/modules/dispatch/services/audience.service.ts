@@ -98,7 +98,6 @@ export class AudienceService {
         type: p.type,
         unit: p.unit_name,
         hasPhone: p.phone_last4 !== null,
-        hasPortal: false,
       })),
       total,
     };

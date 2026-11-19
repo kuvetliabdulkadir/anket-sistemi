@@ -1,12 +1,11 @@
-// Adım 3 — Kanal: SMS, Portal (Bekleyen Anketlerim), WhatsApp (Ayarlardan açılmadıysa soluk + "Yakında").
-// En az bir kanal seçilmeli. SMS ve portal aynı daveti kullanır: kişi bir yerden doldurunca diğeri kapanır.
+// Adım 3 — Kanal: SMS, WhatsApp (Ayarlardan açılmadıysa soluk + "Yakında").
+// En az bir kanal seçilmeli.
 import type { ComponentType } from 'react';
-import { Inbox, MessageCircle, MessageSquare } from 'lucide-react';
+import { MessageCircle, MessageSquare } from 'lucide-react';
 import type { AudiencePreview, Channel, Me, WizardMeta } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Badge } from '@anket/ui';
 import { can } from '../../auth';
-import { Note } from '../../components/formBits';
 import { SmsComposer } from './SmsComposer';
 import type { WizardState } from './state';
 
@@ -19,14 +18,13 @@ interface Props {
   onChange: (next: WizardState) => void;
 }
 
-const ICONS: Record<Channel, ComponentType<{ size?: number }>> = { sms: MessageSquare, portal: Inbox, whatsapp: MessageCircle };
+const ICONS: Record<Channel, ComponentType<{ size?: number }>> = { sms: MessageSquare, whatsapp: MessageCircle };
 
 export function StepChannel({ s, meta, me, preview, errors, onChange }: Props) {
   const { t } = useTranslation('panel');
   const sv = meta.surveys.find((x) => x.id === s.surveyId);
   const allowed: Record<Channel, boolean> = {
     sms: can(me, 'channel.sms') && meta.features.smsProvider,
-    portal: can(me, 'channel.portal'),
     whatsapp: meta.features.whatsapp && can(me, 'channel.whatsapp'),
   };
   const flip = (c: Channel) =>
@@ -55,7 +53,7 @@ export function StepChannel({ s, meta, me, preview, errors, onChange }: Props) {
     <section className="st-card" aria-labelledby="wz-h3">
       <h2 id="wz-h3" className="st-card__title">{t('wizard.step.channel')}</h2>
       <div className="wz-chcards" role="group" aria-label={t('wizard.step.channel')}>
-        {(['sms', 'portal', 'whatsapp'] as Channel[]).map(card)}
+        {(['sms', 'whatsapp'] as Channel[]).map(card)}
       </div>
       {errors.channels && <p className="form-error" role="alert">{t(`wizard.err.${errors.channels}`)}</p>}
 
@@ -71,10 +69,6 @@ export function StepChannel({ s, meta, me, preview, errors, onChange }: Props) {
           error={errors.smsText}
           onChange={(p) => onChange({ ...s, ...p })}
         />
-      )}
-      {s.channels.includes('portal') && <Note>{t('wizard.ch.portalNote')}</Note>}
-      {s.channels.length === 1 && s.channels[0] === 'portal' && preview && preview.noPortal > 0 && (
-        <Note tone="warn">{t('wizard.ch.portalOnlyWarn', { count: preview.noPortal })}</Note>
       )}
     </section>
   );

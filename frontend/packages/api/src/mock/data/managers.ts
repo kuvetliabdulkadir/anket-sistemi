@@ -10,7 +10,7 @@ export const CATALOG: PermissionCatalog = {
       id: 'dispatch',
       perms: [
         { code: 'dispatch.send', sensitive: false }, { code: 'automation.manage', sensitive: false }, { code: 'customer.followup', sensitive: true },
-        { code: 'channel.sms', sensitive: false }, { code: 'channel.portal', sensitive: false }, { code: 'channel.whatsapp', sensitive: false },
+        { code: 'channel.sms', sensitive: false }, { code: 'channel.whatsapp', sensitive: false },
         { code: 'dispatch.named', sensitive: true },
       ],
     },
@@ -29,7 +29,7 @@ export const SENSITIVE = new Set<Permission>(CATALOG.groups.flatMap((g) => g.per
 
 export type StoredPackage = Omit<RolePackage, 'userCount'>;
 
-const IK: Permission[] = ['survey.create', 'template.save', 'survey.import', 'dispatch.send', 'automation.manage', 'channel.sms', 'channel.portal',
+const IK: Permission[] = ['survey.create', 'template.save', 'survey.import', 'dispatch.send', 'automation.manage', 'channel.sms',
   'dispatch.named', 'customer.followup', 'report.view', 'report.export', 'report.rawComments', 'report.respondentList', 'report.questionRespondents', 'people.manage', 'people.import', 'groups.manage'];
 
 export const packages: StoredPackage[] = [
@@ -47,7 +47,6 @@ export interface StoredManager {
   id: string;
   name: string;
   email: string;
-  portalSub: string;
   parentId: string | null;
   isAdmin: boolean;
   packageId: string | null;
@@ -58,8 +57,6 @@ export interface StoredManager {
   status: ManagerStatus;
   lastLoginAt: string | null;
   firstLoginAt: string;
-  portalTitle: string | null;
-  portalUnit: string | null;
   transfers: { at: string; from: string; to: string; count: number }[];
   version: number;
 }
@@ -67,11 +64,11 @@ export interface StoredManager {
 const ago = (h: number) => new Date(Date.now() - h * 3600000).toISOString();
 const ALL_TYPES: ManagerScope['types'] = ['employee', 'customer', 'stakeholder'];
 
-type Seed = Pick<StoredManager, 'id' | 'name' | 'portalSub'> & Partial<StoredManager>;
+type Seed = Pick<StoredManager, 'id' | 'name'> & Partial<StoredManager>;
 const make = (s: Seed): StoredManager => ({
   email: '', parentId: null, isAdmin: false, packageId: null, extra: [], removed: [], sensitiveUntil: {},
   scope: { unitIds: [], types: ALL_TYPES }, status: 'active', lastLoginAt: ago(30), firstLoginAt: ago(24 * 90),
-  portalTitle: null, portalUnit: null, transfers: [], version: 1, ...s,
+  transfers: [], version: 1, ...s,
 });
 
 // Kapsam: seçilen birimler; her biri alt birimlerini (sonradan eklenenler dahil) kapsar.
@@ -79,28 +76,28 @@ const make = (s: Seed): StoredManager => ({
 const ALL_UNITS = ['u1'];
 
 export const managers: StoredManager[] = [
-  make({ id: 'u-admin', name: 'Abdulkadir K.', email: 'admin@ozbag.example', portalSub: 'P-0001', isAdmin: true, lastLoginAt: ago(0.2), scope: { unitIds: ALL_UNITS, types: ALL_TYPES } }),
-  make({ id: 'u-ik', name: 'Ayşe Kaya', email: 'ayse.kaya@ozbag.example', portalSub: 'P-0107', parentId: 'u-admin', packageId: 'pkg-ik',
+  make({ id: 'u-admin', name: 'Abdulkadir K.', email: 'admin@ozbag.example', isAdmin: true, lastLoginAt: ago(0.2), scope: { unitIds: ALL_UNITS, types: ALL_TYPES } }),
+  make({ id: 'u-ik', name: 'Ayşe Kaya', email: 'ayse.kaya@ozbag.example', parentId: 'u-admin', packageId: 'pkg-ik',
     sensitiveUntil: { 'dispatch.named': null, 'customer.followup': null }, lastLoginAt: ago(1),
     scope: { unitIds: ALL_UNITS, types: ALL_TYPES } }),
-  make({ id: 'u-birim', name: 'Mehmet Ak', email: 'mehmet.ak@ozbag.example', portalSub: 'P-0230', parentId: 'u-ik', packageId: 'pkg-dir', lastLoginAt: ago(26),
+  make({ id: 'u-birim', name: 'Mehmet Ak', email: 'mehmet.ak@ozbag.example', parentId: 'u-ik', packageId: 'pkg-dir', lastLoginAt: ago(26),
     scope: { unitIds: ['u4'], types: ['employee'] } }),
-  make({ id: 'u-4', name: 'Selin Doğan', email: 'selin.dogan@ozbag.example', portalSub: 'P-0145', parentId: 'u-ik', packageId: 'pkg-report', lastLoginAt: ago(72),
+  make({ id: 'u-4', name: 'Selin Doğan', email: 'selin.dogan@ozbag.example', parentId: 'u-ik', packageId: 'pkg-report', lastLoginAt: ago(72),
     scope: { unitIds: ['u3'], types: ['employee'] } }),
-  make({ id: 'u-5', name: 'Burak Çelik', email: 'burak.celik@ozbag.example', portalSub: 'P-0312', parentId: 'u-admin', packageId: 'pkg-dealer', lastLoginAt: ago(5),
+  make({ id: 'u-5', name: 'Burak Çelik', email: 'burak.celik@ozbag.example', parentId: 'u-admin', packageId: 'pkg-dealer', lastLoginAt: ago(5),
     scope: { unitIds: ['u20'], types: ['customer', 'stakeholder'] } }),
-  make({ id: 'u-6', name: 'Elif Arslan', email: 'elif.arslan@ozbag.example', portalSub: 'P-0318', parentId: 'u-5', packageId: 'pkg-dealer', lastLoginAt: ago(50),
+  make({ id: 'u-6', name: 'Elif Arslan', email: 'elif.arslan@ozbag.example', parentId: 'u-5', packageId: 'pkg-dealer', lastLoginAt: ago(50),
     scope: { unitIds: ['u21'], types: ['customer'] } }),
-  make({ id: 'u-7', name: 'Oğuz Kurt', email: 'oguz.kurt@ozbag.example', portalSub: 'P-0322', parentId: 'u-5', packageId: 'pkg-dealer', lastLoginAt: ago(200),
+  make({ id: 'u-7', name: 'Oğuz Kurt', email: 'oguz.kurt@ozbag.example', parentId: 'u-5', packageId: 'pkg-dealer', lastLoginAt: ago(200),
     scope: { unitIds: ['u22'], types: ['customer', 'stakeholder'] } }),
-  make({ id: 'u-8', name: 'Murat Koç', email: 'murat.koc@ozbag.example', portalSub: 'P-0201', parentId: 'u-ik', packageId: 'pkg-full', removed: ['automation.manage'], lastLoginAt: ago(8),
+  make({ id: 'u-8', name: 'Murat Koç', email: 'murat.koc@ozbag.example', parentId: 'u-ik', packageId: 'pkg-full', removed: ['automation.manage'], lastLoginAt: ago(8),
     scope: { unitIds: ['u4'], types: ['employee'] } }),
-  make({ id: 'u-9', name: 'Derya Polat', email: 'derya.polat@ozbag.example', portalSub: 'P-0150', parentId: 'u-ik', packageId: 'pkg-ik', removed: ['automation.manage', 'customer.followup', 'dispatch.named'],
+  make({ id: 'u-9', name: 'Derya Polat', email: 'derya.polat@ozbag.example', parentId: 'u-ik', packageId: 'pkg-ik', removed: ['automation.manage', 'customer.followup', 'dispatch.named'],
     lastLoginAt: ago(3), scope: { unitIds: ['u3'], types: ['employee'] } }),
-  make({ id: 'u-10', name: 'Can Yıldız', email: 'can.yildiz@ozbag.example', portalSub: 'P-0119', parentId: 'u-ik', packageId: 'pkg-report', status: 'inactive', lastLoginAt: ago(24 * 60),
+  make({ id: 'u-10', name: 'Can Yıldız', email: 'can.yildiz@ozbag.example', parentId: 'u-ik', packageId: 'pkg-report', status: 'inactive', lastLoginAt: ago(24 * 60),
     scope: { unitIds: ['u10'], types: ['employee'] } }),
-  make({ id: 'u-11', name: 'Gizem Şahin', email: '', portalSub: 'P-0410', status: 'pending', lastLoginAt: ago(1), firstLoginAt: ago(1), portalTitle: 'Kalite Uzmanı', portalUnit: 'Kalite' }),
-  make({ id: 'u-12', name: 'Hakan Öztürk', email: '', portalSub: 'P-0415', status: 'pending', lastLoginAt: ago(20), firstLoginAt: ago(20), portalTitle: 'Bölge Satış Müdürü', portalUnit: 'İç Anadolu Bölgesi' }),
+  make({ id: 'u-11', name: 'Gizem Şahin', email: '', status: 'pending', lastLoginAt: ago(1), firstLoginAt: ago(1) }),
+  make({ id: 'u-12', name: 'Hakan Öztürk', email: '', status: 'pending', lastLoginAt: ago(20), firstLoginAt: ago(20) }),
 ];
 
 /** Bugün geçerli yetkiler: admin hepsi; değilse paket + ek − çıkarılan; süresi dolmuş hassas izin düşer; pasif/onaysız kişide yok */

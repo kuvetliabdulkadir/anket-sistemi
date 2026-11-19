@@ -28,9 +28,6 @@ export const PERMISSION_CATALOG: readonly PermissionDef[] = [
   { code: 'automation.manage', group: 'dispatch', sensitive: false, note: 'Otomatik gönderim kurar' },
   { code: 'customer.followup', group: 'dispatch', sensitive: true, note: 'Müşteri takip araması yapar (kişi bilgisi görür)' },
   { code: 'channel.sms', group: 'dispatch', sensitive: false, note: 'SMS kanalını kullanır' },
-  // channel.portal sözleşmede duruyor: portal girişi kaldırıldı ama kanal kodu frontend'de
-  // hâlâ tanımlı, kaldırmak sözleşmeyi bozar (gereksiz kod değişikliği yapılmaz).
-  { code: 'channel.portal', group: 'dispatch', sensitive: false, note: 'Portal kanalını kullanır' },
   { code: 'channel.whatsapp', group: 'dispatch', sensitive: false, note: 'WhatsApp kanalını kullanır' },
   { code: 'dispatch.named', group: 'dispatch', sensitive: true, note: 'İsimli anket gönderir' },
 

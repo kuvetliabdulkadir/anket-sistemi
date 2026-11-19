@@ -34,7 +34,7 @@
   max-width: 1280px;
   margin: 0 auto;
 }
-/* Yalnız Bekleyen Anketlerim gören çalışan: dar, tek sütun */
+/* Menüsü olmayan çalışan: dar, tek sütun */
 .content--narrow {
   max-width: 880px;
 }
@@ -44,20 +44,15 @@
   min-height: calc(100vh - 56px - 48px); /* üst bar + içerik dolgusu */
   justify-content: center;
 }
-/* Sayfa içinde bir sarmalayıcıya gömülü tam sayfa durum kutusu (Şablonlar, Bekleyen
-   Anketlerim). Yukarıdaki kural yalnız .content'in DOĞRUDAN çocuğunu ortalar; bu sayfalarda
-   kutu .pending / .tlayout__main içinde durduğu için tepeye yapışıyordu.
+/* Sayfa içinde bir sarmalayıcıya gömülü tam sayfa durum kutusu (Şablonlar).
+   Yukarıdaki kural yalnız .content'in DOĞRUDAN çocuğunu ortalar; bu sayfada
+   kutu .tlayout__main içinde durduğu için tepeye yapışıyordu.
    Üstte kalan başlık/sekme yüksekliği --state-fill-offset ile düşülür. */
 .state-fill {
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: calc(100vh - 56px - 48px - var(--state-fill-offset, 96px));
-}
-/* Bekleyen Anketlerim'de başlığın altında bir de alt başlık var; kutunun tepesi o kadar
-   aşağı ittiği için pay iki katı düşülür, yoksa kutu ortanın altında kalıyor. */
-.pending .state-fill {
-  --state-fill-offset: 160px;
 }
 /* Panel iskeleti olmadan (oturum yüklenemedi) gösterilen tam ekran hata/yükleniyor */
 .app-fallback {
@@ -175,31 +170,10 @@ a { text-decoration: none; }
 .nav-item__label {
   flex: 1;
 }
-.nav-item__count {
-  min-width: 22px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--primary);
-  color: var(--on-primary);
-  font-size: 12px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
 .is-collapsed .nav-item {
   justify-content: center;
   padding: 0;
   position: relative;
-}
-.is-collapsed .nav-item__count {
-  position: absolute;
-  top: 2px;
-  right: 6px;
-  min-width: 16px;
-  height: 16px;
-  font-size: 10px;
 }
 .sidebar__toggle {
   margin-top: 12px;
@@ -406,68 +380,6 @@ a { text-decoration: none; }
   color: var(--text-3);
 }
 
-/* --- Bekleyen Anketlerim --- */
-.pending__list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.pending-card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 18px 20px;
-}
-.pending-card__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-.pending-card__title {
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 600;
-  margin: 0;
-}
-.pending-card__desc {
-  margin: 4px 0 0;
-  color: var(--text-2);
-}
-.pending-card__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 18px;
-  margin-top: 12px;
-  color: var(--text-2);
-}
-.pending-card__meta > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.pending-card__meta .is-urgent {
-  color: var(--warning);
-}
-.pending-card__foot {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-top: 14px;
-}
-.pending-card__foot a {
-  color: var(--primary);
-}
-.pending__note {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 16px 0 0;
-  color: var(--text-2);
-  font-size: 13px;
-}
 
 /* --- Ortak sayfa parçaları --- */
 .page-head {
@@ -864,10 +776,6 @@ a { text-decoration: none; }
   }
   .content {
     padding: 16px;
-  }
-  .pending-card__foot {
-    flex-direction: column;
-    align-items: stretch;
   }
   .source-grid {
     grid-template-columns: 1fr;

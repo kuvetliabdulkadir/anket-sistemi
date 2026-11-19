@@ -1,6 +1,6 @@
 // Gönderim hücreleri (liste, detay ve Genel Bakış ortak): durum rozeti, kanal ikonları, teslim, katılım.
 // Kilit kuralı (K16): sonuçlar eşik altındaysa katılım sayısı yok, yalnız "Kilitli".
-import { Inbox, MessageCircle, MessageSquare } from 'lucide-react';
+import { MessageCircle, MessageSquare } from 'lucide-react';
 import type { Channel, WaveStatus, WaveSummary } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Badge, type Tone } from '@anket/ui';
@@ -27,7 +27,7 @@ export function WaveStatusBadge({ status }: { status: WaveStatus }) {
   );
 }
 
-const CHANNEL_ICON = { sms: MessageSquare, portal: Inbox, whatsapp: MessageCircle } as const;
+const CHANNEL_ICON = { sms: MessageSquare, whatsapp: MessageCircle } as const;
 
 export function Channels({ channels }: { channels: Channel[] }) {
   const { t } = useTranslation('panel');

@@ -21,7 +21,7 @@ export function can(me: Me | undefined, perm: Permission | Permission[]): boolea
   return list.some((p) => me.permissions.includes(p));
 }
 
-/** Herhangi bir yönetim yetkisi var mı (yoksa yalnız Bekleyen Anketlerim görünür) */
+/** Herhangi bir yönetim yetkisi var mı (yoksa menü ve yönetim sayfaları görünmez) */
 export function hasManagement(me: Me | undefined): boolean {
   return !!me && (me.isAdmin || me.permissions.length > 0);
 }

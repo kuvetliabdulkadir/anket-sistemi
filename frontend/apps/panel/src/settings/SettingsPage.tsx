@@ -7,7 +7,7 @@
 //   SettingsCard.tsx    başlık + alanlar + kendi Kaydet düğmesi
 //   tabs.ts             sekme listesi (adres, ikon, kim görür)
 //   settings.css        bu ekranın stilleri
-//   general/ sms/ templates/ fill/ portal/ sources/ retention/ tags/ categories/   sekmeler
+//   general/ sms/ templates/ fill/ sources/ retention/ tags/ categories/   sekmeler
 import { Select } from '../components/Select';
 import { useCallback, useRef, useState } from 'react';
 import { Navigate, NavLink, useNavigate, useParams } from 'react-router';

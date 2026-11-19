@@ -29,26 +29,6 @@ const drafts = new Map<string, { answers: Answers; other: OtherTexts; position: 
 ]);
 // Devralma yapılmış token'lar
 const takenOver = new Set<string>();
-// Kullanılmış portal kodları (tek kullanım). Tanıtımda tüm sekmeler görsün diye tarayıcıda tutulur;
-// gerçekte bu kontrol sunucudadır. İçinde kişisel bilgi yok, yalnız kod.
-const USED_KEY = 'anket-demo-used-codes';
-const usedCodes = {
-  has(code: string) {
-    try {
-      return (JSON.parse(localStorage.getItem(USED_KEY) ?? '[]') as string[]).includes(code);
-    } catch {
-      return false;
-    }
-  },
-  add(code: string) {
-    try {
-      const list = JSON.parse(localStorage.getItem(USED_KEY) ?? '[]') as string[];
-      localStorage.setItem(USED_KEY, JSON.stringify([...list.slice(-50), code]));
-    } catch {
-      /* yazılamazsa yalnız süre kontrolü kalır */
-    }
-  },
-};
 // Kullanılmış tekillik anahtarları (çift gönderim engeli)
 const usedKeys = new Set<string>();
 
@@ -78,8 +58,6 @@ function resolve(token: string): FillResolveResponse {
     case 'demo-kapatildi':
       return { status: 'closed' };
     default:
-      // Portal koduyla gelen geçici token'lar "portal-" ile başlar
-      if (token.startsWith('portal-')) return { status: 'ok', survey: engagementSurvey, fromPortal: true };
       return { status: 'invalid' };
   }
 }
@@ -92,19 +70,6 @@ export const fillHandlers = [
     if (token === 'demo-baglanti') return HttpResponse.error(); // ağ hatası taklidi
     if (token === 'demo-sunucu') return HttpResponse.json({ code: 'SERVER_ERROR' }, { status: 500 });
     return HttpResponse.json(resolve(token));
-  }),
-
-  // Portal kodu → doldurma token'ı. Kod 60 sn geçerli ve TEK KULLANIMLIK:
-  // ağ sekmesinden veya geçmişten kopyalanan kod ikinci kez çalışmaz.
-  http.post('/api/f/exchange', async ({ request }) => {
-    const { code } = (await request.json()) as { code: string };
-    await delay(300);
-    const m = /^pk([a-z0-9]{8})[a-z0-9]{6}$/.exec(code ?? '');
-    if (!m) return HttpResponse.json({ code: 'CODE_INVALID' }, { status: 400 });
-    if (usedCodes.has(code)) return HttpResponse.json({ code: 'CODE_USED' }, { status: 410 });
-    if (Date.now() > parseInt(m[1], 36)) return HttpResponse.json({ code: 'CODE_EXPIRED' }, { status: 410 });
-    usedCodes.add(code);
-    return HttpResponse.json({ token: `portal-${code}` });
   }),
 
   // Tek cihaz kilidi
@@ -122,8 +87,8 @@ export const fillHandlers = [
   http.post('/api/f/:token/takeover/verify', async ({ params, request }) => {
     const { code } = (await request.json()) as { code: string };
     await delay(400);
-    // Portaldan gelen kişide kod istenmez ('portal'); SMS'le gelende tanıtım kodu 123456
-    if (code !== '123456' && code !== 'portal') {
+    // Tanıtım kodu 123456
+    if (code !== '123456') {
       // Gerçek sunucu gibi kalan hakkı da söyler (5 deneme; tanıtımda kilitlenmez)
       return HttpResponse.json({ code: 'TAKEOVER_CODE_WRONG', fields: { remaining: '4' } }, { status: 422 });
     }

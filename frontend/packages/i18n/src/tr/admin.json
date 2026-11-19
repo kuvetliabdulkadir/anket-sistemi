@@ -19,7 +19,6 @@
     },
     "channel": {
       "sms": "SMS kanalı",
-      "portal": "Panel bildirimi kanalı",
       "whatsapp": "WhatsApp kanalı"
     },
     "report": {

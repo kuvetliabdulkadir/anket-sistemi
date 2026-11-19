@@ -8,8 +8,7 @@ import { Layout } from '../components/Layout';
 
 export type StatusKind =
   | 'expired' | 'completed' | 'invalid' | 'locked_elsewhere' | 'moved'
-  | 'not_started' | 'closed' | 'network' | 'server'
-  | 'portal_link'; // portaldan gelen kod kullanılmış veya süresi dolmuş
+  | 'not_started' | 'closed' | 'network' | 'server';
 
 // Her durumun ikonu, rengi ve destek kodu ön eki
 const META: Record<StatusKind, { icon: ComponentType<{ size?: number }>; tone: string; prefix: string }> = {
@@ -22,18 +21,16 @@ const META: Record<StatusKind, { icon: ComponentType<{ size?: number }>; tone: s
   closed: { icon: Ban, tone: 'muted', prefix: 'CLS' },
   network: { icon: WifiOff, tone: 'warning', prefix: 'NET' },
   server: { icon: ServerCrash, tone: 'error', prefix: 'SRV' },
-  portal_link: { icon: Link2Off, tone: 'warning', prefix: 'PRT' },
 };
 
 interface Props {
   kind: StatusKind;
   date?: string; // süresi dolduysa kapanış, başlamadıysa açılış tarihi
-  fromPortal?: boolean;
   onRetry?: () => void; // bağlantı/sunucu hatası, başka cihaz
   onContinueHere?: () => void; // başka cihazda açık → bu cihazda devam
 }
 
-export function StatusScreen({ kind, date, fromPortal, onRetry, onContinueHere }: Props) {
+export function StatusScreen({ kind, date, onRetry, onContinueHere }: Props) {
   const { t } = useTranslation('fill');
   const meta = META[kind];
   const Icon = meta.icon;
@@ -58,9 +55,6 @@ export function StatusScreen({ kind, date, fromPortal, onRetry, onContinueHere }
             <button type="button" className={'btn btn--lg ' + (kind === 'locked_elsewhere' ? 'btn--secondary' : 'btn--primary')} onClick={onRetry}>
               {t('status.tryAgain')}
             </button>
-          )}
-          {kind === 'completed' && fromPortal && (
-            <a className="btn btn--secondary btn--lg" href="/">{t('thanks.backToPortal')}</a>
           )}
         </div>
       </div>

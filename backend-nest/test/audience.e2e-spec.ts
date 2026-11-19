@@ -359,7 +359,6 @@ describe('kitle — yetki ve kapsam', () => {
     expect(r.total).toBe(3);
     expect(r.items.find((x: { id: string }) => x.id === kisi.b)).toMatchObject({
       hasPhone: false,
-      hasPortal: false,
     });
   });
 });
@@ -371,7 +370,6 @@ describe('kitle — önizleme', () => {
       total: 5,
       noPhone: 1,
       noSms: 1,
-      noPortal: 0,
       unreachable: 2,
     });
     expect(p.unreachableList).toEqual(

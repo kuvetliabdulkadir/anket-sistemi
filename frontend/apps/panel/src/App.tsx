@@ -1,5 +1,5 @@
 // Panelin sayfa yönlendirmesi. Her yönetim sayfası yetki kontrolünden (Guard) geçer.
-// Yönetim yetkisi olmayan kişi ana sayfaya gelince Bekleyen Anketlerim'e yönlendirilir.
+// Yönetim yetkisi olmayan kişi ana sayfaya gelince "yetkiniz yok" görür.
 import { useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { ApiError } from '@anket/api';
@@ -41,7 +41,6 @@ import { SettingsPage } from './settings/SettingsPage';
 import { LogsPage } from './logs/LogsPage';
 import { Shell } from './layout/Shell';
 import { MENU } from './menu';
-import { PendingPage } from './pages/PendingPage';
 import { Guard, NotFound, Placeholder } from './pages/SimplePages';
 import { SurveyDetailPage } from './surveys/detail/SurveyDetailPage';
 import { SurveysPage } from './surveys/list/SurveysPage';
@@ -116,7 +115,7 @@ export function App() {
   }
 
   // Menüdeki yönetim sayfaları (henüz yapılmayanlar yer tutucu)
-  const managed = MENU.filter((m) => !['/bekleyen', '/', '/anketler', '/sablonlar', '/gonderimler', '/raporlar', '/kisiler', '/birimler', '/yoneticiler', '/ayarlar', '/loglar'].includes(m.to));
+  const managed = MENU.filter((m) => !['/', '/anketler', '/sablonlar', '/gonderimler', '/raporlar', '/kisiler', '/birimler', '/yoneticiler', '/ayarlar', '/loglar'].includes(m.to));
   const surveysItem = MENU.find((m) => m.to === '/anketler')!;
   const dispatchItem = MENU.find((m) => m.to === '/gonderimler')!;
   const reportItem = MENU.find((m) => m.to === '/raporlar')!;
@@ -132,11 +131,8 @@ export function App() {
       <Route element={<Shell me={me} />}>
         <Route
           index
-          element={
-            hasManagement(me) ? <DashboardPage me={me} /> : <Navigate to="/bekleyen" replace />
-          }
+          element={<Guard me={me} allow={hasManagement}><DashboardPage me={me} /></Guard>}
         />
-        <Route path="bekleyen" element={<PendingPage />} />
         {/* Anketlerim (Adım 4) + oluşturucu (Adım 3) */}
         <Route path="anketler" element={guarded(<SurveysPage />)} />
         <Route path="anketler/yeni" element={guarded(<SurveysPage startNew />)} />

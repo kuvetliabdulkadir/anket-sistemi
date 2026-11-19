@@ -43,10 +43,9 @@ export interface AudiencePerson {
   type: string;
   unit: string;
   hasPhone: boolean;
-  hasPortal: boolean; // portal kaldırıldı (K7); arayüzden silinene dek hep false
 }
 
-export type UnreachableReason = 'no_phone' | 'no_sms' | 'no_portal';
+export type UnreachableReason = 'no_phone' | 'no_sms';
 
 export interface AudiencePreview {
   total: number;
@@ -55,7 +54,6 @@ export interface AudiencePreview {
   excluded: number;
   noPhone: number;
   noSms: number;
-  noPortal: number;
   unreachable: number;
   unreachableList: { id: string; name: string; reason: UnreachableReason }[];
 }

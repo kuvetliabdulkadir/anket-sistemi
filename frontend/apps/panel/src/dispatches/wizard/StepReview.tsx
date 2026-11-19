@@ -26,7 +26,6 @@ export function StepReview({ s, meta, preview: pv, onEdit, onChange }: Props) {
   const anon = s.privacy === 'anonymous';
   const segs = smsInfo(sampleSms(s.smsText, sv.title, s.endAt)).segments;
   const smsPeople = pv ? pv.total - pv.noPhone - pv.noSms : 0;
-  const portalPeople = pv ? pv.total - pv.noPortal : 0;
   const blocks = blockers(s, meta, pv);
 
   const card = (title: string, step: number, body: ReactNode) => (
@@ -58,7 +57,6 @@ export function StepReview({ s, meta, preview: pv, onEdit, onChange }: Props) {
         </> : null)}
         {card(t('wizard.review.channels'), 2, <>
           {s.channels.includes('sms') && <span>{t('wizard.review.sms', { people: nf.format(smsPeople), segs, total: nf.format(smsPeople * segs) })}</span>}
-          {s.channels.includes('portal') && <span>{t('wizard.review.portal', { people: nf.format(portalPeople) })}</span>}
         </>)}
         {card(t('wizard.review.time'), 3, <>
           <span>{s.startMode === 'now' ? t('wizard.review.startNow') : t('wizard.review.startAt', { date: formatDateTime(fromLocalInput(s.startAt)) })}</span>

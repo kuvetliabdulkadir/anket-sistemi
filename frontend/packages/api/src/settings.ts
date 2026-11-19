@@ -1,5 +1,5 @@
 // Ayarlar API'si — tasarım 7.9. Admin tüm sekmeleri; "Mesaj şablonlarını yönet" yetkisi olan yalnız Mesaj şablonlarını yönetir.
-// Gizli değerler (SMS parolası/API anahtarı, portal gizli anahtarı) hiçbir zaman geri okunmaz: yalnız "ayarlı mı" ve son 4 hane gelir.
+// Gizli değerler (SMS parolası/API anahtarı) hiçbir zaman geri okunmaz: yalnız "ayarlı mı" ve son 4 hane gelir.
 // Her kaydetme sekme bazlıdır ve denetim kaydına önce/sonra farkıyla yazılır.
 import { apiFetch } from './client';
 import type { Category } from './surveys';

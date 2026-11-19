@@ -130,7 +130,6 @@ export interface FillResolveResponse {
   draft?: { answers: Answers; other: OtherTexts; position: number };
   opensAt?: string; // henüz başlamadıysa
   closedAt?: string; // süresi dolduysa
-  fromPortal?: boolean; // portaldan mı geldi (devralmada kod istenmez)
   phoneLast4?: string; // devralma kodunun gideceği numaranın son 4 hanesi
 }
 

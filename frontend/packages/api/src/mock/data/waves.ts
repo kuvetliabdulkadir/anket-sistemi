@@ -77,7 +77,7 @@ function make({ survey: s, failed, status, channels, recipients, completed, id, 
     name: name ?? waveName(s.title, start),
     status: status ?? (s.status === 'scheduled' ? 'scheduled' : 'completed'),
     privacy: s.settings.privacy,
-    channels: channels ?? ['sms', 'portal'],
+    channels: channels ?? ['sms'],
     recipientIds: ids,
     failures,
     // İsimlide kim doldurdu tutulur (iletilemeyenler doldurmuş olamaz)
@@ -102,10 +102,10 @@ export function seedWaves(surveys: StoredSurvey[]): StoredWave[] {
   const list = [
     make({ survey: s('srv-1'), failed: 3 }),
     make({ survey: s('srv-4'), failed: 4 }),
-    make({ survey: s('srv-5'), failed: 0, channels: ['sms', 'portal'] }),
+    make({ survey: s('srv-5'), failed: 0, channels: ['sms'] }),
     make({ survey: s('srv-6'), failed: 0, channels: ['sms'] }),
     make({ survey: s('srv-7'), failed: 6, recipients: 150, completed: 131 }), // pilotla birlikte 180/140
-    make({ survey: s('srv-8'), failed: 1, channels: ['portal'] }),
+    make({ survey: s('srv-8'), failed: 1, channels: ['sms'] }),
     make({ survey: s('srv-9'), failed: 2 }),
     make({ survey: s('srv-10'), failed: 5 }),
     make({ survey: s('srv-12'), failed: 2, channels: ['sms'] }),

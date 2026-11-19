@@ -1,7 +1,7 @@
 // Sol menü tanımı (tasarım 6.2). Yetkisi olmayan öğe soluk gösterilmez, hiç görünmez.
 import type { ComponentType } from 'react';
 import {
-  BarChart3, Building2, ClipboardList, FileText, Inbox, LayoutDashboard, ScrollText, Send, Settings, ShieldCheck, Users,
+  BarChart3, Building2, ClipboardList, FileText, LayoutDashboard, ScrollText, Send, Settings, ShieldCheck, Users,
 } from 'lucide-react';
 import type { Me } from '@anket/api';
 import { can, hasManagement } from './auth';
@@ -10,13 +10,11 @@ export interface MenuItem {
   key: string; // çeviri anahtarı: panel:menu.<key>
   to: string;
   icon: ComponentType<{ size?: number }>;
-  group?: 'groupPersonal' | 'groupWork' | 'groupDirectory' | 'groupAdmin';
+  group?: 'groupWork' | 'groupDirectory' | 'groupAdmin';
   visible: (me: Me) => boolean;
 }
 
 export const MENU: MenuItem[] = [
-  // "Bana Özel": her kullanıcıda görünen kişisel alan (en üstte, kendi grubu)
-  { key: 'pending', to: '/bekleyen', icon: Inbox, group: 'groupPersonal', visible: () => true },
   // "Çalışma Alanı": anket yönetim ekranları
   { key: 'dashboard', to: '/', icon: LayoutDashboard, group: 'groupWork', visible: hasManagement },
   { key: 'surveys', to: '/anketler', icon: ClipboardList, group: 'groupWork', visible: (m) => can(m, 'survey.create') },

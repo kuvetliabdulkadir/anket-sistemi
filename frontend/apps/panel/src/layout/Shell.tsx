@@ -1,5 +1,5 @@
 // Panel iskeleti: sol menü + üst bar + sayfa içeriği.
-// Yönetim yetkisi olmayan çalışanda sol menü yoktur; yalnız Bekleyen Anketlerim görünür.
+// Yönetim yetkisi olmayan çalışanda sol menü yoktur.
 import { useState } from 'react';
 import { Outlet } from 'react-router';
 import type { Me } from '@anket/api';

@@ -35,7 +35,7 @@ function missing(p: { checked: Checked[] }, unitId: string, type: string): MockP
 function create(c: Checked, r: ImportRow): MockPerson {
   const p: MockPerson = {
     id: `p${people.length + 1}-${Math.random().toString(36).slice(2, 7)}`, firstName: c.norm.firstName, lastName: c.norm.lastName, type: (r.type || 'employee') as MockPerson['type'], // sahte veri hâlâ üçlü; gerçek API serbest rol kodu kabul eder
-    unitId: r.unit, phone: c.norm.phone, externalRef: r.externalRef.trim(), portalSub: null, source: 'excel',
+    unitId: r.unit, phone: c.norm.phone, externalRef: r.externalRef.trim(), source: 'excel',
     smsOk: true, whatsappOk: false, email: r.email.trim() || null, active: true, updatedAt: now(), version: 1,
   };
   people.push(p);

@@ -7,8 +7,8 @@
 //
 // Çalıştırma: npm run test:e2e
 //
-// Bilinen sapmalar BİLEREK yazılıdır (her birinin sebebi yanında): portal kaldırıldığı
-// için düşen alanlar, Faz 1'de olmayan alanlar ve yalnız yetkiye göre gönderilen alanlar.
+// Bilinen sapmalar BİLEREK yazılıdır (her birinin sebebi yanında):
+// Faz 1'de olmayan alanlar ve yalnız yetkiye göre gönderilen alanlar.
 process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
 
 import { readdirSync, readFileSync } from 'node:fs';
@@ -300,10 +300,7 @@ describe('sözleşme uyumu — kişiler ve gruplar', () => {
 
     const id = res.body.items[0].id as string;
     const detay = await al(`/api/people/${id}`);
-    // SAPMA: portal kaldırıldı (014) — hasPortal ve portalSub alanları yok.
-    karsilastir(detay.body, 'people.ts', 'PersonDetail', {
-      eksik: ['hasPortal', 'portalSub'],
-    });
+    karsilastir(detay.body, 'people.ts', 'PersonDetail');
   });
 
   it('POST /people/check → DuplicateCheck', async () => {
@@ -549,7 +546,7 @@ describe('sözleşme uyumu — içe aktarma', () => {
 describe('sözleşme uyumu — yöneticiler', () => {
   it('GET /managers → ManagerListItem', async () => {
     const res = await al('/api/managers');
-    // SAPMA: portalSub kalktı (portal kaldırıldı); version listeye eklendi.
+    // version listeye eklendi.
     karsilastir(res.body.items[0], 'managers.ts', 'ManagerListItem');
   });
 

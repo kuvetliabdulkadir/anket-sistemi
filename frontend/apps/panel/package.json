@@ -2,7 +2,7 @@
   "name": "@anket/panel",
   "private": true,
   "version": "0.1.0",
-  "description": "Yönetim paneli + Bekleyen Anketlerim. Şirket portalının içine gömülü açılır.",
+  "description": "Yönetim paneli.",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -1,6 +1,5 @@
 // Davet kuyruğu ("/yoneticiler/bekleyen"): davet edilmiş ama bağlantıyı henüz kullanmamış
-// kişiler. Portal kaldırıldığı için ekranın anlamı değişti (karar 2026-11-13):
-// "onay bekleyenler" yerine "davet edildi, henüz girmedi".
+// kişiler. Ekran "onay bekleyenler" değil, "davet edildi, henüz girmedi".
 //
 // "Yetki ver" yönetici detayını açar; "Daveti yenile" süresi dolmuş bağlantının yerine
 // yenisini üretir; "Daveti iptal et" bağlantıyı geçersiz kılar ve
