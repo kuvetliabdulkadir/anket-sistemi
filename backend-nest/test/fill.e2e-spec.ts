@@ -1,0 +1,337 @@
+// Doldurma linkinin uçtan uca testleri (Faz 3 / 3.9a): ilk açılış, aynı cihaz, kopyalanan link,
+// hatırlatma linki, iki anket aynı telefonda, durum ekranları. Sözleşme: frontend/packages/api/src/fill.ts
+process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
+
+import { ValidationPipe } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import cookieParser from 'cookie-parser';
+import { Pool } from 'pg';
+import request from 'supertest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { AppModule } from '../src/app.module.js';
+import { ApiExceptionFilter } from '../src/common/http/api-exception.filter.js';
+import { InviteTokenService } from '../src/modules/messaging/services/invite-token.service.js';
+
+let app: NestExpressApplication;
+let pool: Pool;
+let sunucu: ReturnType<typeof request>;
+let tokens: InviteTokenService;
+let tenantId: string;
+let birimId: string;
+let kullaniciId: string;
+let anketId: string;
+let surumId: string;
+let sayac = 0;
+
+const q = (s: string, p: unknown[] = []) =>
+  pool.query(s, p).then((r) => r.rows[0]);
+
+beforeAll(async () => {
+  const modul = await Test.createTestingModule({
+    imports: [AppModule],
+  }).compile();
+  app = modul.createNestApplication<NestExpressApplication>({
+    logger: ['error'],
+  });
+  app.use(cookieParser());
+  app.setGlobalPrefix('api');
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
+  app.useGlobalFilters(new ApiExceptionFilter());
+  await app.init();
+  sunucu = request(app.getHttpServer());
+  tokens = modul.get(InviteTokenService, { strict: false });
+  pool = new Pool({ connectionString: process.env.DATABASE_URL });
+
+  tenantId = (
+    await q(`INSERT INTO sys.tenants (name, slug) VALUES ('E2E Doldurma','e2e-fill')
+             ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name RETURNING id`)
+  ).id;
+  const tur = (
+    await q(
+      `INSERT INTO org.unit_types (tenant_id, code, name, icon) VALUES ($1,'e2e-fl','E2E','folder')
+       ON CONFLICT (tenant_id, code) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+      [tenantId],
+    )
+  ).id;
+  birimId = (
+    await q(
+      `INSERT INTO org.units (tenant_id, type_id, name, code, path, depth)
+       VALUES ($1,$2,'Doldurma Kök','E2EFL','e2e_fl'::ltree,0)
+       ON CONFLICT (tenant_id, code) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+      [tenantId, tur],
+    )
+  ).id;
+  kullaniciId =
+    (
+      await q(
+        `SELECT id FROM iam.users WHERE tenant_id=$1 AND email='doldurma@e2e.local'`,
+        [tenantId],
+      )
+    )?.id ??
+    (
+      await q(
+        `INSERT INTO iam.users (tenant_id, name, email, password) VALUES ($1,'D','doldurma@e2e.local','x') RETURNING id`,
+        [tenantId],
+      )
+    ).id;
+  anketId =
+    (
+      await q(
+        `SELECT id FROM survey.surveys WHERE tenant_id=$1 AND title='Doldurma Anketi'`,
+        [tenantId],
+      )
+    )?.id ??
+    (
+      await q(
+        `INSERT INTO survey.surveys (tenant_id, title, owner_id, state) VALUES ($1,'Doldurma Anketi',$2,'live') RETURNING id`,
+        [tenantId, kullaniciId],
+      )
+    ).id;
+  surumId =
+    (await q(`SELECT id FROM survey.versions WHERE survey_id=$1`, [anketId]))
+      ?.id ??
+    (
+      await q(
+        `INSERT INTO survey.versions (survey_id, no, state, definition, published_at) VALUES ($1,1,'published',$2,now()) RETURNING id`,
+        [
+          anketId,
+          JSON.stringify({
+            welcomeText: 'Hoş geldiniz',
+            settings: { layout: 'question', showReview: true },
+            sections: [
+              {
+                id: 's1',
+                title: 'Bölüm',
+                questions: [
+                  { id: 'k1', type: 'scale', text: 'Memnun musunuz?' },
+                ],
+              },
+            ],
+          }),
+        ],
+      )
+    ).id;
+});
+
+afterAll(async () => {
+  await pool?.end();
+  await app?.close();
+});
+
+beforeEach(async () => {
+  const w = `SELECT id FROM dist.waves WHERE tenant_id = $1`;
+  await pool.query(
+    `DELETE FROM dist.fill_sessions WHERE invitation_id IN (SELECT id FROM dist.invitations WHERE wave_id IN (${w}))`,
+    [tenantId],
+  );
+  await pool.query(`DELETE FROM dist.invitations WHERE wave_id IN (${w})`, [
+    tenantId,
+  ]);
+  await pool.query(`DELETE FROM dist.waves WHERE tenant_id = $1`, [tenantId]);
+  await pool.query(`DELETE FROM people.persons WHERE tenant_id = $1`, [
+    tenantId,
+  ]);
+});
+
+/** Gönderim + kişi + davet kurar, davetin şu anki linkinin token'ını döner. */
+async function davet(
+  o: {
+    durum?: string;
+    acilis?: string;
+    kapanis?: string;
+    devralma?: string;
+  } = {},
+) {
+  const dalga = (
+    await q(
+      `INSERT INTO dist.waves (tenant_id, survey_id, version_id, name, opens_at, closes_at, state, takeover_policy, min_group, created_by)
+       VALUES ($1,$2,$3,'D',${o.acilis ?? "now() - interval '1 day'"},${o.kapanis ?? "now() + interval '7 days'"},$4,$5,7,$6) RETURNING id`,
+      [
+        tenantId,
+        anketId,
+        surumId,
+        o.durum ?? 'sending',
+        o.devralma ?? 'otp',
+        kullaniciId,
+      ],
+    )
+  ).id;
+  const kisi = (
+    await q(
+      `INSERT INTO people.persons (tenant_id, first_name, last_name, unit_id, phone_last4) VALUES ($1,'Gizli','Kişi',$2,'4567') RETURNING id`,
+      [tenantId, birimId],
+    )
+  ).id;
+  const id = (
+    await q(
+      `INSERT INTO dist.invitations (wave_id, person_id, token_hash, unit_id_snap, unit_path_snap, person_type_snap)
+       VALUES ($1,$2,$3,$4,'e2e_fl'::ltree,'employee') RETURNING id`,
+      [dalga, kisi, Buffer.from(`yt-${++sayac}-${Date.now()}`), birimId],
+    )
+  ).id as string;
+  const t = tokens.token(id, 1);
+  await pool.query(`UPDATE dist.invitations SET token_hash=$2 WHERE id=$1`, [
+    id,
+    t.hash,
+  ]);
+  return { id, token: t.token, dalga };
+}
+
+const ac = (token: string, cerez?: string) => {
+  const r = sunucu.get(`/api/f/${token}`);
+  return cerez ? r.set('Cookie', cerez) : r;
+};
+/** Yanıttaki cihaz çerezi ("anket_fill=…"), yoksa null. */
+function cihazCerezi(res: request.Response): string | null {
+  const satirlar = ([] as string[]).concat(res.headers['set-cookie'] ?? []);
+  const s = satirlar.find((x) => x.startsWith('anket_fill='));
+  return s ? s.split(';')[0]! : null;
+}
+
+describe('ilk açılış ve aynı cihaz', () => {
+  it('ilk açılışta anket gelir, cihaz çerezi verilir (httpOnly, yalnız /api/f), link harcanır', async () => {
+    const d = await davet();
+    const res = await ac(d.token).expect(200);
+    expect(res.body.status).toBe('ok');
+    expect(res.body.survey).toMatchObject({
+      title: 'Doldurma Anketi',
+      description: 'Hoş geldiniz',
+      threshold: 7,
+      showReview: true,
+    });
+    const satir = ([] as string[])
+      .concat(res.headers['set-cookie'] ?? [])
+      .find((x) => x.startsWith('anket_fill='))!;
+    expect(satir).toMatch(/HttpOnly/i);
+    expect(satir).toMatch(/Path=\/api\/f/);
+    expect(satir).toMatch(/SameSite=Strict/i);
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.headers['referrer-policy']).toBe('no-referrer');
+    // Kişi bilgisi dönmez
+    expect(JSON.stringify(res.body)).not.toMatch(/Gizli|4567/);
+    const inv = await q(
+      `SELECT token_ver, opened_at, progress_state FROM dist.invitations WHERE id=$1`,
+      [d.id],
+    );
+    expect(inv).toMatchObject({ token_ver: 2, progress_state: 'opened' });
+    expect(inv.opened_at).not.toBeNull();
+  });
+
+  it('aynı cihaz aynı linki yeniden açar: anket gelir, yeni çerez verilmez', async () => {
+    const d = await davet();
+    const cerez = cihazCerezi(await ac(d.token).expect(200))!;
+    const res = await ac(d.token, cerez).expect(200);
+    expect(res.body.status).toBe('ok');
+    expect(cihazCerezi(res)).toBeNull();
+  });
+});
+
+describe('kopyalanan link ve ikinci cihaz', () => {
+  it('link çerezsiz ya da başka çerezle açılırsa "başka cihazda açık" + telefonun son 4 hanesi', async () => {
+    const d = await davet();
+    await ac(d.token).expect(200);
+    expect((await ac(d.token).expect(200)).body).toEqual({
+      status: 'locked_elsewhere',
+      phoneLast4: '4567',
+    });
+    const yabanci = `anket_fill=${'x'.repeat(43)}`;
+    expect((await ac(d.token, yabanci).expect(200)).body.status).toBe(
+      'locked_elsewhere',
+    );
+  });
+
+  it('devralma kapalıysa numara gösterilmez (kod yolu yok, K16)', async () => {
+    const d = await davet({ devralma: 'none' });
+    await ac(d.token).expect(200);
+    expect((await ac(d.token).expect(200)).body).toEqual({
+      status: 'locked_elsewhere',
+    });
+  });
+
+  it('hatırlatma linki (yeni sürüm) aynı cihazda açılır, başka cihazda açılmaz', async () => {
+    const d = await davet();
+    const cerez = cihazCerezi(await ac(d.token).expect(200))!;
+    const hatirlatma = tokens.token(d.id, 2).token; // ilk açılıştan sonraki link
+    expect((await ac(hatirlatma).expect(200)).body.status).toBe(
+      'locked_elsewhere',
+    );
+    expect((await ac(hatirlatma, cerez).expect(200)).body.status).toBe('ok');
+  });
+
+  it('aynı telefonda iki ayrı anket: ikinci link aynı çerezi kullanır, ilki bozulmaz', async () => {
+    const a = await davet();
+    const b = await davet();
+    const cerez = cihazCerezi(await ac(a.token).expect(200))!;
+    const res = await ac(b.token, cerez).expect(200);
+    expect(res.body.status).toBe('ok');
+    expect(cihazCerezi(res)).toBeNull();
+    expect((await ac(a.token, cerez).expect(200)).body.status).toBe('ok');
+  });
+});
+
+describe('durum ekranları', () => {
+  it('tanınmayan ve bozuk biçimli token geçersiz', async () => {
+    expect((await ac('A'.repeat(43)).expect(200)).body).toEqual({
+      status: 'invalid',
+    });
+    expect((await ac('kısa').expect(200)).body).toEqual({ status: 'invalid' });
+  });
+
+  it('doldurulmuş, durdurulmuş, başlamamış, süresi dolmuş', async () => {
+    const tamam = await davet();
+    await pool.query(
+      `UPDATE dist.invitations SET progress_state='completed' WHERE id=$1`,
+      [tamam.id],
+    );
+    expect((await ac(tamam.token).expect(200)).body).toEqual({
+      status: 'completed',
+    });
+
+    const durmus = await davet();
+    await pool.query(
+      `UPDATE dist.waves SET state='stopped', stopped_at=now() WHERE id=$1`,
+      [durmus.dalga],
+    );
+    expect((await ac(durmus.token).expect(200)).body).toEqual({
+      status: 'closed',
+    });
+
+    const planli = await davet({
+      durum: 'scheduled',
+      acilis: "now() + interval '2 days'",
+      kapanis: "now() + interval '9 days'",
+    });
+    const p = (await ac(planli.token).expect(200)).body;
+    expect(p.status).toBe('not_started');
+    expect(p.opensAt).toBeTruthy();
+
+    const dolmus = await davet({
+      acilis: "now() - interval '9 days'",
+      kapanis: "now() - interval '1 day'",
+    });
+    const e = (await ac(dolmus.token).expect(200)).body;
+    expect(e.status).toBe('expired');
+    expect(e.closedAt).toBeTruthy();
+  });
+
+  it('durum "ok" değilse cihaz bağlanmaz, link harcanmaz', async () => {
+    const d = await davet({
+      durum: 'scheduled',
+      acilis: "now() + interval '2 days'",
+      kapanis: "now() + interval '9 days'",
+    });
+    const res = await ac(d.token).expect(200);
+    expect(cihazCerezi(res)).toBeNull();
+    expect(
+      (await q(`SELECT token_ver FROM dist.invitations WHERE id=$1`, [d.id]))
+        .token_ver,
+    ).toBe(1);
+  });
+});

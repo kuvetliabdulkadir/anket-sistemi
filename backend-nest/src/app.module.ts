@@ -7,6 +7,7 @@ import { HealthModule } from './modules/health/health.module.js';
 import { AuditLogModule } from './modules/audit/audit-log.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { DispatchModule } from './modules/dispatch/dispatch.module.js';
+import { FillModule } from './modules/fill/fill.module.js';
 import { GroupsModule } from './modules/groups/groups.module.js';
 import { ImportsModule } from './modules/imports/imports.module.js';
 import { ManagersModule } from './modules/managers/managers.module.js';
@@ -30,6 +31,7 @@ import { UnitsModule } from './modules/units/units.module.js';
     AuditLogModule,
     AuthModule,
     DispatchModule,
+    FillModule,
     GroupsModule,
     ImportsModule,
     ManagersModule,

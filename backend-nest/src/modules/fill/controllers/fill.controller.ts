@@ -1,0 +1,44 @@
+// Doldurma uçları (/api/f/*) — panel oturumu YOK, kişi giriş yapmaz (Faz 3 / 3.9).
+// Cihaz çerezi: httpOnly, SameSite=Strict, yalnız /api/f yolunda; panel çerezinden ayrı.
+// Yanıtlar önbelleğe alınmaz ve başka siteye adres sızdırmaz (Referrer-Policy).
+import { Controller, Get, Param, Req, Res } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import type { Request, Response } from 'express';
+import { FillService } from '../services/fill.service.js';
+
+/** Cihaz çerezinin adı ve ömrü. */
+export const FILL_COOKIE = 'anket_fill';
+const CEREZ_OMRU_MS = 90 * 86_400_000;
+
+/** Doldurma yanıtlarının ortak başlıkları. */
+export function guvenliBasliklar(res: Response): void {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+}
+
+@Controller('f')
+@ApiTags('Doldurma')
+export class FillController {
+  constructor(private readonly service: FillService) {}
+
+  /** Linkin durumu ve anketi. İlk açılışta cihaza çerez verilir, link bu cihaza bağlanır. */
+  @Get(':token')
+  async resolve(
+    @Param('token') token: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    guvenliBasliklar(res);
+    const sonuc = await this.service.resolve(token, req.cookies?.[FILL_COOKIE]);
+    if (sonuc.yeniCerez) {
+      res.cookie(FILL_COOKIE, sonuc.yeniCerez, {
+        httpOnly: true,
+        sameSite: 'strict',
+        secure: process.env.NODE_ENV === 'production',
+        path: '/api/f',
+        maxAge: CEREZ_OMRU_MS,
+      });
+    }
+    return sonuc.body;
+  }
+}
