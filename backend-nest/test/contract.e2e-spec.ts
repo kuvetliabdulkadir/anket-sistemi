@@ -327,16 +327,13 @@ describe('sözleşme uyumu — kişiler ve gruplar', () => {
   });
 
   it('GET /groups → GroupSummary', async () => {
-    const olusan = await sunucu
-      .post('/api/groups')
-      .set('Cookie', oturum)
-      .send({
-        name: 'Sözleşme Grubu',
-        description: '',
-        kind: 'static',
-        rules: [],
-        memberIds: [],
-      });
+    const olusan = await sunucu.post('/api/groups').set('Cookie', oturum).send({
+      name: 'Sözleşme Grubu',
+      description: '',
+      kind: 'static',
+      rules: [],
+      memberIds: [],
+    });
     expect([201, 409]).toContain(olusan.status);
 
     const res = await al('/api/groups');
@@ -781,5 +778,26 @@ describe('sözleşme uyumu — gönderim kitlesi (Faz 3)', () => {
       })
       .expect(200);
     karsilastir(res.body, 'dispatchWizard.ts', 'AudiencePreview');
+  });
+});
+
+describe('sözleşme uyumu — gönderim sihirbazı (Faz 3)', () => {
+  it('GET /waves/wizard → WizardMeta ve WizardSurvey', async () => {
+    // Süper yöneticinin kendi anketi olmayabilir: anket satırı varsa onu da karşılaştır.
+    const anket = await sunucu
+      .post('/api/surveys')
+      .set('Cookie', oturum)
+      .send({
+        title: `Sözleşme Gönderim ${Date.now()}`,
+        categoryId: null,
+        source: { kind: 'blank' },
+      })
+      .expect(201);
+    const res = await al('/api/waves/wizard');
+    karsilastir(res.body, 'dispatchWizard.ts', 'WizardMeta');
+    const satir = res.body.surveys.find(
+      (s: { id: string }) => s.id === anket.body.id,
+    );
+    karsilastir(satir, 'dispatchWizard.ts', 'WizardSurvey');
   });
 });

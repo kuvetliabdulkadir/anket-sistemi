@@ -1,0 +1,357 @@
+// Gönderim sihirbazının iş kuralları (Faz 3 / Adım 3.5). Sözleşme: dispatchWizard.ts
+// (meta, create, saveDraft, getDraft, sendTest). Referans: mock/handlers/wizard.ts.
+//
+// POST /waves hata sırası (sahte API ile aynı):
+//   404 SURVEY_NOT_FOUND → 409 SURVEY_NOT_PUBLISHED → 403 isimli yetkisi → 422 VALIDATION
+//   (kanal, başlangıç, bitiş, hatırlatma, metin) → 422 AUDIENCE_BELOW_THRESHOLD → 422 AUDIENCE_EMPTY
+// Gönderim "planlı" yazılır; hemen başlıyorsa zamanlayıcının başlatma adımı aynı istekte çalışır
+// (anket aktif olur, davet SMS'leri kuyruğa girer). Kitle önizlemeyle aynı hesaptan çıkar.
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { AuditService } from '../../../audit/audit.service.js';
+import { ApiError } from '../../../common/http/api-error.js';
+import {
+  IdempotencyService,
+  requestHash,
+} from '../../../common/http/idempotency.js';
+import type { SessionUser } from '../../auth/repositories/auth.repository.js';
+import { PermissionsService } from '../../auth/services/permissions.service.js';
+import { smsMetni } from '../../messaging/lib/sms-text.js';
+import {
+  SMS_DRIVER,
+  SmsSendError,
+  type SmsDriver,
+} from '../../messaging/messaging.types.js';
+import { InviteTokenService } from '../../messaging/services/invite-token.service.js';
+import { PeopleCryptoService } from '../../people/services/people-crypto.service.js';
+import { SchedulerService } from '../../scheduler/services/scheduler.service.js';
+import { durumAdi } from '../../surveys/lib/survey-doc.js';
+import type { DraftBodyDto, TestSmsDto, WaveBodyDto } from '../dto/wave.dto.js';
+import { ulasilamaz } from '../lib/audience.js';
+import {
+  etkinEsik,
+  hatirlatmaDenetle,
+  metinDenetle,
+  soruSayisi,
+  zamanDenetle,
+} from '../lib/wave-rules.js';
+import {
+  WavesRepository,
+  type AnketSatiri,
+} from '../repositories/waves.repository.js';
+import { AudienceService } from './audience.service.js';
+
+/** Bir saatte en çok test SMS'i (kötüye kullanım ve kredi israfına karşı). */
+const TEST_SAATLIK_SINIR = 5;
+
+const hatalar = {
+  surveyNotFound: () => new ApiError(HttpStatus.NOT_FOUND, 'SURVEY_NOT_FOUND'),
+  notPublished: () => new ApiError(HttpStatus.CONFLICT, 'SURVEY_NOT_PUBLISHED'),
+  forbidden: () => new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN'),
+  validation: (f: Record<string, string>) =>
+    new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', f),
+  belowThreshold: (min: number) =>
+    new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'AUDIENCE_BELOW_THRESHOLD', {
+      min: String(min),
+    }),
+  empty: () => new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'AUDIENCE_EMPTY'),
+  waveNotFound: () => new ApiError(HttpStatus.NOT_FOUND, 'WAVE_NOT_FOUND'),
+  rateLimited: () =>
+    new ApiError(HttpStatus.TOO_MANY_REQUESTS, 'RATE_LIMITED', {
+      minutes: '60',
+    }),
+  smsFailed: (reason: string) =>
+    new ApiError(HttpStatus.BAD_GATEWAY, 'SMS_FAILED', { reason }),
+};
+
+const ayar = (a: AnketSatiri) => a.doc?.settings ?? {};
+
+@Injectable()
+export class WizardService {
+  constructor(
+    private readonly repo: WavesRepository,
+    private readonly audience: AudienceService,
+    private readonly perms: PermissionsService,
+    private readonly idem: IdempotencyService,
+    private readonly audit: AuditService,
+    private readonly scheduler: SchedulerService,
+    private readonly tokens: InviteTokenService,
+    private readonly crypto: PeopleCryptoService,
+    @Inject(SMS_DRIVER) private readonly driver: SmsDriver,
+  ) {}
+
+  private async yetki(user: SessionUser) {
+    const y = await this.perms.forUser(user.userId, user.isSuperAdmin);
+    const var_ = (kod: string) =>
+      user.isSuperAdmin || y.permissions.includes(kod);
+    return {
+      scope: y.scope,
+      canNamed: var_('dispatch.named'),
+      canSms: var_('channel.sms'),
+    };
+  }
+
+  /* ---------- GET /waves/wizard ---------- */
+
+  async meta(user: SessionUser) {
+    const [anketler, sablonlar, telefon, taban, y] = await Promise.all([
+      this.repo.ownSurveys(user.tenantId, user.userId),
+      this.repo.templates(user.tenantId, user.userId),
+      this.repo.userPhone(user.userId),
+      this.repo.thresholdFloor(user.tenantId),
+      this.yetki(user),
+    ]);
+    return {
+      surveys: anketler.map((a) => ({
+        id: a.id,
+        title: a.title,
+        status: durumAdi(a.state),
+        version: a.version_no,
+        questionCount: soruSayisi(a.doc),
+        privacy: ayar(a).privacy === 'named' ? 'named' : 'anonymous',
+        threshold: etkinEsik(ayar(a).threshold, taban),
+        defaultDays:
+          typeof ayar(a).defaultDays === 'number' ? ayar(a).defaultDays : 14,
+        singleDevice: ayar(a).singleDevice !== false,
+        takeover: ayar(a).takeover === 'none' ? 'none' : 'sms',
+      })),
+      templates: sablonlar.map((t) => ({
+        id: t.id,
+        name: t.name,
+        kind: t.kind,
+        text: t.body,
+      })),
+      // Geliştirmede sahte sürücü de "bağlı" sayılır (yoksa sihirbaz SMS kanalını kapatır).
+      features: {
+        whatsapp: false,
+        smsProvider:
+          this.driver.name !== 'fake' || process.env.NODE_ENV !== 'production',
+      },
+      canNamed: y.canNamed,
+      myPhoneLast4: telefon.phone_last4,
+    };
+  }
+
+  /* ---------- POST /waves ---------- */
+
+  async create(
+    user: SessionUser,
+    b: WaveBodyDto,
+    key: string | null,
+    ip: string | null,
+  ) {
+    const is = () => this.olustur(user, b, ip);
+    return key ? this.idem.run(user.tenantId, key, requestHash(b), is) : is();
+  }
+
+  private async olustur(user: SessionUser, b: WaveBodyDto, ip: string | null) {
+    const [anket] = await this.repo.ownSurveys(
+      user.tenantId,
+      user.userId,
+      b.surveyId,
+    );
+    if (!anket) throw hatalar.surveyNotFound();
+    if (
+      !['scheduled', 'live'].includes(anket.state) ||
+      !anket.published_version_id
+    )
+      throw hatalar.notPublished();
+    const y = await this.yetki(user);
+    if (b.privacy === 'named' && !y.canNamed) throw hatalar.forbidden();
+
+    // Biçim kuralları (sahte API sırası). Tek desteklenen kanal SMS.
+    if (!b.channels.includes('sms'))
+      throw hatalar.validation({ channels: 'required' });
+    if (!y.canSms) throw hatalar.forbidden();
+    const zaman = zamanDenetle(
+      { startAt: b.startAt ?? null, endAt: b.endAt },
+      new Date(),
+    );
+    if ('hata' in zaman) throw hatalar.validation(zaman.hata);
+    const hatirlatma = b.privacy === 'named' ? (b.reminder ?? null) : null;
+    const hHata = hatirlatmaDenetle(hatirlatma);
+    if (hHata) throw hatalar.validation({ reminder: hHata });
+    let sablon: string | null = null;
+    if (hatirlatma?.templateId) {
+      if (
+        !(await this.repo.reminderTemplateOk(
+          user.tenantId,
+          user.userId,
+          hatirlatma.templateId,
+        ))
+      ) {
+        throw hatalar.validation({ reminder: 'template' });
+      }
+      sablon = hatirlatma.templateId;
+    }
+    const mHata = metinDenetle(b.smsText);
+    if (mHata) throw hatalar.validation({ smsText: mHata });
+
+    // Kitle: önizlemeyle aynı hesap. Ulaşılamayanlara davet açılmaz (skipped).
+    const { sonuc, kisiler } = await this.audience.resolve(
+      user.tenantId,
+      y.scope,
+      b.audience,
+    );
+    const esik = etkinEsik(
+      ayar(anket).threshold,
+      await this.repo.thresholdFloor(user.tenantId),
+    );
+    if (b.privacy === 'anonymous' && sonuc.ids.length < esik)
+      throw hatalar.belowThreshold(esik);
+    const ulasilan = kisiler
+      .filter((k) => ulasilamaz(k) === null)
+      .map((k) => k.id);
+    if (!ulasilan.length) throw hatalar.empty();
+
+    const ad = b.name.trim() || anket.title;
+    const hemen = !b.startAt;
+    const id = await this.repo.transaction(async (trx) => {
+      const dalga = await this.repo.insertWave(trx, {
+        tenantId: user.tenantId,
+        userId: user.userId,
+        surveyId: anket.id,
+        versionId: anket.published_version_id!,
+        name: ad,
+        privacy: b.privacy,
+        minGroup: esik,
+        audience: b.audience,
+        opens: zaman.opens,
+        closes: zaman.closes,
+        smsText: b.smsText!.trim(),
+        singleDevice: b.singleDevice,
+        takeover: b.takeover === 'sms' ? 'otp' : 'none',
+        reminder: hatirlatma ? { ...hatirlatma, templateId: sablon } : null,
+        personIds: ulasilan,
+      });
+      if (b.draftId)
+        await this.repo.deleteDraft(trx, user.tenantId, user.userId, b.draftId);
+      // Yalnız gönderim düzeyinde kayıt: anonimde kişi bazlı olay yazılmaz.
+      await this.audit.append(trx, {
+        tenantId: user.tenantId,
+        actorId: user.userId,
+        action: hemen ? 'wave.start' : 'wave.schedule',
+        subjectType: 'wave',
+        subjectId: dalga,
+        meta: {
+          name: ad,
+          survey: anket.title,
+          recipients: ulasilan.length,
+          privacy: b.privacy,
+        },
+        ip,
+      });
+      return dalga;
+    });
+    if (hemen) await this.scheduler.startNow(user.tenantId);
+    return {
+      id,
+      created: ulasilan.length,
+      skipped: sonuc.ids.length - ulasilan.length,
+    };
+  }
+
+  /* ---------- taslak ---------- */
+
+  async saveDraft(
+    user: SessionUser,
+    b: DraftBodyDto,
+  ): Promise<{ id: string; created: boolean }> {
+    const surveyId =
+      typeof b.state.surveyId === 'string' ? b.state.surveyId : null;
+    const [anket] = surveyId
+      ? await this.repo.ownSurveys(user.tenantId, user.userId, surveyId)
+      : [];
+    if (!anket) throw hatalar.validation({ surveyId: 'required' });
+    if (JSON.stringify(b.state).length > 200_000)
+      throw hatalar.validation({ state: 'tooLarge' });
+    const ad =
+      (typeof b.state.name === 'string' && b.state.name.trim()) || anket.title;
+    if (
+      b.id &&
+      (await this.repo.updateDraft(user.tenantId, user.userId, b.id, {
+        surveyId: anket.id,
+        name: ad,
+        state: b.state,
+      }))
+    ) {
+      return { id: b.id, created: false };
+    }
+    const privacy = ayar(anket).privacy === 'named' ? 'named' : 'anonymous';
+    const id = await this.repo.insertDraft(user.tenantId, user.userId, {
+      surveyId: anket.id,
+      name: ad,
+      privacy,
+      state: b.state,
+    });
+    return { id, created: true };
+  }
+
+  async getDraft(
+    user: SessionUser,
+    id: string,
+  ): Promise<{ id: string; state: unknown }> {
+    const d = await this.repo.getDraft(user.tenantId, user.userId, id);
+    if (!d) throw hatalar.waveNotFound();
+    return d;
+  }
+
+  /* ---------- test SMS'i ---------- */
+
+  /** Kendi telefonuna tek SMS; sonuçlara karışmaz. Link çalışmaz (örnek). */
+  async sendTest(
+    user: SessionUser,
+    b: TestSmsDto,
+    ip: string | null,
+  ): Promise<void> {
+    const [anket] = await this.repo.ownSurveys(
+      user.tenantId,
+      user.userId,
+      b.surveyId,
+    );
+    if (!anket) throw hatalar.surveyNotFound();
+    const mHata = metinDenetle(b.smsText);
+    if (mHata) throw hatalar.validation({ smsText: mHata });
+    const tel = await this.repo.userPhone(user.userId);
+    if (!tel.phone_enc) throw hatalar.validation({ phone: 'missing' });
+    if ((await this.repo.testCountLastHour(user.userId)) >= TEST_SAATLIK_SINIR)
+      throw hatalar.rateLimited();
+
+    const numara = this.crypto.decryptPhone(tel.phone_enc);
+    const gun =
+      typeof ayar(anket).defaultDays === 'number'
+        ? (ayar(anket).defaultDays as number)
+        : 14;
+    const metin = smsMetni(b.smsText!.trim(), {
+      ad: user.name.split(' ')[0] ?? user.name,
+      anketAdi: anket.title,
+      sonTarih: new Date(Date.now() + gun * 86_400_000),
+      link: this.tokens.link('ornek-test-linki'),
+    });
+    const idemKey = `test:${randomUUID()}`;
+    let sonuc: { providerMsgId: string; segments: number } | { hata: string };
+    try {
+      sonuc = await this.driver.send({ to: numara, text: metin, ref: idemKey });
+    } catch (e) {
+      sonuc = { hata: e instanceof SmsSendError ? e.reason : 'temporary' };
+    }
+    await this.repo.insertTestMessage({
+      userId: user.userId,
+      toBidx: this.crypto.phoneIndex(numara),
+      idemKey,
+      sonuc,
+    });
+    await this.repo.transaction((trx) =>
+      this.audit.append(trx, {
+        tenantId: user.tenantId,
+        actorId: user.userId,
+        action: 'wave.test',
+        subjectType: 'survey',
+        subjectId: anket.id,
+        meta: { survey: anket.title, ok: !('hata' in sonuc) },
+        ip,
+      }),
+    );
+    if ('hata' in sonuc) throw hatalar.smsFailed(sonuc.hata);
+  }
+}

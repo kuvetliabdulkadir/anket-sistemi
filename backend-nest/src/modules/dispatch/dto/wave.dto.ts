@@ -1,0 +1,57 @@
+// Gönderim sihirbazı gövdeleri. Sözleşme: frontend/packages/api/src/dispatchWizard.ts (WaveBody)
+// Biçim doğrulaması burada; iş kuralları (tarih sırası, {link}, eşik) serviste, sahte API'deki hata sırasıyla.
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsObject,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  ValidateNested,
+} from 'class-validator';
+import { AudienceSpecDto } from './audience.dto.js';
+
+const ID = /^\d{1,18}$/;
+
+export class ReminderDto {
+  @IsInt() everyDays!: number;
+  @IsInt() maxCount!: number;
+  @IsString() @MaxLength(20) templateId!: string; // boş olabilir (şablon seçilmemiş)
+}
+
+export class WaveBodyDto {
+  @Matches(ID) surveyId!: string;
+  @IsString() @MaxLength(200) name!: string;
+  @ValidateNested() @Type(() => AudienceSpecDto) audience!: AudienceSpecDto;
+  @IsArray()
+  @ArrayMaxSize(3)
+  @IsIn(['sms', 'whatsapp', 'portal'], { each: true })
+  channels!: string[];
+  @IsOptional() @IsString() @MaxLength(2000) smsText!: string | null;
+  @IsOptional() @IsString() startAt!: string | null;
+  @IsString() endAt!: string;
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ReminderDto)
+  reminder!: ReminderDto | null;
+  @IsIn(['named', 'anonymous']) privacy!: 'named' | 'anonymous';
+  @IsBoolean() singleDevice!: boolean;
+  @IsIn(['sms', 'none']) takeover!: 'sms' | 'none';
+  @IsOptional() @Matches(ID) draftId?: string;
+}
+
+export class DraftBodyDto {
+  @IsOptional() @Matches(ID) id?: string;
+  /** Sihirbazın durumu olduğu gibi saklanır; yalnız anket ve ad okunur. */
+  @IsObject() state!: Record<string, unknown>;
+}
+
+export class TestSmsDto {
+  @Matches(ID) surveyId!: string;
+  @IsOptional() @IsString() @MaxLength(2000) smsText!: string | null;
+}

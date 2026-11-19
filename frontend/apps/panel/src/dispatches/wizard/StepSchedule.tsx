@@ -80,7 +80,7 @@ export function StepSchedule({ s, meta, errors, onChange }: Props) {
                     onChange={(e) => setR({ everyDays: Number(e.target.value) })} />
                 </Field>
                 <Field label={t('wizard.sch.maxCount')} htmlFor="wz-max">
-                  <input id="wz-max" type="number" min={1} max={5} className="ui-input ui-input--short" value={r.maxCount}
+                  <input id="wz-max" type="number" min={1} max={3} className="ui-input ui-input--short" value={r.maxCount}
                     onChange={(e) => setR({ maxCount: Number(e.target.value) })} />
                 </Field>
                 <Field label={t('wizard.sch.reminderTpl')} htmlFor="wz-rtpl">

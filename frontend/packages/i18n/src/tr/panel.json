@@ -999,7 +999,7 @@
       "smsNoLink": "SMS metninde '{link}' değişkeni olmalı; yoksa kişi ankete ulaşamaz.",
       "startPast": "Başlangıç ileri bir tarih olmalı.",
       "endAfterStart": "Bitiş, başlangıçtan sonra olmalı.",
-      "reminderRange": "Hatırlatma aralığı ve sayısı en az 1 olmalı."
+      "reminderRange": "Hatırlatma aralığı 1–14 gün, sayısı 1–3 olmalı."
     },
     "survey": {
       "pick": "Anket",

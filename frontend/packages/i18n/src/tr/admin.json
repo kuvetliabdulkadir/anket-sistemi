@@ -212,7 +212,12 @@
       "respondentAnswersOpened": "Kişinin cevapları açıldı",
       "questionRespondentsOpened": "Soru bazlı döküm açıldı",
       "respondentTableExported": "Kişi bazlı cevaplar dışa aktarıldı",
-      "rawCommentsExported": "Ham yorumlar dışa aktarıldı"
+      "rawCommentsExported": "Ham yorumlar dışa aktarıldı",
+      "wave": {
+        "schedule": "Gönderim planlandı",
+        "start": "Gönderim başlatıldı",
+        "test": "Test SMS'i gönderildi"
+      }
     },
     "category": {
       "login": "Giriş",

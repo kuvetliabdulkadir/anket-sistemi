@@ -55,6 +55,20 @@ export class SchedulerService
     this.log.log('Zamanlayıcı açık: dakikada bir tur');
   }
 
+  /**
+   * Bir turu beklemeden başlatır (ör. "hemen gönder"): yanıt beklemez, hata isteği düşürmez.
+   * Zamanlayıcı kapalıysa (testler) hiçbir şey yapmaz.
+   */
+  kick(): void {
+    if (this.zamanlayici) void this.guvenliTur();
+  }
+
+  /** "Hemen gönder": kurumun başlama saati gelmiş gönderimlerini şimdi başlatır, SMS'i hızlandırır. */
+  async startNow(tenantId: string): Promise<void> {
+    await this.repo.startDue(new Date(), tenantId);
+    this.kick();
+  }
+
   onApplicationShutdown(): void {
     if (this.zamanlayici) clearInterval(this.zamanlayici);
   }

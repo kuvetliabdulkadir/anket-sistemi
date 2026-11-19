@@ -99,6 +99,10 @@ export const AUDIT_ACTIONS = [
   // --- rapor etiketleri (Faz 2 / 2.10)
   'reportTag.create',
   'reportTag.update',
+  // --- gönderim (Faz 3)
+  'wave.schedule',
+  'wave.start',
+  'wave.test',
 ] as const;
 
 /** Yazılabilir eylem kodu. Yeni kod önce yukarıdaki listeye eklenir. */

@@ -85,7 +85,7 @@ export function stepErrors(step: StepKey, s: WizardState, meta: WizardMeta, pv?:
     const start = s.startMode === 'later' ? Date.parse(s.startAt) : Date.now();
     if (s.startMode === 'later' && !(start > Date.now())) e.startAt = 'startPast';
     if (!s.endAt || !(Date.parse(s.endAt) > start)) e.endAt = 'endAfterStart';
-    if (s.privacy === 'named' && s.reminder.enabled && !(s.reminder.everyDays >= 1 && s.reminder.maxCount >= 1)) e.reminder = 'reminderRange';
+    if (s.privacy === 'named' && s.reminder.enabled && !(s.reminder.everyDays >= 1 && s.reminder.everyDays <= 14 && s.reminder.maxCount >= 1 && s.reminder.maxCount <= 3)) e.reminder = 'reminderRange'; // en çok 3 hatırlatma (veritabanı sınırı)
   }
   return e;
 }
