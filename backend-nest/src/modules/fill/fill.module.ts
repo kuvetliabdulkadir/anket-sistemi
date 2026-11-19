@@ -9,6 +9,8 @@
 //   services/fill-auth.service.ts  diğer uçların ortak yetkisi (token + çerez), hata kodları
 //   services/fill-lease.service.ts tek cihaz kilidi
 //   services/fill-draft.service.ts yarım cevap (davete özel anahtarla şifreli)
+//   services/fill-submit.service.ts gönder: cevap eşleme + maskeleme (K14) + tek işlem
+//   lib/answer-rows.ts, lib/mask.ts cevap → tablo satırı; isim/telefon gizleme — saf, testli
 //   controllers/fill.controller.ts /api/f/:token …, cihaz çerezi
 import { Module } from '@nestjs/common';
 import { MessagingModule } from '../messaging/messaging.module.js';
@@ -17,6 +19,7 @@ import { FillRepository } from './repositories/fill.repository.js';
 import { FillAuthService } from './services/fill-auth.service.js';
 import { FillDraftService } from './services/fill-draft.service.js';
 import { FillLeaseService } from './services/fill-lease.service.js';
+import { FillSubmitService } from './services/fill-submit.service.js';
 import { FillService } from './services/fill.service.js';
 
 @Module({
@@ -28,6 +31,7 @@ import { FillService } from './services/fill.service.js';
     FillAuthService,
     FillLeaseService,
     FillDraftService,
+    FillSubmitService,
   ],
 })
 export class FillModule {}

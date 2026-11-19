@@ -128,6 +128,10 @@ afterAll(async () => {
 
 beforeEach(async () => {
   const w = `SELECT id FROM dist.waves WHERE tenant_id = $1`;
+  // Cevaplar gönderime bağlı: en önce onlar silinir (yorumlar ve cevap satırları birlikte gider).
+  await pool.query(`DELETE FROM resp.responses WHERE wave_id IN (${w})`, [
+    tenantId,
+  ]);
   // Taslaklar ve oturumlar davete bağlı: önce onlar silinir.
   await pool.query(
     `DELETE FROM resp.drafts WHERE invitation_id IN (SELECT id FROM dist.invitations WHERE wave_id IN (${w}))`,
@@ -149,6 +153,9 @@ beforeEach(async () => {
 /** Gönderim + kişi + davet kurar, davetin şu anki linkinin token'ını döner. */
 async function davet(
   o: {
+    anket?: string;
+    surum?: string;
+    gizlilik?: string;
     durum?: string;
     acilis?: string;
     kapanis?: string;
@@ -157,15 +164,16 @@ async function davet(
 ) {
   const dalga = (
     await q(
-      `INSERT INTO dist.waves (tenant_id, survey_id, version_id, name, opens_at, closes_at, state, takeover_policy, min_group, created_by)
-       VALUES ($1,$2,$3,'D',${o.acilis ?? "now() - interval '1 day'"},${o.kapanis ?? "now() + interval '7 days'"},$4,$5,7,$6) RETURNING id`,
+      `INSERT INTO dist.waves (tenant_id, survey_id, version_id, name, opens_at, closes_at, state, takeover_policy, min_group, privacy_mode, created_by)
+       VALUES ($1,$2,$3,'D',${o.acilis ?? "now() - interval '1 day'"},${o.kapanis ?? "now() + interval '7 days'"},$4,$5,7,$7::survey.privacy_mode,$6) RETURNING id`,
       [
         tenantId,
-        anketId,
-        surumId,
+        o.anket ?? anketId,
+        o.surum ?? surumId,
         o.durum ?? 'sending',
         o.devralma ?? 'otp',
         kullaniciId,
+        o.gizlilik ?? 'anonymous',
       ],
     )
   ).id;
@@ -503,5 +511,200 @@ describe('yarım cevap (3.9c)', () => {
     expect(
       Buffer.compare(k.rows[0].draft_key_enc, k.rows[1].draft_key_enc),
     ).not.toBe(0);
+  });
+});
+
+describe('gönder (3.9d) ve yorumda isim gizleme (3.9e)', () => {
+  let anket2: string;
+  let surum2: string;
+
+  /** Soruları olan, yayınlanmış ikinci anket (yayınla aynı sıra: taslağa yaz, sonra yayınla). */
+  beforeAll(async () => {
+    anket2 =
+      (
+        await q(
+          `SELECT id FROM survey.surveys WHERE tenant_id=$1 AND title='Gönder Anketi'`,
+          [tenantId],
+        )
+      )?.id ??
+      (
+        await q(
+          `INSERT INTO survey.surveys (tenant_id, title, owner_id, state) VALUES ($1,'Gönder Anketi',$2,'live') RETURNING id`,
+          [tenantId, kullaniciId],
+        )
+      ).id;
+    const v = await q(`SELECT id FROM survey.versions WHERE survey_id=$1`, [
+      anket2,
+    ]);
+    if (v) {
+      surum2 = v.id;
+      return;
+    }
+    surum2 = (
+      await q(
+        `INSERT INTO survey.versions (survey_id, no) VALUES ($1,1) RETURNING id`,
+        [anket2],
+      )
+    ).id;
+    const soru = async (
+      key: string,
+      tip: string,
+      kimlik: string,
+      sira: number,
+    ) =>
+      (
+        await q(
+          `INSERT INTO survey.questions (version_id, key, type, text, settings, sort)
+           VALUES ($1,$2,$3,'S',$4,$5) RETURNING id`,
+          [surum2, key, tip, JSON.stringify({ id: kimlik }), sira],
+        )
+      ).id;
+    await soru('Q1', 'scale5', 'k1', 1);
+    await soru('Q2', 'long_text', 'k2', 2);
+    const tek = await soru('Q3', 'single', 'k3', 3);
+    for (const [i, val] of ['a', 'b', '__other'].entries()) {
+      await pool.query(
+        `INSERT INTO survey.question_options (question_id, value, label, is_other, sort) VALUES ($1,$2,$2,$3,$4)`,
+        [tek, val, val === '__other', i + 1],
+      );
+    }
+    const mat = await soru('Q4', 'matrix', 'k4', 4);
+    for (const [i, r] of ['x', 'y'].entries()) {
+      await pool.query(
+        `INSERT INTO survey.matrix_rows (question_id, row_key, label, sort) VALUES ($1,$2,$2,$3)`,
+        [mat, r, i + 1],
+      );
+    }
+    await pool.query(
+      `UPDATE survey.versions SET state='published', published_at=now(), definition=$2 WHERE id=$1`,
+      [
+        surum2,
+        JSON.stringify({ sections: [{ id: 's', title: 'B', questions: [] }] }),
+      ],
+    );
+  });
+
+  beforeEach(async () => {
+    await pool.query(
+      `DELETE FROM resp.responses WHERE wave_id IN (SELECT id FROM dist.waves WHERE tenant_id=$1)`,
+      [tenantId],
+    );
+    await pool.query(
+      `DELETE FROM sys.idempotency_keys WHERE tenant_id=$1 AND key LIKE 'fill:%'`,
+      [tenantId],
+    );
+  });
+
+  const gonder = (
+    token: string,
+    cerez: string | null,
+    govde: object,
+    anahtar = 'anahtar-1',
+  ) => {
+    const r = sunucu
+      .post(`/api/f/${token}/submit`)
+      .set('Idempotency-Key', anahtar);
+    return (cerez ? r.set('Cookie', cerez) : r).send(govde);
+  };
+  const CEVAP = {
+    answers: {
+      k1: 4,
+      k2: 'Gizli Kişi çok yardımcı oldu, numaram 0555 123 45 67, nisan ayında da destek verdi',
+      k3: '__other',
+      k4: { x: 2, y: 5 },
+      bilinmeyen: 'atlanır',
+    },
+    other: { k3: 'Kendi seçeneğim' },
+  };
+
+  it('cevap yazılır; yorumda isim ve telefon gizlenir, aslı şifreli; davet "doldurdu"', async () => {
+    const d = await davet({ anket: anket2, surum: surum2 });
+    const cerez = cihazCerezi(await ac(d.token).expect(200))!;
+    await gonder(d.token, cerez, CEVAP).expect(204);
+
+    const r = await q(
+      `SELECT id, privacy_mode::text AS p, person_id, submitted_at, person_type FROM resp.responses WHERE wave_id=$1`,
+      [d.dalga],
+    );
+    expect(r).toMatchObject({
+      p: 'anonymous',
+      submitted_at: null,
+      person_type: 'employee',
+    });
+    const cev = await pool.query(
+      `SELECT q.key, a.value_num::float AS n, a.option_id IS NOT NULL AS o, a.row_id IS NOT NULL AS rw, a.comment_id IS NOT NULL AS c
+         FROM resp.answers a JOIN survey.questions q ON q.id=a.question_id WHERE a.response_id=$1 ORDER BY q.key, a.id`,
+      [r.id],
+    );
+    expect(cev.rows).toEqual([
+      { key: 'Q1', n: 4, o: false, rw: false, c: false },
+      { key: 'Q2', n: null, o: false, rw: false, c: true },
+      { key: 'Q3', n: null, o: true, rw: false, c: true },
+      { key: 'Q4', n: 2, o: false, rw: true, c: false },
+      { key: 'Q4', n: 5, o: false, rw: true, c: false },
+    ]);
+    const yorum = (
+      await pool.query(
+        `SELECT text_ct, text_masked, masked_entities FROM resp.comments WHERE response_id=$1 ORDER BY id`,
+        [r.id],
+      )
+    ).rows;
+    expect(yorum[0].text_masked).toBe(
+      '[isim gizlendi] çok yardımcı oldu, numaram [telefon gizlendi], nisan ayında da destek verdi',
+    );
+    expect(yorum[0].masked_entities).toMatchObject({ name: 1, phone: 1 });
+    expect(yorum[0].text_ct.toString('utf8')).not.toContain('Gizli');
+    expect(yorum[1].text_masked).toBe('Kendi seçeneğim');
+
+    const inv = await q(
+      `SELECT progress_state::text AS s, lease_holder FROM dist.invitations WHERE id=$1`,
+      [d.id],
+    );
+    expect(inv).toEqual({ s: 'completed', lease_holder: null });
+    expect((await ac(d.token, cerez).expect(200)).body).toEqual({
+      status: 'completed',
+    });
+  });
+
+  it('aynı anahtarla tekrar → 204, tek kayıt; başka anahtarla → 410 INVITATION_COMPLETED', async () => {
+    const d = await davet({ anket: anket2, surum: surum2 });
+    const cerez = cihazCerezi(await ac(d.token).expect(200))!;
+    await gonder(d.token, cerez, CEVAP).expect(204);
+    await gonder(d.token, cerez, CEVAP).expect(204);
+    expect(
+      (await gonder(d.token, cerez, CEVAP, 'baska').expect(410)).body.code,
+    ).toBe('INVITATION_COMPLETED');
+    const n = await q(
+      `SELECT count(*)::int AS n FROM resp.responses WHERE wave_id=$1`,
+      [d.dalga],
+    );
+    expect(n.n).toBe(1);
+  });
+
+  it('isimli gönderimde gönderim saati tutulur; taslak silinir', async () => {
+    const d = await davet({ anket: anket2, surum: surum2, gizlilik: 'named' });
+    const cerez = cihazCerezi(await ac(d.token).expect(200))!;
+    await sunucu
+      .put(`/api/f/${d.token}/draft`)
+      .set('Cookie', cerez)
+      .send({ answers: { k1: 3 }, other: {}, position: 0 })
+      .expect(204);
+    await gonder(d.token, cerez, { answers: { k1: 5 }, other: {} }).expect(204);
+    const r = await q(
+      `SELECT submitted_at FROM resp.responses WHERE wave_id=$1`,
+      [d.dalga],
+    );
+    expect(r.submitted_at).not.toBeNull();
+    expect(
+      await q(`SELECT 1 AS x FROM resp.drafts WHERE invitation_id=$1`, [d.id]),
+    ).toBeUndefined();
+  });
+
+  it('başka cihazdan gönderilemez', async () => {
+    const d = await davet({ anket: anket2, surum: surum2 });
+    await ac(d.token).expect(200);
+    expect((await gonder(d.token, null, CEVAP).expect(409)).body.code).toBe(
+      'LOCKED_ELSEWHERE',
+    );
   });
 });

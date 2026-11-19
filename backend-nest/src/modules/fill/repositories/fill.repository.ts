@@ -25,13 +25,21 @@ export interface DavetSatiri {
   definition: Record<string, unknown> | null;
   version_id: string;
   phone_last4: string | null;
+  tenant_id: string;
+  person_id: string;
+  unit_id_snap: string;
+  unit_path_snap: string;
+  person_type_snap: string;
+  started_at: Date | null;
 }
 
 const DAVET_SELECT = sql`
   SELECT i.id::text AS invitation_id, i.token_ver, i.progress_state::text AS progress_state, i.opened_at,
          w.id::text AS wave_id, w.state::text AS wave_state, w.privacy_mode::text AS privacy_mode, w.min_group,
          w.opens_at, w.closes_at, w.takeover_policy, w.single_device,
-         s.title AS survey_title, v.definition, v.id::text AS version_id, p.phone_last4
+         s.title AS survey_title, v.definition, v.id::text AS version_id, p.phone_last4,
+         w.tenant_id::text AS tenant_id, i.person_id::text AS person_id, i.unit_id_snap::text AS unit_id_snap,
+         i.unit_path_snap::text AS unit_path_snap, i.person_type_snap, i.started_at
     FROM dist.invitations i
     JOIN dist.waves w ON w.id = i.wave_id
     JOIN survey.surveys s ON s.id = w.survey_id
@@ -233,5 +241,135 @@ export class FillRepository {
        WHERE invitation_id = ${invitationId}::bigint AND expires_at > now()
     `.execute(this.db);
     return rows[0] ?? null;
+  }
+
+  /* ---------- gönder (3.9d) ---------- */
+
+  /** Yayındaki sürümün soruları: editör kimliği, tip, seçenek ve satır kimlikleri. */
+  async questionMap(
+    versionId: string,
+  ): Promise<
+    {
+      id: string;
+      client_id: string;
+      type: string;
+      options: { value: string; id: string }[];
+      rows: { key: string; id: string }[];
+    }[]
+  > {
+    const { rows } = await sql<{
+      id: string;
+      client_id: string;
+      type: string;
+      options: { value: string; id: string }[];
+      rows: { key: string; id: string }[];
+    }>`
+      SELECT q.id::text AS id, q.settings->>'id' AS client_id, q.type::text AS type,
+             coalesce((SELECT json_agg(json_build_object('value', o.value, 'id', o.id::text))
+                         FROM survey.question_options o WHERE o.question_id = q.id), '[]') AS options,
+             coalesce((SELECT json_agg(json_build_object('key', r.row_key, 'id', r.id::text))
+                         FROM survey.matrix_rows r WHERE r.question_id = q.id), '[]') AS rows
+        FROM survey.questions q WHERE q.version_id = ${versionId}::bigint
+    `.execute(this.db);
+    return rows;
+  }
+
+  /** Maskeleme sözlüğünün ham hali: kurumun kişilerinin adları, soyadları, sicilleri. */
+  async maskWords(
+    tenantId: string,
+  ): Promise<
+    { first_name: string; last_name: string; external_ref: string | null }[]
+  > {
+    const { rows } = await sql<{
+      first_name: string;
+      last_name: string;
+      external_ref: string | null;
+    }>`
+      SELECT first_name, last_name, external_ref FROM people.persons
+       WHERE tenant_id = ${tenantId}::bigint AND purged_at IS NULL
+    `.execute(this.db);
+    return rows;
+  }
+
+  /** Bu gönderim anahtarı daha önce başarıyla kullanıldı mı? */
+  async submitKeyUsed(tenantId: string, key: string): Promise<boolean> {
+    const { rows } = await sql`
+      SELECT 1 FROM sys.idempotency_keys WHERE tenant_id = ${tenantId}::bigint AND key = ${key}
+    `.execute(this.db);
+    return rows.length > 0;
+  }
+
+  /**
+   * Cevabı tek işlemde yazar. Davet kilitlenir; bu arada doldurulmuşsa false (ikinci gönderim).
+   * Yanıt satırı + cevaplar + yorumlar; davet "doldurdu", kilit ve taslak temizlenir.
+   */
+  async submit(v: {
+    d: DavetSatiri;
+    idemKey: string | null;
+    durationBucket: string | null;
+    satirlar: {
+      questionId: string;
+      optionId?: string;
+      rowId?: string;
+      valueNum?: number;
+      valueDate?: string;
+      yorum?: { ct: Buffer; masked: string; entities: unknown };
+    }[];
+  }): Promise<boolean> {
+    return this.db.transaction().execute(async (trx) => {
+      const kilit = await sql<{ progress_state: string }>`
+        SELECT progress_state::text AS progress_state FROM dist.invitations
+         WHERE id = ${v.d.invitation_id}::bigint FOR UPDATE
+      `.execute(trx);
+      if (kilit.rows[0]?.progress_state === 'completed') return false;
+
+      const isimli = v.d.privacy_mode === 'named';
+      const { rows } = await sql<{ id: string }>`
+        INSERT INTO resp.responses (tenant_id, wave_id, version_id, privacy_mode, person_id, unit_id, unit_path,
+                                    person_type, submitted_on, submitted_at, duration_bucket)
+        VALUES (${v.d.tenant_id}::bigint, ${v.d.wave_id}::bigint, ${v.d.version_id}::bigint,
+                ${v.d.privacy_mode}::survey.privacy_mode, ${v.d.person_id}::bigint, ${v.d.unit_id_snap}::bigint,
+                ${v.d.unit_path_snap}::ltree, ${v.d.person_type_snap}, (now() AT TIME ZONE 'Europe/Istanbul')::date,
+                ${isimli ? sql`now()` : sql`NULL`}, ${v.durationBucket})
+        RETURNING id::text AS id
+      `.execute(trx);
+      const cevapId = rows[0]!.id;
+
+      for (const s of v.satirlar) {
+        let yorumId: string | null = null;
+        if (s.yorum) {
+          const y = await sql<{ id: string }>`
+            INSERT INTO resp.comments (response_id, question_id, text_ct, text_masked, masked_entities)
+            VALUES (${cevapId}::uuid, ${s.questionId}::bigint, ${s.yorum.ct}, ${s.yorum.masked},
+                    ${JSON.stringify(s.yorum.entities)}::jsonb)
+            RETURNING id::text AS id
+          `.execute(trx);
+          yorumId = y.rows[0]!.id;
+        }
+        await sql`
+          INSERT INTO resp.answers (response_id, question_id, row_id, option_id, value_num, value_date, comment_id)
+          VALUES (${cevapId}::uuid, ${s.questionId}::bigint, ${s.rowId ?? null}::bigint, ${s.optionId ?? null}::bigint,
+                  ${s.valueNum ?? null}, ${s.valueDate ?? null}::date, ${yorumId}::bigint)
+        `.execute(trx);
+      }
+
+      await sql`
+        UPDATE dist.invitations
+           SET progress_state = 'completed', lease_holder = NULL, lease_until = NULL,
+               started_at = coalesce(started_at, now())
+         WHERE id = ${v.d.invitation_id}::bigint
+      `.execute(trx);
+      await sql`DELETE FROM resp.drafts WHERE invitation_id = ${v.d.invitation_id}::bigint`.execute(
+        trx,
+      );
+      if (v.idemKey) {
+        await sql`
+          INSERT INTO sys.idempotency_keys (tenant_id, key, request_hash, response)
+          VALUES (${v.d.tenant_id}::bigint, ${v.idemKey}, ${Buffer.alloc(1)}, '{}'::jsonb)
+          ON CONFLICT DO NOTHING
+        `.execute(trx);
+      }
+      return true;
+    });
   }
 }

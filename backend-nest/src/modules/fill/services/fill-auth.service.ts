@@ -76,4 +76,15 @@ export class FillAuthService {
         : fillErrors.elsewhere();
     return { davet, oturumId: karar.oturumId };
   }
+
+  /** Token'ın (taze ya da harcanmış) ait olduğu kurum; yetki DENETLEMEZ (yalnız tekrar kontrolü için). */
+  async kiraci(token: string): Promise<string | null> {
+    if (!TOKEN_BICIMI.test(token)) return null;
+    const ozet = tokenHash(token);
+    const harcanmis = await this.repo.sessionByToken(ozet);
+    const davet = harcanmis
+      ? await this.repo.byInvitation(harcanmis.invitationId)
+      : await this.repo.byFreshToken(ozet);
+    return davet?.tenant_id ?? null;
+  }
 }

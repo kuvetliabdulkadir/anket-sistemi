@@ -5,6 +5,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   Put,
   HttpCode,
   HttpStatus,
@@ -24,6 +25,7 @@ import {
 import { ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { FillDraftService } from '../services/fill-draft.service.js';
+import { FillSubmitService } from '../services/fill-submit.service.js';
 import { FillLeaseService } from '../services/fill-lease.service.js';
 import { FillService } from '../services/fill.service.js';
 
@@ -31,6 +33,11 @@ class DraftDto {
   @IsObject() answers!: Record<string, unknown>;
   @IsObject() other!: Record<string, string>;
   @IsInt() @Min(0) @Max(10_000) position!: number;
+}
+
+class SubmitDto {
+  @IsObject() answers!: Record<string, unknown>;
+  @IsObject() other!: Record<string, string>;
 }
 
 class HeartbeatDto {
@@ -54,6 +61,7 @@ export class FillController {
     private readonly service: FillService,
     private readonly lease: FillLeaseService,
     private readonly draft: FillDraftService,
+    private readonly submitter: FillSubmitService,
   ) {}
 
   /** Linkin durumu ve anketi. İlk açılışta cihaza çerez verilir, link bu cihaza bağlanır. */
@@ -116,5 +124,24 @@ export class FillController {
   ): Promise<void> {
     guvenliBasliklar(res);
     return this.draft.save(token, req.cookies?.[FILL_COOKIE], body);
+  }
+
+  /** Cevapları gönderir. Aynı Idempotency-Key ile tekrar gelirse çift kayıt olmaz (204). */
+  @Post(':token/submit')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  submit(
+    @Param('token') token: string,
+    @Body() body: SubmitDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    guvenliBasliklar(res);
+    return this.submitter.submit(
+      token,
+      req.cookies?.[FILL_COOKIE],
+      body,
+      key ?? null,
+    );
   }
 }

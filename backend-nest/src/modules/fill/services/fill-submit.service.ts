@@ -1,0 +1,138 @@
+// Cevabı gönderme (Faz 3 / 3.9d + 3.9e). Sözleşme: fill.ts (submit, Idempotency-Key).
+//
+// Sıra: aynı anahtar daha önce başarılıysa → 204 (ağ kopmasında tekrar deneme çift kayıt açmaz);
+// yetki (token + çerez) → cevaplar yayındaki tablolara eşlenir (lib/answer-rows) → metinler
+// maskelenir (lib/mask, K14) ve asılları şifrelenir → tek işlemde yazılır.
+// Metnin ASLI yalnız şifreli durur ('comment-text' anahtarı; "ham yorum gör" izni Faz 4).
+//
+// Bilinen sınır: zorunlu soru ve görünürlük mantığı sunucuda yeniden denetlenmiyor (doldurma
+// ekranı denetliyor); tanınmayan / bozuk değerler atlanıyor.
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { ApiError } from '../../../common/http/api-error.js';
+import { encrypt, loadKey } from '../../../common/security/crypto.js';
+import { deriveKey } from '../../../common/security/keys.js';
+import { tokenHash } from '../../messaging/lib/invite-link.js';
+import {
+  cevapSatirlari,
+  sureKovasi,
+  type SoruEslemesi,
+} from '../lib/answer-rows.js';
+import { katla, maskele, type MaskeSozlugu } from '../lib/mask.js';
+import { FillRepository } from '../repositories/fill.repository.js';
+import { FillAuthService, fillErrors } from './fill-auth.service.js';
+
+/** Maskeleme sözlüğü kurum başına bu kadar süre önbellekte. */
+const SOZLUK_OMRU_MS = 10 * 60_000;
+
+@Injectable()
+export class FillSubmitService {
+  constructor(
+    private readonly auth: FillAuthService,
+    private readonly repo: FillRepository,
+    private readonly cfg: ConfigService,
+  ) {}
+
+  private anahtar?: Buffer;
+  private yorumAnahtari(): Buffer {
+    this.anahtar ??= deriveKey(
+      loadKey(this.cfg.get<string>('APP_ENCRYPTION_KEY')),
+      'comment-text',
+    );
+    return this.anahtar;
+  }
+
+  private sozlukler = new Map<string, { s: MaskeSozlugu; bitis: number }>();
+
+  /** Kurumun kişilerinden maskeleme sözlüğü (adlar, soyadlar, siciller). */
+  async sozluk(tenantId: string): Promise<MaskeSozlugu> {
+    const v = this.sozlukler.get(tenantId);
+    if (v && v.bitis > Date.now()) return v.s;
+    const adlar = new Set<string>();
+    const soyadlar = new Set<string>();
+    const siciller = new Set<string>();
+    for (const p of await this.repo.maskWords(tenantId)) {
+      // "Ayşe Nur" gibi çok kelimeli adın her parçası ayrı ad sayılır
+      for (const a of katla(p.first_name).split(/\s+/))
+        if (a.length >= 2) adlar.add(a);
+      for (const a of katla(p.last_name).split(/\s+/))
+        if (a.length >= 2) soyadlar.add(a);
+      if (p.external_ref && p.external_ref.length >= 3)
+        siciller.add(p.external_ref.toUpperCase());
+    }
+    const s = { adlar, soyadlar, siciller };
+    this.sozlukler.set(tenantId, { s, bitis: Date.now() + SOZLUK_OMRU_MS });
+    return s;
+  }
+
+  async submit(
+    token: string,
+    cerez: unknown,
+    body: { answers: Record<string, unknown>; other: Record<string, string> },
+    idemKey: string | null,
+  ): Promise<void> {
+    // Aynı anahtarla tekrar (ilk istek yazıldı ama yanıt ulaşmadı): sessizce başarılı.
+    const anahtar = idemKey
+      ? `fill:${tokenHash(token).toString('hex').slice(0, 32)}:${idemKey.slice(0, 100)}`
+      : null;
+    const { davet } = await this.yetkiYaDaTekrar(token, cerez, anahtar);
+    if (!davet) return;
+
+    const esleme = new Map<string, SoruEslemesi>();
+    for (const q of await this.repo.questionMap(davet.version_id)) {
+      esleme.set(q.client_id, {
+        id: q.id,
+        type: q.type,
+        options: new Map(q.options.map((o) => [o.value, o.id])),
+        rows: new Map(q.rows.map((r) => [r.key, r.id])),
+      });
+    }
+    const sozluk = await this.sozluk(davet.tenant_id);
+    const satirlar = cevapSatirlari(body.answers, body.other ?? {}, esleme).map(
+      (s) => {
+        if (!s.text) return s;
+        const m = maskele(s.text, sozluk);
+        return {
+          ...s,
+          yorum: {
+            ct: encrypt(s.text, this.yorumAnahtari()),
+            masked: m.masked,
+            entities: { ...m.entities, ...(s.field ? { field: s.field } : {}) },
+          },
+        };
+      },
+    );
+
+    const ok = await this.repo.submit({
+      d: davet,
+      idemKey: anahtar,
+      durationBucket: sureKovasi(davet.started_at ?? null, new Date()),
+      satirlar,
+    });
+    if (!ok) throw fillErrors.completed();
+  }
+
+  /**
+   * Yetki; ama davet zaten doldurulmuşsa ve bu anahtar o gönderimin anahtarıysa hata yerine
+   * "tekrar" sayılır (davet: null → 204).
+   */
+  private async yetkiYaDaTekrar(
+    token: string,
+    cerez: unknown,
+    anahtar: string | null,
+  ) {
+    try {
+      return await this.auth.yetki(token, cerez);
+    } catch (e) {
+      const tamam =
+        e instanceof ApiError &&
+        (e.getResponse() as { code?: string }).code === 'INVITATION_COMPLETED';
+      if (tamam && anahtar) {
+        const kiraci = await this.auth.kiraci(token);
+        if (kiraci && (await this.repo.submitKeyUsed(kiraci, anahtar)))
+          return { davet: null };
+      }
+      throw e;
+    }
+  }
+}
