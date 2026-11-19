@@ -1,16 +1,36 @@
 // Şablon uçları (2.9). Sözleşme: frontend/packages/api/src/surveys.ts (templatesApi).
 // Yetki: okuma oturumla; kaydetme template.save. Düzenle / herkese aç / gizle / sil yetkisi
 // şablona göre değiştiği için serviste (sahibi; herkese açıkta gizle/sil süper yöneticiye de açık).
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Put, Req, Res, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Put,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { istekIp } from '../../../common/http/request-ip.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { CurrentUser } from '../../auth/guards/current-user.decorator.js';
-import { PermissionGuard, RequirePermission } from '../../auth/guards/permission.guard.js';
+import {
+  PermissionGuard,
+  RequirePermission,
+} from '../../auth/guards/permission.guard.js';
 import { SessionGuard } from '../../auth/guards/session.guard.js';
 import { SaveTemplateDto, TemplateInfoDto } from '../dto/template.dto.js';
-import { TemplatesService, type TemplateDetail, type TemplateSummary } from '../services/templates.service.js';
+import {
+  TemplatesService,
+  type TemplateDetail,
+  type TemplateSummary,
+} from '../services/templates.service.js';
 
 @Controller('templates')
 @UseGuards(SessionGuard, PermissionGuard)
@@ -26,14 +46,21 @@ export class TemplatesController {
 
   /** İçerikle birlikte (önizleme, "Şablondan başla"). Başkasının kişisel şablonu 404. */
   @Get(':id')
-  get(@CurrentUser() user: SessionUser, @Param('id') id: string): Promise<TemplateDetail> {
+  get(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+  ): Promise<TemplateDetail> {
     return this.templates.get(user, id);
   }
 
   /** Kendi anketini şablon olarak kaydeder. Aynı adlı şablonun varsa 409 TEMPLATE_EXISTS. */
   @Post()
   @RequirePermission('template.save')
-  save(@CurrentUser() user: SessionUser, @Body() dto: SaveTemplateDto, @Req() req: Request): Promise<TemplateSummary> {
+  save(
+    @CurrentUser() user: SessionUser,
+    @Body() dto: SaveTemplateDto,
+    @Req() req: Request,
+  ): Promise<TemplateSummary> {
     return this.templates.save(user, dto, istekIp(req));
   }
 
@@ -50,14 +77,22 @@ export class TemplatesController {
   /** Kalıcı silme; şablondan açılmış anketler etkilenmez. */
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@CurrentUser() user: SessionUser, @Param('id') id: string, @Req() req: Request): Promise<void> {
+  remove(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<void> {
     return this.templates.remove(user, id, istekIp(req));
   }
 
   /** Herkese açar (yalnız sahibi). */
   @Post(':id/promote')
   @HttpCode(HttpStatus.OK)
-  promote(@CurrentUser() user: SessionUser, @Param('id') id: string, @Req() req: Request): Promise<TemplateSummary> {
+  promote(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<TemplateSummary> {
     return this.templates.promote(user, id, istekIp(req));
   }
 

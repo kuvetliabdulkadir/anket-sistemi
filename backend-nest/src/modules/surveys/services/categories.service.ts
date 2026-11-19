@@ -17,7 +17,11 @@ import { AuditService } from '../../../audit/audit.service.js';
 import { ApiError } from '../../../common/http/api-error.js';
 import { squash, trLower } from '../../../common/text/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
-import { CategoriesRepository, type CategoryAdminRow, type CategoryRow } from '../repositories/categories.repository.js';
+import {
+  CategoriesRepository,
+  type CategoryAdminRow,
+  type CategoryRow,
+} from '../repositories/categories.repository.js';
 import type { CategoryDto } from '../dto/category.dto.js';
 
 const EN_UZUN_AD = 40;
@@ -28,7 +32,11 @@ const categoryErrors = {
   validation: (fields: Record<string, string>) =>
     new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', fields),
   exists: (existingId?: string) =>
-    new ApiError(HttpStatus.CONFLICT, 'CATEGORY_EXISTS', existingId ? { existingId } : undefined),
+    new ApiError(
+      HttpStatus.CONFLICT,
+      'CATEGORY_EXISTS',
+      existingId ? { existingId } : undefined,
+    ),
   builtIn: () => new ApiError(HttpStatus.CONFLICT, 'CATEGORY_BUILTIN'),
 };
 
@@ -50,7 +58,9 @@ export interface CategoryAdmin extends Category {
 
 /** Postgres benzersizlik ihlali: aynı adı iki istek aynı anda açmaya çalıştı. */
 const tekillikIhlali = (e: unknown): boolean =>
-  typeof e === 'object' && e !== null && (e as { code?: string }).code === '23505';
+  typeof e === 'object' &&
+  e !== null &&
+  (e as { code?: string }).code === '23505';
 
 @Injectable()
 export class CategoriesService {
@@ -63,17 +73,27 @@ export class CategoriesService {
     return (await this.repo.list(user.tenantId)).map(kategori);
   }
 
-  async create(user: SessionUser, dto: CategoryDto, ip: string | null): Promise<Category> {
+  async create(
+    user: SessionUser,
+    dto: CategoryDto,
+    ip: string | null,
+  ): Promise<Category> {
     const name = squash(dto.name);
-    if (!name || name.length > EN_UZUN_AD) throw categoryErrors.validation({ name: 'invalid' });
-    if (!RENK.test(dto.color)) throw categoryErrors.validation({ color: 'invalid' });
+    if (!name || name.length > EN_UZUN_AD)
+      throw categoryErrors.validation({ name: 'invalid' });
+    if (!RENK.test(dto.color))
+      throw categoryErrors.validation({ color: 'invalid' });
 
     const ayni = await this.ayniAdli(user.tenantId, name);
     if (ayni) throw categoryErrors.exists(ayni.id);
 
     try {
       const id = await this.repo.transaction(async (trx) => {
-        const yeni = await this.repo.insert(trx, user.tenantId, { name, color: dto.color, userId: user.userId });
+        const yeni = await this.repo.insert(trx, user.tenantId, {
+          name,
+          color: dto.color,
+          userId: user.userId,
+        });
         await this.audit.append(trx, {
           tenantId: user.tenantId,
           actorId: user.userId,
@@ -98,11 +118,18 @@ export class CategoriesService {
     return (await this.repo.adminList(user.tenantId)).map(yonetimSatiri);
   }
 
-  async update(user: SessionUser, id: string, dto: CategoryDto, ip: string | null): Promise<CategoryAdmin> {
+  async update(
+    user: SessionUser,
+    id: string,
+    dto: CategoryDto,
+    ip: string | null,
+  ): Promise<CategoryAdmin> {
     const mevcut = await this.bul(user.tenantId, id);
     const name = squash(dto.name);
-    if (!name || name.length > EN_UZUN_AD) throw categoryErrors.validation({ name: 'required' });
-    if (!RENK.test(dto.color)) throw categoryErrors.validation({ color: 'invalid' });
+    if (!name || name.length > EN_UZUN_AD)
+      throw categoryErrors.validation({ name: 'required' });
+    if (!RENK.test(dto.color))
+      throw categoryErrors.validation({ color: 'invalid' });
     const ayni = await this.ayniAdli(user.tenantId, name, id);
     if (ayni) throw categoryErrors.validation({ name: 'taken' });
 
@@ -115,7 +142,11 @@ export class CategoriesService {
           action: 'surveyCategory.update',
           subjectType: 'surveyCategory',
           subjectId: id,
-          meta: { from: mevcut.name, name, colorChanged: mevcut.color !== dto.color },
+          meta: {
+            from: mevcut.name,
+            name,
+            colorChanged: mevcut.color !== dto.color,
+          },
           ip,
         });
       });
@@ -126,16 +157,27 @@ export class CategoriesService {
     return (await this.yonetimTek(user.tenantId, id))!;
   }
 
-  async merge(user: SessionUser, id: string, targetId: string, ip: string | null): Promise<{ moved: number }> {
+  async merge(
+    user: SessionUser,
+    id: string,
+    targetId: string,
+    ip: string | null,
+  ): Promise<{ moved: number }> {
     const kaynak = await this.repo.byId(user.tenantId, id);
     const hedef = await this.repo.byId(user.tenantId, targetId);
     if (!kaynak || !hedef || kaynak.id === hedef.id || !hedef.active) {
       throw categoryErrors.validation({ targetId: 'required' });
     }
-    if ((await this.yonetimTek(user.tenantId, id))?.builtIn) throw categoryErrors.builtIn();
+    if ((await this.yonetimTek(user.tenantId, id))?.builtIn)
+      throw categoryErrors.builtIn();
 
     return this.repo.transaction(async (trx) => {
-      const moved = await this.repo.moveAll(trx, user.tenantId, kaynak.id, hedef.id);
+      const moved = await this.repo.moveAll(
+        trx,
+        user.tenantId,
+        kaynak.id,
+        hedef.id,
+      );
       await this.repo.setActive(trx, kaynak.id, false);
       await this.audit.append(trx, {
         tenantId: user.tenantId,
@@ -150,11 +192,18 @@ export class CategoriesService {
     });
   }
 
-  async setActive(user: SessionUser, id: string, active: boolean, ip: string | null): Promise<void> {
+  async setActive(
+    user: SessionUser,
+    id: string,
+    active: boolean,
+    ip: string | null,
+  ): Promise<void> {
     const mevcut = await this.bul(user.tenantId, id);
     if (mevcut.active === active) return;
-    if (!active && (await this.yonetimTek(user.tenantId, id))?.builtIn) throw categoryErrors.builtIn();
-    if (active && (await this.ayniAdli(user.tenantId, mevcut.name, id))) throw categoryErrors.exists();
+    if (!active && (await this.yonetimTek(user.tenantId, id))?.builtIn)
+      throw categoryErrors.builtIn();
+    if (active && (await this.ayniAdli(user.tenantId, mevcut.name, id)))
+      throw categoryErrors.exists();
 
     try {
       await this.repo.transaction(async (trx) => {
@@ -162,7 +211,9 @@ export class CategoriesService {
         await this.audit.append(trx, {
           tenantId: user.tenantId,
           actorId: user.userId,
-          action: active ? 'surveyCategory.activate' : 'surveyCategory.deactivate',
+          action: active
+            ? 'surveyCategory.activate'
+            : 'surveyCategory.deactivate',
           subjectType: 'surveyCategory',
           subjectId: id,
           meta: { name: mevcut.name },
@@ -177,27 +228,41 @@ export class CategoriesService {
 
   /* ---------- yardımcılar ---------- */
 
-
   private async bul(tenantId: string, id: string): Promise<CategoryRow> {
     const r = await this.repo.byId(tenantId, id);
     if (!r) throw categoryErrors.notFound();
     return r;
   }
 
-  private async yonetimTek(tenantId: string, id: string): Promise<CategoryAdmin | null> {
+  private async yonetimTek(
+    tenantId: string,
+    id: string,
+  ): Promise<CategoryAdmin | null> {
     const r = (await this.repo.adminList(tenantId, id))[0];
     return r ? yonetimSatiri(r) : null;
   }
 
   /** Aynı adlı AKTİF kategori (Türkçe küçük harfle karşılaştırılır). */
-  private async ayniAdli(tenantId: string, name: string, haric?: string): Promise<CategoryRow | null> {
+  private async ayniAdli(
+    tenantId: string,
+    name: string,
+    haric?: string,
+  ): Promise<CategoryRow | null> {
     const n = trLower(name);
     const liste = await this.repo.list(tenantId);
-    return liste.find((c) => c.active && c.id !== haric && trLower(c.name) === n) ?? null;
+    return (
+      liste.find((c) => c.active && c.id !== haric && trLower(c.name) === n) ??
+      null
+    );
   }
 }
 
-const kategori = (r: CategoryRow): Category => ({ id: r.id, name: r.name, color: r.color, active: r.active });
+const kategori = (r: CategoryRow): Category => ({
+  id: r.id,
+  name: r.name,
+  color: r.color,
+  active: r.active,
+});
 
 const yonetimSatiri = (r: CategoryAdminRow): CategoryAdmin => ({
   ...kategori(r),

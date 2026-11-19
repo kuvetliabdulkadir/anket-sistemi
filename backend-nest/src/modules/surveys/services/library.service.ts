@@ -13,7 +13,10 @@ import { ApiError } from '../../../common/http/api-error.js';
 import { squash } from '../../../common/text/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import type { LibraryCreateDto } from '../dto/library.dto.js';
-import { LibraryRepository, type LibraryRow } from '../repositories/library.repository.js';
+import {
+  LibraryRepository,
+  type LibraryRow,
+} from '../repositories/library.repository.js';
 import { yapiHatasi } from '../lib/survey-validate.js';
 
 /** Tek sorunun JSON hâli en çok bu kadar olabilir. */
@@ -40,20 +43,35 @@ export class LibraryService {
   }
 
   /** Yeni ise ilk değer true (201), zaten bankadaysa false (200). */
-  async create(user: SessionUser, dto: LibraryCreateDto): Promise<[boolean, LibraryItem]> {
+  async create(
+    user: SessionUser,
+    dto: LibraryCreateDto,
+  ): Promise<[boolean, LibraryItem]> {
     const { logic: _logic, ...question } = dto.question;
-    const bozukYer = yapiHatasi([{ id: 'b', title: '', questions: [question] }]);
-    if (bozukYer) throw libraryErrors.validation({ question: bozukYer.replace('sections[0].questions[0]', 'question') });
+    const bozukYer = yapiHatasi([
+      { id: 'b', title: '', questions: [question] },
+    ]);
+    if (bozukYer)
+      throw libraryErrors.validation({
+        question: bozukYer.replace('sections[0].questions[0]', 'question'),
+      });
     const text = squash(question['text'] as string);
     if (!text) throw libraryErrors.validation({ question: 'question.text' });
-    if (JSON.stringify(question).length > EN_BUYUK_SORU) throw libraryErrors.validation({ question: 'tooLarge' });
+    if (JSON.stringify(question).length > EN_BUYUK_SORU)
+      throw libraryErrors.validation({ question: 'tooLarge' });
     const type = question['type'] as string;
 
     const ayni = await this.repo.same(user.tenantId, user.userId, type, text);
     if (ayni) return [false, ogeOf(ayni)];
 
     const payload = { ...question, text };
-    const id = await this.repo.insert({ tenantId: user.tenantId, userId: user.userId, type, text, payload });
+    const id = await this.repo.insert({
+      tenantId: user.tenantId,
+      userId: user.userId,
+      type,
+      text,
+      payload,
+    });
     return [true, { id, scope: 'mine', question: payload }];
   }
 }

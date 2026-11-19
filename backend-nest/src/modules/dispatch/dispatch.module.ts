@@ -14,6 +14,7 @@
 //   repositories/wave-read.repository.ts     liste, detay, başarısızlar, alıcılar SQL'i
 //   repositories/wave-actions.repository.ts  durdur, uzat, hatırlat, tekrar dene, iptal, sil SQL'i
 //   services/waves.service.ts                Gönderimler ekranı kuralları
+//   survey-dispatch.* (3 dosya)              /surveys/:id/extend, /close, /cancel-schedule, /remind
 //   controllers/waves.controller.ts          GET /waves, /waves/:id/…  (WizardController'dan SONRA)
 import { Module } from '@nestjs/common';
 import { IdempotencyService } from '../../common/http/idempotency.js';
@@ -32,6 +33,9 @@ import { WavesController } from './controllers/waves.controller.js';
 import { WaveActionsRepository } from './repositories/wave-actions.repository.js';
 import { WaveReadRepository } from './repositories/wave-read.repository.js';
 import { WavesService } from './services/waves.service.js';
+import { SurveyDispatchController } from './controllers/survey-dispatch.controller.js';
+import { SurveyDispatchRepository } from './repositories/survey-dispatch.repository.js';
+import { SurveyDispatchService } from './services/survey-dispatch.service.js';
 
 @Module({
   imports: [
@@ -42,7 +46,12 @@ import { WavesService } from './services/waves.service.js';
     SchedulerModule,
   ],
   // Sıra önemli: /waves/wizard ve /waves/drafts/:id, /waves/:id'den önce eşleşmeli.
-  controllers: [AudienceController, WizardController, WavesController],
+  controllers: [
+    AudienceController,
+    WizardController,
+    WavesController,
+    SurveyDispatchController,
+  ],
   providers: [
     AudienceRepository,
     AudienceService,
@@ -52,6 +61,8 @@ import { WavesService } from './services/waves.service.js';
     WaveReadRepository,
     WaveActionsRepository,
     WavesService,
+    SurveyDispatchRepository,
+    SurveyDispatchService,
   ],
   exports: [AudienceService],
 })

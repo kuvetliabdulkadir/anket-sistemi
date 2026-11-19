@@ -11,8 +11,14 @@ import { AuditService } from '../../../audit/audit.service.js';
 import { ApiError } from '../../../common/http/api-error.js';
 import { squash, trLower } from '../../../common/text/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
-import type { ReportTagCreateDto, ReportTagUpdateDto } from '../dto/report-tag.dto.js';
-import { ReportTagsRepository, type ReportTagRow } from '../repositories/report-tags.repository.js';
+import type {
+  ReportTagCreateDto,
+  ReportTagUpdateDto,
+} from '../dto/report-tag.dto.js';
+import {
+  ReportTagsRepository,
+  type ReportTagRow,
+} from '../repositories/report-tags.repository.js';
 
 const EN_UZUN_AD = 30;
 
@@ -32,7 +38,9 @@ export interface ReportTag {
 
 /** Postgres benzersizlik ihlali: aynı adı iki istek aynı anda açmaya çalıştı. */
 const tekillikIhlali = (e: unknown): boolean =>
-  typeof e === 'object' && e !== null && (e as { code?: string }).code === '23505';
+  typeof e === 'object' &&
+  e !== null &&
+  (e as { code?: string }).code === '23505';
 
 @Injectable()
 export class ReportTagsService {
@@ -45,11 +53,20 @@ export class ReportTagsService {
     return (await this.repo.list(user.tenantId)).map(etiket);
   }
 
-  async create(user: SessionUser, dto: ReportTagCreateDto, ip: string | null): Promise<ReportTag> {
+  async create(
+    user: SessionUser,
+    dto: ReportTagCreateDto,
+    ip: string | null,
+  ): Promise<ReportTag> {
     const name = await this.ad(user.tenantId, dto.name);
     try {
       const id = await this.repo.transaction(async (trx) => {
-        const yeni = await this.repo.insert(trx, user.tenantId, name, user.userId);
+        const yeni = await this.repo.insert(
+          trx,
+          user.tenantId,
+          name,
+          user.userId,
+        );
         await this.audit.append(trx, {
           tenantId: user.tenantId,
           actorId: user.userId,
@@ -68,7 +85,12 @@ export class ReportTagsService {
     }
   }
 
-  async update(user: SessionUser, id: string, dto: ReportTagUpdateDto, ip: string | null): Promise<ReportTag> {
+  async update(
+    user: SessionUser,
+    id: string,
+    dto: ReportTagUpdateDto,
+    ip: string | null,
+  ): Promise<ReportTag> {
     const mevcut = await this.bul(user.tenantId, id);
     const name = await this.ad(user.tenantId, dto.name, id);
     try {
@@ -88,7 +110,7 @@ export class ReportTagsService {
       if (tekillikIhlali(e)) throw tagErrors.validation({ name: 'taken' });
       throw e;
     }
-    return etiket((await this.bul(user.tenantId, id)));
+    return etiket(await this.bul(user.tenantId, id));
   }
 
   /* ---------- yardımcılar ---------- */
@@ -101,11 +123,20 @@ export class ReportTagsService {
   }
 
   /** Temizlenmiş ad; boş/uzunsa 'required', başka etiketle aynıysa 'taken' (sahte API ile aynı). */
-  private async ad(tenantId: string, ham: string, haric?: string): Promise<string> {
+  private async ad(
+    tenantId: string,
+    ham: string,
+    haric?: string,
+  ): Promise<string> {
     const name = squash(ham);
-    if (!name || name.length > EN_UZUN_AD) throw tagErrors.validation({ name: 'required' });
+    if (!name || name.length > EN_UZUN_AD)
+      throw tagErrors.validation({ name: 'required' });
     const n = trLower(name);
-    if ((await this.repo.list(tenantId)).some((t) => t.id !== haric && trLower(t.name) === n)) {
+    if (
+      (await this.repo.list(tenantId)).some(
+        (t) => t.id !== haric && trLower(t.name) === n,
+      )
+    ) {
       throw tagErrors.validation({ name: 'taken' });
     }
     return name;

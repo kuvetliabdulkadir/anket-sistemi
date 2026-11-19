@@ -1,6 +1,12 @@
 // survey-doc.ts testleri: durum çevirisi (K2), etag biçimi, varsayılan belge.
 import { describe, expect, it } from 'vitest';
-import { bosBelge, durumAdi, etagCoz, etagOf, soruSayisi } from './survey-doc.js';
+import {
+  bosBelge,
+  durumAdi,
+  etagCoz,
+  etagOf,
+  soruSayisi,
+} from './survey-doc.js';
 
 describe('durumAdi (K2)', () => {
   it('veritabanı adlarını sözleşme adlarına çevirir', () => {
@@ -19,7 +25,8 @@ describe('etag', () => {
   });
 
   it('bozuk etag null döner', () => {
-    for (const e of ['', '7', 'a.b', '1.2.3', '1.-2']) expect(etagCoz(e)).toBeNull();
+    for (const e of ['', '7', 'a.b', '1.2.3', '1.-2'])
+      expect(etagCoz(e)).toBeNull();
   });
 });
 
@@ -39,6 +46,10 @@ describe('bosBelge', () => {
 
 describe('soruSayisi', () => {
   it('bölümlerdeki soruları toplar, bozuk bölümü saymaz', () => {
-    expect(soruSayisi({ sections: [{ questions: [1, 2] }, { questions: [3] }, { title: 'boş' }] })).toBe(3);
+    expect(
+      soruSayisi({
+        sections: [{ questions: [1, 2] }, { questions: [3] }, { title: 'boş' }],
+      }),
+    ).toBe(3);
   });
 });

@@ -4,10 +4,16 @@ import { ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { CurrentUser } from '../../auth/guards/current-user.decorator.js';
-import { PermissionGuard, RequirePermission } from '../../auth/guards/permission.guard.js';
+import {
+  PermissionGuard,
+  RequirePermission,
+} from '../../auth/guards/permission.guard.js';
 import { SessionGuard } from '../../auth/guards/session.guard.js';
 import { LibraryCreateDto } from '../dto/library.dto.js';
-import { LibraryService, type LibraryItem } from '../services/library.service.js';
+import {
+  LibraryService,
+  type LibraryItem,
+} from '../services/library.service.js';
 
 @Controller('library')
 @UseGuards(SessionGuard, PermissionGuard)

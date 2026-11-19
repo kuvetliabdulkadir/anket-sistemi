@@ -48,7 +48,12 @@ export class ReportTagsRepository {
     return r.map((x) => x.name);
   }
 
-  async insert(trx: Kysely<DB>, tenantId: string, name: string, userId: string): Promise<string> {
+  async insert(
+    trx: Kysely<DB>,
+    tenantId: string,
+    name: string,
+    userId: string,
+  ): Promise<string> {
     const r = await trx
       .insertInto('survey.report_tags')
       .values({ tenant_id: tenantId, name, created_by: userId })
@@ -57,7 +62,11 @@ export class ReportTagsRepository {
     return r.id;
   }
 
-  async update(trx: Kysely<DB>, id: string, v: { name: string; active: boolean }): Promise<void> {
+  async update(
+    trx: Kysely<DB>,
+    id: string,
+    v: { name: string; active: boolean },
+  ): Promise<void> {
     await trx
       .updateTable('survey.report_tags')
       .set({ name: v.name, active: v.active, updated_at: sql`now()` })

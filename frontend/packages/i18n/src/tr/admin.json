@@ -158,7 +158,11 @@
         "newVersion": "Anketin yeni sürümü açıldı",
         "archive": "Anket arşivlendi",
         "unarchive": "Anket arşivden çıkarıldı",
-        "delete": "Anket silindi"
+        "delete": "Anket silindi",
+        "extend": "Anketin süresi uzatıldı",
+        "close": "Anket erken bitirildi",
+        "cancelSchedule": "Anketin planlı gönderimi iptal edildi",
+        "remind": "Anket için hatırlatma gönderildi"
       },
       "reportTag": {
         "create": "Rapor etiketi eklendi",

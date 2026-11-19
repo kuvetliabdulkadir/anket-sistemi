@@ -5,7 +5,12 @@ import { sql, type Kysely } from 'kysely';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import type { DB } from '../../../db/types.generated.js';
-import { fold, KATLA_FROM, KATLA_TO, likeKacir } from '../../../common/text/text.js';
+import {
+  fold,
+  KATLA_FROM,
+  KATLA_TO,
+  likeKacir,
+} from '../../../common/text/text.js';
 
 export interface ListRow {
   id: string;
@@ -19,6 +24,12 @@ export interface ListRow {
   privacy: string | null;
   subtitle: string | null;
   threshold: number | null;
+  /** Gönderimlerden türetilir (Faz 3 / 3.7): ankette ayrı son gün / plan kolonu yok. */
+  has_wave: boolean;
+  invited: number;
+  completed: number;
+  deadline: Date | null;
+  scheduled_at: Date | null;
 }
 
 export interface ListFilter {
@@ -40,7 +51,12 @@ export class SurveyListRepository {
    * Satırlar: açık sürümün (taslak varsa taslak, yoksa son yayın) belgesinden soru sayısı ve
    * gizlilik. Durum süzgeci burada YOK: sekme sayıları durum dışındaki süzgeçlerle hesaplanır.
    */
-  async satirlar(tenantId: string, ownerId: string, f: ListFilter = {}, id?: string): Promise<ListRow[]> {
+  async satirlar(
+    tenantId: string,
+    ownerId: string,
+    f: ListFilter = {},
+    id?: string,
+  ): Promise<ListRow[]> {
     const ara = f.q ? `%${likeKacir(fold(f.q))}%` : null;
     const r = await sql<ListRow>`
       SELECT s.id::text AS id, s.title, s.category_id::text AS category_id, s.state::text AS state,
@@ -49,33 +65,60 @@ export class SurveyListRepository {
                          FROM jsonb_array_elements(COALESCE(d.doc->'sections', '[]'::jsonb)) b), 0)::int AS question_count,
              d.doc->'settings'->>'privacy' AS privacy,
              d.doc->>'subtitle' AS subtitle,
-             (d.doc->'settings'->>'threshold')::int AS threshold
+             (d.doc->'settings'->>'threshold')::int AS threshold,
+             coalesce(g.has_wave, false) AS has_wave, coalesce(g.invited, 0)::int AS invited,
+             coalesce(g.completed, 0)::int AS completed, g.deadline, g.scheduled_at
         FROM survey.surveys s
         JOIN LATERAL (
           SELECT * FROM survey.versions v WHERE v.survey_id = s.id
            ORDER BY (v.state = 'draft') DESC, v.no DESC LIMIT 1
         ) v ON true
         CROSS JOIN LATERAL (SELECT CASE WHEN v.state = 'draft' THEN v.draft_doc ELSE v.definition END AS doc) d
+        -- Gönderim özeti: başlamış gönderimlerin davetleri; son gün = en geç kapanış;
+        -- planlanan = en erken planlı başlangıç (taslak gönderimler sayılmaz)
+        LEFT JOIN LATERAL (
+          SELECT bool_or(w.state NOT IN ('draft', 'scheduled')) AS has_wave,
+                 (SELECT count(*) FROM dist.invitations i JOIN dist.waves x ON x.id = i.wave_id
+                   WHERE x.survey_id = s.id AND x.state NOT IN ('draft', 'scheduled')) AS invited,
+                 (SELECT count(*) FROM dist.invitations i JOIN dist.waves x ON x.id = i.wave_id
+                   WHERE x.survey_id = s.id AND x.state NOT IN ('draft', 'scheduled')
+                     AND i.progress_state = 'completed') AS completed,
+                 max(w.closes_at) FILTER (WHERE w.state <> 'draft') AS deadline,
+                 min(w.opens_at) FILTER (WHERE w.state = 'scheduled') AS scheduled_at
+            FROM dist.waves w WHERE w.survey_id = s.id
+        ) g ON true
        WHERE s.tenant_id = ${tenantId} AND s.owner_id = ${ownerId} AND s.deleted_at IS NULL
          ${id ? sql`AND s.id = ${id}` : sql``}
          ${ara ? sql`AND translate(lower(s.title), ${KATLA_FROM}, ${KATLA_TO}) LIKE ${ara}` : sql``}
          ${f.privacy ? sql`AND COALESCE(d.doc->'settings'->>'privacy', 'anonymous') = ${f.privacy}` : sql``}
          ${f.categoryId ? sql`AND s.category_id::text = ${f.categoryId}` : sql``}
-         ${f.sinceDays ? sql`AND s.created_at >= now() - make_interval(days => ${f.sinceDays})` : sql``}`.execute(this.db);
+         ${f.sinceDays ? sql`AND s.created_at >= now() - make_interval(days => ${f.sinceDays})` : sql``}`.execute(
+      this.db,
+    );
     return r.rows;
   }
 
   /** Sürüm geçmişi, yeniden eskiye (taslak sürümde yayın tarihi yok). */
-  async surumler(surveyId: string): Promise<{ no: number; published_at: Date | null }[]> {
+  async surumler(
+    surveyId: string,
+  ): Promise<{ no: number; published_at: Date | null }[]> {
     const r = await sql<{ no: number; published_at: Date | null }>`
-      SELECT no, published_at FROM survey.versions WHERE survey_id = ${surveyId} ORDER BY no DESC`.execute(this.db);
+      SELECT no, published_at FROM survey.versions WHERE survey_id = ${surveyId} ORDER BY no DESC`.execute(
+      this.db,
+    );
     return r.rows;
   }
 
   /** Durumu beklenen değerdeyse değiştirir; değiştirdiği anketlerin kimliklerini verir. */
   async durumDegistir(
     trx: Kysely<DB>,
-    v: { tenantId: string; ownerId: string; ids: string[]; from: string; to: string },
+    v: {
+      tenantId: string;
+      ownerId: string;
+      ids: string[];
+      from: string;
+      to: string;
+    },
   ): Promise<string[]> {
     const sayisal = v.ids.filter((x) => /^\d+$/.test(x));
     if (!sayisal.length) return [];
@@ -90,7 +133,12 @@ export class SurveyListRepository {
   }
 
   /** Yumuşak silme: yalnız hiç yayınlanmamış (taslak durumundaki) anket. */
-  async sil(trx: Kysely<DB>, tenantId: string, ownerId: string, id: string): Promise<boolean> {
+  async sil(
+    trx: Kysely<DB>,
+    tenantId: string,
+    ownerId: string,
+    id: string,
+  ): Promise<boolean> {
     const r = await sql`
       UPDATE survey.surveys SET deleted_at = now()
        WHERE tenant_id = ${tenantId} AND owner_id = ${ownerId} AND id = ${id}

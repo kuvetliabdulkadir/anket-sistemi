@@ -48,12 +48,18 @@ export class TemplatesRepository {
       SELECT ${OZET}
         FROM survey.templates t
        WHERE t.tenant_id = ${tenantId} AND (t.is_corporate OR t.created_by = ${userId})
-       ORDER BY t.is_corporate DESC, t.updated_at DESC, t.id DESC`.execute(this.db);
+       ORDER BY t.is_corporate DESC, t.updated_at DESC, t.id DESC`.execute(
+      this.db,
+    );
     return r.rows;
   }
 
   /** Görünür tek şablon (içerikle). Başkasının kişisel şablonu null: "bulunamadı". */
-  async visible(tenantId: string, userId: string, id: string): Promise<TemplateDetailRow | null> {
+  async visible(
+    tenantId: string,
+    userId: string,
+    id: string,
+  ): Promise<TemplateDetailRow | null> {
     if (!/^\d+$/.test(id)) return null;
     const r = await sql<TemplateDetailRow>`
       SELECT ${OZET}, t.definition
@@ -108,10 +114,19 @@ export class TemplatesRepository {
     return r.id;
   }
 
-  async update(trx: Kysely<DB>, id: string, v: { name: string; purpose: string; categoryId: string | null }): Promise<void> {
+  async update(
+    trx: Kysely<DB>,
+    id: string,
+    v: { name: string; purpose: string; categoryId: string | null },
+  ): Promise<void> {
     await trx
       .updateTable('survey.templates')
-      .set({ name: v.name, purpose: v.purpose, category_id: v.categoryId, updated_at: sql`now()` })
+      .set({
+        name: v.name,
+        purpose: v.purpose,
+        category_id: v.categoryId,
+        updated_at: sql`now()`,
+      })
       .where('id', '=', id)
       .execute();
   }

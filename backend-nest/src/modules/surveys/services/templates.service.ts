@@ -24,7 +24,11 @@ import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import type { SaveTemplateDto, TemplateInfoDto } from '../dto/template.dto.js';
 import { belgeOf } from '../lib/survey-doc.js';
 import { SurveysRepository } from '../repositories/surveys.repository.js';
-import { TemplatesRepository, type TemplateDetailRow, type TemplateRow } from '../repositories/templates.repository.js';
+import {
+  TemplatesRepository,
+  type TemplateDetailRow,
+  type TemplateRow,
+} from '../repositories/templates.repository.js';
 
 const EN_UZUN_AD = 80;
 const EN_UZUN_ACIKLAMA = 300;
@@ -71,7 +75,9 @@ export class TemplatesService {
   ) {}
 
   async list(user: SessionUser): Promise<TemplateSummary[]> {
-    return (await this.repo.list(user.tenantId, user.userId)).map((t) => ozet(t, user));
+    return (await this.repo.list(user.tenantId, user.userId)).map((t) =>
+      ozet(t, user),
+    );
   }
 
   async get(user: SessionUser, id: string): Promise<TemplateDetail> {
@@ -81,8 +87,16 @@ export class TemplatesService {
   }
 
   /** "Şablon olarak kaydet": kendi anketinin açık sürümünden kişisel şablon. */
-  async save(user: SessionUser, dto: SaveTemplateDto, ip: string | null): Promise<TemplateSummary> {
-    const anket = await this.surveys.acik(user.tenantId, user.userId, dto.surveyId);
+  async save(
+    user: SessionUser,
+    dto: SaveTemplateDto,
+    ip: string | null,
+  ): Promise<TemplateSummary> {
+    const anket = await this.surveys.acik(
+      user.tenantId,
+      user.userId,
+      dto.surveyId,
+    );
     if (!anket) throw templateErrors.surveyNotFound();
     const bilgi = await this.bilgi(user, dto);
     await this.adBos(user.tenantId, bilgi.name, { ownerId: user.userId });
@@ -100,42 +114,101 @@ export class TemplatesService {
         doc,
         sourceVersionId: anket.version_id,
       });
-      await this.gunluk(trx, user, 'template.create', yeni, { name: bilgi.name, survey: anket.title }, ip);
+      await this.gunluk(
+        trx,
+        user,
+        'template.create',
+        yeni,
+        { name: bilgi.name, survey: anket.title },
+        ip,
+      );
       return yeni;
     });
-    return ozet((await this.repo.visible(user.tenantId, user.userId, id))!, user);
+    return ozet(
+      (await this.repo.visible(user.tenantId, user.userId, id))!,
+      user,
+    );
   }
 
-  async update(user: SessionUser, id: string, dto: TemplateInfoDto, ip: string | null): Promise<TemplateSummary> {
+  async update(
+    user: SessionUser,
+    id: string,
+    dto: TemplateInfoDto,
+    ip: string | null,
+  ): Promise<TemplateSummary> {
     const t = await this.yetkili(user, id, 'sahip');
     const bilgi = await this.bilgi(user, dto, t.category_id);
-    await this.adBos(user.tenantId, bilgi.name, t.is_corporate ? { corporate: true } : { ownerId: t.owner_id! }, id);
+    await this.adBos(
+      user.tenantId,
+      bilgi.name,
+      t.is_corporate ? { corporate: true } : { ownerId: t.owner_id! },
+      id,
+    );
 
     await this.repo.transaction(async (trx) => {
-      await this.repo.update(trx, id, { name: bilgi.name, purpose: bilgi.description, categoryId: bilgi.categoryId });
-      await this.gunluk(trx, user, 'template.update', id, { from: t.name, name: bilgi.name }, ip);
+      await this.repo.update(trx, id, {
+        name: bilgi.name,
+        purpose: bilgi.description,
+        categoryId: bilgi.categoryId,
+      });
+      await this.gunluk(
+        trx,
+        user,
+        'template.update',
+        id,
+        { from: t.name, name: bilgi.name },
+        ip,
+      );
     });
-    return ozet((await this.repo.visible(user.tenantId, user.userId, id))!, user);
+    return ozet(
+      (await this.repo.visible(user.tenantId, user.userId, id))!,
+      user,
+    );
   }
 
-  async remove(user: SessionUser, id: string, ip: string | null): Promise<void> {
+  async remove(
+    user: SessionUser,
+    id: string,
+    ip: string | null,
+  ): Promise<void> {
     const t = await this.yetkili(user, id, 'kaldir');
     await this.repo.transaction(async (trx) => {
       await this.repo.remove(trx, id);
-      await this.gunluk(trx, user, 'template.delete', id, { name: t.name, corporate: t.is_corporate }, ip);
+      await this.gunluk(
+        trx,
+        user,
+        'template.delete',
+        id,
+        { name: t.name, corporate: t.is_corporate },
+        ip,
+      );
     });
   }
 
   /** Herkese açar (yalnız sahibi). Herkese açık şablonlarda aynı ad varsa 409. */
-  async promote(user: SessionUser, id: string, ip: string | null): Promise<TemplateSummary> {
+  async promote(
+    user: SessionUser,
+    id: string,
+    ip: string | null,
+  ): Promise<TemplateSummary> {
     const t = await this.yetkili(user, id, 'sahip');
     if (t.is_corporate) throw templateErrors.state();
     await this.adBos(user.tenantId, t.name, { corporate: true }, id);
     await this.repo.transaction(async (trx) => {
       await this.repo.setPublic(trx, id, true);
-      await this.gunluk(trx, user, 'template.promote', id, { name: t.name }, ip);
+      await this.gunluk(
+        trx,
+        user,
+        'template.promote',
+        id,
+        { name: t.name },
+        ip,
+      );
     });
-    return ozet((await this.repo.visible(user.tenantId, user.userId, id))!, user);
+    return ozet(
+      (await this.repo.visible(user.tenantId, user.userId, id))!,
+      user,
+    );
   }
 
   /**
@@ -143,13 +216,24 @@ export class TemplatesService {
    * orada aynı adlı şablon varsa 409. Süper yönetici başkasınınkini gizlediyse artık göremez:
    * null (controller 204 döner); sahibi gizlediyse güncel özet.
    */
-  async makePrivate(user: SessionUser, id: string, ip: string | null): Promise<TemplateSummary | null> {
+  async makePrivate(
+    user: SessionUser,
+    id: string,
+    ip: string | null,
+  ): Promise<TemplateSummary | null> {
     const t = await this.yetkili(user, id, 'kaldir');
     if (!t.is_corporate) throw templateErrors.state();
     await this.adBos(user.tenantId, t.name, { ownerId: t.owner_id! }, id);
     await this.repo.transaction(async (trx) => {
       await this.repo.setPublic(trx, id, false);
-      await this.gunluk(trx, user, 'template.makePrivate', id, { name: t.name, byOwner: t.owner_id === user.userId }, ip);
+      await this.gunluk(
+        trx,
+        user,
+        'template.makePrivate',
+        id,
+        { name: t.name, byOwner: t.owner_id === user.userId },
+        ip,
+      );
     });
     const guncel = await this.repo.visible(user.tenantId, user.userId, id);
     return guncel ? ozet(guncel, user) : null;
@@ -161,11 +245,16 @@ export class TemplatesService {
    * Görünür değilse 404; görünür ama yetkisi yoksa 403 (kural 3–4).
    *   sahip: yalnız sahibi · kaldir: sahibi, herkese açıksa süper yönetici de
    */
-  private async yetkili(user: SessionUser, id: string, is: 'sahip' | 'kaldir'): Promise<TemplateDetailRow> {
+  private async yetkili(
+    user: SessionUser,
+    id: string,
+    is: 'sahip' | 'kaldir',
+  ): Promise<TemplateDetailRow> {
     const t = await this.repo.visible(user.tenantId, user.userId, id);
     if (!t) throw templateErrors.notFound();
     const sahibi = t.owner_id === user.userId;
-    const izinli = is === 'sahip' ? sahibi : sahibi || (t.is_corporate && user.isSuperAdmin);
+    const izinli =
+      is === 'sahip' ? sahibi : sahibi || (t.is_corporate && user.isSuperAdmin);
     if (!izinli) throw templateErrors.forbidden();
     return t;
   }
@@ -177,10 +266,17 @@ export class TemplatesService {
     mevcutKategori?: string | null,
   ): Promise<{ name: string; description: string; categoryId: string | null }> {
     const name = squash(dto.name);
-    if (!name || name.length > EN_UZUN_AD) throw templateErrors.validation({ name: 'invalid' });
-    const description = (dto.description ?? '').trim().slice(0, EN_UZUN_ACIKLAMA);
+    if (!name || name.length > EN_UZUN_AD)
+      throw templateErrors.validation({ name: 'invalid' });
+    const description = (dto.description ?? '')
+      .trim()
+      .slice(0, EN_UZUN_ACIKLAMA);
     const categoryId = dto.categoryId || null;
-    if (categoryId && categoryId !== mevcutKategori && !(await this.surveys.aktifKategori(user.tenantId, categoryId))) {
+    if (
+      categoryId &&
+      categoryId !== mevcutKategori &&
+      !(await this.surveys.aktifKategori(user.tenantId, categoryId))
+    ) {
       throw templateErrors.validation({ categoryId: 'invalid' });
     }
     return { name, description, categoryId };
@@ -194,7 +290,11 @@ export class TemplatesService {
     haric?: string,
   ): Promise<void> {
     const n = trLower(name);
-    if ((await this.repo.names(tenantId, kapsam, haric)).some((t) => trLower(t.name) === n)) {
+    if (
+      (await this.repo.names(tenantId, kapsam, haric)).some(
+        (t) => trLower(t.name) === n,
+      )
+    ) {
       throw templateErrors.exists();
     }
   }
@@ -229,7 +329,8 @@ function ozet(t: TemplateRow, user: SessionUser): TemplateSummary {
     owned: t.owner_id === user.userId,
     questionCount: t.question_count,
     // Belgede süre yazılı değilse kaba tahmin: üç soru bir dakika (sahte API ile aynı).
-    estimatedMinutes: t.estimated_minutes ?? Math.max(1, Math.round(t.question_count / 3)),
+    estimatedMinutes:
+      t.estimated_minutes ?? Math.max(1, Math.round(t.question_count / 3)),
     suggestedPrivacy: t.suggested_mode,
   };
 }
