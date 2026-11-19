@@ -9,7 +9,7 @@
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AuditService } from '../../../audit/audit.service.js';
-import { ApiError } from '../../../common/api-error.js';
+import { ApiError } from '../../../common/http/api-error.js';
 import { hashPassword, isStrongEnough } from '../lib/password.js';
 import {
   buildPasswordLink,

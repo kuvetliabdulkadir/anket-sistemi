@@ -9,9 +9,9 @@
 //   3. Paket değişikliği onu kullanan HERKESE yansır; bu yüzden değişiklik denetime yazılır.
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
-import { ApiError } from '../../../common/api-error.js';
-import { PERMISSION_CODES } from '../../../common/permissions.js';
-import { squash } from '../../../common/text.js';
+import { ApiError } from '../../../common/http/api-error.js';
+import { PERMISSION_CODES } from '../../../common/security/permissions.js';
+import { squash } from '../../../common/text/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import type { PackageDto } from '../dto/package.dto.js';
 import type { RolePackage } from '../managers.types.js';

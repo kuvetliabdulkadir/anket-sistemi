@@ -14,8 +14,8 @@ import { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
-import { ApiExceptionFilter } from '../src/common/api-exception.filter.js';
-import { LoginRateLimitGuard } from '../src/common/rate-limit.guard.js';
+import { ApiExceptionFilter } from '../src/common/http/api-exception.filter.js';
+import { LoginRateLimitGuard } from '../src/common/http/rate-limit.guard.js';
 import { AuthModule } from '../src/modules/auth/auth.module.js';
 import { PermissionGuard, RequirePermission } from '../src/modules/auth/guards/permission.guard.js';
 import { SessionGuard } from '../src/modules/auth/guards/session.guard.js';
@@ -137,7 +137,7 @@ async function veriKur(): Promise<void> {
       )
     ).rows[0].id;
 
-    const { PERMISSION_CATALOG } = await import('../src/common/permissions.js');
+    const { PERMISSION_CATALOG } = await import('../src/common/security/permissions.js');
     for (const izin of PERMISSION_CATALOG) {
       await c.query(
         `INSERT INTO iam.permissions (name, module, is_sensitive) VALUES ($1,$2,$3)

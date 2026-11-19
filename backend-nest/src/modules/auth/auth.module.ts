@@ -1,7 +1,7 @@
 // Auth modülü: giriş, çıkış, parola değiştirme ve oturum doğrulama.
 // Repository ve guard dışa açılır; /api/me ve Adım 7'deki izin kontrolü bunları kullanır.
 import { Module } from '@nestjs/common';
-import { LoginRateLimitGuard } from '../../common/rate-limit.guard.js';
+import { LoginRateLimitGuard } from '../../common/http/rate-limit.guard.js';
 import { AuthController } from './controllers/auth.controller.js';
 import { AuthRepository } from './repositories/auth.repository.js';
 import { AuthService } from './services/auth.service.js';

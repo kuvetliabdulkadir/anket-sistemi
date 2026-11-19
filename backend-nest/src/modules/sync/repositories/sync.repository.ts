@@ -10,7 +10,7 @@
 // kendi tabloları (import_batches, import_rows, import_layouts) ve toplu okumalar var.
 import { Inject, Injectable } from '@nestjs/common';
 import { sql, type Kysely } from 'kysely';
-import { fold, normRef } from '../../../common/text.js';
+import { fold, normRef } from '../../../common/text/text.js';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import type { DB } from '../../../db/types.generated.js';

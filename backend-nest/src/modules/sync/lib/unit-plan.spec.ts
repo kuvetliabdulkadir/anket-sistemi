@@ -4,7 +4,7 @@
 // Senaryolar gerçek bir Excel'in yapabileceklerinden seçildi: ağacı tek dosyadan kurmak,
 // kodsuz birimi ada göre bulmak, üstü yanlış yazmak, zinciri kendine döndürmek.
 import { describe, expect, it } from 'vitest';
-import { fold } from '../../../common/text.js';
+import { fold } from '../../../common/text/text.js';
 import { buildUnitPlan } from './unit-plan.js';
 import type { ExistingUnit, SourceUnitRow, UnitLookup } from '../unit-sync.types.js';
 

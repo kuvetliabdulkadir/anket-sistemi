@@ -16,9 +16,9 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { ApiError } from '../../../common/api-error.js';
-import { isSensitive } from '../../../common/permissions.js';
-import { totpZorunluMu } from '../../../common/totp-enforce.js';
+import { ApiError } from '../../../common/http/api-error.js';
+import { isSensitive } from '../../../common/security/permissions.js';
+import { totpZorunluMu } from '../../../common/security/totp-enforce.js';
 import { PermissionsService } from '../services/permissions.service.js';
 import type { RequestWithUser } from './session.guard.js';
 

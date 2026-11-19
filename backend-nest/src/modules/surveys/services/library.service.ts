@@ -9,8 +9,8 @@
 //   5. Bankaya kaydetme işlem günlüğüne yazılmaz (taslak kaydı gibi; kişisel çalışma alanı).
 //   Kurumsal yapma ucu yok: kurumsal banka hazır içerikle birlikte en sona bırakıldı.
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { ApiError } from '../../../common/api-error.js';
-import { squash } from '../../../common/text.js';
+import { ApiError } from '../../../common/http/api-error.js';
+import { squash } from '../../../common/text/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import type { LibraryCreateDto } from '../dto/library.dto.js';
 import { LibraryRepository, type LibraryRow } from '../repositories/library.repository.js';

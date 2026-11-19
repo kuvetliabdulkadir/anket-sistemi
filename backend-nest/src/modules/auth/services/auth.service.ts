@@ -5,9 +5,9 @@
 // başarısızlık kaydı kendi transaction'ında yazılıp commit edilir, hata ondan SONRA fırlatılır.
 import { Injectable, Logger } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
-import { errors } from '../../../common/api-error.js';
+import { errors } from '../../../common/http/api-error.js';
 import { AuthRepository, type LoginUser } from '../repositories/auth.repository.js';
-import { totpZorunluMu } from '../../../common/totp-enforce.js';
+import { totpZorunluMu } from '../../../common/security/totp-enforce.js';
 import { SESSION_TTL_MS } from '../lib/cookie.js';
 import { hashPassword, isStrongEnough, verifyPassword } from '../lib/password.js';
 

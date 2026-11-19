@@ -7,8 +7,8 @@ import { ConfigService } from '@nestjs/config';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module.js';
-import { ApiExceptionFilter } from './common/api-exception.filter.js';
-import { swaggerKur } from './common/swagger.js';
+import { ApiExceptionFilter } from './common/http/api-exception.filter.js';
+import { swaggerKur } from './common/http/swagger.js';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
@@ -73,7 +73,7 @@ async function bootstrap() {
   // Kapanışta bağlantı havuzunun düzgün boşalması için (DbModule.onApplicationShutdown).
   app.enableShutdownHooks();
 
-  // API dokümanı (Swagger). Canlıda varsayılan olarak kapalı; bkz. common/swagger.ts.
+  // API dokümanı (Swagger). Canlıda varsayılan olarak kapalı; bkz. common/http/swagger.ts.
   const uretim = cfg.get<string>('NODE_ENV') === 'production';
   const dokumanAcik = swaggerKur(app, uretim, cfg.get<string>('SWAGGER_UI') === 'true');
 

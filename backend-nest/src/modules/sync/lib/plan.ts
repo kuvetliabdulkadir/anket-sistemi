@@ -11,8 +11,8 @@
 // sunum: elle eklemede hata alan koduyla 422 dönüyor, burada satıra Türkçe mesaj olarak
 // yazılıyor — mesajlar ekranın sahte API'siyle birebir aynı
 // (frontend/packages/api/src/mock/handlers/importCheck.ts).
-import { maskPhone } from '../../../common/phone.js';
-import { fold } from '../../../common/text.js';
+import { maskPhone } from '../../../common/text/phone.js';
+import { fold } from '../../../common/text/text.js';
 import { fieldErrors, normalizePerson } from '../../people/lib/person-rules.js';
 import type { PersonType } from '../../people/people.types.js';
 import type {

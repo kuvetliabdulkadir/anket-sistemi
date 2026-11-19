@@ -6,7 +6,7 @@
 //
 // Kullanım:
 //   npm run seed:groups              → eksik olanları ekler
-//   npm run build; node --env-file=.env dist/db/seed-groups.js --temizle
+//   npm run build; node --env-file=.env dist/db/seeds/seed-groups.js --temizle
 //                                    → önce deneme gruplarını siler, sonra ekler
 //
 // NOT: `npm run seed:groups -- --temizle` BU MAKİNEDE ÇALIŞMAZ. npm, `--temizle`yi
@@ -213,7 +213,7 @@ async function main(): Promise<void> {
     console.log('');
     console.log('  Panelde Kişiler > Gruplar sekmesini açıp statik/dinamik farkını görebilirsin.');
     console.log('  Silip yeniden yazmak için (npm bayrağı yutuyor, doğrudan node):');
-    console.log('  npm run build; node --env-file=.env dist/db/seed-groups.js --temizle');
+    console.log('  npm run build; node --env-file=.env dist/db/seeds/seed-groups.js --temizle');
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;

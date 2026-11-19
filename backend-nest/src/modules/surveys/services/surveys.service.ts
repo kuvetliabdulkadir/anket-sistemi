@@ -14,9 +14,9 @@
 //   7. Yayın (2.5): içerik kontrolü sunucuda (panelle aynı kurallar), eşik en az 5, üst sınır yok (K5).
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
-import { ApiError } from '../../../common/api-error.js';
-import { ESIK_EN_AZ, ESIK_TAVANI } from '../../../common/privacy-limits.js';
-import { squash } from '../../../common/text.js';
+import { ApiError } from '../../../common/http/api-error.js';
+import { ESIK_EN_AZ, ESIK_TAVANI } from '../../../common/security/privacy-limits.js';
+import { squash } from '../../../common/text/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import type { CreateSurveyDto, DraftDto } from '../dto/survey.dto.js';
 import { belgeOf, bosBelge, durumAdi, etagCoz, etagOf, type SurveyDoc, type SurveyStatus } from '../lib/survey-doc.js';

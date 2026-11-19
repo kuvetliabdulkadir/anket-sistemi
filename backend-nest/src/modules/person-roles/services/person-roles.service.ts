@@ -16,8 +16,8 @@
 //      atama yapılamaz. Düşürmek, bir kişiyi rolsüz bırakabilirdi.
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
-import { ApiError } from '../../../common/api-error.js';
-import { squash } from '../../../common/text.js';
+import { ApiError } from '../../../common/http/api-error.js';
+import { squash } from '../../../common/text/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import type { PersonRoleCreateDto, PersonRoleUpdateDto } from '../dto/person-role.dto.js';
 import { PersonRolesRepository, type RoleRow } from '../repositories/person-roles.repository.js';

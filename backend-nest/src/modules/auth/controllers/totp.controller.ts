@@ -11,8 +11,8 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import QRCode from 'qrcode';
-import { LoginRateLimitGuard } from '../../../common/rate-limit.guard.js';
-import { istekIp } from '../../../common/request-ip.js';
+import { LoginRateLimitGuard } from '../../../common/http/rate-limit.guard.js';
+import { istekIp } from '../../../common/http/request-ip.js';
 import type { SessionUser } from '../repositories/auth.repository.js';
 import { CurrentUser } from '../guards/current-user.decorator.js';
 import { StepUpDto, TotpCodeDto } from '../dto/totp.dto.js';

@@ -8,8 +8,8 @@
 //      raporlar o günkü adla kalır). Sayaç güncel ada göre sayar.
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
-import { ApiError } from '../../../common/api-error.js';
-import { squash, trLower } from '../../../common/text.js';
+import { ApiError } from '../../../common/http/api-error.js';
+import { squash, trLower } from '../../../common/text/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import type { ReportTagCreateDto, ReportTagUpdateDto } from '../dto/report-tag.dto.js';
 import { ReportTagsRepository, type ReportTagRow } from '../repositories/report-tags.repository.js';

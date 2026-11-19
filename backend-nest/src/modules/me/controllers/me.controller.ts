@@ -4,8 +4,8 @@
 // İzinler PermissionsService'ten gelir: guard da aynı kaynağı kullanır, böylece ekranın
 // gördüğü izinle sunucunun uyguladığı izin ayrışmaz.
 import { Controller, Get, UseGuards } from '@nestjs/common';
-import { SENSITIVE_CODES } from '../../../common/permissions.js';
-import { totpZorunluMu } from '../../../common/totp-enforce.js';
+import { SENSITIVE_CODES } from '../../../common/security/permissions.js';
+import { totpZorunluMu } from '../../../common/security/totp-enforce.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { CurrentUser } from '../../auth/guards/current-user.decorator.js';

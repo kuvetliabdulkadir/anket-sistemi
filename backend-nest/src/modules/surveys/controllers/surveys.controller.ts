@@ -3,7 +3,7 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
-import { istekIp } from '../../../common/request-ip.js';
+import { istekIp } from '../../../common/http/request-ip.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { CurrentUser } from '../../auth/guards/current-user.decorator.js';
 import { PermissionGuard, RequirePermission } from '../../auth/guards/permission.guard.js';

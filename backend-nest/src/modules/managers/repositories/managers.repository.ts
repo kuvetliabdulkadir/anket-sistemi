@@ -10,7 +10,7 @@
 //   diğer             -> 'active'
 import { Inject, Injectable } from '@nestjs/common';
 import { sql, type Kysely } from 'kysely';
-import { fold, likeKacir, KATLA_FROM, KATLA_TO } from '../../../common/text.js';
+import { fold, likeKacir, KATLA_FROM, KATLA_TO } from '../../../common/text/text.js';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import type { DB } from '../../../db/types.generated.js';

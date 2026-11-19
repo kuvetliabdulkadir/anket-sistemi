@@ -8,7 +8,7 @@
 //
 // Not: komut npm'siz çalıştırılırsa kaçış hiç olmaz, bu yüzden kural kaçışsız metni
 // bozmayacak şekilde yazıldı:
-//   node --env-file=.env dist/db/seed-admin.js "ad@ornek.com" "Deneme123!"
+//   node --env-file=.env dist/db/seeds/seed-admin.js "ad@ornek.com" "Deneme123!"
 
 /**
  * cmd.exe'nin eklediği '^' kaçışlarını çözer ve baş/son boşluğu atar.

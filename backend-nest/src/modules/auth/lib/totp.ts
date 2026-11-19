@@ -2,7 +2,7 @@
 // Veritabanı ve HTTP yok: burada yalnız üretme/doğrulama kuralları var.
 //
 // Kullanıcı tarafı: Google Authenticator, Microsoft Authenticator vb. QR kodu okur.
-// Sunucuda secret şifreli saklanır (common/crypto.ts), düz metin yalnız kurulum
+// Sunucuda secret şifreli saklanır (common/security/crypto.ts), düz metin yalnız kurulum
 // sırasında bir kez ekrana gelir.
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { generateSecret, generateURI, verifySync } from 'otplib';

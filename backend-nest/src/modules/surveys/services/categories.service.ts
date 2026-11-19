@@ -14,8 +14,8 @@
 //   4. Birleştirme: anketler ve kurum şablonları hedefe taşınır, kaynak pasife alınır.
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
-import { ApiError } from '../../../common/api-error.js';
-import { squash, trLower } from '../../../common/text.js';
+import { ApiError } from '../../../common/http/api-error.js';
+import { squash, trLower } from '../../../common/text/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { CategoriesRepository, type CategoryAdminRow, type CategoryRow } from '../repositories/categories.repository.js';
 import type { CategoryDto } from '../dto/category.dto.js';

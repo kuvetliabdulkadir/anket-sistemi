@@ -5,7 +5,7 @@
 //   2. Rol atamaları (iam.role_assignments → role_permissions → permissions)
 //   3. Süreli ek izinler (iam.special_grants) — "bu kişiye bir süre şu izni ver" yolu
 import { Injectable } from '@nestjs/common';
-import { PERMISSION_CODES } from '../../../common/permissions.js';
+import { PERMISSION_CODES } from '../../../common/security/permissions.js';
 import { AuthRepository } from '../repositories/auth.repository.js';
 import { buildScope, type Scope } from '../lib/scope.js';
 

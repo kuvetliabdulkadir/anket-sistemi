@@ -9,8 +9,8 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { ApiError } from './api-error.js';
-import { DATABASE } from '../db/db.module.js';
-import type { Database } from '../db/kysely.js';
+import { DATABASE } from '../../db/db.module.js';
+import type { Database } from '../../db/kysely.js';
 
 /** Gövdenin özeti: aynı anahtarla BAŞKA bir istek gelirse fark edilsin. */
 export const requestHash = (deger: unknown): Buffer =>

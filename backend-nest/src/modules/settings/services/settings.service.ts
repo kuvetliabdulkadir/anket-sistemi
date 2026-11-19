@@ -7,9 +7,9 @@
 // sonradan "bunu kim ne zaman değiştirdi" diye aranan ilk şeydir.
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
-import { ESIK_EN_AZ, ESIK_TAVANI } from '../../../common/privacy-limits.js';
-import { ApiError } from '../../../common/api-error.js';
-import { squash } from '../../../common/text.js';
+import { ESIK_EN_AZ, ESIK_TAVANI } from '../../../common/security/privacy-limits.js';
+import { ApiError } from '../../../common/http/api-error.js';
+import { squash } from '../../../common/text/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import type { GeneralDto, RetentionDto } from '../dto/settings.dto.js';
 import { SettingsRepository } from '../repositories/settings.repository.js';
@@ -76,7 +76,7 @@ export class SettingsService {
       supportContact: squash(dto.supportContact),
     };
 
-    // Eşik alt sınırı rapor gizliliğini belirliyor: en az 5 (common/privacy-limits.ts).
+    // Eşik alt sınırı rapor gizliliğini belirliyor: en az 5 (common/security/privacy-limits.ts).
     if (yeni.thresholdFloor < ESIK_EN_AZ || yeni.thresholdFloor > ESIK_TAVANI) {
       throw settingsErrors.validation({ thresholdFloor: 'range' });
     }

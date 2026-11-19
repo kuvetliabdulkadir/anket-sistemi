@@ -12,7 +12,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
-import { errors } from '../../../common/api-error.js';
+import { errors } from '../../../common/http/api-error.js';
 import { AuthRepository, type SessionUser } from '../repositories/auth.repository.js';
 import type { EtkinYetki } from '../services/permissions.service.js';
 import { SESSION_COOKIE } from '../lib/cookie.js';

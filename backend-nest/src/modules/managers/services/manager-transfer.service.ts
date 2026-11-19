@@ -13,7 +13,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import type { Kysely } from 'kysely';
 import { AuditService } from '../../../audit/audit.service.js';
-import { ApiError } from '../../../common/api-error.js';
+import { ApiError } from '../../../common/http/api-error.js';
 import type { DB } from '../../../db/types.generated.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';

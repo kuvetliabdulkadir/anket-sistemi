@@ -18,8 +18,8 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
 import type { AuditAction } from '../../../audit/audit-actions.js';
-import { ApiError } from '../../../common/api-error.js';
-import { squash, trLower } from '../../../common/text.js';
+import { ApiError } from '../../../common/http/api-error.js';
+import { squash, trLower } from '../../../common/text/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import type { SaveTemplateDto, TemplateInfoDto } from '../dto/template.dto.js';
 import { belgeOf } from '../lib/survey-doc.js';

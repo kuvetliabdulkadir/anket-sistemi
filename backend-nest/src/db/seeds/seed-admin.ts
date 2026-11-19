@@ -8,7 +8,7 @@
 // kullanıcı yeniden oluşturulmaz, parolası güncellenir.
 import { randomBytes } from 'node:crypto';
 import { Pool } from 'pg';
-import { hashPassword, verifyPassword } from '../modules/auth/lib/password.js';
+import { hashPassword, verifyPassword } from '../../modules/auth/lib/password.js';
 import { cmdKacisiniCoz } from './cli-arg.js';
 
 const VARSAYILAN_KIRACI = { name: 'Özbağ', slug: 'ozbag' };

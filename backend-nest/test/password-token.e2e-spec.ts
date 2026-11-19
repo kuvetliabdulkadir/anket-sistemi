@@ -10,8 +10,8 @@ import { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
-import { ApiExceptionFilter } from '../src/common/api-exception.filter.js';
-import { LoginRateLimitGuard } from '../src/common/rate-limit.guard.js';
+import { ApiExceptionFilter } from '../src/common/http/api-exception.filter.js';
+import { LoginRateLimitGuard } from '../src/common/http/rate-limit.guard.js';
 import { hashPassword } from '../src/modules/auth/lib/password.js';
 
 const ADMIN = 'e2e-davet-admin@ozbag.local';

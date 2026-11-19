@@ -14,10 +14,10 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { AuditService } from '../../../audit/audit.service.js';
-import { ApiError } from '../../../common/api-error.js';
-import { IdempotencyService, requestHash } from '../../../common/idempotency.js';
-import { normPhone } from '../../../common/phone.js';
-import { fold, normRef } from '../../../common/text.js';
+import { ApiError } from '../../../common/http/api-error.js';
+import { IdempotencyService, requestHash } from '../../../common/http/idempotency.js';
+import { normPhone } from '../../../common/text/phone.js';
+import { fold, normRef } from '../../../common/text/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
 import type { Scope } from '../../auth/lib/scope.js';
@@ -25,7 +25,7 @@ import { PeopleCryptoService } from '../../people/services/people-crypto.service
 import { PeopleRepository } from '../../people/repositories/people.repository.js';
 import { normalizePerson } from '../../people/lib/person-rules.js';
 import { buildPlan } from '../../sync/lib/plan.js';
-import { SyncApplyService } from '../../sync/lib/apply.js';
+import { SyncApplyService } from '../../sync/services/sync-apply.service.js';
 import { SyncRepository, type BatchRow } from '../../sync/repositories/sync.repository.js';
 import type { ExistingRow, PlannedRow, SourceRow, SyncLookup } from '../../sync/sync.types.js';
 import type { CommitDto, DeactivatePreviewDto, LayoutDto, PreviewDto } from '../dto/import.dto.js';

@@ -1,7 +1,7 @@
 // PUT /api/settings/general ve /api/settings/retention gövdeleri.
 // Karşılığı: frontend/packages/api/src/settings.ts
 import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
-import { ESIK_EN_AZ, ESIK_TAVANI } from '../../../common/privacy-limits.js';
+import { ESIK_EN_AZ, ESIK_TAVANI } from '../../../common/security/privacy-limits.js';
 
 export class GeneralDto {
   @IsString()

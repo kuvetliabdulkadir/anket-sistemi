@@ -9,7 +9,7 @@
 // Uzat / bitir / planı iptal / hatırlat gönderime bağlı → Faz 3.
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
-import { ApiError } from '../../../common/api-error.js';
+import { ApiError } from '../../../common/http/api-error.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import type { SurveySearchDto } from '../dto/survey-list.dto.js';
 import { durumAdi } from '../lib/survey-doc.js';

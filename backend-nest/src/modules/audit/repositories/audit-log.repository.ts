@@ -5,12 +5,12 @@
 // sonuç (ok/denied) ve "yalnız kendi işlemlerim".
 import { Inject, Injectable } from '@nestjs/common';
 import { sql, type Kysely, type RawBuilder } from 'kysely';
-import { fold, likeKacir, KATLA_FROM, KATLA_TO } from '../../../common/text.js';
+import { fold, likeKacir, KATLA_FROM, KATLA_TO } from '../../../common/text/text.js';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import type { DB } from '../../../db/types.generated.js';
 
-/** Kolon tarafı katlama; aranan metne JS'te fold() uygulanır (bkz. common/text.ts). */
+/** Kolon tarafı katlama; aranan metne JS'te fold() uygulanır (bkz. common/text/text.ts). */
 const katla = (ifade: RawBuilder<string>) =>
   sql<string>`translate(lower(${ifade}), ${KATLA_FROM}, ${KATLA_TO})`;
 

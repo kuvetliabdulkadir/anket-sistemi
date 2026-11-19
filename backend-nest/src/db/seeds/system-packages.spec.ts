@@ -1,7 +1,7 @@
 // Hazır paket tanımı katalogla uyumlu mu: yazım hatalı bir izin kodu tohumda sessizce
 // düşerdi (INSERT ... WHERE name = ANY(...) eşleşmeyeni atlar).
 import { describe, expect, it } from 'vitest';
-import { PERMISSION_CATALOG } from '../common/permissions.js';
+import { PERMISSION_CATALOG } from '../../common/security/permissions.js';
 import { SYSTEM_PACKAGES } from './system-packages.js';
 
 const kodlar = new Set(PERMISSION_CATALOG.map((i) => i.code));

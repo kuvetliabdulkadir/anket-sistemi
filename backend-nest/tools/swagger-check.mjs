@@ -17,7 +17,7 @@ app.setGlobalPrefix('api');
 
 // swagger.ts'teki ayarın aynısı değil: burada yalnız ölçüm yapılıyor, etiket listesi
 // dokümandan okunuyor.
-const { swaggerKur } = await import('../dist/common/swagger.js');
+const { swaggerKur } = await import('../dist/common/http/swagger.js');
 const kuruldu = swaggerKur(app, false, true);
 if (!kuruldu) {
   console.error('Swagger kurulamadı.');

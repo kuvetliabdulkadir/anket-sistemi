@@ -15,9 +15,9 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import { ApiError } from '../../../common/api-error.js';
-import { LoginRateLimitGuard } from '../../../common/rate-limit.guard.js';
-import { istekIp } from '../../../common/request-ip.js';
+import { ApiError } from '../../../common/http/api-error.js';
+import { LoginRateLimitGuard } from '../../../common/http/rate-limit.guard.js';
+import { istekIp } from '../../../common/http/request-ip.js';
 import type { SessionUser } from '../repositories/auth.repository.js';
 import { CurrentUser } from '../guards/current-user.decorator.js';
 import { ForgotPasswordDto, InviteUserDto, SetPasswordDto } from '../dto/password-token.dto.js';

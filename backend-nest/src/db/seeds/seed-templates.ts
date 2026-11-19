@@ -10,8 +10,8 @@
 // Her belge eklenmeden önce sunucunun yapı denetiminden geçer (survey-validate).
 // Canlı sunucuda çalıştırılmaz: NODE_ENV=production ise reddeder.
 import { Pool } from 'pg';
-import { bosBelge, type SurveyDoc } from '../modules/surveys/lib/survey-doc.js';
-import { yapiHatasi } from '../modules/surveys/lib/survey-validate.js';
+import { bosBelge, type SurveyDoc } from '../../modules/surveys/lib/survey-doc.js';
+import { yapiHatasi } from '../../modules/surveys/lib/survey-validate.js';
 
 /** Kısaltmalar: seçenek listesi ve soru üreticileri. */
 const sec = (...etiketler: string[]) => etiketler.map((label, i) => ({ id: `o${i + 1}`, label }));

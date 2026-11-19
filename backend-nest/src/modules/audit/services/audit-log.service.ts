@@ -10,7 +10,7 @@
 // satır aldı sorusunun cevabı aranır.
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
-import { ApiError } from '../../../common/api-error.js';
+import { ApiError } from '../../../common/http/api-error.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { AuditLogRepository, type LogFilter, type LogRow } from '../repositories/audit-log.repository.js';
 import {

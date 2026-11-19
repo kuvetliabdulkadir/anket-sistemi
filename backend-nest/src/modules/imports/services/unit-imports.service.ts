@@ -11,13 +11,13 @@
 // yeni eklenen birimler de "dosyada yok" sayılırdı.
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { ApiError } from '../../../common/api-error.js';
-import { IdempotencyService, requestHash } from '../../../common/idempotency.js';
+import { ApiError } from '../../../common/http/api-error.js';
+import { IdempotencyService, requestHash } from '../../../common/http/idempotency.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
 import type { Scope } from '../../auth/lib/scope.js';
 import { SyncRepository } from '../../sync/repositories/sync.repository.js';
-import { UnitApplyService, type UnitApplyResult } from '../../sync/lib/unit-apply.js';
+import { UnitApplyService, type UnitApplyResult } from '../../sync/services/unit-apply.service.js';
 import { buildUnitPlan } from '../../sync/lib/unit-plan.js';
 import type { PlannedUnitRow, SourceUnitRow } from '../../sync/unit-sync.types.js';
 import type { UnitCommitDto, UnitPreviewDto } from '../dto/unit-import.dto.js';

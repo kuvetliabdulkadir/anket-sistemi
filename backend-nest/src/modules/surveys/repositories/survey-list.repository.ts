@@ -5,7 +5,7 @@ import { sql, type Kysely } from 'kysely';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import type { DB } from '../../../db/types.generated.js';
-import { fold, KATLA_FROM, KATLA_TO, likeKacir } from '../../../common/text.js';
+import { fold, KATLA_FROM, KATLA_TO, likeKacir } from '../../../common/text/text.js';
 
 export interface ListRow {
   id: string;

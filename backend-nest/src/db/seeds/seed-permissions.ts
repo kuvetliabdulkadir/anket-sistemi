@@ -1,5 +1,5 @@
 // İzin kataloğunu iam.permissions tablosuna yazar.
-// Kodda sabit duran katalog (src/common/permissions.ts) ile veritabanını eşitler:
+// Kodda sabit duran katalog (src/common/security/permissions.ts) ile veritabanını eşitler:
 // yeni izinler eklenir, değişen module/is_sensitive güncellenir.
 //
 // Kullanım: npm run seed:permissions
@@ -7,7 +7,7 @@
 // Katalogda olmayan ama tabloda duran izinler SİLİNMEZ: bir role ya da ek izne bağlı
 // olabilirler (FK). Böyleleri listelenir, silme kararı insana bırakılır.
 import { Pool } from 'pg';
-import { PERMISSION_CATALOG } from '../common/permissions.js';
+import { PERMISSION_CATALOG } from '../../common/security/permissions.js';
 
 async function main(): Promise<void> {
   const connectionString = process.env.DATABASE_URL;

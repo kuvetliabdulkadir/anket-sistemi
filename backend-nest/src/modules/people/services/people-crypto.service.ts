@@ -1,12 +1,12 @@
 // Kişi verisinin şifreleme işleri tek yerde. Telefon ve e-posta veritabanında düz metin
 // durmaz; telefonun ayrıca aranabilir olması gerektiği için kör indeksi de burada üretilir.
 //
-// Anahtarlar ana anahtardan (APP_ENCRYPTION_KEY) türetilir, bkz. common/keys.ts:
+// Anahtarlar ana anahtardan (APP_ENCRYPTION_KEY) türetilir, bkz. common/security/keys.ts:
 // şifreleme ile kör indeks ayrı alt anahtarlar kullanır.
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { decrypt, encrypt, loadKey } from '../../../common/crypto.js';
-import { blindIndex, deriveKey } from '../../../common/keys.js';
+import { decrypt, encrypt, loadKey } from '../../../common/security/crypto.js';
+import { blindIndex, deriveKey } from '../../../common/security/keys.js';
 
 @Injectable()
 export class PeopleCryptoService {

@@ -15,8 +15,8 @@ import { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
-import { ApiExceptionFilter } from '../src/common/api-exception.filter.js';
-import { LoginRateLimitGuard } from '../src/common/rate-limit.guard.js';
+import { ApiExceptionFilter } from '../src/common/http/api-exception.filter.js';
+import { LoginRateLimitGuard } from '../src/common/http/rate-limit.guard.js';
 import { hashPassword } from '../src/modules/auth/lib/password.js';
 import { cerez, kullaniciYaz } from './helpers/e2e.js';
 
@@ -157,7 +157,10 @@ describe('işlem günlüğü', () => {
       hasDiff: true,
       ip: '10.0.0.7',
     });
-    expect(res.body).toMatchObject({ pageSize: 50, showIp: true, truncated: false });
+    expect(res.body).toMatchObject({ pageSize: 50, showIp: true });
+    // Günlük silinemez: test kurumunda satırlar her çalıştırmada birikir (19 Kasım'da 5.000'i aştı).
+    // Bu yüzden sabit "false" beklenmez; bayrak toplamla tutarlı mı ona bakılır (sınır 5.000).
+    expect(res.body.truncated).toBe(res.body.total >= 5000);
     expect(res.body.keptSince).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 

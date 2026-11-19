@@ -6,13 +6,13 @@
 // WINDOWS NOTU: npm, Windows'ta betiği cmd.exe üzerinden çalıştırır ve argümanları
 // '^' ile kaçışlar; bu karakterler ada yapışabiliyor ("^Ad^ Soyad^"). Aşağıdaki
 // temizleyici bunu alıyor. Kaçışın hiç olmaması için komut doğrudan da çalıştırılabilir:
-//   node --env-file=.env dist/db/invite-user.js "ad@ornek.com" "Ad Soyad"
+//   node --env-file=.env dist/db/scripts/invite-user.js "ad@ornek.com" "Ad Soyad"
 //
 // Komut bir bağlantı yazdırır; şimdilik bu bağlantıyı kullanıcıya elle iletiyorsun.
 // SMTP bağlandığında aynı bağlantı e-postayla gidecek, bu komut yerinde kalacak
 // (yöneticinin "bağlantıyı tekrar üret" ihtiyacı için).
 import { Pool } from 'pg';
-import { buildPasswordLink, createPasswordToken } from '../modules/auth/lib/password-token.js';
+import { buildPasswordLink, createPasswordToken } from '../../modules/auth/lib/password-token.js';
 
 /**
  * npm'in Windows'ta eklediği '^' kaçış karakterlerini temizler ve baştaki/sondaki

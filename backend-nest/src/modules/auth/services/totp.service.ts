@@ -9,9 +9,9 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AuditService } from '../../../audit/audit.service.js';
-import { ApiError } from '../../../common/api-error.js';
-import { decrypt, encrypt, loadKey } from '../../../common/crypto.js';
-import { SENSITIVE_CODES } from '../../../common/permissions.js';
+import { ApiError } from '../../../common/http/api-error.js';
+import { decrypt, encrypt, loadKey } from '../../../common/security/crypto.js';
+import { SENSITIVE_CODES } from '../../../common/security/permissions.js';
 import { HATALI_DENEME_SINIRI, KILIT_DAKIKA } from './auth.service.js';
 import { PermissionsService } from './permissions.service.js';
 import { STEPUP_PENCERE_MS } from '../guards/stepup.guard.js';

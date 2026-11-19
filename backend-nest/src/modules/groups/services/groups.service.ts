@@ -16,8 +16,8 @@
 //     (tablodaki UNIQUE (tenant_id, name) kısıtı da bunu bekliyor).
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
-import { ApiError } from '../../../common/api-error.js';
-import { squash } from '../../../common/text.js';
+import { ApiError } from '../../../common/http/api-error.js';
+import { squash } from '../../../common/text/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
 import { isEmptyScope, type Scope } from '../../auth/lib/scope.js';

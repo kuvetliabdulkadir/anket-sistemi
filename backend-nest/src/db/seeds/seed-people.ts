@@ -13,9 +13,9 @@
 //
 // Canlı sunucuda çalıştırılmaz: NODE_ENV=production ise reddeder.
 import { Pool } from 'pg';
-import { encrypt, loadKey } from '../common/crypto.js';
-import { blindIndex, deriveKey } from '../common/keys.js';
-import { normPhone, phoneLast4 } from '../common/phone.js';
+import { encrypt, loadKey } from '../../common/security/crypto.js';
+import { blindIndex, deriveKey } from '../../common/security/keys.js';
+import { normPhone, phoneLast4 } from '../../common/text/phone.js';
 
 /** Tohum kişilerin sicil kodları bu ön ekle başlar: temizlik bunları tanır. */
 const ON_EK = 'DENEME-';

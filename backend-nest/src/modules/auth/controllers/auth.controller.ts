@@ -11,8 +11,8 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
-import { LoginRateLimitGuard } from '../../../common/rate-limit.guard.js';
-import { istekIp, istekUA } from '../../../common/request-ip.js';
+import { LoginRateLimitGuard } from '../../../common/http/rate-limit.guard.js';
+import { istekIp, istekUA } from '../../../common/http/request-ip.js';
 import { AuthService } from '../services/auth.service.js';
 import { CurrentUser } from '../guards/current-user.decorator.js';
 import { SESSION_COOKIE, sessionCookieOptions } from '../lib/cookie.js';

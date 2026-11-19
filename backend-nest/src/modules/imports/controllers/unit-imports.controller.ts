@@ -20,12 +20,12 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
-import { istekIp } from '../../../common/request-ip.js';
+import { istekIp } from '../../../common/http/request-ip.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { CurrentUser } from '../../auth/guards/current-user.decorator.js';
 import { PermissionGuard, RequirePermission } from '../../auth/guards/permission.guard.js';
 import { SessionGuard } from '../../auth/guards/session.guard.js';
-import type { UnitApplyResult } from '../../sync/lib/unit-apply.js';
+import type { UnitApplyResult } from '../../sync/services/unit-apply.service.js';
 import { UnitCommitDto, UnitPreviewDto } from '../dto/unit-import.dto.js';
 import type { ImportHistoryRow, ImportReport } from '../imports.types.js';
 import { UnitImportsService } from '../services/unit-imports.service.js';

@@ -14,7 +14,7 @@
 // yine doğrulanır.
 import { createHash } from 'node:crypto';
 import { Pool } from 'pg';
-import { siraliJson } from '../audit/audit.service.js';
+import { siraliJson } from '../../audit/audit.service.js';
 
 const PARTI = 1000;
 

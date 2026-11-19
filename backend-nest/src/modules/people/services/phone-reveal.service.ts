@@ -5,9 +5,9 @@
 // günlüğe yazılır ("kim denedi"); bu yüzden kontrol guard'da değil burada.
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
-import { ApiError } from '../../../common/api-error.js';
-import { formatPhone, maskPhone } from '../../../common/phone.js';
-import { squash } from '../../../common/text.js';
+import { ApiError } from '../../../common/http/api-error.js';
+import { formatPhone, maskPhone } from '../../../common/text/phone.js';
+import { squash } from '../../../common/text/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
 import { STEPUP_PENCERE_MS } from '../../auth/guards/stepup.guard.js';

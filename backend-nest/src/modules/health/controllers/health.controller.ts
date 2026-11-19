@@ -2,8 +2,8 @@
 // Adım 1'in doğrulama noktası; Faz 7'de Nginx/izleme de burayı yoklar.
 import { Controller, Get, Inject } from '@nestjs/common';
 import { sql } from 'kysely';
-import { DATABASE } from '../db/db.module.js';
-import type { Database } from '../db/kysely.js';
+import { DATABASE } from '../../../db/db.module.js';
+import type { Database } from '../../../db/kysely.js';
 import { ApiTags } from '@nestjs/swagger';
 
 @Controller('health')

@@ -16,8 +16,8 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { ApiError } from '../../../common/api-error.js';
-import { totpZorunluMu } from '../../../common/totp-enforce.js';
+import { ApiError } from '../../../common/http/api-error.js';
+import { totpZorunluMu } from '../../../common/security/totp-enforce.js';
 import type { RequestWithUser } from './session.guard.js';
 
 const REQUIRE_STEPUP = 'requireStepUp';

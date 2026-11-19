@@ -81,11 +81,11 @@ Bir korumalı iş isteğinde sıralama `SessionGuard → PermissionGuard → Con
 
 Kök Nest modülüdür. `ConfigModule.forRoot({ isGlobal: true, cache: true })` ortam ayarlarını bir kez yükleyip tüm modüllerde erişilebilir yapar. Kalan `imports` uygulama alanlarını bağlar: DB, audit, health ve auth/groups/me/people/permissions/units. Modül sınıfı kendi başına iş mantığı içermez; Nest'in nesne grafiğini kurma noktasıdır.
 
-### `src/health/health.module.ts`, `health.controller.ts`
+### `src/modules/health/health.module.ts`, `health.controller.ts`
 
 Modül health controller'ını kaydeder. `GET /api/health`, Kysely üzerinden `select now()` çalıştırdığı için yalnız Node sürecinin değil PostgreSQL erişiminin de çalıştığını denetler; `status`, DB durumu ve UTC zamanını döndürür. İzleme/Nginx bu uçtan basit sağlık kontrolü yapabilir.
 
-### `src/common/swagger.ts`
+### `src/common/http/swagger.ts`
 
 `swaggerKur(app, uretim, zorla)`: üretimde `SWAGGER_UI=true` değilse `false` döner ve arayüz açılmaz. `DocumentBuilder` başlık/açıklama/sürüm, oturum çerezi güvenlik şeması ve etiketleri belirler. `createDocument` controller/DTO metaverisinden OpenAPI üretir. `setup` UI'ı `/api/dokuman`, JSON'u `/api/dokuman-json` adresine kurar; `withCredentials` deneme isteklerinde çerezin kullanılmasını sağlar.
 
@@ -169,15 +169,15 @@ SQL'in ve transaction işlemlerinin evidir. `LoginUser` ile `SessionUser` sorgu 
 - `src/db/db.module.ts`: tek global `DATABASE` sağlayıcısını kurar. `DATABASE_URL` zorunlu, `DB_POOL_MAX` varsayılan 10'dur. Shutdown hook'ta Kysely havuzunu kapatır.
 - `src/db/kysely.ts`: `pg` Pool ve `PostgresDialect` ile tipli Kysely örneğini kurar; bağlantı kurulumunu 5 saniyede zaman aşımına uğratır. Modüller sorguları kendi repository dosyalarında tutar.
 - `src/db/types.generated.ts`: PostgreSQL tablolarının TypeScript karşılığıdır; otomatik üretilir, elle iş mantığı yazılan dosya değildir. `npm run db:types` yeniler.
-- `src/db/migrator.ts`: `src/db/sql` dosyalarını alfabetik/sıra numaralı sırayla bulur, `schema_migrations` içinde uygulanmışları atlar. Her dosyayı kendi transaction'ında çalıştırıp başarıda kayıt eder; hatada yalnız o göçü rollback eder. Böylece tekrar çalıştırma güvenlidir.
-- `src/db/cli-arg.ts`: Windows `cmd.exe`/npm katmanının özel karakterler için argümana eklediği `^` kaçışlarını çözer; gerçek `^` karakterini çift kaçış durumunda korumayı hedefler. Spec dosyası bu fonksiyonu sınar.
+- `src/db/scripts/migrator.ts`: `src/db/sql` dosyalarını alfabetik/sıra numaralı sırayla bulur, `schema_migrations` içinde uygulanmışları atlar. Her dosyayı kendi transaction'ında çalıştırıp başarıda kayıt eder; hatada yalnız o göçü rollback eder. Böylece tekrar çalıştırma güvenlidir.
+- `src/db/seeds/cli-arg.ts`: Windows `cmd.exe`/npm katmanının özel karakterler için argümana eklediği `^` kaçışlarını çözer; gerçek `^` karakterini çift kaçış durumunda korumayı hedefler. Spec dosyası bu fonksiyonu sınar.
 
 ### Yönetim ve seed betikleri
 
 - `reset.ts`: yerel veritabanı şemalarını ve migration kaydını siler. `NODE_ENV=production` ve localhost dışı URL'de bilerek durur. Yıkıcı bir geliştirme komutudur.
 - `seed-admin.ts`: ilk kiracıyı oluşturur veya bulur, Argon2 ile süper admin parolasını kurar/günceller. Windows argüman kaçışını çözer ve yazılan hash'in parolayı doğruladığını kontrol eder.
 - `invite-user.ts`: terminalden davet token'ı üretip hash'ini DB'ye kaydeder; düz token'ı panel bağlantısı olarak bir kez gösterir. Kullanıcı parolasını kendisi kurar.
-- `seed-permissions.ts`: `common/permissions.ts` kataloğunu DB ile upsert yoluyla eşitler; katalogdan kaldırılmış izinleri ilişkileri olabileceği için otomatik silmez, raporlar.
+- `seed-permissions.ts`: `common/security/permissions.ts` kataloğunu DB ile upsert yoluyla eşitler; katalogdan kaldırılmış izinleri ilişkileri olabileceği için otomatik silmez, raporlar.
 - `seed-units.ts`: temel birim türlerini ve kök organizasyon birimini ekler. Tekrar çalışmada var olanı korur. Kök yolunu ID öğrenildikten sonra yazar; ilk birim geçmişini de oluşturur.
 - `seed-people.ts`: yalnız üretim dışı deneme kişileri ekler; sabit, gerçek dışı telefon aralığı kullanır; telefonu/e-postayı şifreler ve kör indeks üretir. `--temizle` yalnız kendi `DENEME-` kayıtlarını temizler.
 - `seed-groups.ts`: statik/dinamik ve pasif örnek grupları kurar; üretimde çalışmaz. Dinamik grubun kuralı saklanır, statik üyelikler ilişki tablosuna yazılır.
@@ -227,7 +227,7 @@ SQL dosyalarının her birindeki ifadeler tablo/indeks/kısıt/fonksiyon oluştu
 ### `modules/permissions/`
 
 - `permissions.module.ts`: Auth modülünden oturum altyapısını kullanacak izin controller'ını bağlar.
-- `permissions.controller.ts`: katalog endpoint'ini yalnız oturum açmış süper yöneticiye açar; cevabı `common/permissions.ts` kataloğundan üretir.
+- `permissions.controller.ts`: katalog endpoint'ini yalnız oturum açmış süper yöneticiye açar; cevabı `common/security/permissions.ts` kataloğundan üretir.
 
 ### `modules/units/`
 
@@ -313,7 +313,7 @@ npm run build           # src TypeScript kodunu dist JavaScript'e derler.
 npm run typecheck       # Türleri kontrol eder, uygulamayı başlatmaz.
 npm run db:migrate      # Bekleyen numaralı SQL göçlerini uygular.
 npm run seed:permissions # İzin kataloğunu DB'ye eşitler.
-npm run seed:packages   # Hazır yetki paketlerini (src/db/system-packages.ts) yazar.
+npm run seed:packages   # Hazır yetki paketlerini (src/db/seeds/system-packages.ts) yazar.
 npm test                # Birim testlerini çalıştırır.
 npm run test:e2e        # Ayrı e2e Vitest ayarıyla gerçek API testlerini çalıştırır.
 ```
