@@ -32,12 +32,7 @@ export class SurveysRepository {
   }
 
   /** Kişinin kendi (silinmemiş) anketi ve açık sürümü. Başkasınınki null (K2: "bulunamadı"). */
-  async acik(
-    tenantId: string,
-    ownerId: string,
-    id: string,
-    db: Kysely<DB> = this.db,
-  ): Promise<SurveyRow | null> {
+  async acik(tenantId: string, ownerId: string, id: string, db: Kysely<DB> = this.db): Promise<SurveyRow | null> {
     if (!/^\d+$/.test(id)) return null;
     const r = await sql<SurveyRow>`
       SELECT s.id::text AS id, s.title, s.category_id::text AS category_id, s.state::text AS state,
@@ -71,22 +66,11 @@ export class SurveysRepository {
   /** Anketi ve ilk taslak sürümünü (v1) açar. */
   async olustur(
     trx: Kysely<DB>,
-    v: {
-      tenantId: string;
-      ownerId: string;
-      title: string;
-      categoryId: string | null;
-      doc: SurveyDoc;
-    },
+    v: { tenantId: string; ownerId: string; title: string; categoryId: string | null; doc: SurveyDoc },
   ): Promise<string> {
     const s = await trx
       .insertInto('survey.surveys')
-      .values({
-        tenant_id: v.tenantId,
-        owner_id: v.ownerId,
-        title: v.title,
-        category_id: v.categoryId,
-      })
+      .values({ tenant_id: v.tenantId, owner_id: v.ownerId, title: v.title, category_id: v.categoryId })
       .returning(sql<string>`id::text`.as('id'))
       .executeTakeFirstOrThrow();
     await trx
@@ -114,32 +98,15 @@ export class SurveysRepository {
     return r.rows[0] ?? null;
   }
 
-  async basligiYaz(
-    trx: Kysely<DB>,
-    id: string,
-    title: string,
-    categoryId: string | null,
-  ): Promise<void> {
-    await trx
-      .updateTable('survey.surveys')
-      .set({ title, category_id: categoryId })
-      .where('id', '=', id)
-      .execute();
+  async basligiYaz(trx: Kysely<DB>, id: string, title: string, categoryId: string | null): Promise<void> {
+    await trx.updateTable('survey.surveys').set({ title, category_id: categoryId }).where('id', '=', id).execute();
   }
 
   /** Yayındaki sürümden yeni taslak sürüm açar (2.6). İçerik yayın anındaki anlık görüntü. */
-  async yeniSurumAc(
-    trx: Kysely<DB>,
-    v: { surveyId: string; parentId: string; no: number; doc: SurveyDoc },
-  ): Promise<void> {
+  async yeniSurumAc(trx: Kysely<DB>, v: { surveyId: string; parentId: string; no: number; doc: SurveyDoc }): Promise<void> {
     await trx
       .insertInto('survey.versions')
-      .values({
-        survey_id: v.surveyId,
-        no: v.no,
-        draft_doc: JSON.stringify(v.doc),
-        parent_version_id: v.parentId,
-      })
+      .values({ survey_id: v.surveyId, no: v.no, draft_doc: JSON.stringify(v.doc), parent_version_id: v.parentId })
       .execute();
   }
 
@@ -148,9 +115,7 @@ export class SurveysRepository {
   /** Kurumun eşik alt sınırı (Ayarlar → Genel); ayar yoksa null. */
   async esikTabani(tenantId: string): Promise<number | null> {
     const r = await sql<{ value: unknown }>`
-      SELECT value FROM sys.settings WHERE tenant_id = ${tenantId} AND key = 'privacy.min_group_floor'`.execute(
-      this.db,
-    );
+      SELECT value FROM sys.settings WHERE tenant_id = ${tenantId} AND key = 'privacy.min_group_floor'`.execute(this.db);
     const n = Number(r.rows[0]?.value);
     return Number.isFinite(n) ? n : null;
   }
@@ -159,31 +124,21 @@ export class SurveysRepository {
    * Taslak satırını kilitler ve sayacını verir. Yayın bitene kadar aynı taslağa kayıt
    * bekler; böylece okunan belge ile yayınlanan belge arasına başka kayıt giremez.
    */
-  async taslagiKilitle(
-    trx: Kysely<DB>,
-    versionId: string,
-  ): Promise<number | null> {
+  async taslagiKilitle(trx: Kysely<DB>, versionId: string): Promise<number | null> {
     const r = await sql<{ draft_rev: number }>`
-      SELECT draft_rev FROM survey.versions WHERE id = ${versionId} AND state = 'draft' FOR UPDATE`.execute(
-      trx,
-    );
+      SELECT draft_rev FROM survey.versions WHERE id = ${versionId} AND state = 'draft' FOR UPDATE`.execute(trx);
     return r.rows[0]?.draft_rev ?? null;
   }
 
   /** Önceki yayındaki soruların soy kimlikleri: editör kimliği → lineage_id. */
-  async soyHatlari(
-    trx: Kysely<DB>,
-    surveyId: string,
-  ): Promise<Map<string, string>> {
+  async soyHatlari(trx: Kysely<DB>, surveyId: string): Promise<Map<string, string>> {
     const r = await sql<{ cid: string; lineage_id: string }>`
       SELECT q.settings->>'id' AS cid, q.lineage_id::text AS lineage_id
         FROM survey.questions q
        WHERE q.version_id = (SELECT id FROM survey.versions
                               WHERE survey_id = ${surveyId} AND state <> 'draft'
                               ORDER BY no DESC LIMIT 1)`.execute(trx);
-    return new Map(
-      r.rows.filter((x) => x.cid).map((x) => [x.cid, x.lineage_id]),
-    );
+    return new Map(r.rows.filter((x) => x.cid).map((x) => [x.cid, x.lineage_id]));
   }
 
   /**
@@ -192,14 +147,7 @@ export class SurveysRepository {
    */
   async yayinla(
     trx: Kysely<DB>,
-    v: {
-      surveyId: string;
-      versionId: string;
-      plan: YayinPlani;
-      soy: Map<string, string>;
-      doc: SurveyDoc;
-      ozet: Buffer;
-    },
+    v: { surveyId: string; versionId: string; plan: YayinPlani; soy: Map<string, string>; doc: SurveyDoc; ozet: Buffer },
   ): Promise<void> {
     const bolumIdleri: string[] = [];
     for (const b of v.plan.bolumler) {
@@ -218,9 +166,7 @@ export class SurveysRepository {
           version_id: v.versionId,
           section_id: bolumIdleri[q.bolum]!,
           key: q.key,
-          ...(v.soy.has(q.clientId)
-            ? { lineage_id: v.soy.get(q.clientId)! }
-            : {}),
+          ...(v.soy.has(q.clientId) ? { lineage_id: v.soy.get(q.clientId)! } : {}),
           type: q.type as SurveyQuestionType,
           text: q.text,
           help_text: q.helpText,
@@ -236,47 +182,26 @@ export class SurveysRepository {
       if (q.secenekler.length) {
         await trx
           .insertInto('survey.question_options')
-          .values(
-            q.secenekler.map((o) => ({
-              question_id: soru.id,
-              value: o.value,
-              label: o.label,
-              sort: o.sort,
-              is_other: o.isOther,
-            })),
-          )
+          .values(q.secenekler.map((o) => ({ question_id: soru.id, value: o.value, label: o.label, sort: o.sort, is_other: o.isOther })))
           .execute();
       }
       if (q.satirlar.length) {
         await trx
           .insertInto('survey.matrix_rows')
-          .values(
-            q.satirlar.map((r) => ({
-              question_id: soru.id,
-              row_key: r.rowKey,
-              label: r.label,
-              sort: r.sort,
-            })),
-          )
+          .values(q.satirlar.map((r) => ({ question_id: soru.id, row_key: r.rowKey, label: r.label, sort: r.sort })))
           .execute();
       }
       if (q.kosul) {
         await trx
           .insertInto('survey.logic_rules')
-          .values({
-            version_id: v.versionId,
-            target_question_id: soru.id,
-            condition: JSON.stringify(q.kosul),
-          })
+          .values({ version_id: v.versionId, target_question_id: soru.id, condition: JSON.stringify(q.kosul) })
           .execute();
       }
     }
 
     // Önceki yayın emekliye ayrılır: yeni gönderimler yeni sürümle yapılır.
     await sql`UPDATE survey.versions SET state = 'retired'
-               WHERE survey_id = ${v.surveyId} AND state = 'published'`.execute(
-      trx,
-    );
+               WHERE survey_id = ${v.surveyId} AND state = 'published'`.execute(trx);
     await sql`UPDATE survey.versions
                  SET state = 'published', definition = ${JSON.stringify(v.doc)}::jsonb,
                      definition_hash = ${v.ozet}, published_at = now(), updated_at = now()

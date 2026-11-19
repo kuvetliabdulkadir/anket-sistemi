@@ -32,31 +32,17 @@ export type SoruTipi = keyof typeof TIP_ISLEMLERI;
 const ISLEMLER = new Set(['in', 'not_in', 'gt', 'lt', 'answered']);
 
 /** Sınırlar: kötü niyetli ya da bozuk istemciye karşı. Panel bunlara hiç yaklaşmıyor. */
-export const SINIR = {
-  soru: 300,
-  secenek: 100,
-  satir: 100,
-  kural: 50,
-  metin: 2000,
-  kimlik: 100,
-} as const;
+export const SINIR = { soru: 300, secenek: 100, satir: 100, kural: 50, metin: 2000, kimlik: 100 } as const;
 
 /* ---------- 1. Yapı ---------- */
 
-const nesne = (x: unknown): x is Record<string, unknown> =>
-  typeof x === 'object' && x !== null && !Array.isArray(x);
-const metin = (x: unknown, enCok: number = SINIR.metin): x is string =>
-  typeof x === 'string' && x.length <= enCok;
-const kimlik = (x: unknown): x is string =>
-  typeof x === 'string' && x.length > 0 && x.length <= SINIR.kimlik;
+const nesne = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+const metin = (x: unknown, enCok: number = SINIR.metin): x is string => typeof x === 'string' && x.length <= enCok;
+const kimlik = (x: unknown): x is string => typeof x === 'string' && x.length > 0 && x.length <= SINIR.kimlik;
 
 /** {id, label} listesi (seçenek, matris satırı, çoklu metin alanı). */
 function etiketListesi(x: unknown, enCok: number): boolean {
-  return (
-    Array.isArray(x) &&
-    x.length <= enCok &&
-    x.every((o) => nesne(o) && kimlik(o.id) && metin(o.label))
-  );
+  return Array.isArray(x) && x.length <= enCok && x.every((o) => nesne(o) && kimlik(o.id) && metin(o.label));
 }
 
 /**
@@ -82,17 +68,12 @@ export function yapiHatasi(sections: unknown[]): string | null {
       if (!nesne(q)) return qy;
       if (!kimlik(q.id) || soruKimlikleri.has(q.id)) return `${qy}.id`;
       soruKimlikleri.add(q.id);
-      if (typeof q.type !== 'string' || !(q.type in TIP_ISLEMLERI))
-        return `${qy}.type`;
+      if (typeof q.type !== 'string' || !(q.type in TIP_ISLEMLERI)) return `${qy}.type`;
       if (!metin(q.text)) return `${qy}.text`;
-      if (q.required !== undefined && typeof q.required !== 'boolean')
-        return `${qy}.required`;
-      if (q.options !== undefined && !etiketListesi(q.options, SINIR.secenek))
-        return `${qy}.options`;
-      if (q.rows !== undefined && !etiketListesi(q.rows, SINIR.satir))
-        return `${qy}.rows`;
-      if (q.fields !== undefined && !etiketListesi(q.fields, SINIR.satir))
-        return `${qy}.fields`;
+      if (q.required !== undefined && typeof q.required !== 'boolean') return `${qy}.required`;
+      if (q.options !== undefined && !etiketListesi(q.options, SINIR.secenek)) return `${qy}.options`;
+      if (q.rows !== undefined && !etiketListesi(q.rows, SINIR.satir)) return `${qy}.rows`;
+      if (q.fields !== undefined && !etiketListesi(q.fields, SINIR.satir)) return `${qy}.fields`;
       if (q.logic !== undefined && !mantikBicimi(q.logic)) return `${qy}.logic`;
     }
   }
@@ -110,10 +91,7 @@ function mantikBicimi(x: unknown): boolean {
       typeof r.op === 'string' &&
       ISLEMLER.has(r.op) &&
       (r.values === undefined ||
-        (Array.isArray(r.values) &&
-          r.values.every(
-            (v) => typeof v === 'string' || typeof v === 'number',
-          ))),
+        (Array.isArray(r.values) && r.values.every((v) => typeof v === 'string' || typeof v === 'number'))),
   );
 }
 
@@ -121,22 +99,11 @@ function mantikBicimi(x: unknown): boolean {
 
 /** Panelin IssueCode listesiyle aynı. */
 export type SorunKodu =
-  | 'NO_QUESTIONS'
-  | 'SECTION_EMPTY'
-  | 'SECTION_TITLE_EMPTY'
-  | 'TEXT_EMPTY'
-  | 'OPTIONS_FEW'
-  | 'OPTION_EMPTY'
-  | 'OPTION_DUPLICATE'
-  | 'ROWS_EMPTY'
-  | 'FIELDS_EMPTY'
-  | 'SELECT_RANGE'
-  | 'NUMBER_RANGE'
-  | 'DATE_RANGE'
-  | 'LOGIC_BROKEN'
-  | 'ANON_CONTACT_FORMAT'
-  | 'THRESHOLD_RANGE'
-  | 'REFRESH_LOW';
+  | 'NO_QUESTIONS' | 'SECTION_EMPTY' | 'SECTION_TITLE_EMPTY'
+  | 'TEXT_EMPTY' | 'OPTIONS_FEW' | 'OPTION_EMPTY' | 'OPTION_DUPLICATE'
+  | 'ROWS_EMPTY' | 'FIELDS_EMPTY' | 'SELECT_RANGE' | 'NUMBER_RANGE' | 'DATE_RANGE'
+  | 'LOGIC_BROKEN' | 'ANON_CONTACT_FORMAT'
+  | 'THRESHOLD_RANGE' | 'REFRESH_LOW';
 
 export interface Sorun {
   level: 'error' | 'warning';
@@ -168,10 +135,7 @@ interface Soru {
   maxDate?: string;
   points?: number;
   format?: string;
-  logic?: {
-    match: 'all' | 'any';
-    rules: { questionId: string; op: string; values?: (string | number)[] }[];
-  };
+  logic?: { match: 'all' | 'any'; rules: { questionId: string; op: string; values?: (string | number)[] }[] };
 }
 
 interface Bolum {
@@ -185,10 +149,8 @@ const UYARILAR = new Set<SorunKodu>(['ANON_CONTACT_FORMAT', 'SECTION_EMPTY']);
 
 /** Mantık kuralında seçilebilecek değerler (panel typeMeta.ts logicValues). */
 function mantikDegerleri(q: Soru): (string | number)[] {
-  if (q.options && ['single', 'multi', 'dropdown', 'yes_no'].includes(q.type))
-    return q.options.map((o) => o.id);
-  const aralik = (a: number, b: number) =>
-    Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  if (q.options && ['single', 'multi', 'dropdown', 'yes_no'].includes(q.type)) return q.options.map((o) => o.id);
+  const aralik = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
   if (q.type === 'scale5' || q.type === 'star') return aralik(1, 5);
   if (q.type === 'semantic_diff') return aralik(1, q.points ?? 5);
   if (q.type === 'nps') return aralik(0, 10);
@@ -196,18 +158,13 @@ function mantikDegerleri(q: Soru): (string | number)[] {
 }
 
 /** Kural bozuk mu: bakılan soru yok/sonra geliyor, işlem tipe uymuyor, değer eksik ya da silinmiş. */
-function kuralBozuk(
-  r: { questionId: string; op: string; values?: (string | number)[] },
-  onceki: Soru[],
-): boolean {
+function kuralBozuk(r: { questionId: string; op: string; values?: (string | number)[] }, onceki: Soru[]): boolean {
   const ref = onceki.find((q) => q.id === r.questionId);
   if (!ref) return true;
-  if (!(TIP_ISLEMLERI[ref.type] as readonly string[]).includes(r.op))
-    return true;
+  if (!(TIP_ISLEMLERI[ref.type] as readonly string[]).includes(r.op)) return true;
   const vals = r.values ?? [];
   if (r.op === 'answered') return false;
-  if (r.op === 'gt' || r.op === 'lt')
-    return vals.length !== 1 || Number.isNaN(Number(vals[0]));
+  if (r.op === 'gt' || r.op === 'lt') return vals.length !== 1 || Number.isNaN(Number(vals[0]));
   const izinli = new Set(mantikDegerleri(ref).map(String));
   return vals.length === 0 || vals.some((v) => !izinli.has(String(v)));
 }
@@ -221,44 +178,19 @@ function soruSorunlari(q: Soru, onceki: Soru[], anonim: boolean): SorunKodu[] {
     const ops = q.options ?? [];
     if (ops.length < 2) out.push('OPTIONS_FEW');
     if (ops.some((o) => bos(o.label))) out.push('OPTION_EMPTY');
-    const etiketler = ops
-      .map((o) => o.label.trim().toLocaleLowerCase('tr'))
-      .filter(Boolean);
-    if (new Set(etiketler).size !== etiketler.length)
-      out.push('OPTION_DUPLICATE');
+    const etiketler = ops.map((o) => o.label.trim().toLocaleLowerCase('tr')).filter(Boolean);
+    if (new Set(etiketler).size !== etiketler.length) out.push('OPTION_DUPLICATE');
   }
-  if (q.type === 'yes_no' && (q.options ?? []).some((o) => bos(o.label)))
-    out.push('OPTION_EMPTY');
-  if (
-    q.type === 'matrix' &&
-    (!(q.rows ?? []).length || (q.rows ?? []).some((r) => bos(r.label)))
-  )
-    out.push('ROWS_EMPTY');
-  if (
-    q.type === 'multi_text' &&
-    (!(q.fields ?? []).length || (q.fields ?? []).some((f) => bos(f.label)))
-  ) {
+  if (q.type === 'yes_no' && (q.options ?? []).some((o) => bos(o.label))) out.push('OPTION_EMPTY');
+  if (q.type === 'matrix' && (!(q.rows ?? []).length || (q.rows ?? []).some((r) => bos(r.label)))) out.push('ROWS_EMPTY');
+  if (q.type === 'multi_text' && (!(q.fields ?? []).length || (q.fields ?? []).some((f) => bos(f.label)))) {
     out.push('FIELDS_EMPTY');
   }
-  if (
-    q.type === 'multi' &&
-    q.minSelect &&
-    q.maxSelect &&
-    q.minSelect > q.maxSelect
-  )
-    out.push('SELECT_RANGE');
-  if (q.type === 'number' && q.min != null && q.max != null && q.min > q.max)
-    out.push('NUMBER_RANGE');
-  if (q.type === 'date' && q.minDate && q.maxDate && q.minDate > q.maxDate)
-    out.push('DATE_RANGE');
-  if (q.logic?.rules.some((r) => kuralBozuk(r, onceki)))
-    out.push('LOGIC_BROKEN');
-  if (
-    anonim &&
-    q.type === 'short_text' &&
-    (q.format === 'email' || q.format === 'phone')
-  )
-    out.push('ANON_CONTACT_FORMAT');
+  if (q.type === 'multi' && q.minSelect && q.maxSelect && q.minSelect > q.maxSelect) out.push('SELECT_RANGE');
+  if (q.type === 'number' && q.min != null && q.max != null && q.min > q.max) out.push('NUMBER_RANGE');
+  if (q.type === 'date' && q.minDate && q.maxDate && q.minDate > q.maxDate) out.push('DATE_RANGE');
+  if (q.logic?.rules.some((r) => kuralBozuk(r, onceki))) out.push('LOGIC_BROKEN');
+  if (anonim && q.type === 'short_text' && (q.format === 'email' || q.format === 'phone')) out.push('ANON_CONTACT_FORMAT');
   return out;
 }
 
@@ -272,47 +204,25 @@ export function sorunlar(
 ): Sorun[] {
   const out: Sorun[] = [];
   const bolumler = doc.sections as Bolum[];
-  if (bolumler.every((s) => s.questions.length === 0))
-    out.push({ level: 'error', code: 'NO_QUESTIONS' });
+  if (bolumler.every((s) => s.questions.length === 0)) out.push({ level: 'error', code: 'NO_QUESTIONS' });
 
-  const st = doc.settings as {
-    privacy?: string;
-    threshold?: number;
-    refreshEvery?: number;
-  };
+  const st = doc.settings as { privacy?: string; threshold?: number; refreshEvery?: number };
   const anonim = st.privacy === 'anonymous';
   const esik = Number(st.threshold);
-  if (
-    anonim &&
-    (!Number.isFinite(esik) ||
-      esik < sinir.thresholdFloor ||
-      esik > sinir.thresholdMax)
-  ) {
+  if (anonim && (!Number.isFinite(esik) || esik < sinir.thresholdFloor || esik > sinir.thresholdMax)) {
     out.push({ level: 'error', code: 'THRESHOLD_RANGE' });
   }
-  if (anonim && Number(st.refreshEvery) < esik)
-    out.push({ level: 'error', code: 'REFRESH_LOW' });
+  if (anonim && Number(st.refreshEvery) < esik) out.push({ level: 'error', code: 'REFRESH_LOW' });
 
   const onceki: Soru[] = [];
   let n = 0;
   for (const s of bolumler) {
-    if (bos(s.title))
-      out.push({
-        level: 'error',
-        code: 'SECTION_TITLE_EMPTY',
-        sectionId: s.id,
-      });
-    if (!s.questions.length && bolumler.length > 1)
-      out.push({ level: 'warning', code: 'SECTION_EMPTY', sectionId: s.id });
+    if (bos(s.title)) out.push({ level: 'error', code: 'SECTION_TITLE_EMPTY', sectionId: s.id });
+    if (!s.questions.length && bolumler.length > 1) out.push({ level: 'warning', code: 'SECTION_EMPTY', sectionId: s.id });
     for (const q of s.questions) {
       n++;
       for (const code of soruSorunlari(q, onceki, anonim)) {
-        out.push({
-          level: UYARILAR.has(code) ? 'warning' : 'error',
-          code,
-          questionId: q.id,
-          number: n,
-        });
+        out.push({ level: UYARILAR.has(code) ? 'warning' : 'error', code, questionId: q.id, number: n });
       }
       onceki.push(q);
     }

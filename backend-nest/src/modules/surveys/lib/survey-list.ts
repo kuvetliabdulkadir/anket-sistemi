@@ -24,26 +24,14 @@ export interface SurveySummary {
   updatedAt: string;
 }
 
-export const SEKMELER: readonly SurveyTab[] = [
-  'all',
-  'draft',
-  'scheduled',
-  'active',
-  'finished',
-  'archived',
-];
+export const SEKMELER: readonly SurveyTab[] = ['all', 'draft', 'scheduled', 'active', 'finished', 'archived'];
 
 /**
  * Sekme sayıları: durum dışındaki süzgeçler uygulanmış satırlardan. "all" arşivi saymaz
  * (sahte API ile aynı).
  */
-export function sekmeSayilari(
-  satirlar: readonly SurveySummary[],
-): Record<SurveyTab, number> {
-  const n = Object.fromEntries(SEKMELER.map((t) => [t, 0])) as Record<
-    SurveyTab,
-    number
-  >;
+export function sekmeSayilari(satirlar: readonly SurveySummary[]): Record<SurveyTab, number> {
+  const n = Object.fromEntries(SEKMELER.map((t) => [t, 0])) as Record<SurveyTab, number>;
   for (const s of satirlar) {
     n[s.status] += 1;
     if (s.status !== 'archived') n.all += 1;
@@ -52,15 +40,9 @@ export function sekmeSayilari(
 }
 
 /** Sekmeye düşen satırlar, istenen sırayla. */
-export function sekmeSatirlari(
-  satirlar: readonly SurveySummary[],
-  sekme: SurveyTab,
-  sira: SurveySort,
-): SurveySummary[] {
+export function sekmeSatirlari(satirlar: readonly SurveySummary[], sekme: SurveyTab, sira: SurveySort): SurveySummary[] {
   return satirlar
-    .filter((s) =>
-      sekme === 'all' ? s.status !== 'archived' : s.status === sekme,
-    )
+    .filter((s) => (sekme === 'all' ? s.status !== 'archived' : s.status === sekme))
     .sort(siralayici(sira));
 }
 
@@ -69,8 +51,7 @@ function siralayici(sira: SurveySort) {
   return (a: SurveySummary, b: SurveySummary): number => {
     if (sira === 'title') return a.title.localeCompare(b.title, 'tr');
     if (sira === 'created') return b.createdAt.localeCompare(a.createdAt);
-    if (sira === 'deadline')
-      return (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999');
+    if (sira === 'deadline') return (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999');
     return b.updatedAt.localeCompare(a.updatedAt);
   };
 }

@@ -1,11 +1,6 @@
 // survey-publish.ts testleri: belge → tablo satırları, JSONLogic, özet.
 import { describe, expect, it } from 'vitest';
-import {
-  belgeOzeti,
-  DIGER_DEGERI,
-  kanonikJson,
-  yayinPlani,
-} from './survey-publish.js';
+import { belgeOzeti, DIGER_DEGERI, kanonikJson, yayinPlani } from './survey-publish.js';
 
 const belge = [
   {
@@ -24,14 +19,7 @@ const belge = [
         allowOther: true,
         shuffle: true,
       },
-      {
-        id: 'qb',
-        type: 'scale5',
-        text: 'Memnuniyet',
-        reportTag: ' Bağlılık ',
-        reverse: true,
-        description: 'Açıklama',
-      },
+      { id: 'qb', type: 'scale5', text: 'Memnuniyet', reportTag: ' Bağlılık ', reverse: true, description: 'Açıklama' },
     ],
   },
   {
@@ -65,9 +53,7 @@ describe('yayinPlani', () => {
       { title: 'Genel', sort: 1 },
       { title: 'Ek', sort: 2 },
     ]);
-    expect(
-      plan.sorular.map((q) => [q.key, q.clientId, q.bolum, q.sort]),
-    ).toEqual([
+    expect(plan.sorular.map((q) => [q.key, q.clientId, q.bolum, q.sort])).toEqual([
       ['Q1', 'qa', 0, 1],
       ['Q2', 'qb', 0, 2],
       ['Q3', 'qc', 1, 3],
@@ -82,25 +68,18 @@ describe('yayinPlani', () => {
     ]);
   });
 
-  it("açılan alanlar kolonlara, kalanı settings'e (editör kimliği dahil)", () => {
+  it('açılan alanlar kolonlara, kalanı settings\'e (editör kimliği dahil)', () => {
     const [qa, qb] = plan.sorular;
     expect(qa!.settings).toEqual({ id: 'qa', shuffle: true });
     expect(qa!.required).toBe(true);
-    expect(qb).toMatchObject({
-      dimension: 'Bağlılık',
-      reverse: true,
-      helpText: 'Açıklama',
-      required: false,
-    });
+    expect(qb).toMatchObject({ dimension: 'Bağlılık', reverse: true, helpText: 'Açıklama', required: false });
   });
 
   it('matris satırları', () => {
-    expect(plan.sorular[2]!.satirlar).toEqual([
-      { rowKey: 'r1', label: 'Ücret', sort: 1 },
-    ]);
+    expect(plan.sorular[2]!.satirlar).toEqual([{ rowKey: 'r1', label: 'Ücret', sort: 1 }]);
   });
 
-  it("mantık JSONLogic'e çevrilir; değişken bakılan sorunun key'i", () => {
+  it('mantık JSONLogic\'e çevrilir; değişken bakılan sorunun key\'i', () => {
     expect(plan.sorular[2]!.kosul).toEqual({
       or: [
         { in: [{ var: 'Q1' }, ['o1']] },
@@ -115,12 +94,8 @@ describe('yayinPlani', () => {
 
 describe('özet', () => {
   it('anahtar sırası özeti değiştirmez (jsonb sırayı kendi düzenine çevirir)', () => {
-    expect(kanonikJson({ b: 1, a: [{ d: 2, c: 3 }] })).toBe(
-      '{"a":[{"c":3,"d":2}],"b":1}',
-    );
-    expect(belgeOzeti({ b: 1, a: 2 }).equals(belgeOzeti({ a: 2, b: 1 }))).toBe(
-      true,
-    );
+    expect(kanonikJson({ b: 1, a: [{ d: 2, c: 3 }] })).toBe('{"a":[{"c":3,"d":2}],"b":1}');
+    expect(belgeOzeti({ b: 1, a: 2 }).equals(belgeOzeti({ a: 2, b: 1 }))).toBe(true);
   });
 
   it('içerik değişirse özet değişir', () => {

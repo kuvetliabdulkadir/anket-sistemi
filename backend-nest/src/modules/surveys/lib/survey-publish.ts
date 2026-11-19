@@ -16,18 +16,7 @@
 import { createHash } from 'node:crypto';
 
 /** Normal tablolara açılan alanlar; geri kalanı questions.settings'e gider. */
-const ACILAN = new Set([
-  'type',
-  'text',
-  'description',
-  'required',
-  'options',
-  'rows',
-  'reverse',
-  'reportTag',
-  'logic',
-  'allowOther',
-]);
+const ACILAN = new Set(['type', 'text', 'description', 'required', 'options', 'rows', 'reverse', 'reportTag', 'logic', 'allowOther']);
 export const DIGER_DEGERI = '__other';
 
 interface DocSoru {
@@ -41,10 +30,7 @@ interface DocSoru {
   allowOther?: boolean;
   reverse?: boolean;
   reportTag?: string;
-  logic?: {
-    match: 'all' | 'any';
-    rules: { questionId: string; op: string; values?: (string | number)[] }[];
-  };
+  logic?: { match: 'all' | 'any'; rules: { questionId: string; op: string; values?: (string | number)[] }[] };
   [alan: string]: unknown;
 }
 
@@ -60,12 +46,7 @@ export interface PlanSoru {
   dimension: string | null;
   reverse: boolean;
   sort: number;
-  secenekler: {
-    value: string;
-    label: string;
-    sort: number;
-    isOther: boolean;
-  }[];
+  secenekler: { value: string; label: string; sort: number; isOther: boolean }[];
   satirlar: { rowKey: string; label: string; sort: number }[];
   kosul: unknown | null; // JSONLogic
 }
@@ -88,22 +69,11 @@ export function yayinPlani(sections: unknown[]): YayinPlani {
       const key = `Q${sorular.length + 1}`;
       keyOf.set(q.id, key);
       const settings: Record<string, unknown> = {};
-      for (const [k, v] of Object.entries(q))
-        if (!ACILAN.has(k)) settings[k] = v;
+      for (const [k, v] of Object.entries(q)) if (!ACILAN.has(k)) settings[k] = v;
 
-      const secenekler = (q.options ?? []).map((o, i) => ({
-        value: o.id,
-        label: o.label,
-        sort: i + 1,
-        isOther: false,
-      }));
+      const secenekler = (q.options ?? []).map((o, i) => ({ value: o.id, label: o.label, sort: i + 1, isOther: false }));
       if (q.allowOther) {
-        secenekler.push({
-          value: DIGER_DEGERI,
-          label: 'Diğer',
-          sort: secenekler.length + 1,
-          isOther: true,
-        });
+        secenekler.push({ value: DIGER_DEGERI, label: 'Diğer', sort: secenekler.length + 1, isOther: true });
       }
 
       sorular.push({
@@ -119,11 +89,7 @@ export function yayinPlani(sections: unknown[]): YayinPlani {
         reverse: q.reverse === true,
         sort: sorular.length + 1,
         secenekler,
-        satirlar: (q.rows ?? []).map((r, i) => ({
-          rowKey: r.id,
-          label: r.label,
-          sort: i + 1,
-        })),
+        satirlar: (q.rows ?? []).map((r, i) => ({ rowKey: r.id, label: r.label, sort: i + 1 })),
         // Kural yalnız ÖNCEKİ sorulara bakabilir (sorunlar() bunu yayından önce denetler),
         // bu yüzden bakılan sorunun key'i bu noktada hep bellidir.
         kosul: q.logic?.rules.length ? jsonLogic(q.logic, keyOf) : null,
@@ -175,5 +141,4 @@ export function kanonikJson(x: unknown): string {
 }
 
 /** Yayın anlık görüntüsünün özeti (sha256). Doldurma ekranı aynı belgeyi aldığını bununla kanıtlar. */
-export const belgeOzeti = (doc: unknown): Buffer =>
-  createHash('sha256').update(kanonikJson(doc)).digest();
+export const belgeOzeti = (doc: unknown): Buffer => createHash('sha256').update(kanonikJson(doc)).digest();

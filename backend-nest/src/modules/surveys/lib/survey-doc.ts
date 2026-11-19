@@ -29,8 +29,7 @@ export const VARSAYILAN_AYARLAR = {
   takeover: 'sms',
 } as const;
 
-export const VARSAYILAN_KARSILAMA =
-  'Görüşleriniz bizim için önemli. Anket birkaç dakika sürer.';
+export const VARSAYILAN_KARSILAMA = 'Görüşleriniz bizim için önemli. Anket birkaç dakika sürer.';
 export const VARSAYILAN_TESEKKUR = 'Katılımınız için teşekkür ederiz.';
 
 /** Açık sürümün belgesi: taslaksa çalışma kopyası, yayındaysa değişmez anlık görüntü. */
@@ -39,9 +38,7 @@ export function belgeOf(r: {
   draft_doc: SurveyDoc | null;
   definition: SurveyDoc | null;
 }): SurveyDoc {
-  return (
-    (r.version_state === 'draft' ? r.draft_doc : r.definition) ?? bosBelge()
-  );
+  return (r.version_state === 'draft' ? r.draft_doc : r.definition) ?? bosBelge();
 }
 
 export function bosBelge(): SurveyDoc {
@@ -55,8 +52,7 @@ export function bosBelge(): SurveyDoc {
 }
 
 /** Veritabanındaki anket durumu → sözleşmedeki ad (K2: arayüz değişmez, sunucu çevirir). */
-export type SurveyStatus =
-  'draft' | 'scheduled' | 'active' | 'finished' | 'archived';
+export type SurveyStatus = 'draft' | 'scheduled' | 'active' | 'finished' | 'archived';
 const DURUM: Record<string, SurveyStatus> = {
   draft: 'draft',
   scheduled: 'scheduled',

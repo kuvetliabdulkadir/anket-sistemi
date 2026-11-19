@@ -2,39 +2,16 @@
 //   /survey-categories       → anket oluştururken kategori seçici (categoriesApi)
 //   /settings/categories     → Ayarlar → Anket kategorileri (categoryAdminApi)
 // Yetki: guard (seçici: oturum / survey.create; Ayarlar: süper yönetici).
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  HttpStatus,
-  Param,
-  Post,
-  Put,
-  Req,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { istekIp } from '../../../common/http/request-ip.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { CurrentUser } from '../../auth/guards/current-user.decorator.js';
-import {
-  PermissionGuard,
-  RequirePermission,
-  RequireSuperAdmin,
-} from '../../auth/guards/permission.guard.js';
+import { PermissionGuard, RequirePermission, RequireSuperAdmin } from '../../auth/guards/permission.guard.js';
 import { SessionGuard } from '../../auth/guards/session.guard.js';
-import {
-  CategoriesService,
-  type Category,
-  type CategoryAdmin,
-} from '../services/categories.service.js';
-import {
-  CategoryActiveDto,
-  CategoryDto,
-  CategoryMergeDto,
-} from '../dto/category.dto.js';
+import { CategoriesService, type Category, type CategoryAdmin } from '../services/categories.service.js';
+import { CategoryActiveDto, CategoryDto, CategoryMergeDto } from '../dto/category.dto.js';
 
 @Controller()
 @UseGuards(SessionGuard, PermissionGuard)
@@ -51,11 +28,7 @@ export class CategoriesController {
   /** Yeni kategori. Aynı adlı aktif kategori varsa 409 CATEGORY_EXISTS + existingId. */
   @Post('survey-categories')
   @RequirePermission('survey.create')
-  create(
-    @CurrentUser() user: SessionUser,
-    @Body() dto: CategoryDto,
-    @Req() req: Request,
-  ): Promise<Category> {
+  create(@CurrentUser() user: SessionUser, @Body() dto: CategoryDto, @Req() req: Request): Promise<Category> {
     return this.categories.create(user, dto, istekIp(req));
   }
 

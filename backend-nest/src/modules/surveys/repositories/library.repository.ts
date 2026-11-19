@@ -27,12 +27,7 @@ export class LibraryRepository {
   }
 
   /** Kişinin bankasında aynı tip ve metinde soru var mı (çift kaydı önlemek için). */
-  async same(
-    tenantId: string,
-    userId: string,
-    type: string,
-    text: string,
-  ): Promise<LibraryRow | null> {
+  async same(tenantId: string, userId: string, type: string, text: string): Promise<LibraryRow | null> {
     const r = await sql<LibraryRow>`
       SELECT l.id::text AS id, false AS corporate, l.payload
         FROM survey.library_items l

@@ -2,10 +2,7 @@
 // Eşik alt sınırı Ayarlar → Genel'den (en az 5), üst sınır teknik tavan (K5), etiketler aktif olanlar.
 import { Controller, Get, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import {
-  ESIK_EN_AZ,
-  ESIK_TAVANI,
-} from '../../../common/security/privacy-limits.js';
+import { ESIK_EN_AZ, ESIK_TAVANI } from '../../../common/security/privacy-limits.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { CurrentUser } from '../../auth/guards/current-user.decorator.js';
 import { SessionGuard } from '../../auth/guards/session.guard.js';
@@ -35,10 +32,6 @@ export class SurveyMetaController {
       this.tags.activeNames(user.tenantId),
     ]);
     // Yayınla aynı kural (surveys.service publish): ayar 5'in altındaysa 5 sayılır.
-    return {
-      thresholdFloor: Math.max(ESIK_EN_AZ, taban ?? ESIK_EN_AZ),
-      thresholdMax: ESIK_TAVANI,
-      reportTags,
-    };
+    return { thresholdFloor: Math.max(ESIK_EN_AZ, taban ?? ESIK_EN_AZ), thresholdMax: ESIK_TAVANI, reportTags };
   }
 }

@@ -1,13 +1,5 @@
 // Anketlerim gövde ve sorgu biçimleri (2.7).
-import {
-  ArrayMaxSize,
-  ArrayMinSize,
-  IsArray,
-  IsIn,
-  IsOptional,
-  IsString,
-  MaxLength,
-} from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 
 /** GET /surveys/search?status=&q=&privacy=&categoryId=&period=&sort= */
 export class SurveySearchDto {

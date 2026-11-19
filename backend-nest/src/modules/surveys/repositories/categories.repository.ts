@@ -77,44 +77,22 @@ export class CategoriesRepository {
   ): Promise<string> {
     const r = await trx
       .insertInto('survey.categories')
-      .values({
-        tenant_id: tenantId,
-        name: v.name,
-        color: v.color,
-        created_by: v.userId,
-      })
+      .values({ tenant_id: tenantId, name: v.name, color: v.color, created_by: v.userId })
       .returning(sql<string>`id::text`.as('id'))
       .executeTakeFirstOrThrow();
     return r.id;
   }
 
-  async update(
-    trx: Kysely<DB>,
-    id: string,
-    v: { name: string; color: string },
-  ): Promise<void> {
-    await trx
-      .updateTable('survey.categories')
-      .set(v)
-      .where('id', '=', id)
-      .execute();
+  async update(trx: Kysely<DB>, id: string, v: { name: string; color: string }): Promise<void> {
+    await trx.updateTable('survey.categories').set(v).where('id', '=', id).execute();
   }
 
   async setActive(trx: Kysely<DB>, id: string, active: boolean): Promise<void> {
-    await trx
-      .updateTable('survey.categories')
-      .set({ active })
-      .where('id', '=', id)
-      .execute();
+    await trx.updateTable('survey.categories').set({ active }).where('id', '=', id).execute();
   }
 
   /** Anket ve kurum şablonlarını hedef kategoriye taşır; taşınan sayıyı verir. */
-  async moveAll(
-    trx: Kysely<DB>,
-    tenantId: string,
-    fromId: string,
-    toId: string,
-  ): Promise<number> {
+  async moveAll(trx: Kysely<DB>, tenantId: string, fromId: string, toId: string): Promise<number> {
     const a = await trx
       .updateTable('survey.surveys')
       .set({ category_id: toId })
