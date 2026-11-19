@@ -28,8 +28,19 @@ const DRAFT_DEBOUNCE_MS = 1000; // taslak kaydı için bekleme
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Sunucu durum kodunu ekrandaki duruma çevirir */
+/** Sunucu hata kodu → durum ekranı (anket açıkken süresi dolabilir ya da başka sekmede gönderilmiş olabilir). */
+const KOD_EKRAN: Record<string, StatusKind> = {
+  INVITATION_COMPLETED: 'completed',
+  INVITATION_EXPIRED: 'expired',
+  LINK_INVALID: 'invalid',
+  LOCKED_ELSEWHERE: 'locked_elsewhere',
+  LEASE_LOST: 'moved',
+};
+
 function statusFromError(e: unknown): StatusKind {
-  return e instanceof ApiError && e.status === 0 ? 'network' : 'server';
+  if (!(e instanceof ApiError)) return 'server';
+  if (e.status === 0) return 'network';
+  return KOD_EKRAN[e.code] ?? 'server';
 }
 
 interface Props {

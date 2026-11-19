@@ -5,17 +5,21 @@
 //   lib/link-decision.ts           link → cihaz kararı (bağla / devam / başka cihaz) — saf, testli
 //   lib/fill-view.ts               link durumu ve doldurma ekranının anketi — saf, testli
 //   repositories/fill.repository   davet, oturum, token harcama SQL'i
-//   services/fill.service.ts       uçların kuralları
+//   services/fill.service.ts       link açma (GET)
+//   services/fill-auth.service.ts  diğer uçların ortak yetkisi (token + çerez), hata kodları
+//   services/fill-lease.service.ts tek cihaz kilidi
 //   controllers/fill.controller.ts /api/f/:token …, cihaz çerezi
 import { Module } from '@nestjs/common';
 import { MessagingModule } from '../messaging/messaging.module.js';
 import { FillController } from './controllers/fill.controller.js';
 import { FillRepository } from './repositories/fill.repository.js';
+import { FillAuthService } from './services/fill-auth.service.js';
+import { FillLeaseService } from './services/fill-lease.service.js';
 import { FillService } from './services/fill.service.js';
 
 @Module({
   imports: [MessagingModule],
   controllers: [FillController],
-  providers: [FillRepository, FillService],
+  providers: [FillRepository, FillService, FillAuthService, FillLeaseService],
 })
 export class FillModule {}

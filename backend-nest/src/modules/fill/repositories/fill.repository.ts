@@ -145,4 +145,35 @@ export class FillRepository {
        WHERE id = ${invitationId}::bigint
     `.execute(this.db);
   }
+
+  /* ---------- tek cihaz kilidi (3.9b) ---------- */
+
+  /**
+   * Kilidi bu cihaz oturumuna verir: boşsa, süresi dolmuşsa, zaten bu oturumdaysa ya da gönderimde
+   * "tek cihaz" kapalıysa. Başka oturum tutuyorsa false. Kilit 90 sn; sayfa 30 sn'de bir yeniler.
+   */
+  async takeLease(
+    invitationId: string,
+    sessionId: string,
+    zorla: boolean,
+  ): Promise<boolean> {
+    const r = await sql`
+      UPDATE dist.invitations
+         SET lease_holder = ${sessionId}::uuid, lease_epoch = lease_epoch + 1,
+             lease_until = now() + interval '90 seconds'
+       WHERE id = ${invitationId}::bigint
+         AND (${zorla} OR lease_holder IS NULL OR lease_holder = ${sessionId}::uuid
+              OR lease_until IS NULL OR lease_until < now())
+    `.execute(this.db);
+    return Number(r.numAffectedRows ?? 0) === 1;
+  }
+
+  /** Kilidi yeniler; kilit artık bu oturumda değilse (devralındı) false. */
+  async renewLease(invitationId: string, sessionId: string): Promise<boolean> {
+    const r = await sql`
+      UPDATE dist.invitations SET lease_until = now() + interval '90 seconds'
+       WHERE id = ${invitationId}::bigint AND lease_holder = ${sessionId}::uuid
+    `.execute(this.db);
+    return Number(r.numAffectedRows ?? 0) === 1;
+  }
 }

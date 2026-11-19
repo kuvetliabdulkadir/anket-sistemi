@@ -1,10 +1,26 @@
 // Doldurma uçları (/api/f/*) — panel oturumu YOK, kişi giriş yapmaz (Faz 3 / 3.9).
 // Cihaz çerezi: httpOnly, SameSite=Strict, yalnız /api/f yolunda; panel çerezinden ayrı.
 // Yanıtlar önbelleğe alınmaz ve başka siteye adres sızdırmaz (Referrer-Policy).
-import { Controller, Get, Param, Req, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Req,
+  Res,
+} from '@nestjs/common';
+import { IsString, MaxLength } from 'class-validator';
 import { ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
+import { FillLeaseService } from '../services/fill-lease.service.js';
 import { FillService } from '../services/fill.service.js';
+
+class HeartbeatDto {
+  @IsString() @MaxLength(64) leaseId!: string;
+}
 
 /** Cihaz çerezinin adı ve ömrü. */
 export const FILL_COOKIE = 'anket_fill';
@@ -19,7 +35,10 @@ export function guvenliBasliklar(res: Response): void {
 @Controller('f')
 @ApiTags('Doldurma')
 export class FillController {
-  constructor(private readonly service: FillService) {}
+  constructor(
+    private readonly service: FillService,
+    private readonly lease: FillLeaseService,
+  ) {}
 
   /** Linkin durumu ve anketi. İlk açılışta cihaza çerez verilir, link bu cihaza bağlanır. */
   @Get(':token')
@@ -40,5 +59,33 @@ export class FillController {
       });
     }
     return sonuc.body;
+  }
+
+  /** Aynı anda tek cihaz kilidi (anket açıkken 30 sn'de bir yenilenir). */
+  @Post(':token/lease')
+  @HttpCode(HttpStatus.OK)
+  acquireLease(
+    @Param('token') token: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    guvenliBasliklar(res);
+    return this.lease.acquire(token, req.cookies?.[FILL_COOKIE]);
+  }
+
+  @Post(':token/lease/heartbeat')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  heartbeat(
+    @Param('token') token: string,
+    @Body() body: HeartbeatDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    guvenliBasliklar(res);
+    return this.lease.heartbeat(
+      token,
+      req.cookies?.[FILL_COOKIE],
+      body.leaseId,
+    );
   }
 }
