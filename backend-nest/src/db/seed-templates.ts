@@ -6,14 +6,12 @@
 //
 // Kullanım: npm run seed:templates   → kurumun eksik şablonlarını ekler (aynı adlı varsa atlar)
 //
-// Şablonların sahibi kurumun ilk etkin süper yöneticisi; hepsi herkese açık (is_corporate).
+// Kurum: diğer tohumlar gibi ilk kurum. Sahibi kurumun ilk etkin süper yöneticisi; hepsi herkese açık.
 // Her belge eklenmeden önce sunucunun yapı denetiminden geçer (survey-validate).
 // Canlı sunucuda çalıştırılmaz: NODE_ENV=production ise reddeder.
 import { Pool } from 'pg';
 import { bosBelge, type SurveyDoc } from '../modules/surveys/survey-doc.js';
 import { yapiHatasi } from '../modules/surveys/survey-validate.js';
-
-const KURUM = process.env.SEED_TENANT ?? 'ozbag';
 
 /** Kısaltmalar: seçenek listesi ve soru üreticileri. */
 const sec = (...etiketler: string[]) => etiketler.map((label, i) => ({ id: `o${i + 1}`, label }));
@@ -171,8 +169,8 @@ async function main(): Promise<void> {
   if (process.env.NODE_ENV === 'production') throw new Error('Deneme tohumu canlı sunucuda çalıştırılmaz.');
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
   try {
-    const kurum = (await pool.query('SELECT id FROM sys.tenants WHERE slug = $1', [KURUM])).rows[0]?.id as string | undefined;
-    if (!kurum) throw new Error(`Kurum bulunamadı: ${KURUM}`);
+    const kurum = (await pool.query('SELECT id FROM sys.tenants ORDER BY id LIMIT 1')).rows[0]?.id as string | undefined;
+    if (!kurum) throw new Error('Kurum yok: önce npm run seed:admin çalıştırılmalı.');
     const sahip = (
       await pool.query(
         `SELECT id FROM iam.users WHERE tenant_id = $1 AND is_super_admin AND status = 'active' ORDER BY id LIMIT 1`,
@@ -203,7 +201,7 @@ async function main(): Promise<void> {
       eklenen += 1;
       console.log(`  eklendi: ${t.name}`);
     }
-    console.log(`Şablon tohumu bitti: ${eklenen} yeni şablon (${KURUM}).`);
+    console.log(`Şablon tohumu bitti: ${eklenen} yeni şablon.`);
   } finally {
     await pool.end();
   }
