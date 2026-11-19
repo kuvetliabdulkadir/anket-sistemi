@@ -123,7 +123,10 @@ export const fillHandlers = [
     const { code } = (await request.json()) as { code: string };
     await delay(400);
     // Portaldan gelen kişide kod istenmez ('portal'); SMS'le gelende tanıtım kodu 123456
-    if (code !== '123456' && code !== 'portal') return HttpResponse.json({ code: 'TAKEOVER_CODE_WRONG' }, { status: 422 });
+    if (code !== '123456' && code !== 'portal') {
+      // Gerçek sunucu gibi kalan hakkı da söyler (5 deneme; tanıtımda kilitlenmez)
+      return HttpResponse.json({ code: 'TAKEOVER_CODE_WRONG', fields: { remaining: '4' } }, { status: 422 });
+    }
     takenOver.add(String(params.token));
     return HttpResponse.json({ leaseId: crypto.randomUUID() });
   }),

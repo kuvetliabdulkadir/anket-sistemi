@@ -12,11 +12,27 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { ApiExceptionFilter } from '../src/common/http/api-exception.filter.js';
 import { InviteTokenService } from '../src/modules/messaging/services/invite-token.service.js';
+import {
+  SMS_DRIVER,
+  type SmsGonderim,
+} from '../src/modules/messaging/messaging.types.js';
+import { PeopleCryptoService } from '../src/modules/people/services/people-crypto.service.js';
+
+/** Test SMS sürücüsü: gidenleri kaydeder (devralma kodunu okumak için). */
+const surucu = {
+  name: 'test',
+  giden: [] as SmsGonderim[],
+  async send(m: SmsGonderim) {
+    this.giden.push(m);
+    return { providerMsgId: `t-${this.giden.length}`, segments: 1 };
+  },
+};
 
 let app: NestExpressApplication;
 let pool: Pool;
 let sunucu: ReturnType<typeof request>;
 let tokens: InviteTokenService;
+let crypto: PeopleCryptoService;
 let tenantId: string;
 let birimId: string;
 let kullaniciId: string;
@@ -28,9 +44,10 @@ const q = (s: string, p: unknown[] = []) =>
   pool.query(s, p).then((r) => r.rows[0]);
 
 beforeAll(async () => {
-  const modul = await Test.createTestingModule({
-    imports: [AppModule],
-  }).compile();
+  const modul = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(SMS_DRIVER)
+    .useValue(surucu)
+    .compile();
   app = modul.createNestApplication<NestExpressApplication>({
     logger: ['error'],
   });
@@ -48,6 +65,7 @@ beforeAll(async () => {
   await app.init();
   sunucu = request(app.getHttpServer());
   tokens = modul.get(InviteTokenService, { strict: false });
+  crypto = modul.get(PeopleCryptoService, { strict: false });
   pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
   tenantId = (
@@ -132,7 +150,15 @@ beforeEach(async () => {
   await pool.query(`DELETE FROM resp.responses WHERE wave_id IN (${w})`, [
     tenantId,
   ]);
-  // Taslaklar ve oturumlar davete bağlı: önce onlar silinir.
+  // Taslaklar, oturumlar, kodlar ve kod mesajları davete bağlı: önce onlar silinir.
+  await pool.query(
+    `DELETE FROM dist.messages WHERE invitation_id IN (SELECT id FROM dist.invitations WHERE wave_id IN (${w}))`,
+    [tenantId],
+  );
+  await pool.query(
+    `DELETE FROM dist.takeover_codes WHERE invitation_id IN (SELECT id FROM dist.invitations WHERE wave_id IN (${w}))`,
+    [tenantId],
+  );
   await pool.query(
     `DELETE FROM resp.drafts WHERE invitation_id IN (SELECT id FROM dist.invitations WHERE wave_id IN (${w}))`,
     [tenantId],
@@ -706,5 +732,148 @@ describe('gönder (3.9d) ve yorumda isim gizleme (3.9e)', () => {
     expect((await gonder(d.token, null, CEVAP).expect(409)).body.code).toBe(
       'LOCKED_ELSEWHERE',
     );
+  });
+});
+
+describe('başka cihazda devam — devralma (3.10a, K16)', () => {
+  const istek = (token: string, cerez?: string) => {
+    const r = sunucu.post(`/api/f/${token}/takeover/request`);
+    return cerez ? r.set('Cookie', cerez) : r;
+  };
+  const dogrula = (token: string, code: string, cerez?: string) => {
+    const r = sunucu.post(`/api/f/${token}/takeover/verify`);
+    return (cerez ? r.set('Cookie', cerez) : r).send({ code });
+  };
+  /** Telefonu kayıtlı davet; SMS'le giden son kodu okur. */
+  async function telefonluDavet(o: { devralma?: string } = {}) {
+    const d = await davet(o);
+    await pool.query(
+      `UPDATE people.persons p SET phone_enc=$2, phone_bidx=$3
+         FROM dist.invitations i WHERE i.person_id = p.id AND i.id = $1`,
+      [d.id, crypto.encryptPhone('+905557776655'), Buffer.from(`otp-${d.id}`)],
+    );
+    return d;
+  }
+  const sonKod = () =>
+    /Anket kodunuz: (\d{6})/.exec(surucu.giden.at(-1)?.text ?? '')?.[1] ?? '';
+
+  beforeEach(() => {
+    surucu.giden = [];
+  });
+
+  it('kod kayıtlı telefona gider (linksiz); doğru kodla bu cihaz devralır, eski cihaz düşer', async () => {
+    const d = await telefonluDavet();
+    const eski = cihazCerezi(await ac(d.token).expect(200))!;
+    const { leaseId: eskiKilit } = (
+      await sunucu
+        .post(`/api/f/${d.token}/lease`)
+        .set('Cookie', eski)
+        .expect(200)
+    ).body;
+
+    await istek(d.token).expect(204);
+    expect(surucu.giden).toHaveLength(1);
+    expect(surucu.giden[0]!.to).toBe('+905557776655');
+    expect(surucu.giden[0]!.text).toMatch(
+      /^Anket kodunuz: \d{6}\. Bu kodu kimseyle paylaşmayın\.$/,
+    );
+    const kod = sonKod();
+
+    const yanlis = kod === '000000' ? '111111' : '000000';
+    expect((await dogrula(d.token, yanlis).expect(422)).body).toEqual({
+      code: 'TAKEOVER_CODE_WRONG',
+      fields: { remaining: '4' },
+    });
+    const ok = await dogrula(d.token, kod).expect(200);
+    const yeni = cihazCerezi(ok)!;
+    expect(ok.body.leaseId).toMatch(/^[0-9a-f-]{36}$/);
+
+    expect((await ac(d.token, yeni).expect(200)).body.status).toBe('ok');
+    expect((await ac(d.token, eski).expect(200)).body.status).toBe(
+      'locked_elsewhere',
+    );
+    // Eski cihazın kilit yenilemesi reddedilir → uygulama "taşındı" der
+    await sunucu
+      .post(`/api/f/${d.token}/lease/heartbeat`)
+      .set('Cookie', eski)
+      .send({ leaseId: eskiKilit })
+      .expect(409);
+    // Kod tek kullanımlık: aynı kodla ikinci deneme (başka çerezsiz cihazdan) geçmez
+    expect((await dogrula(d.token, kod).expect(422)).body.code).toBe(
+      'TAKEOVER_CODE_EXPIRED',
+    );
+  });
+
+  it('günde en çok 1 kod; toplam en çok 3', async () => {
+    const d = await telefonluDavet();
+    await ac(d.token).expect(200);
+    await istek(d.token).expect(204);
+    const r = (await istek(d.token).expect(429)).body;
+    expect(r).toMatchObject({
+      code: 'TAKEOVER_LIMIT',
+      fields: { reason: 'daily' },
+    });
+    expect(r.fields.next).toBeTruthy();
+    // Önceki iki kod günler önce gitmiş say: toplam 3'e ulaşınca hiç olmaz
+    await pool.query(
+      `UPDATE dist.messages SET created_at = now() - interval '3 days' WHERE invitation_id=$1 AND kind='otp'`,
+      [d.id],
+    );
+    await pool.query(
+      `INSERT INTO dist.messages (invitation_id, kind, channel, to_bidx, idem_key, state, created_at)
+       VALUES ($1,'otp','sms','\\x01',$2,'sent', now() - interval '2 days'),
+              ($1,'otp','sms','\\x01',$3,'sent', now() - interval '2 days')`,
+      [d.id, `otp-eski-1-${d.id}`, `otp-eski-2-${d.id}`],
+    );
+    expect((await istek(d.token).expect(429)).body.fields).toEqual({
+      reason: 'total',
+    });
+  });
+
+  it('5 yanlış denemede kod ölür (doğru kod da artık geçmez)', async () => {
+    const d = await telefonluDavet();
+    await ac(d.token).expect(200);
+    await istek(d.token).expect(204);
+    const kod = sonKod();
+    const yanlis = kod === '000000' ? '111111' : '000000';
+    for (let i = 0; i < 4; i++) await dogrula(d.token, yanlis).expect(422);
+    expect((await dogrula(d.token, yanlis).expect(422)).body.code).toBe(
+      'TAKEOVER_LOCKED',
+    );
+    expect((await dogrula(d.token, kod).expect(422)).body.code).toBe(
+      'TAKEOVER_LOCKED',
+    );
+  });
+
+  it('süresi geçen kod geçmez', async () => {
+    const d = await telefonluDavet();
+    await ac(d.token).expect(200);
+    await istek(d.token).expect(204);
+    await pool.query(
+      `UPDATE dist.takeover_codes SET expires_at = now() - interval '1 second' WHERE invitation_id=$1`,
+      [d.id],
+    );
+    expect((await dogrula(d.token, sonKod()).expect(422)).body.code).toBe(
+      'TAKEOVER_CODE_EXPIRED',
+    );
+  });
+
+  it('gerek yoksa, devralma kapalıysa ya da telefon yoksa kod gönderilmez', async () => {
+    const d = await telefonluDavet();
+    const cerez = cihazCerezi(await ac(d.token).expect(200))!;
+    expect((await istek(d.token, cerez).expect(409)).body.code).toBe(
+      'TAKEOVER_NOT_NEEDED',
+    );
+
+    const kapali = await telefonluDavet({ devralma: 'none' });
+    await ac(kapali.token).expect(200);
+    expect((await istek(kapali.token).expect(409)).body.code).toBe(
+      'TAKEOVER_DISABLED',
+    );
+
+    const telsiz = await davet();
+    await ac(telsiz.token).expect(200);
+    expect((await istek(telsiz.token).expect(422)).body.code).toBe('NO_PHONE');
+    expect(surucu.giden).toHaveLength(0);
   });
 });

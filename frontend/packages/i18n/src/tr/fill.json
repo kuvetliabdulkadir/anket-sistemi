@@ -160,12 +160,17 @@
     "sendCode": "Kodu Gönder",
     "codeLabel": "6 haneli kod",
     "verify": "Doğrula",
-    "resend": "Kodu yeniden gönder",
-    "resendIn": "{seconds} sn sonra yeniden gönderebilirsiniz",
-    "wrongCode": "Kod hatalı. Tekrar deneyin.",
+    "wrongCode": "Kod hatalı. {remaining} deneme hakkınız kaldı.",
     "portalText": "Diğer cihazdaki oturum kapanacak. Devam edilsin mi?",
     "portalOk": "Devam Et",
-    "locked": "Çok fazla hatalı deneme yapıldı. 15 dakika sonra tekrar deneyin."
+    "locked": "Bu kodun deneme hakkı doldu. Yeni kodu yarın isteyebilirsiniz.",
+    "expired": "Kodun süresi doldu ya da kod kullanıldı. Yeni kodu yarın isteyebilirsiniz.",
+    "limit": "Bugün için kod hakkınız doldu. Yarın tekrar deneyebilirsiniz.",
+    "limitTotal": "Bu anket için kod hakkınız doldu. Anketi ilk açtığınız cihazdan devam edebilirsiniz.",
+    "disabled": "Bu ankette başka cihaza geçiş kapalı. Anketi ilk açtığınız cihazdan devam edebilirsiniz.",
+    "noPhone": "Kayıtlı telefon numaranız olmadığı için kod gönderilemiyor.",
+    "smsFailed": "Kod gönderilemedi. Biraz sonra tekrar deneyin.",
+    "oncePerDay": "Kod 5 dakika geçerlidir. Günde en çok bir kod gönderilebilir."
   },
   "demo": {
     "title": "Tanıtım senaryoları",

@@ -37,6 +37,20 @@ export class FillAuthService {
   constructor(private readonly repo: FillRepository) {}
 
   async yetki(token: string, hamCerez: unknown): Promise<Yetkili> {
+    const c = await this.cozumle(token, hamCerez);
+    // Yalnız "devam" yetkili: taze token önce GET ile bu cihaza bağlanmış olmalı.
+    if (c.karar.tur !== 'devam')
+      throw c.karar.tur === 'gecersiz'
+        ? fillErrors.invalid()
+        : fillErrors.elsewhere();
+    return { davet: c.davet, oturumId: c.karar.oturumId };
+  }
+
+  /**
+   * Linki çözer ve davetin durumunu denetler (geçersiz / doldurulmuş / bitmiş → hata), cihaz
+   * kararını verir ama yetki ŞARTI koymaz. Devralma (3.10) "başka cihaz" kararına ihtiyaç duyar.
+   */
+  async cozumle(token: string, hamCerez: unknown) {
     if (!TOKEN_BICIMI.test(token)) throw fillErrors.invalid();
     const cerez =
       typeof hamCerez === 'string' && CEREZ_BICIMI.test(hamCerez)
@@ -69,12 +83,7 @@ export class FillAuthService {
       cerezOzeti: cerez ? tokenHash(cerez) : null,
       devralmaAcik: davet.takeover_policy === 'otp',
     });
-    // Yalnız "devam" yetkili: taze token önce GET ile bu cihaza bağlanmış olmalı.
-    if (karar.tur !== 'devam')
-      throw karar.tur === 'gecersiz'
-        ? fillErrors.invalid()
-        : fillErrors.elsewhere();
-    return { davet, oturumId: karar.oturumId };
+    return { davet, harcanmis, karar, cerez, ozet };
   }
 
   /** Token'ın (taze ya da harcanmış) ait olduğu kurum; yetki DENETLEMEZ (yalnız tekrar kontrolü için). */

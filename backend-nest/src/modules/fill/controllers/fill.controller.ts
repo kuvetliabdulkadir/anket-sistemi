@@ -1,4 +1,4 @@
-// Doldurma uçları (/api/f/*) — panel oturumu YOK, kişi giriş yapmaz (Faz 3 / 3.9).
+// Doldurma uçları (/api/f/*) — panel oturumu YOK, kişi giriş yapmaz (Faz 3 / 3.9–3.10).
 // Cihaz çerezi: httpOnly, SameSite=Strict, yalnız /api/f yolunda; panel çerezinden ayrı.
 // Yanıtlar önbelleğe alınmaz ve başka siteye adres sızdırmaz (Referrer-Policy).
 import {
@@ -6,14 +6,15 @@ import {
   Controller,
   Get,
   Headers,
-  Put,
   HttpCode,
   HttpStatus,
   Param,
   Post,
+  Put,
   Req,
   Res,
 } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 import {
   IsInt,
   IsObject,
@@ -22,11 +23,11 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { FillDraftService } from '../services/fill-draft.service.js';
-import { FillSubmitService } from '../services/fill-submit.service.js';
 import { FillLeaseService } from '../services/fill-lease.service.js';
+import { FillSubmitService } from '../services/fill-submit.service.js';
+import { FillTakeoverService } from '../services/fill-takeover.service.js';
 import { FillService } from '../services/fill.service.js';
 
 class DraftDto {
@@ -38,6 +39,10 @@ class DraftDto {
 class SubmitDto {
   @IsObject() answers!: Record<string, unknown>;
   @IsObject() other!: Record<string, string>;
+}
+
+class VerifyDto {
+  @IsString() @MaxLength(10) code!: string;
 }
 
 class HeartbeatDto {
@@ -54,6 +59,19 @@ export function guvenliBasliklar(res: Response): void {
   res.setHeader('Referrer-Policy', 'no-referrer');
 }
 
+/** Bu cihazın çerezi (ilk açılışta ya da devralmada). */
+function cerezYaz(res: Response, deger: string): void {
+  res.cookie(FILL_COOKIE, deger, {
+    httpOnly: true,
+    sameSite: 'strict',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/api/f',
+    maxAge: CEREZ_OMRU_MS,
+  });
+}
+
+const cerezi = (req: Request): unknown => req.cookies?.[FILL_COOKIE];
+
 @Controller('f')
 @ApiTags('Doldurma')
 export class FillController {
@@ -62,6 +80,7 @@ export class FillController {
     private readonly lease: FillLeaseService,
     private readonly draft: FillDraftService,
     private readonly submitter: FillSubmitService,
+    private readonly takeover: FillTakeoverService,
   ) {}
 
   /** Linkin durumu ve anketi. İlk açılışta cihaza çerez verilir, link bu cihaza bağlanır. */
@@ -72,16 +91,8 @@ export class FillController {
     @Res({ passthrough: true }) res: Response,
   ) {
     guvenliBasliklar(res);
-    const sonuc = await this.service.resolve(token, req.cookies?.[FILL_COOKIE]);
-    if (sonuc.yeniCerez) {
-      res.cookie(FILL_COOKIE, sonuc.yeniCerez, {
-        httpOnly: true,
-        sameSite: 'strict',
-        secure: process.env.NODE_ENV === 'production',
-        path: '/api/f',
-        maxAge: CEREZ_OMRU_MS,
-      });
-    }
+    const sonuc = await this.service.resolve(token, cerezi(req));
+    if (sonuc.yeniCerez) cerezYaz(res, sonuc.yeniCerez);
     return sonuc.body;
   }
 
@@ -94,7 +105,7 @@ export class FillController {
     @Res({ passthrough: true }) res: Response,
   ) {
     guvenliBasliklar(res);
-    return this.lease.acquire(token, req.cookies?.[FILL_COOKIE]);
+    return this.lease.acquire(token, cerezi(req));
   }
 
   @Post(':token/lease/heartbeat')
@@ -106,11 +117,34 @@ export class FillController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
     guvenliBasliklar(res);
-    return this.lease.heartbeat(
-      token,
-      req.cookies?.[FILL_COOKIE],
-      body.leaseId,
-    );
+    return this.lease.heartbeat(token, cerezi(req), body.leaseId);
+  }
+
+  /** Başka cihazda devam: kayıtlı telefona kod (günde 1, toplam 3 — K16). */
+  @Post(':token/takeover/request')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  requestTakeover(
+    @Param('token') token: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    guvenliBasliklar(res);
+    return this.takeover.request(token, cerezi(req));
+  }
+
+  /** Kodu doğrular; bu cihaz tek etkin cihaz olur, kilit ona geçer. */
+  @Post(':token/takeover/verify')
+  @HttpCode(HttpStatus.OK)
+  async verifyTakeover(
+    @Param('token') token: string,
+    @Body() body: VerifyDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ leaseId: string }> {
+    guvenliBasliklar(res);
+    const r = await this.takeover.verify(token, cerezi(req), body.code);
+    if (r.yeniCerez) cerezYaz(res, r.yeniCerez);
+    return { leaseId: r.leaseId };
   }
 
   /** Yarım cevabı kaydeder (sunucuda davete özel anahtarla şifreli). */
@@ -123,7 +157,7 @@ export class FillController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
     guvenliBasliklar(res);
-    return this.draft.save(token, req.cookies?.[FILL_COOKIE], body);
+    return this.draft.save(token, cerezi(req), body);
   }
 
   /** Cevapları gönderir. Aynı Idempotency-Key ile tekrar gelirse çift kayıt olmaz (204). */
@@ -137,11 +171,6 @@ export class FillController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
     guvenliBasliklar(res);
-    return this.submitter.submit(
-      token,
-      req.cookies?.[FILL_COOKIE],
-      body,
-      key ?? null,
-    );
+    return this.submitter.submit(token, cerezi(req), body, key ?? null);
   }
 }
