@@ -1,9 +1,9 @@
 // Editörde "Şablondan başla": seçilen şablonun bölümleri anketin sonuna eklenir.
 import { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { LayoutTemplate, Loader2 } from 'lucide-react';
 import { templatesApi, type Section } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
-import { Modal, Skeleton } from '@anket/ui';
+import { EmptyState, Modal, Skeleton } from '@anket/ui';
 import { useTemplates } from '../queries';
 
 export function TemplatePickModal({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (s: Section[]) => void }) {
@@ -25,6 +25,8 @@ export function TemplatePickModal({ open, onClose, onPick }: { open: boolean; on
       <p className="muted step-note">{t('editor.templatesNote')}</p>
       {isLoading ? (
         <Skeleton height={120} />
+      ) : data.length === 0 ? (
+        <EmptyState icon={LayoutTemplate} title={t('templates.emptyCorporate')} />
       ) : (
         <ul className="pick-list">
           {data.map((tpl) => (

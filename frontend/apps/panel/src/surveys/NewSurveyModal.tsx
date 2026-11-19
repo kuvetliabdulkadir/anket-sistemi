@@ -168,6 +168,7 @@ function TemplateStep({ onPick }: { onPick: (tpl: { id: string; name: string; ca
   const { data, isLoading } = useTemplates();
   const { data: cats = [] } = useCategories();
   if (isLoading) return <ListSkeleton />;
+  if (!data?.length) return <EmptyState icon={LayoutTemplate} title={t('templates.emptyCorporate')} />;
   return (
     <ul className="pick-list">
       {data?.map((tpl) => (
