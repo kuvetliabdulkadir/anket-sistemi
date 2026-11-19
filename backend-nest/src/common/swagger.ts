@@ -3,7 +3,6 @@
 // Şemalar DTO'lardan üretilir (nest-cli.json'daki @nestjs/swagger eklentisi).
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { SESSION_COOKIE } from '../modules/auth/cookie.js';
 
 /** Adres, global '/api' öneki dahil. */
 const YOL = 'api/dokuman';
@@ -43,7 +42,6 @@ export function swaggerKur(app: INestApplication, uretim: boolean, zorla: boolea
       ].join('\n'),
     )
     .setVersion('Faz 1')
-    .addCookieAuth(SESSION_COOKIE, { type: 'apiKey', in: 'cookie', name: SESSION_COOKIE })
     .addTag('Kimlik', 'Giriş, çıkış, parola, iki adımlı doğrulama (TOTP)')
     .addTag('Birimler', 'Kurum ağacı: birimler ve bayiler')
     .addTag('Kişiler', 'Çalışan, müşteri ve paydaş kayıtları')
