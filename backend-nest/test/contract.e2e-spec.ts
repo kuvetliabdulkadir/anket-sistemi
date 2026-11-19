@@ -832,3 +832,20 @@ describe('sözleşme uyumu — gönderimler (Faz 3)', () => {
       .expect(204);
   });
 });
+
+describe('sözleşme uyumu — otomatik gönderim (Faz 3 / 3.11)', () => {
+  it('meta → AutomationMeta; kural → RuleSummary, RuleDetail; stats → RuleStats', async () => {
+    const meta = (await al('/api/automations/meta')).body;
+    karsilastir(meta, 'automations.ts', 'AutomationMeta');
+    karsilastir(meta.events[0], 'automations.ts', 'EventType');
+    karsilastir(meta.defaults, 'automations.ts', 'RuleConfig');
+    const olusan = await sunucu
+      .post('/api/automations')
+      .set('Cookie', oturum)
+      .send({ config: { ...meta.defaults, name: `Sözleşme kuralı ${Date.now()}` }, activate: false })
+      .expect(201);
+    karsilastir((await al('/api/automations')).body[0], 'automations.ts', 'RuleSummary');
+    karsilastir((await al(`/api/automations/${olusan.body.id}`)).body, 'automations.ts', 'RuleDetail');
+    karsilastir((await al(`/api/automations/${olusan.body.id}/stats?period=week`)).body, 'automations.ts', 'RuleStats');
+  });
+});

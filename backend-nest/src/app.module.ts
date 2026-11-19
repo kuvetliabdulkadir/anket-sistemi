@@ -5,6 +5,7 @@ import { AuditModule } from './audit/audit.module.js';
 import { DbModule } from './db/db.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { AuditLogModule } from './modules/audit/audit-log.module.js';
+import { AutomationsModule } from './modules/automations/automations.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { DispatchModule } from './modules/dispatch/dispatch.module.js';
 import { FillModule } from './modules/fill/fill.module.js';
@@ -30,6 +31,7 @@ import { UnitsModule } from './modules/units/units.module.js';
     HealthModule,
     AuditLogModule,
     AuthModule,
+    AutomationsModule,
     DispatchModule,
     FillModule,
     GroupsModule,

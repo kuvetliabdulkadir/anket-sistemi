@@ -1,0 +1,632 @@
+// Otomatik gönderimlerin uçtan uca testleri (Faz 3 / 3.11). Sözleşme: frontend/packages/api/src/automations.ts
+// ve settings.ts (importEvents). Kural yönetimi, Excel olay içe aktarma, süzgeçler, planlanan tek kişilik
+// gönderim ve zamanlayıcıyla başlaması.
+process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
+
+import { ValidationPipe } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import cookieParser from 'cookie-parser';
+import { Pool } from 'pg';
+import request from 'supertest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { AppModule } from '../src/app.module.js';
+import { ApiExceptionFilter } from '../src/common/http/api-exception.filter.js';
+import { LoginRateLimitGuard } from '../src/common/http/rate-limit.guard.js';
+import { hashPassword } from '../src/modules/auth/lib/password.js';
+import { varsayilanKural } from '../src/modules/automations/lib/rule-rules.js';
+import {
+  SMS_DRIVER,
+  type SmsGonderim,
+} from '../src/modules/messaging/messaging.types.js';
+import { PeopleCryptoService } from '../src/modules/people/services/people-crypto.service.js';
+import { SchedulerService } from '../src/modules/scheduler/services/scheduler.service.js';
+import { cerez, kullaniciYaz, rolYaz } from './helpers/e2e.js';
+
+const ADMIN = 'e2e-auto-admin@ozbag.local';
+const IZINSIZ = 'e2e-auto-noperm@ozbag.local';
+const PAROLA = 'E2eParola123';
+const TEL_A = '+905558880001'; // kayıtlı müşteri
+const TEL_B = '+905558880002'; // SMS izni yok
+const TEL_C = '+905558880003'; // sistemde yok → oluşturulur
+
+const surucu = {
+  name: 'test',
+  giden: [] as SmsGonderim[],
+  async send(m: SmsGonderim) {
+    this.giden.push(m);
+    return { providerMsgId: `t-${this.giden.length}`, segments: 1 };
+  },
+};
+
+let app: NestExpressApplication;
+let pool: Pool;
+let sunucu: ReturnType<typeof request>;
+let hizSiniri: LoginRateLimitGuard;
+let crypto: PeopleCryptoService;
+let zaman: SchedulerService;
+let tenantId: string;
+let anketId: string;
+let bayiId: string;
+let oturum: string;
+
+const q = (s: string, p: unknown[] = []) =>
+  pool.query(s, p).then((r) => r.rows[0]);
+const bugun = () =>
+  new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10); // TR günü
+
+beforeAll(async () => {
+  const modul = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(SMS_DRIVER)
+    .useValue(surucu)
+    .compile();
+  app = modul.createNestApplication<NestExpressApplication>({
+    logger: ['error'],
+  });
+  app.useBodyParser('json', { limit: '10mb' });
+  app.use(cookieParser());
+  app.setGlobalPrefix('api');
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
+  app.useGlobalFilters(new ApiExceptionFilter());
+  await app.init();
+  sunucu = request(app.getHttpServer());
+  hizSiniri = modul.get(LoginRateLimitGuard, { strict: false });
+  crypto = modul.get(PeopleCryptoService, { strict: false });
+  zaman = modul.get(SchedulerService);
+  pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  await veriKur();
+});
+
+afterAll(async () => {
+  await pool?.end();
+  await app?.close();
+});
+
+beforeEach(async () => {
+  hizSiniri.sifirla();
+  surucu.giden = [];
+  await temizle();
+  oturum = await giris(ADMIN);
+});
+
+async function giris(email: string): Promise<string> {
+  return cerez(
+    await sunucu
+      .post('/api/auth/login')
+      .send({ email, password: PAROLA })
+      .expect(200),
+  );
+}
+
+/** Önceki testlerin kuralları, olayları, gönderimleri ve olaydan oluşan kişiler. */
+async function temizle() {
+  const w = `SELECT id FROM dist.waves WHERE tenant_id = $1`;
+  await pool.query(
+    `DELETE FROM dist.automation_runs WHERE rule_id IN (SELECT id FROM dist.automation_rules WHERE tenant_id=$1)`,
+    [tenantId],
+  );
+  await pool.query(`DELETE FROM resp.responses WHERE wave_id IN (${w})`, [
+    tenantId,
+  ]);
+  await pool.query(
+    `DELETE FROM dist.messages WHERE invitation_id IN (SELECT id FROM dist.invitations WHERE wave_id IN (${w}))`,
+    [tenantId],
+  );
+  await pool.query(`DELETE FROM dist.invitations WHERE wave_id IN (${w})`, [
+    tenantId,
+  ]);
+  await pool.query(`DELETE FROM dist.waves WHERE tenant_id = $1`, [tenantId]);
+  await pool.query(`DELETE FROM dist.automation_rules WHERE tenant_id = $1`, [
+    tenantId,
+  ]);
+  await pool.query(`DELETE FROM dist.automation_events WHERE tenant_id = $1`, [
+    tenantId,
+  ]);
+  await pool.query(
+    `DELETE FROM people.person_roles WHERE person_id IN (SELECT id FROM people.persons WHERE tenant_id=$1 AND source='excel')`,
+    [tenantId],
+  );
+  await pool.query(
+    `DELETE FROM people.persons WHERE tenant_id=$1 AND source='excel'`,
+    [tenantId],
+  );
+}
+
+async function veriKur(): Promise<void> {
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    tenantId = (
+      await c.query(
+        `INSERT INTO sys.tenants (name, slug) VALUES ('E2E Otomasyon','e2e-automations')
+         ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+      )
+    ).rows[0].id;
+    await c.query(
+      `DELETE FROM dist.automation_runs WHERE rule_id IN (SELECT id FROM dist.automation_rules WHERE tenant_id=$1)`,
+      [tenantId],
+    );
+    const { PERMISSION_CATALOG } =
+      await import('../src/common/security/permissions.js');
+    for (const izin of PERMISSION_CATALOG) {
+      await c.query(
+        `INSERT INTO iam.permissions (name, module, is_sensitive) VALUES ($1,$2,$3)
+         ON CONFLICT (name) DO UPDATE SET module = EXCLUDED.module`,
+        [izin.code, izin.group, izin.sensitive],
+      );
+    }
+    const tur = async (code: string, bayi: boolean) =>
+      (
+        await c.query(
+          `INSERT INTO org.unit_types (tenant_id, code, name, icon, is_dealer) VALUES ($1,$2,$2,'folder',$3)
+           ON CONFLICT (tenant_id, code) DO UPDATE SET is_dealer = EXCLUDED.is_dealer RETURNING id`,
+          [tenantId, code, bayi],
+        )
+      ).rows[0].id;
+    const kokTur = await tur('e2e-au-kok', false);
+    const bayiTur = await tur('e2e-au-bayi', true);
+    const kok = (
+      await c.query(
+        `INSERT INTO org.units (tenant_id, type_id, name, code, path, depth) VALUES ($1,$2,'Oto Kök','E2EAUKOK','e2e_au'::ltree,0)
+         ON CONFLICT (tenant_id, code) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+        [tenantId, kokTur],
+      )
+    ).rows[0].id;
+    bayiId = (
+      await c.query(
+        `INSERT INTO org.units (tenant_id, type_id, name, code, path, depth, parent_id)
+         VALUES ($1,$2,'Kadıköy Bayi','KDK','e2e_au.kdk'::ltree,1,$3)
+         ON CONFLICT (tenant_id, code) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+        [tenantId, bayiTur, kok],
+      )
+    ).rows[0].id;
+
+    // Kişiler: A (kayıtlı müşteri), B (SMS izni yok)
+    await c.query(
+      `DELETE FROM dist.invitations WHERE person_id IN (SELECT id FROM people.persons WHERE tenant_id=$1)`,
+      [tenantId],
+    );
+    await c.query(
+      `DELETE FROM people.person_roles WHERE person_id IN (SELECT id FROM people.persons WHERE tenant_id=$1)`,
+      [tenantId],
+    );
+    await c.query(`DELETE FROM people.persons WHERE tenant_id=$1`, [tenantId]);
+    const musteri = (
+      await c.query(
+        `SELECT id FROM people.roles WHERE tenant_id=$1 AND code='customer'`,
+        [tenantId],
+      )
+    ).rows[0].id;
+    for (const [ad, tel, sms] of [
+      ['Ayla', TEL_A, true],
+      ['Berk', TEL_B, false],
+    ] as const) {
+      const id = (
+        await c.query(
+          `INSERT INTO people.persons (tenant_id, first_name, last_name, unit_id, phone_enc, phone_bidx, phone_last4, sms_ok)
+           VALUES ($1,$2,'Müşteri',$3,$4,$5,$6,$7) RETURNING id`,
+          [
+            tenantId,
+            ad,
+            bayiId,
+            crypto.encryptPhone(tel),
+            crypto.phoneIndex(tel),
+            tel.slice(-4),
+            sms,
+          ],
+        )
+      ).rows[0].id;
+      await c.query(
+        `INSERT INTO people.person_roles (person_id, role_id) VALUES ($1,$2)`,
+        [id, musteri],
+      );
+    }
+
+    const ozet = await hashPassword(PAROLA);
+    const admin = await kullaniciYaz(
+      c,
+      tenantId,
+      ozet,
+      ADMIN,
+      'Oto Admin',
+      true,
+    );
+    const izinsiz = await kullaniciYaz(
+      c,
+      tenantId,
+      ozet,
+      IZINSIZ,
+      'Oto İzinsiz',
+      false,
+    );
+    const rol = await rolYaz(c, tenantId, 'E2E Oto Yok', ['report.view']);
+    await c.query('DELETE FROM iam.role_assignments WHERE user_id=$1', [
+      izinsiz,
+    ]);
+    await c.query(
+      `INSERT INTO iam.role_assignments (user_id, role_id, unit_id, unit_path, include_descendants, granted_by)
+       VALUES ($1,$2,$3,'e2e_au'::ltree,true,$4)`,
+      [izinsiz, rol, kok, admin],
+    );
+    await c.query(
+      `UPDATE survey.surveys SET deleted_at = now() WHERE tenant_id=$1 AND deleted_at IS NULL`,
+      [tenantId],
+    );
+    anketId = (
+      await c.query(
+        `INSERT INTO survey.surveys (tenant_id, title, owner_id, state) VALUES ($1,'Satış Anketi',$2,'live') RETURNING id`,
+        [tenantId, admin],
+      )
+    ).rows[0].id;
+    await c.query(
+      `INSERT INTO survey.versions (survey_id, no, state, definition, published_at) VALUES ($1,1,'published',$2,now())`,
+      [anketId, JSON.stringify({ sections: [] })],
+    );
+    await c.query('COMMIT');
+  } catch (e) {
+    await c.query('ROLLBACK');
+    throw e;
+  } finally {
+    c.release();
+  }
+}
+
+const kural = (o: Record<string, unknown> = {}) => ({
+  ...varsayilanKural(),
+  name: 'Satış sonrası',
+  surveyId: anketId,
+  ...o,
+});
+const olustur = async (o: Record<string, unknown> = {}, activate = true) =>
+  (
+    await sunucu
+      .post('/api/automations')
+      .set('Cookie', oturum)
+      .send({ config: kural(o), activate })
+      .expect(201)
+  ).body.id as string;
+const iceAktar = (rows: object[], eventType = 'sale_completed') =>
+  sunucu
+    .post('/api/settings/events/import')
+    .set('Cookie', oturum)
+    .send({ eventType, rows });
+
+describe('kural yönetimi', () => {
+  it('meta: katalog, kitleler, varsayılanlar, sınır', async () => {
+    const m = (
+      await sunucu
+        .get('/api/automations/meta')
+        .set('Cookie', oturum)
+        .expect(200)
+    ).body;
+    expect(m.events.map((e: { type: string }) => e.type)).toEqual([
+      'sale_completed',
+      'repair_delivered',
+      'order_delivered',
+    ]);
+    expect(m).toMatchObject({
+      eventSourceConnected: false,
+      canFollowUp: true,
+      limits: { delayDaysMax: 365 },
+    });
+    expect(m.defaults.delay).toEqual({
+      kind: 'nextDay',
+      hours: 2,
+      days: 1,
+      time: '10:00',
+    });
+  });
+
+  it('doğrulama sırası: ad → yayında anket → {link}; taslakta anket ve link gerekmez', async () => {
+    const yap = (config: object, activate: boolean) =>
+      sunucu
+        .post('/api/automations')
+        .set('Cookie', oturum)
+        .send({ config, activate });
+    expect(
+      (await yap(kural({ name: '' }), false).expect(422)).body.fields,
+    ).toEqual({ name: 'required' });
+    expect(
+      (await yap(kural({ surveyId: null }), true).expect(422)).body.fields,
+    ).toEqual({ surveyId: 'published' });
+    expect(
+      (await yap(kural({ smsText: 'Linksiz' }), true).expect(422)).body.fields,
+    ).toEqual({ smsText: 'link' });
+    await yap(kural({ surveyId: null, smsText: '' }), false).expect(201);
+  });
+
+  it('liste, detay, çakışma, durdur / sürdür, kopyala', async () => {
+    const a = await olustur();
+    const b = await olustur({ name: 'İkinci' });
+    const liste = (
+      await sunucu.get('/api/automations').set('Cookie', oturum).expect(200)
+    ).body;
+    expect(liste).toHaveLength(2);
+    expect(liste[0]).toMatchObject({
+      status: 'active',
+      eventLabel: 'Satış tamamlandı',
+      scopeLabel: 'Tüm kapsam',
+      surveyTitle: 'Satış Anketi',
+      rate: null,
+    });
+    expect(
+      (
+        await sunucu
+          .get(`/api/automations/${a}`)
+          .set('Cookie', oturum)
+          .expect(200)
+      ).body.conflict,
+    ).toBe(true);
+
+    await sunucu
+      .post(`/api/automations/${b}/pause`)
+      .set('Cookie', oturum)
+      .expect(204);
+    expect(
+      (
+        await sunucu
+          .post(`/api/automations/${b}/pause`)
+          .set('Cookie', oturum)
+          .expect(409)
+      ).body.code,
+    ).toBe('RULE_STATE');
+    expect(
+      (
+        await sunucu
+          .get(`/api/automations/${a}`)
+          .set('Cookie', oturum)
+          .expect(200)
+      ).body.conflict,
+    ).toBe(false);
+    await sunucu
+      .post(`/api/automations/${b}/resume`)
+      .set('Cookie', oturum)
+      .expect(204);
+
+    const kopya = (
+      await sunucu
+        .post(`/api/automations/${a}/duplicate`)
+        .set('Cookie', oturum)
+        .expect(201)
+    ).body.id;
+    expect(
+      (
+        await sunucu
+          .get(`/api/automations/${kopya}`)
+          .set('Cookie', oturum)
+          .expect(200)
+      ).body,
+    ).toMatchObject({
+      name: 'Satış sonrası (kopya)',
+      status: 'draft',
+    });
+    expect(
+      (
+        await sunucu
+          .get('/api/automations/999999999')
+          .set('Cookie', oturum)
+          .expect(404)
+      ).body.code,
+    ).toBe('RULE_NOT_FOUND');
+  });
+
+  it('izinsiz kullanıcı 403; takip listesi hassas izin: 2FA kurulu değilse 403 TOTP_REQUIRED', async () => {
+    const o = await giris(IZINSIZ);
+    await sunucu.get('/api/automations').set('Cookie', o).expect(403);
+    const a = await olustur();
+    const r = await sunucu
+      .get(`/api/automations/${a}/follow-ups`)
+      .set('Cookie', oturum)
+      .expect(403);
+    expect(r.body.code).toBe('TOTP_REQUIRED');
+  });
+});
+
+describe('olay içe aktarma ve işleme', () => {
+  it('satır kuralları ve kabul edilenlerin kurala uygulanması', async () => {
+    const kuralId = await olustur();
+    const g = bugun();
+    const r = (
+      await iceAktar([
+        {
+          phone: '0555 888 00 01',
+          name: 'Ayla',
+          dealer: 'kadıköy bayi',
+          date: g,
+        }, // A: planlanır
+        { phone: '12345', name: 'X', dealer: '', date: g }, // no_phone
+        { phone: '05551230000', name: 'Y', dealer: 'Yok Bayi', date: g }, // unknown_dealer
+        { phone: '05551230001', name: 'Z', dealer: '', date: '01.12.2026' }, // bad_date
+        { phone: '05558880001', name: 'Ayla', dealer: 'KDK', date: g }, // duplicate (aynı yüklemede)
+        { phone: TEL_B, name: 'Berk', dealer: 'KDK', date: g }, // no_consent
+        { phone: TEL_C, name: 'Cem Yeni', dealer: 'KDK', date: g }, // oluşturulur, planlanır
+      ]).expect(200)
+    ).body;
+    expect(r.accepted).toBe(3);
+    expect(r.matchedRules).toBe(1);
+    expect(r.skipped).toEqual([
+      { row: 3, reason: 'no_phone' },
+      { row: 4, reason: 'unknown_dealer' },
+      { row: 5, reason: 'bad_date' },
+      { row: 6, reason: 'duplicate' },
+    ]);
+
+    const log = (
+      await sunucu
+        .get(`/api/automations/${kuralId}/events`)
+        .set('Cookie', oturum)
+        .expect(200)
+    ).body;
+    const sonuc = Object.fromEntries(
+      log.map(
+        (x: {
+          customer: string;
+          result: string;
+          skipReason: string | null;
+        }) => [x.customer, [x.result, x.skipReason]],
+      ),
+    );
+    expect(sonuc).toEqual({
+      'Ayla Müşteri': ['planned', null],
+      'Berk Müşteri': ['skipped', 'no_consent'],
+      'Cem Yeni': ['planned', null],
+    });
+    expect(log[0]).toMatchObject({
+      eventLabel: 'Satış tamamlandı',
+      dealer: 'Kadıköy Bayi',
+      followUp: false,
+    });
+    expect(
+      log.find((x: { customer: string }) => x.customer === 'Cem Yeni')
+        .phoneMasked,
+    ).toBe('•• 0003');
+
+    // Olaydan müşteri oluştu (bayiye bağlı, müşteri rolüyle)
+    const cem = await q(
+      `SELECT p.unit_id::text u, people.primary_role(p.id) r FROM people.persons p WHERE p.tenant_id=$1 AND p.phone_bidx=$2`,
+      [tenantId, crypto.phoneIndex(TEL_C)],
+    );
+    expect(cem).toEqual({ u: bayiId, r: 'customer' });
+
+    // Tek kişilik gönderim: isimli, planlı, ertesi gün 10:00 (TR), Gönderimler listesinde yok
+    const w = await q(
+      `SELECT w.state::text s, w.privacy_mode::text p, w.recipient_ct n, w.reminder_max m, w.reminder_every_days d,
+              to_char(w.opens_at AT TIME ZONE 'Europe/Istanbul', 'HH24:MI') saat
+         FROM dist.waves w WHERE w.automation_rule_id=$1 LIMIT 1`,
+      [kuralId],
+    );
+    expect(w).toEqual({
+      s: 'scheduled',
+      p: 'named',
+      n: 1,
+      m: 1,
+      d: 2,
+      saat: '10:00',
+    });
+    expect(
+      (await sunucu.get('/api/waves').set('Cookie', oturum).expect(200)).body
+        .items,
+    ).toEqual([]);
+  });
+
+  it('aynı olay ikinci kez yüklenirse tekrar sayılır; sıklık sınırı; duraklatılmış kural atlar', async () => {
+    const kuralId = await olustur();
+    const g = bugun();
+    await iceAktar([
+      { phone: TEL_A, name: 'Ayla', dealer: 'KDK', date: g },
+    ]).expect(200);
+    expect(
+      (
+        await iceAktar([
+          { phone: TEL_A, name: 'Ayla', dealer: 'KDK', date: g },
+        ]).expect(200)
+      ).body.skipped,
+    ).toEqual([{ row: 2, reason: 'duplicate' }]);
+    // Ertesi günün olayı: aynı kişi 30 gün içinde bu kuraldan davet aldı → frequency
+    const yarin = new Date(Date.parse(g) + 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    await iceAktar([
+      { phone: TEL_A, name: 'Ayla', dealer: 'KDK', date: yarin },
+    ]).expect(200);
+    await sunucu
+      .post(`/api/automations/${kuralId}/pause`)
+      .set('Cookie', oturum)
+      .expect(204);
+    const ikiGun = new Date(Date.parse(g) + 2 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    await iceAktar([
+      { phone: TEL_A, name: 'Ayla', dealer: 'KDK', date: ikiGun },
+    ]).expect(200);
+    const log = (
+      await sunucu
+        .get(`/api/automations/${kuralId}/events`)
+        .set('Cookie', oturum)
+        .expect(200)
+    ).body;
+    expect(
+      log.map(
+        (x: { result: string; skipReason: string | null }) =>
+          x.skipReason ?? x.result,
+      ),
+    ).toEqual(['paused', 'frequency', 'planned']);
+  });
+
+  it('birim ve geçerlilik süzgeci: kapsam dışı bayi / tarih → filter', async () => {
+    const kuralId = await olustur({ units: [bayiId], validFrom: '2099-01-01' });
+    await iceAktar([
+      { phone: TEL_A, name: 'Ayla', dealer: 'KDK', date: bugun() },
+    ]).expect(200);
+    const log = (
+      await sunucu
+        .get(`/api/automations/${kuralId}/events`)
+        .set('Cookie', oturum)
+        .expect(200)
+    ).body;
+    expect(log.map((x: { skipReason: string }) => x.skipReason)).toEqual([
+      'filter',
+    ]);
+  });
+
+  it('planlanan gönderim zamanı gelince zamanlayıcıyla başlar; istatistik ve tahmin', async () => {
+    const kuralId = await olustur();
+    await iceAktar([
+      { phone: TEL_A, name: 'Ayla', dealer: 'KDK', date: bugun() },
+    ]).expect(200);
+    const w = await q(
+      `SELECT opens_at FROM dist.waves WHERE automation_rule_id=$1`,
+      [kuralId],
+    );
+    await zaman.tick(new Date(w.opens_at.getTime() + 1000), tenantId);
+    expect(surucu.giden.map((g) => g.to)).toEqual([TEL_A]);
+    const log = (
+      await sunucu
+        .get(`/api/automations/${kuralId}/events`)
+        .set('Cookie', oturum)
+        .expect(200)
+    ).body;
+    expect(log[0].result).toBe('sent');
+    const st = (
+      await sunucu
+        .get(`/api/automations/${kuralId}/stats?period=week`)
+        .set('Cookie', oturum)
+        .expect(200)
+    ).body;
+    expect(st).toMatchObject({
+      sent: 1,
+      completed: 0,
+      delivery: { queued: 0, sent: 1 },
+    });
+    const liste = (
+      await sunucu.get('/api/automations').set('Cookie', oturum).expect(200)
+    ).body;
+    expect(liste[0].last7).toEqual({ events: 1, sent: 1, skipped: 0 });
+    const tahmin = (
+      await sunucu
+        .post('/api/automations/estimate')
+        .set('Cookie', oturum)
+        .send(kural())
+        .expect(200)
+    ).body;
+    expect(tahmin).toEqual({ events: 1 });
+  });
+
+  it('içe aktarma yalnız süper yöneticide; bilinmeyen olay türü 422', async () => {
+    expect((await iceAktar([], 'yok').expect(422)).body.fields).toEqual({
+      eventType: 'required',
+    });
+    const o = await giris(IZINSIZ);
+    await sunucu
+      .post('/api/settings/events/import')
+      .set('Cookie', o)
+      .send({ eventType: 'sale_completed', rows: [] })
+      .expect(403);
+  });
+});

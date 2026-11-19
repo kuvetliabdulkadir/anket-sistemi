@@ -1,0 +1,44 @@
+// Ayarlar → Olay içe aktarma ucu (Faz 3 / 3.11c). Yalnız süper yönetici (serviste denetlenir).
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { ArrayMaxSize, IsArray, IsString, MaxLength } from 'class-validator';
+import type { Request } from 'express';
+import { istekIp } from '../../../common/http/request-ip.js';
+import { CurrentUser } from '../../auth/guards/current-user.decorator.js';
+import { SessionGuard } from '../../auth/guards/session.guard.js';
+import type { SessionUser } from '../../auth/repositories/auth.repository.js';
+import {
+  EventImportService,
+  type OlaySatirGirdisi,
+} from '../services/event-import.service.js';
+
+class EventImportDto {
+  @IsString() @MaxLength(40) eventType!: string;
+  /** Satırlar tek tek serviste denetlenir (hatalı satır reddedilmez, sebebiyle atlanır). */
+  @IsArray() @ArrayMaxSize(20_000) rows!: OlaySatirGirdisi[];
+}
+
+@Controller('settings/events')
+@UseGuards(SessionGuard)
+@ApiTags('Otomatik gönderim')
+export class EventImportController {
+  constructor(private readonly service: EventImportService) {}
+
+  @Post('import')
+  @HttpCode(HttpStatus.OK)
+  import(
+    @CurrentUser() user: SessionUser,
+    @Body() b: EventImportDto,
+    @Req() req: Request,
+  ) {
+    return this.service.import(user, b.eventType, b.rows, istekIp(req));
+  }
+}

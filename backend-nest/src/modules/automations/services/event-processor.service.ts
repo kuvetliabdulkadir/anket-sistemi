@@ -1,0 +1,118 @@
+// Olay → kural işleme (Faz 3 / 3.11c). Bir olay geldiğinde (Excel içe aktarma) aynı olay türüne
+// bakan her kural için ya tek kişilik isimli gönderim PLANLANIR ya da sebebiyle ATLANIR.
+// Planlanan gönderimi zamanı gelince zamanlayıcı başlatır (davet SMS'i, hatırlatma, süre dolumu).
+//
+// Sıra (ilk tutan sebep yazılır):
+//   kural duraklatılmış → paused        olay geçerlilik aralığı / birim / işlem türü dışında → filter
+//   olayda telefon yok → no_phone        kişi yok ve "oluştur" kapalı → filter
+//   kişi kuralın kitlesinde değil → filter   kişi pasif ya da SMS izni yok → no_consent
+//   bu kuraldan son N günde davet aldı → frequency   son N günde başka anket aldı → recent
+import { Injectable, Logger } from '@nestjs/common';
+import { gecerliMi, gonderimAni, type RuleConfig } from '../lib/rule-rules.js';
+import {
+  EventsRepository,
+  type IslenecekKural,
+  type OlayKaydi,
+} from '../repositories/events.repository.js';
+
+export interface IslemSonucu {
+  planned: number;
+  skipped: number;
+}
+
+@Injectable()
+export class EventProcessorService {
+  private readonly log = new Logger('Otomasyon');
+
+  constructor(private readonly repo: EventsRepository) {}
+
+  /** Olayı uygun kurallara uygular. `sadeceKural` verilirse yalnız o kural (test). */
+  async process(
+    eventId: string,
+    simdi = new Date(),
+    sadeceKural?: string,
+  ): Promise<IslemSonucu> {
+    const e = await this.repo.event(eventId);
+    if (!e) return { planned: 0, skipped: 0 };
+    const sonuc: IslemSonucu = { planned: 0, skipped: 0 };
+    for (const k of await this.repo.rulesFor(
+      e.tenant_id,
+      e.event_type,
+      sadeceKural,
+    )) {
+      try {
+        (await this.kural(e, k, simdi)) ? sonuc.planned++ : sonuc.skipped++;
+      } catch (err) {
+        // Bir kuralın hatası diğerlerini durdurmasın
+        this.log.error(
+          `Olay ${eventId}, kural ${k.id}: ${(err as Error).message}`,
+        );
+      }
+    }
+    return sonuc;
+  }
+
+  /** Tek kural: planlandıysa true. */
+  private async kural(
+    e: OlayKaydi,
+    k: IslenecekKural,
+    simdi: Date,
+  ): Promise<boolean> {
+    const c: RuleConfig = k.config;
+    const birimYollari = await this.repo.unitPaths(c.units ?? []);
+    return this.repo.transaction(async (trx) => {
+      const atla = async (sebep: string, kisi: string | null = null) => {
+        await this.repo.skip(trx, k.id, e.id, kisi, sebep);
+        return false;
+      };
+      if (k.status === 'paused') return atla('paused');
+      if (!gecerliMi(e.occurred_on, c)) return atla('filter');
+      if (
+        birimYollari.length &&
+        !(
+          e.dealer_path &&
+          birimYollari.some(
+            (p) => e.dealer_path === p || e.dealer_path!.startsWith(`${p}.`),
+          )
+        )
+      ) {
+        return atla('filter');
+      }
+      if (c.category && e.category !== c.category) return atla('filter');
+      if (!e.phone_bidx) return atla('no_phone');
+
+      let kisi = await this.repo.personByPhone(trx, e.tenant_id, e.phone_bidx);
+      if (!kisi) {
+        if (!c.createMissing) return atla('filter');
+        kisi = await this.repo.createCustomer(trx, e);
+      }
+      if (c.personType !== 'any' && !kisi.roles.includes(c.personType))
+        return atla('filter', kisi.id);
+      if (!kisi.active || !kisi.sms_ok) return atla('no_consent', kisi.id);
+      if (
+        c.frequencyDays &&
+        (await this.repo.recentFromRule(trx, k.id, kisi.id, c.frequencyDays))
+      ) {
+        return atla('frequency', kisi.id);
+      }
+      if (
+        c.recentDays &&
+        (await this.repo.recentAny(trx, kisi.id, c.recentDays))
+      )
+        return atla('recent', kisi.id);
+      if (!k.version_id) return atla('filter', kisi.id); // anket artık yayında değil
+
+      const opens = gonderimAni(e.occurred_at, c, simdi);
+      const closes = new Date(opens.getTime() + c.linkDays * 86_400_000);
+      await this.repo.plan(trx, {
+        k,
+        tenantId: e.tenant_id,
+        eventId: e.id,
+        kisi,
+        opens,
+        closes,
+      });
+      return true;
+    });
+  }
+}

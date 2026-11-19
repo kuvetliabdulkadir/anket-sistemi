@@ -107,8 +107,14 @@ export const settingsHandlers = [
   /* ---------- Saklama ---------- */
   // Silinecekler: süresi 30 gün içinde dolacak kayıtlar (yaşı sabit örnek kayıtlar; süre uzatılırsa listeden düşer)
 
-  /* ---------- Olay kaynağı: Excel ile işlem listesi ---------- */
-  // Satırlar olay olarak işlenir ve olay türüne bağlı aktif kuralların günlüğüne düşer (sonraki adım: planlandı)
+];
+
+/**
+ * Olay kaynağı: Excel ile işlem listesi (Faz 3 / 3.11'de gerçek). Ayrı grupta duruyor ki
+ * `VITE_LIVE_GROUPS=eventImport` ile yalnız bu uç gerçek backend'e gitsin.
+ * Satırlar olay olarak işlenir ve olay türüne bağlı aktif kuralların günlüğüne düşer.
+ */
+export const eventImportHandlers = [
   http.post('/api/settings/events/import', async ({ request }) => {
     await delay(700);
     if (!isAdmin()) return forbidden();

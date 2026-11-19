@@ -1,0 +1,282 @@
+// Otomatik gönderim kuralları — yönetim (Faz 3 / 3.11b). Sözleşme: automations.ts
+// (meta, list, get, create, update, pause, resume, duplicate, estimate).
+//
+// Hatalar: 404 RULE_NOT_FOUND (yok ya da kişinin değil), 409 RULE_STATE (geçiş uygun değil),
+// 422 VALIDATION (ilk hatalı alan: ad → … → anket yayında değil → metinde {link} yok).
+// Otomatik gönderim HER ZAMAN isimlidir (K15-a).
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { AuditService } from '../../../audit/audit.service.js';
+import { ApiError } from '../../../common/http/api-error.js';
+import type { SessionUser } from '../../auth/repositories/auth.repository.js';
+import { PermissionsService } from '../../auth/services/permissions.service.js';
+import {
+  cakisiyor,
+  KITLELER,
+  kuralHatasi,
+  OLAYLAR,
+  SINIRLAR,
+  varsayilanKural,
+  type RuleConfig,
+} from '../lib/rule-rules.js';
+import {
+  AutomationsRepository,
+  type KuralSatiri,
+} from '../repositories/automations.repository.js';
+
+export const ruleErrors = {
+  notFound: () => new ApiError(HttpStatus.NOT_FOUND, 'RULE_NOT_FOUND'),
+  state: () => new ApiError(HttpStatus.CONFLICT, 'RULE_STATE'),
+  validation: (f: Record<string, string>) =>
+    new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', f),
+};
+
+const olayAdi = (t: string) => OLAYLAR.find((o) => o.type === t)?.label ?? t;
+
+@Injectable()
+export class AutomationsService {
+  constructor(
+    private readonly repo: AutomationsRepository,
+    private readonly perms: PermissionsService,
+    private readonly audit: AuditService,
+  ) {}
+
+  async meta(user: SessionUser) {
+    const y = await this.perms.forUser(user.userId, user.isSuperAdmin);
+    return {
+      events: OLAYLAR,
+      audiences: KITLELER,
+      // ERP/CRM bağlantısı ertelendi: olaylar Ayarlar → Olay içe aktarma (Excel) ile gelir
+      eventSourceConnected: false,
+      canFollowUp:
+        user.isSuperAdmin || y.permissions.includes('customer.followup'),
+      defaults: varsayilanKural(),
+      limits: SINIRLAR,
+    };
+  }
+
+  private ozet(k: KuralSatiri) {
+    return {
+      id: k.id,
+      name: k.name,
+      surveyId: k.survey_id,
+      surveyTitle: k.survey_title ?? '',
+      eventLabel: olayAdi(k.event_type),
+      scopeLabel: k.scope_names.length
+        ? k.scope_names.join(', ')
+        : 'Tüm kapsam',
+      status: k.status,
+      last7: { events: k.events7, sent: k.sent7, skipped: k.skipped7 },
+      rate: k.sent7 > 0 ? Math.round((k.completed7 / k.sent7) * 100) : null,
+    };
+  }
+
+  async list(user: SessionUser) {
+    return (await this.repo.list(user.tenantId, user.userId)).map((k) =>
+      this.ozet(k),
+    );
+  }
+
+  async bul(user: SessionUser, id: string): Promise<KuralSatiri> {
+    const k = await this.repo.one(user.tenantId, user.userId, id);
+    if (!k) throw ruleErrors.notFound();
+    return k;
+  }
+
+  async detail(user: SessionUser, id: string) {
+    const k = await this.bul(user, id);
+    const kardesler = await this.repo.siblings(user.tenantId, user.userId);
+    return {
+      ...this.ozet(k),
+      config: k.config,
+      conflict: cakisiyor(
+        {
+          id: k.id,
+          status: k.status,
+          eventType: k.event_type,
+          units: k.config.units ?? [],
+        },
+        kardesler,
+      ),
+    };
+  }
+
+  /** Biçim + (etkinleştirmede) anket yayında ve metinde {link}. */
+  private async denetle(
+    user: SessionUser,
+    c: RuleConfig,
+    etkin: boolean,
+  ): Promise<void> {
+    // Gövde derin doğrulanmıyor: tipi bozuk alan 500'e düşmesin, alan hatası olsun
+    if (typeof c.name !== 'string')
+      throw ruleErrors.validation({ name: 'required' });
+    if (!Array.isArray(c.units) || c.units.some((u) => typeof u !== 'string'))
+      throw ruleErrors.validation({ units: 'invalid' });
+    if (typeof c.smsText !== 'string')
+      throw ruleErrors.validation({ smsText: 'link' });
+    if (
+      !c.delay ||
+      typeof c.delay !== 'object' ||
+      !c.reminder ||
+      typeof c.reminder !== 'object'
+    ) {
+      throw ruleErrors.validation({ delay: 'range' });
+    }
+    const ad =
+      !c.name.trim() || c.name.trim().length > 80 ? { name: 'required' } : null;
+    if (ad) throw ruleErrors.validation(ad);
+    if (
+      etkin &&
+      (!c.surveyId ||
+        !(await this.repo.surveyPublished(
+          user.tenantId,
+          user.userId,
+          c.surveyId,
+        )))
+    ) {
+      throw ruleErrors.validation({ surveyId: 'published' });
+    }
+    if (c.surveyId && !etkin && !/^\d{1,18}$/.test(c.surveyId))
+      throw ruleErrors.validation({ surveyId: 'published' });
+    const h = kuralHatasi(c, etkin);
+    if (h) throw ruleErrors.validation(h);
+  }
+
+  private kaydet(
+    user: SessionUser,
+    action:
+      | 'automation.create'
+      | 'automation.update'
+      | 'automation.pause'
+      | 'automation.resume',
+    id: string,
+    meta: Record<string, unknown>,
+    ip: string | null,
+  ) {
+    return this.repo.transaction((trx) =>
+      this.audit.append(trx, {
+        tenantId: user.tenantId,
+        actorId: user.userId,
+        action,
+        subjectType: 'automation',
+        subjectId: id,
+        meta,
+        ip,
+      }),
+    );
+  }
+
+  async create(
+    user: SessionUser,
+    config: RuleConfig,
+    activate: boolean,
+    ip: string | null,
+  ): Promise<{ id: string }> {
+    await this.denetle(user, config, activate);
+    const id = await this.repo.insert({
+      tenantId: user.tenantId,
+      ownerId: user.userId,
+      config,
+      status: activate ? 'active' : 'draft',
+    });
+    await this.kaydet(
+      user,
+      'automation.create',
+      id,
+      { name: config.name.trim(), active: activate },
+      ip,
+    );
+    return { id };
+  }
+
+  /** Etkinleştirme istenmediyse durum değişmez (etkin kural etkin kalır — sahte API ile aynı). */
+  async update(
+    user: SessionUser,
+    id: string,
+    config: RuleConfig,
+    activate: boolean,
+    ip: string | null,
+  ): Promise<void> {
+    const k = await this.bul(user, id);
+    await this.denetle(user, config, activate || k.status === 'active');
+    await this.repo.update(id, config, activate ? 'active' : null);
+    await this.kaydet(
+      user,
+      'automation.update',
+      id,
+      { name: config.name.trim(), active: activate || k.status === 'active' },
+      ip,
+    );
+  }
+
+  async pause(user: SessionUser, id: string, ip: string | null): Promise<void> {
+    await this.bul(user, id);
+    if (
+      !(await this.repo.setStatus(
+        user.tenantId,
+        user.userId,
+        id,
+        'active',
+        'paused',
+      ))
+    )
+      throw ruleErrors.state();
+    await this.kaydet(user, 'automation.pause', id, {}, ip);
+  }
+
+  async resume(
+    user: SessionUser,
+    id: string,
+    ip: string | null,
+  ): Promise<void> {
+    const k = await this.bul(user, id);
+    // Sürdürmek etkinleştirmektir: kural hâlâ geçerli olmalı (anket yayında, {link} var)
+    await this.denetle(user, k.config, true);
+    if (
+      !(await this.repo.setStatus(
+        user.tenantId,
+        user.userId,
+        id,
+        'paused',
+        'active',
+      ))
+    )
+      throw ruleErrors.state();
+    await this.kaydet(user, 'automation.resume', id, {}, ip);
+  }
+
+  /** Kopya taslaktır, olay geçmişi taşınmaz. */
+  async duplicate(
+    user: SessionUser,
+    id: string,
+    ip: string | null,
+  ): Promise<{ id: string }> {
+    const k = await this.bul(user, id);
+    const ad = `${k.config.name} (kopya)`.slice(0, 80);
+    const yeni = await this.repo.insert({
+      tenantId: user.tenantId,
+      ownerId: user.userId,
+      config: { ...k.config, name: ad },
+      status: 'draft',
+    });
+    await this.kaydet(
+      user,
+      'automation.create',
+      yeni,
+      { name: ad, copyOf: id },
+      ip,
+    );
+    return { id: yeni };
+  }
+
+  async estimate(
+    user: SessionUser,
+    config: RuleConfig,
+  ): Promise<{ events: number }> {
+    return {
+      events: await this.repo.estimate(user.tenantId, {
+        ...varsayilanKural(),
+        ...config,
+      }),
+    };
+  }
+}

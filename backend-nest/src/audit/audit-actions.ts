@@ -103,6 +103,13 @@ export const AUDIT_ACTIONS = [
   // --- rapor etiketleri (Faz 2 / 2.10)
   'reportTag.create',
   'reportTag.update',
+  // --- otomatik gönderim (Faz 3 / 3.11)
+  'automation.create',
+  'automation.pause',
+  'automation.resume',
+  'automation.test',
+  'automation.update',
+  'event.import',
   // --- gönderim (Faz 3)
   'wave.cancel',
   'wave.delete',

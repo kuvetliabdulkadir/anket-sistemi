@@ -35,6 +35,8 @@ const KATEGORI_KURALLARI: { onek: string; kategori: AuditCategory }[] = [
   { onek: 'template.', kategori: 'survey' },
   { onek: 'wave.', kategori: 'dispatch' },
   { onek: 'dispatch.', kategori: 'dispatch' },
+  { onek: 'automation.', kategori: 'dispatch' },
+  { onek: 'event.', kategori: 'dispatch' },
   // Rehber
   { onek: 'person.', kategori: 'people' },
   { onek: 'people.', kategori: 'people' },

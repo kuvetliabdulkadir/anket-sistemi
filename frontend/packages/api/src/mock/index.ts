@@ -22,7 +22,7 @@ import { groupHandlers } from './handlers/groups';
 import { importHandlers } from './handlers/imports';
 import { unitImportHandlers } from './handlers/unitImports';
 import { managerHandlers } from './handlers/managers';
-import { settingsCoreHandlers, settingsHandlers } from './handlers/settings';
+import { eventImportHandlers, settingsCoreHandlers, settingsHandlers } from './handlers/settings';
 import { categoryAdminHandlers, messageTemplateHandlers, reportTagHandlers } from './handlers/settingsLists';
 import { auditHandlers } from './handlers/audit';
 
@@ -56,6 +56,7 @@ const GROUPS: Array<[string, RequestHandler[]]> = [
   ['messageTemplates', messageTemplateHandlers], // Ayarlar > Mesaj şablonları (Faz 1'de gerçek)
   ['reportTags', reportTagHandlers], // Ayarlar > Rapor etiketleri (Faz 2 / 2.10'da gerçek)
   ['settings', settingsHandlers],
+  ['eventImport', eventImportHandlers], // Ayarlar > Olay içe aktarma (Faz 3 / 3.11'de gerçek)
   ['audit', auditHandlers],
 ];
 

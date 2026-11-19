@@ -227,6 +227,16 @@
         "remind": "Hatırlatma gönderildi",
         "retry": "Başarısız mesajlar tekrar denendi",
         "stop": "Gönderim durduruldu"
+      },
+      "automation": {
+        "create": "Otomatik gönderim kuralı oluşturuldu",
+        "update": "Otomatik gönderim kuralı değiştirildi",
+        "pause": "Otomatik gönderim duraklatıldı",
+        "resume": "Otomatik gönderim sürdürüldü",
+        "test": "Otomatik gönderim test SMS'i gönderildi"
+      },
+      "event": {
+        "import": "Olaylar içe aktarıldı"
       }
     },
     "category": {

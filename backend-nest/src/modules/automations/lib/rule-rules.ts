@@ -53,7 +53,12 @@ export interface RuleConfig {
   personType: string;
   category: string | null;
   createMissing: boolean;
-  delay: { kind: 'hours' | 'nextDay' | 'days'; hours: number; days: number; time: string };
+  delay: {
+    kind: 'hours' | 'nextDay' | 'days';
+    hours: number;
+    days: number;
+    time: string;
+  };
   window: { from: string; to: string } | null;
   validFrom: string | null;
   validTo: string | null;
@@ -83,38 +88,65 @@ export function varsayilanKural(): RuleConfig {
     recentDays: 7,
     linkDays: 7,
     reminder: { enabled: true, afterDays: 2 },
-    smsText: 'Merhaba {ad}, alışverişiniz için kısa anketimize katılır mısınız? {link}',
+    smsText:
+      'Merhaba {ad}, alışverişiniz için kısa anketimize katılır mısınız? {link}',
     whatsapp: false,
     followUp: { enabled: true, npsMax: 6, scaleMax: 2 },
   };
 }
 
 const SAAT = /^([01]\d|2[0-3]):[0-5]\d$/;
-const tamSayi = (v: unknown, en: number, cok: number) => Number.isInteger(v) && (v as number) >= en && (v as number) <= cok;
+const tamSayi = (v: unknown, en: number, cok: number) =>
+  Number.isInteger(v) && (v as number) >= en && (v as number) <= cok;
 
 /**
  * Biçim ve aralık denetimi; ilk hatalı alan → kod. Etkinleştirmede ayrıca anket yayında olmalı ve
  * metinde {link} bulunmalı (bunlar serviste/burada `etkin` ile). Sahte API'deki sıra: ad → anket → metin.
  */
-export function kuralHatasi(c: RuleConfig, etkin: boolean): Record<string, string> | null {
+export function kuralHatasi(
+  c: RuleConfig,
+  etkin: boolean,
+): Record<string, string> | null {
   if (!c.name?.trim() || c.name.trim().length > 80) return { name: 'required' };
-  if (!OLAYLAR.some((o) => o.type === c.eventType)) return { eventType: 'unknown' };
-  if (!KITLELER.some((k) => k.code === c.personType)) return { personType: 'unknown' };
-  if (c.category && !OLAYLAR.find((o) => o.type === c.eventType)!.categories.some((k) => k.code === c.category)) {
+  if (!OLAYLAR.some((o) => o.type === c.eventType))
+    return { eventType: 'unknown' };
+  if (!KITLELER.some((k) => k.code === c.personType))
+    return { personType: 'unknown' };
+  if (
+    c.category &&
+    !OLAYLAR.find((o) => o.type === c.eventType)!.categories.some(
+      (k) => k.code === c.category,
+    )
+  ) {
     return { category: 'unknown' };
   }
   const g = c.delay;
-  if (!g || !['hours', 'nextDay', 'days'].includes(g.kind) || !SAAT.test(g.time)) return { delay: 'range' };
+  if (
+    !g ||
+    !['hours', 'nextDay', 'days'].includes(g.kind) ||
+    !SAAT.test(g.time)
+  )
+    return { delay: 'range' };
   if (g.kind === 'hours' && !tamSayi(g.hours, 1, 72)) return { delay: 'range' };
-  if (g.kind === 'days' && !tamSayi(g.days, 1, SINIRLAR.delayDaysMax)) return { delay: 'range' };
-  if (c.window && (!SAAT.test(c.window.from) || !SAAT.test(c.window.to) || c.window.from >= c.window.to)) {
+  if (g.kind === 'days' && !tamSayi(g.days, 1, SINIRLAR.delayDaysMax))
+    return { delay: 'range' };
+  if (
+    c.window &&
+    (!SAAT.test(c.window.from) ||
+      !SAAT.test(c.window.to) ||
+      c.window.from >= c.window.to)
+  ) {
     return { window: 'range' };
   }
-  if (c.frequencyDays !== null && !tamSayi(c.frequencyDays, 1, 365)) return { frequencyDays: 'range' };
-  if (c.recentDays !== null && !tamSayi(c.recentDays, 1, 90)) return { recentDays: 'range' };
+  if (c.frequencyDays !== null && !tamSayi(c.frequencyDays, 1, 365))
+    return { frequencyDays: 'range' };
+  if (c.recentDays !== null && !tamSayi(c.recentDays, 1, 90))
+    return { recentDays: 'range' };
   if (!tamSayi(c.linkDays, 1, 30)) return { linkDays: 'range' };
-  if (c.reminder?.enabled && !tamSayi(c.reminder.afterDays, 1, 7)) return { reminder: 'range' };
-  if (c.reminder?.enabled && c.reminder.afterDays >= c.linkDays) return { reminder: 'range' };
+  if (c.reminder?.enabled && !tamSayi(c.reminder.afterDays, 1, 7))
+    return { reminder: 'range' };
+  if (c.reminder?.enabled && c.reminder.afterDays >= c.linkDays)
+    return { reminder: 'range' };
   if ((c.smsText ?? '').length > 1000) return { smsText: 'tooLong' };
   if (etkin && !c.smsText?.includes('{link}')) return { smsText: 'link' };
   return null;
@@ -122,37 +154,68 @@ export function kuralHatasi(c: RuleConfig, etkin: boolean): Record<string, strin
 
 /** Türkiye 2016'dan beri sabit UTC+3 (yaz saati yok). */
 const TR_MS = 3 * 3_600_000;
-const trGun = (t: Date) => new Date(t.getTime() + TR_MS).toISOString().slice(0, 10);
-const trSaat = (t: Date) => new Date(t.getTime() + TR_MS).toISOString().slice(11, 16);
-const trAn = (gun: string, saat: string) => new Date(`${gun}T${saat}:00.000Z`).getTime() - TR_MS;
-const gunEkle = (gun: string, n: number) => new Date(Date.parse(`${gun}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+const trGun = (t: Date) =>
+  new Date(t.getTime() + TR_MS).toISOString().slice(0, 10);
+const trSaat = (t: Date) =>
+  new Date(t.getTime() + TR_MS).toISOString().slice(11, 16);
+const trAn = (gun: string, saat: string) =>
+  new Date(`${gun}T${saat}:00.000Z`).getTime() - TR_MS;
+const gunEkle = (gun: string, n: number) =>
+  new Date(Date.parse(`${gun}T00:00:00Z`) + n * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
 
 /**
  * Davetin gideceği an: olay anına gecikme uygulanır; geçmişte kalırsa şimdi; saat penceresi
  * dışındaysa pencerenin başına kayar (gece SMS gitmez: pencereden sonra → ertesi gün başında).
  */
-export function gonderimAni(olay: Date, c: Pick<RuleConfig, 'delay' | 'window'>, simdi: Date): Date {
+export function gonderimAni(
+  olay: Date,
+  c: Pick<RuleConfig, 'delay' | 'window'>,
+  simdi: Date,
+): Date {
   let t: number;
   if (c.delay.kind === 'hours') t = olay.getTime() + c.delay.hours * 3_600_000;
-  else t = trAn(gunEkle(trGun(olay), c.delay.kind === 'nextDay' ? 1 : c.delay.days), c.delay.time);
+  else
+    t = trAn(
+      gunEkle(trGun(olay), c.delay.kind === 'nextDay' ? 1 : c.delay.days),
+      c.delay.time,
+    );
   t = Math.max(t, simdi.getTime());
   if (!c.window) return new Date(t);
   const an = new Date(t);
   const saat = trSaat(an);
   if (saat < c.window.from) return new Date(trAn(trGun(an), c.window.from));
-  if (saat >= c.window.to) return new Date(trAn(gunEkle(trGun(an), 1), c.window.from));
+  if (saat >= c.window.to)
+    return new Date(trAn(gunEkle(trGun(an), 1), c.window.from));
   return an;
 }
 
 /** Olay tarihi kuralın geçerlilik aralığında mı (YYYY-AA-GG, iki uç dahil). */
-export function gecerliMi(olayGunu: string, c: Pick<RuleConfig, 'validFrom' | 'validTo'>): boolean {
-  return (!c.validFrom || olayGunu >= c.validFrom) && (!c.validTo || olayGunu <= c.validTo);
+export function gecerliMi(
+  olayGunu: string,
+  c: Pick<RuleConfig, 'validFrom' | 'validTo'>,
+): boolean {
+  return (
+    (!c.validFrom || olayGunu >= c.validFrom) &&
+    (!c.validTo || olayGunu <= c.validTo)
+  );
 }
 
 /** Çakışma: aynı sahibin aynı olaya bakan BAŞKA etkin kuralı, birim kapsamı kesişiyorsa (boş = hepsi). */
 export function cakisiyor(
-  r: { id: string; status: string; eventType: string; units: readonly string[] },
-  digerleri: readonly { id: string; status: string; eventType: string; units: readonly string[] }[],
+  r: {
+    id: string;
+    status: string;
+    eventType: string;
+    units: readonly string[];
+  },
+  digerleri: readonly {
+    id: string;
+    status: string;
+    eventType: string;
+    units: readonly string[];
+  }[],
 ): boolean {
   if (r.status !== 'active') return false;
   return digerleri.some(
@@ -160,6 +223,8 @@ export function cakisiyor(
       x.id !== r.id &&
       x.status === 'active' &&
       x.eventType === r.eventType &&
-      (!x.units.length || !r.units.length || x.units.some((u) => r.units.includes(u))),
+      (!x.units.length ||
+        !r.units.length ||
+        x.units.some((u) => r.units.includes(u))),
   );
 }
