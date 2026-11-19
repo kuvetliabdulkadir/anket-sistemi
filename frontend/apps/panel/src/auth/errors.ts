@@ -1,5 +1,5 @@
 // Sunucudan gelen hata kodunu ekranda gösterilecek Türkçe metne çevirir.
-// Kodlar backend'deki src/common/api-error.ts ile birebir aynı.
+// Kodlar backend'deki src/common/http/api-error.ts ile birebir aynı.
 import { ApiError } from '@anket/api';
 import type { TFunction } from '@anket/i18n';
 
