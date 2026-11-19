@@ -17,6 +17,7 @@
 import { Module } from '@nestjs/common';
 import { MessagingModule } from '../messaging/messaging.module.js';
 import { PeopleModule } from '../people/people.module.js';
+import { ReportsModule } from '../reports/reports.module.js';
 import { FillController } from './controllers/fill.controller.js';
 import { FillRepository } from './repositories/fill.repository.js';
 import { FillAuthService } from './services/fill-auth.service.js';
@@ -28,7 +29,8 @@ import { TakeoverRepository } from './repositories/takeover.repository.js';
 import { FillService } from './services/fill.service.js';
 
 @Module({
-  imports: [MessagingModule, PeopleModule], // PeopleModule: kod SMS'i için telefonu açmak
+  // PeopleModule: kod SMS'i için telefonu açmak; ReportsModule: cevap sonrası parti dağıtımı
+  imports: [MessagingModule, PeopleModule, ReportsModule],
   controllers: [FillController],
   providers: [
     FillRepository,

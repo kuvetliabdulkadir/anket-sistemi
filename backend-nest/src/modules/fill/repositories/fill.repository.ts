@@ -326,13 +326,19 @@ export class FillRepository {
       const isimli = v.d.privacy_mode === 'named';
       const { rows } = await sql<{ id: string }>`
         INSERT INTO resp.responses (tenant_id, wave_id, version_id, privacy_mode, person_id, unit_id, unit_path,
-                                    person_type, submitted_on, submitted_at, duration_bucket, release_no)
+                                    person_type, submitted_on, submitted_at, duration_bucket, release_no,
+                                    dealer_unit_id)
         VALUES (${v.d.tenant_id}::bigint, ${v.d.wave_id}::bigint, ${v.d.version_id}::bigint,
                 ${v.d.privacy_mode}::survey.privacy_mode, ${v.d.person_id}::bigint, ${v.d.unit_id_snap}::bigint,
                 ${v.d.unit_path_snap}::ltree, ${v.d.person_type_snap}, (now() AT TIME ZONE 'Europe/Istanbul')::date,
                 ${isimli ? sql`now()` : sql`NULL`}, ${v.durationBucket},
                 -- isimli cevap raporda hemen sayılır; anonim, parti dağıtımını bekler (göç 043, K2)
-                ${isimli ? sql`0` : sql`NULL`})
+                ${isimli ? sql`0` : sql`NULL`},
+                -- bayi kırılımı (K11): cevap anındaki birimi kapsayan en yakın bayi birimi
+                (SELECT d.id FROM org.units d JOIN org.unit_types dt ON dt.id = d.type_id
+                  WHERE dt.is_dealer AND d.tenant_id = ${v.d.tenant_id}::bigint
+                    AND ${v.d.unit_path_snap}::ltree <@ d.path
+                  ORDER BY nlevel(d.path) DESC LIMIT 1))
         RETURNING id::text AS id
       `.execute(trx);
       const cevapId = rows[0]!.id;

@@ -653,13 +653,16 @@ describe('gönder (3.9d) ve yorumda isim gizleme (3.9e)', () => {
     await gonder(d.token, cerez, CEVAP).expect(204);
 
     const r = await q(
-      `SELECT id, privacy_mode::text AS p, person_id, submitted_at, person_type FROM resp.responses WHERE wave_id=$1`,
+      `SELECT id, privacy_mode::text AS p, person_id, submitted_at, person_type, release_no, dealer_unit_id
+         FROM resp.responses WHERE wave_id=$1`,
       [d.dalga],
     );
     expect(r).toMatchObject({
       p: 'anonymous',
       submitted_at: null,
       person_type: 'employee',
+      release_no: null, // eşik altında: raporda henüz sayılmaz (Faz 4, K2)
+      dealer_unit_id: null, // birim bayi değil
     });
     const cev = await pool.query(
       `SELECT q.key, a.value_num::float AS n, a.option_id IS NOT NULL AS o, a.row_id IS NOT NULL AS rw, a.comment_id IS NOT NULL AS c
@@ -721,13 +724,36 @@ describe('gönder (3.9d) ve yorumda isim gizleme (3.9e)', () => {
       .expect(204);
     await gonder(d.token, cerez, { answers: { k1: 5 }, other: {} }).expect(204);
     const r = await q(
-      `SELECT submitted_at FROM resp.responses WHERE wave_id=$1`,
+      `SELECT submitted_at, release_no FROM resp.responses WHERE wave_id=$1`,
       [d.dalga],
     );
     expect(r.submitted_at).not.toBeNull();
+    expect(r.release_no).toBe(0); // isimli cevap beklemez
     expect(
       await q(`SELECT 1 AS x FROM resp.drafts WHERE invitation_id=$1`, [d.id]),
     ).toBeUndefined();
+  });
+
+  it('bayi biriminde cevaba bayi yazılır (Faz 4, K11)', async () => {
+    await pool.query(
+      `UPDATE org.unit_types SET is_dealer = true WHERE id = (SELECT type_id FROM org.units WHERE id=$1)`,
+      [birimId],
+    );
+    try {
+      const d = await davet({ anket: anket2, surum: surum2 });
+      const cerez = cihazCerezi(await ac(d.token).expect(200))!;
+      await gonder(d.token, cerez, { answers: { k1: 5 }, other: {} }).expect(204);
+      const r = await q(
+        `SELECT dealer_unit_id::text AS b FROM resp.responses WHERE wave_id=$1`,
+        [d.dalga],
+      );
+      expect(r.b).toBe(String(birimId));
+    } finally {
+      await pool.query(
+        `UPDATE org.unit_types SET is_dealer = false WHERE id = (SELECT type_id FROM org.units WHERE id=$1)`,
+        [birimId],
+      );
+    }
   });
 
   it('başka cihazdan gönderilemez', async () => {

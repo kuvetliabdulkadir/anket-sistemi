@@ -4,6 +4,7 @@
 // Bir turun sırası:
 //   1. Başlama saati gelen planlı gönderimleri başlat (davet SMS'leri kuyruğa girer)
 //   2. Son günü geçen gönderimleri kapat (anketin açık gönderimi kalmadıysa anket de biter)
+//   2b. Bekleyen anonim cevapları rapora aç (eşik + adım; kapanan ankette hepsi — Faz 4)
 //   3. Vadesi gelen hatırlatmaları kuyruğa koy (yalnız isimli)
 //   4. Kuyruktaki SMS'leri gönder
 //
@@ -18,6 +19,7 @@ import {
   type OnApplicationShutdown,
 } from '@nestjs/common';
 import { MessageWorkerService } from '../../messaging/services/message-worker.service.js';
+import { ReleaseService } from '../../reports/services/release.service.js';
 import { SchedulerRepository } from '../repositories/scheduler.repository.js';
 
 /** Tur aralığı. */
@@ -26,6 +28,8 @@ const ARALIK_MS = 60_000;
 export interface TurOzeti {
   started: number;
   closed: number;
+  /** Raporda görünür olan anonim cevap (parti dağıtımı) */
+  released: number;
   reminders: number;
   sent: number;
   failed: number;
@@ -42,6 +46,7 @@ export class SchedulerService
   constructor(
     private readonly repo: SchedulerRepository,
     private readonly worker: MessageWorkerService,
+    private readonly release: ReleaseService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -79,9 +84,16 @@ export class SchedulerService
     this.calisiyor = true;
     try {
       const o = await this.tick();
-      if (o.started || o.closed || o.reminders || o.sent || o.failed) {
+      if (
+        o.started ||
+        o.closed ||
+        o.released ||
+        o.reminders ||
+        o.sent ||
+        o.failed
+      ) {
         this.log.log(
-          `başlayan ${o.started}, biten ${o.closed}, hatırlatma ${o.reminders}, SMS ${o.sent} (başarısız ${o.failed})`,
+          `başlayan ${o.started}, biten ${o.closed}, rapora açılan ${o.released}, hatırlatma ${o.reminders}, SMS ${o.sent} (başarısız ${o.failed})`,
         );
       }
     } catch (e) {
@@ -98,6 +110,8 @@ export class SchedulerService
   ): Promise<TurOzeti> {
     const basla = await this.repo.startDue(simdi, kiraci);
     const kapa = await this.repo.closeExpired(simdi, kiraci);
+    // Kapanan ankette adım kuralı kalkar; bekleyen anonim cevaplar raporda görünür olur (Faz 4, K3)
+    const released = await this.release.releasePending(kiraci);
 
     let reminders = 0;
     for (const id of await this.repo.reminderCandidates(simdi, kiraci)) {
@@ -116,6 +130,7 @@ export class SchedulerService
     return {
       started: basla.waves,
       closed: kapa.waves,
+      released,
       reminders,
       sent,
       failed,

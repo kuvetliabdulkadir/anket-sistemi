@@ -13,6 +13,7 @@ import { ApiError } from '../../../common/http/api-error.js';
 import { encrypt, loadKey } from '../../../common/security/crypto.js';
 import { deriveKey } from '../../../common/security/keys.js';
 import { tokenHash } from '../../messaging/lib/invite-link.js';
+import { ReleaseService } from '../../reports/services/release.service.js';
 import {
   cevapSatirlari,
   sureKovasi,
@@ -31,6 +32,7 @@ export class FillSubmitService {
     private readonly auth: FillAuthService,
     private readonly repo: FillRepository,
     private readonly cfg: ConfigService,
+    private readonly release: ReleaseService,
   ) {}
 
   private anahtar?: Buffer;
@@ -110,6 +112,8 @@ export class FillSubmitService {
       satirlar,
     });
     if (!ok) throw fillErrors.completed();
+    // Anonim cevap raporda eşik + adım kuralıyla görünür olur (Faz 4, K2)
+    await this.release.afterSubmit(davet.wave_id);
   }
 
   /**
