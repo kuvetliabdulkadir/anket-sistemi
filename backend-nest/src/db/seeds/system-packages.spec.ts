@@ -23,4 +23,10 @@ describe('SYSTEM_PACKAGES', () => {
     const rapor = SYSTEM_PACKAGES.find((p) => p.name === 'Rapor izleyici');
     expect(rapor?.permissions).toEqual(['report.view']);
   });
+
+  it('gönderen her pakette SMS kanalı da açık (K10)', () => {
+    for (const p of SYSTEM_PACKAGES.filter((x) => x.permissions.includes('dispatch.send'))) {
+      expect(p.permissions, p.name).toContain('channel.sms');
+    }
+  });
 });
