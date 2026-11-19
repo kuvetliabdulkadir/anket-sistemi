@@ -1,0 +1,143 @@
+// İleti Merkezi sürücüsü ve sürücü seçimi birim testleri. Gerçek API'ye GİDİLMEZ: fetch sahte.
+import { describe, expect, it } from 'vitest';
+import type { ConfigService } from '@nestjs/config';
+import { SmsSendError, type SmsGonderim } from '../messaging.types.js';
+import { FakeSmsDriver } from './fake-sms.driver.js';
+import { IletiMerkeziDriver, apiNumarasi } from './iletimerkezi.driver.js';
+import {
+  IzinListesiDriver,
+  izinListesi,
+  smsDriverFactory,
+} from './sms-driver.factory.js';
+
+const AYAR = { key: 'K', hash: 'H', sender: 'OZBAG', iys: '0' as const };
+const MESAJ: SmsGonderim = { to: '+905551112233', text: 'Merhaba', ref: 'r1' };
+
+/** İstenen yanıtı dönen, gönderilen gövdeyi saklayan sahte fetch. */
+function sahteFetch(yanit: unknown, hata?: Error) {
+  const istekler: { url: string; body: any }[] = [];
+  const fn = (async (url: string, init: RequestInit) => {
+    istekler.push({ url, body: JSON.parse(String(init.body)) });
+    if (hata) throw hata;
+    return { json: async () => yanit } as Response;
+  }) as unknown as typeof fetch;
+  return { fn, istekler };
+}
+
+const durum = (code: number) => ({
+  response: { status: { code, message: 'x' } },
+});
+
+describe('İleti Merkezi sürücüsü', () => {
+  it('gövde belgedeki biçimde gider ("receipents", 905… numara, iys 0)', async () => {
+    const f = sahteFetch({
+      response: { status: { code: 200 }, order: { id: '312891245' } },
+    });
+    const r = await new IletiMerkeziDriver(AYAR, f.fn).send(MESAJ);
+    expect(r.providerMsgId).toBe('312891245');
+    expect(f.istekler[0]!.url).toBe(
+      'https://api.iletimerkezi.com/v1/send-sms/json',
+    );
+    expect(f.istekler[0]!.body).toEqual({
+      request: {
+        authentication: { key: 'K', hash: 'H' },
+        order: {
+          sender: 'OZBAG',
+          iys: '0',
+          message: {
+            text: 'Merhaba',
+            receipents: { number: ['905551112233'] },
+          },
+        },
+      },
+    });
+  });
+
+  it('iys 1 ise iysList de gider', async () => {
+    const f = sahteFetch({
+      response: { status: { code: 200 }, order: { id: '1' } },
+    });
+    await new IletiMerkeziDriver(
+      { ...AYAR, iys: '1', iysList: 'TACIR' },
+      f.fn,
+    ).send(MESAJ);
+    expect(f.istekler[0]!.body.request.order.iysList).toBe('TACIR');
+  });
+
+  it('hata kodları doğru sebebe çevrilir', async () => {
+    const dene = async (kod: number) => {
+      try {
+        await new IletiMerkeziDriver(AYAR, sahteFetch(durum(kod)).fn).send(
+          MESAJ,
+        );
+        return 'gitti';
+      } catch (e) {
+        const h = e as SmsSendError;
+        return `${h.reason}/${h.retryable}`;
+      }
+    };
+    expect(await dene(466)).toBe('invalid_number/false');
+    expect(await dene(452)).toBe('invalid_number/false');
+    expect(await dene(402)).toBe('temporary/true'); // bakiye yüklenince gider
+    expect(await dene(401)).toBe('temporary/true');
+    expect(await dene(503)).toBe('temporary/true');
+    expect(await dene(450)).toBe('operator_rejected/false'); // onaysız başlık
+    expect(await dene(451)).toBe('gitti'); // tekrar eden sipariş = zaten gitmiş
+  });
+
+  it('ağ hatası geçici sayılır', async () => {
+    const f = sahteFetch(null, new Error('ECONNRESET'));
+    await expect(
+      new IletiMerkeziDriver(AYAR, f.fn).send(MESAJ),
+    ).rejects.toMatchObject({
+      reason: 'temporary',
+      retryable: true,
+    });
+  });
+
+  it('numara biçimi', () => {
+    expect(apiNumarasi('+905551112233')).toBe('905551112233');
+  });
+});
+
+describe('sürücü seçimi', () => {
+  const cfg = (o: Record<string, string>) =>
+    ({ get: (k: string) => o[k] }) as unknown as ConfigService;
+
+  it('izin listesi farklı yazımları normalize eder', () => {
+    expect([
+      ...izinListesi('+90 555 111 22 33, 05321234567, 5441112233, bozuk'),
+    ]).toEqual(['+905551112233', '+905321234567', '+905441112233']);
+  });
+
+  it('sağlayıcı yoksa sahte sürücü', () => {
+    expect(smsDriverFactory(cfg({})).name).toBe('fake');
+  });
+
+  it('İleti Merkezi seçilip anahtar eksikse açılışta hata', () => {
+    expect(() =>
+      smsDriverFactory(cfg({ SMS_PROVIDER: 'iletimerkezi' })),
+    ).toThrow(/ILETIMERKEZI_KEY/);
+  });
+
+  it('üretim dışında yalnız izinli numaraya gerçek SMS gider', async () => {
+    const gercek = {
+      name: 'g',
+      giden: [] as string[],
+      async send(m: SmsGonderim) {
+        this.giden.push(m.to);
+        return { providerMsgId: 'g', segments: 1 };
+      },
+    };
+    const d = new IzinListesiDriver(
+      gercek,
+      new FakeSmsDriver(),
+      izinListesi('05551112233'),
+    );
+    expect((await d.send(MESAJ)).providerMsgId).toBe('g');
+    expect(
+      (await d.send({ ...MESAJ, to: '+905559998877' })).providerMsgId,
+    ).toMatch(/^fake-/);
+    expect(gercek.giden).toEqual(['+905551112233']);
+  });
+});

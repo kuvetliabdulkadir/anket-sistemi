@@ -8,7 +8,7 @@ export default defineConfig({
     root: './',
     include: ['**/*.e2e-spec.ts'],
     // Testler 2FA'yı açık görür, .env'de kapalı olsa bile.
-    // Zamanlayıcı testlerde kendiliğinden dönmez; testler tick()'i doğrudan çağırır.
-    env: { TOTP_ENFORCE: 'true', SCHEDULER_ENABLED: 'false' },
+    // Zamanlayıcı testlerde kendiliğinden dönmez (testler tick()'i çağırır); testte gerçek SMS asla gitmez.
+    env: { TOTP_ENFORCE: 'true', SCHEDULER_ENABLED: 'false', SMS_PROVIDER: 'fake' },
   },
 });
