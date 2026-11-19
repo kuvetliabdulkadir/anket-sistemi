@@ -1,0 +1,110 @@
+// Zamanlayıcı (Faz 3 / Adım 3.3, plan K1): sunucunun içinde dakikada bir tur.
+// Docker/cron gerektirmez. Ek paket yok: Node'un setInterval'i yeterli.
+//
+// Bir turun sırası:
+//   1. Başlama saati gelen planlı gönderimleri başlat (davet SMS'leri kuyruğa girer)
+//   2. Son günü geçen gönderimleri kapat (anketin açık gönderimi kalmadıysa anket de biter)
+//   3. Vadesi gelen hatırlatmaları kuyruğa koy (yalnız isimli)
+//   4. Kuyruktaki SMS'leri gönder
+//
+// Çift çalışma: aynı süreçte üst üste binmez (calisiyor bayrağı); iki ayrı sunucuda çalışsa da
+// her adım koşullu UPDATE / satır kilidiyle yapıldığı için aynı iş iki kez olmaz.
+// Testlerde (NODE_ENV=test) kendiliğinden BAŞLAMAZ; testler tick()'i doğrudan çağırır.
+// Kapatmak için: SCHEDULER_ENABLED=false.
+import {
+  Injectable,
+  Logger,
+  type OnApplicationBootstrap,
+  type OnApplicationShutdown,
+} from '@nestjs/common';
+import { MessageWorkerService } from '../../messaging/services/message-worker.service.js';
+import { SchedulerRepository } from '../repositories/scheduler.repository.js';
+
+/** Tur aralığı. */
+const ARALIK_MS = 60_000;
+
+export interface TurOzeti {
+  started: number;
+  closed: number;
+  reminders: number;
+  sent: number;
+  failed: number;
+}
+
+@Injectable()
+export class SchedulerService
+  implements OnApplicationBootstrap, OnApplicationShutdown
+{
+  private readonly log = new Logger('Zamanlayici');
+  private zamanlayici?: NodeJS.Timeout;
+  private calisiyor = false;
+
+  constructor(
+    private readonly repo: SchedulerRepository,
+    private readonly worker: MessageWorkerService,
+  ) {}
+
+  onApplicationBootstrap(): void {
+    if (
+      process.env.NODE_ENV === 'test' ||
+      process.env.SCHEDULER_ENABLED === 'false'
+    )
+      return;
+    this.zamanlayici = setInterval(() => void this.guvenliTur(), ARALIK_MS);
+    this.zamanlayici.unref(); // süreç kapanırken beklemesin
+    this.log.log('Zamanlayıcı açık: dakikada bir tur');
+  }
+
+  onApplicationShutdown(): void {
+    if (this.zamanlayici) clearInterval(this.zamanlayici);
+  }
+
+  /** Arka plandaki tur: hata süreci düşürmez, günlüğe yazılır; önceki tur sürüyorsa atlanır. */
+  private async guvenliTur(): Promise<void> {
+    if (this.calisiyor) return;
+    this.calisiyor = true;
+    try {
+      const o = await this.tick();
+      if (o.started || o.closed || o.reminders || o.sent || o.failed) {
+        this.log.log(
+          `başlayan ${o.started}, biten ${o.closed}, hatırlatma ${o.reminders}, SMS ${o.sent} (başarısız ${o.failed})`,
+        );
+      }
+    } catch (e) {
+      this.log.error(`Tur hatası: ${(e as Error).message}`);
+    } finally {
+      this.calisiyor = false;
+    }
+  }
+
+  /** Bir tur. `simdi` ve `kiraci` testler için (saat ileri alınabilir, başka kuruma dokunulmaz). */
+  async tick(
+    simdi = new Date(),
+    kiraci: string | null = null,
+  ): Promise<TurOzeti> {
+    const basla = await this.repo.startDue(simdi, kiraci);
+    const kapa = await this.repo.closeExpired(simdi, kiraci);
+
+    let reminders = 0;
+    for (const id of await this.repo.reminderCandidates(simdi, kiraci)) {
+      if ((await this.repo.queueReminder(id, simdi)) !== null) reminders++;
+    }
+
+    // Kuyruk: bir turda en çok 10 parti (500 SMS); kalanı sonraki tura.
+    let sent = 0;
+    let failed = 0;
+    for (let i = 0; i < 10; i++) {
+      const t = await this.worker.processBatch(50, kiraci);
+      sent += t.sent;
+      failed += t.failed;
+      if (t.sent + t.failed + t.retried + t.dropped === 0) break;
+    }
+    return {
+      started: basla.waves,
+      closed: kapa.waves,
+      reminders,
+      sent,
+      failed,
+    };
+  }
+}

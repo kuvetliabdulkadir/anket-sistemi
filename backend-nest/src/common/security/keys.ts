@@ -12,7 +12,7 @@
 import { createHmac, hkdfSync } from 'node:crypto';
 
 /** Kullanım etiketleri. Yeni bir alan şifrelenecekse buraya yeni etiket eklenir. */
-export type AnahtarEtiketi = 'phone-enc' | 'phone-bidx';
+export type AnahtarEtiketi = 'phone-enc' | 'phone-bidx' | 'invite-token';
 
 const ALT_ANAHTAR_UZUNLUK = 32;
 

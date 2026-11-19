@@ -537,10 +537,10 @@ describe('kişinin rolleri', () => {
     ).rows[0]!.id;
     const dalga = (
       await pool.query<{ id: string }>(
-        `INSERT INTO dist.waves (tenant_id, version_id, name, audience_def, opens_at, closes_at, created_by)
-         VALUES ($1,$2,'E2E Rol Gönderimi','{}'::jsonb, now(), now() + interval '7 days', $3)
+        `INSERT INTO dist.waves (tenant_id, survey_id, version_id, name, audience_def, opens_at, closes_at, created_by)
+         VALUES ($1,$4,$2,'E2E Rol Gönderimi','{}'::jsonb, now(), now() + interval '7 days', $3)
          RETURNING id`,
-        [tenantId, surum, kullanici],
+        [tenantId, surum, kullanici, anket],
       )
     ).rows[0]!.id;
 

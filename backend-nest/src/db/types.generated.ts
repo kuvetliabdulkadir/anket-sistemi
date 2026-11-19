@@ -15,7 +15,7 @@ export type DistDeliveryState = "delivered" | "failed" | "queued" | "read" | "se
 
 export type DistProgressState = "completed" | "expired" | "none" | "opened" | "started";
 
-export type DistWaveState = "completed" | "scheduled" | "sending" | "stopped";
+export type DistWaveState = "completed" | "draft" | "scheduled" | "sending" | "stopped";
 
 export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
   ? ColumnType<S, I | undefined, U>
@@ -120,11 +120,17 @@ export interface DistInvitations {
   lease_epoch: Generated<number>;
   lease_holder: string | null;
   lease_until: Timestamp | null;
+  /**
+   * ilk açılış; anonimde de tutulur (015), kişi bazında hiçbir uçta gösterilmez
+   */
   opened_at: Timestamp | null;
   person_id: Int8;
   person_type_snap: string;
   progress_state: Generated<DistProgressState>;
   reminders_sent: Generated<number>;
+  /**
+   * ilk cevap; anonimde de tutulur (015), kişi bazında hiçbir uçta gösterilmez
+   */
   started_at: Timestamp | null;
   token_hash: Buffer;
   token_ver: Generated<number>;
@@ -143,21 +149,29 @@ export interface DistMessageEvents {
 }
 
 export interface DistMessages {
+  attempts: Generated<number>;
   channel: DistChannel;
-  channel_account_id: Int8;
+  channel_account_id: Int8 | null;
   cost: Numeric | null;
   created_at: Generated<Timestamp>;
   error_code: string | null;
+  /**
+   * invalid_number / operator_rejected / no_consent / no_phone / not_on_whatsapp
+   */
   error_reason: string | null;
   id: Generated<Int8>;
   idem_key: string;
-  invitation_id: Int8;
+  invitation_id: Int8 | null;
   kind: string;
+  next_attempt_at: Generated<Timestamp>;
   provider_msg_id: string | null;
+  retry_of: Int8 | null;
   segments: number | null;
+  sent_at: Timestamp | null;
   state: Generated<DistDeliveryState>;
   template_id: Int8 | null;
   to_bidx: Buffer;
+  user_id: Int8 | null;
 }
 
 export interface DistMessageTemplates {
@@ -198,10 +212,19 @@ export interface DistSuppressions {
   to_bidx: Buffer;
 }
 
+export interface DistWaveReminders {
+  id: Generated<Int8>;
+  kind: string;
+  recipient_ct: number;
+  sent_at: Generated<Timestamp>;
+  sent_by: Int8 | null;
+  wave_id: Int8;
+}
+
 export interface DistWaves {
-  audience_def: Json;
+  audience_def: Generated<Json>;
   channel_policy: Generated<string>;
-  closes_at: Timestamp;
+  closes_at: Timestamp | null;
   created_at: Generated<Timestamp>;
   created_by: Int8;
   id: Generated<Int8>;
@@ -209,16 +232,22 @@ export interface DistWaves {
   is_test: Generated<boolean>;
   min_group: Generated<number>;
   name: string;
-  opens_at: Timestamp;
+  opens_at: Timestamp | null;
   privacy_mode: Generated<SurveyPrivacyMode>;
   recipient_ct: Generated<number>;
   reminder_every_days: Generated<number | null>;
   reminder_max: Generated<number>;
   reminder_template_id: Int8 | null;
+  single_device: Generated<boolean>;
+  sms_text: string | null;
   state: Generated<DistWaveState>;
+  stopped_at: Timestamp | null;
+  survey_id: Int8;
   takeover_policy: Generated<string>;
   tenant_id: Int8;
-  version_id: Int8;
+  updated_at: Generated<Timestamp>;
+  version_id: Int8 | null;
+  wizard_state: Json | null;
 }
 
 export interface IamPasswordTokens {
@@ -347,6 +376,8 @@ export interface IamUsers {
    */
   password: string | null;
   password_changed_at: Timestamp | null;
+  phone_enc: Buffer | null;
+  phone_last4: string | null;
   purged_at: Timestamp | null;
   status: Generated<SysRecordStatus>;
   tenant_id: Int8;
@@ -897,6 +928,7 @@ export interface DB {
   "dist.message_templates": DistMessageTemplates;
   "dist.messages": DistMessages;
   "dist.suppressions": DistSuppressions;
+  "dist.wave_reminders": DistWaveReminders;
   "dist.waves": DistWaves;
   "iam.password_tokens": IamPasswordTokens;
   "iam.permissions": IamPermissions;
