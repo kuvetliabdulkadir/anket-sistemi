@@ -608,3 +608,16 @@ body {
 
 /* Logo (SVG): tek renk currentColor (.fill-logo color'ından), yükseklikle ölçeklenir */
 .fill-logo svg { height: 28px; width: auto; display: block; }
+
+/* Tanıtım modu şeridi (main.tsx): gerçek link bu modda açılmaz */
+.demo-band {
+  position: fixed;
+  inset: auto 0 0 0;
+  padding: 6px 12px;
+  font-size: 12px;
+  text-align: center;
+  background: var(--warning-bg, #fff4d6);
+  color: var(--warning-fg, #6b4e00);
+  border-top: 1px solid var(--warning-border, #f0d48a);
+  z-index: 50;
+}

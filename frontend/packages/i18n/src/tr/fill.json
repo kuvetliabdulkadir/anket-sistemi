@@ -179,5 +179,6 @@
   },
   "preview": {
     "band": "Önizleme — cevaplar kaydedilmez."
-  }
+  },
+  "demoBand": "Tanıtım modu: sunucuya bağlı değil, gösterilen anket örnektir. Gerçek linkler için uygulamayı VITE_API_MODE=live ile başlatın."
 }
