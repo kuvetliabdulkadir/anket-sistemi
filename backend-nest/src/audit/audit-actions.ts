@@ -94,6 +94,9 @@ export const AUDIT_ACTIONS = [
   'template.delete',
   'template.promote',
   'template.update',
+  // --- rapor etiketleri (Faz 2 / 2.10)
+  'reportTag.create',
+  'reportTag.update',
 ] as const;
 
 /** Yazılabilir eylem kodu. Yeni kod önce yukarıdaki listeye eklenir. */

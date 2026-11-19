@@ -767,6 +767,16 @@ export interface SurveyQuestions {
   version_id: Int8;
 }
 
+export interface SurveyReportTags {
+  active: Generated<boolean>;
+  created_at: Generated<Timestamp>;
+  created_by: Int8 | null;
+  id: Generated<Int8>;
+  name: string;
+  tenant_id: Int8;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface SurveySections {
   id: Generated<Int8>;
   sort: number;
@@ -928,6 +938,7 @@ export interface DB {
   "survey.matrix_rows": SurveyMatrixRows;
   "survey.question_options": SurveyQuestionOptions;
   "survey.questions": SurveyQuestions;
+  "survey.report_tags": SurveyReportTags;
   "survey.sections": SurveySections;
   "survey.surveys": SurveySurveys;
   "survey.templates": SurveyTemplates;

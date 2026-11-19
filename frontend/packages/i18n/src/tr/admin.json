@@ -159,6 +159,10 @@
         "unarchive": "Anket arşivden çıkarıldı",
         "delete": "Anket silindi"
       },
+      "reportTag": {
+        "create": "Rapor etiketi eklendi",
+        "update": "Rapor etiketi değiştirildi"
+      },
       "template": {
         "create": "Anket şablonu kaydedildi",
         "update": "Anket şablonu değiştirildi",

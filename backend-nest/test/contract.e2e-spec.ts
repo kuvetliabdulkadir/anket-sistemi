@@ -621,4 +621,19 @@ describe('sözleşme uyumu — anket (Faz 2)', () => {
 
     await sunucu.delete(`/api/templates/${kayit.body.id}`).set('Cookie', oturum).expect(204);
   });
+
+  it('POST/GET /library → LibraryItem; GET /meta/survey → SurveyMeta; /report-tags → ReportTag', async () => {
+    // Aynı soru tekrar gelirse 200 + mevcut kayıt döner: veri temizlenmese de test tekrar çalışır.
+    const soru = { id: 'k1', type: 'short_text', text: 'Sözleşme sorusu' };
+    const oge = await sunucu.post('/api/library').set('Cookie', oturum).send({ question: soru });
+    expect([200, 201]).toContain(oge.status);
+    karsilastir(oge.body, 'surveys.ts', 'LibraryItem');
+    karsilastir((await al('/api/library')).body[0], 'surveys.ts', 'LibraryItem');
+
+    karsilastir((await al('/api/meta/survey')).body, 'surveys.ts', 'SurveyMeta');
+
+    const etiket = await sunucu.post('/api/report-tags').set('Cookie', oturum).send({ name: 'Sözleşme' });
+    expect([201, 422]).toContain(etiket.status);
+    karsilastir((await al('/api/report-tags')).body[0], 'settings.ts', 'ReportTag');
+  });
 });
