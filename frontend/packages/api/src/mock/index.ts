@@ -23,7 +23,7 @@ import { importHandlers } from './handlers/imports';
 import { unitImportHandlers } from './handlers/unitImports';
 import { managerHandlers } from './handlers/managers';
 import { settingsCoreHandlers, settingsHandlers } from './handlers/settings';
-import { categoryAdminHandlers, messageTemplateHandlers, settingsListHandlers } from './handlers/settingsLists';
+import { categoryAdminHandlers, messageTemplateHandlers, reportTagHandlers } from './handlers/settingsLists';
 import { auditHandlers } from './handlers/audit';
 
 export { FILL_SCENARIOS } from './handlers/fill';
@@ -39,8 +39,8 @@ const GROUPS: Array<[string, RequestHandler[]]> = [
   ['me', panelHandlers], // oturum sahibi: /api/me, çıkış
   ['meExtras', panelExtraHandlers], // Bekleyen Anketlerim + bildirimler (backend'de yok)
   ['categories', [...surveyCategoryHandlers, ...categoryAdminHandlers]], // anket kategorileri: seçici + Ayarlar (Faz 2'de gerçek)
-  ['surveys', [...surveyListHandlers, ...surveyHandlers]],
-  ['templates', templateHandlers],
+  ['surveys', [...surveyListHandlers, ...surveyHandlers]], // anketler + soru bankası + /meta/survey (Faz 2'de gerçek)
+  ['templates', templateHandlers], // Faz 2 / 2.9'da gerçek
   ['dashboard', dashboardHandlers],
   ['waves', [...wizardHandlers, ...waveHandlers]], // gönderim sihirbazı + dalgalar
   ['automations', automationHandlers],
@@ -54,7 +54,8 @@ const GROUPS: Array<[string, RequestHandler[]]> = [
   // Faz 1'de gerçek olan iki sekme (Genel, Saklama) ayrı grupta: tek tek canlıya alınabilsin.
   ['settingsCore', settingsCoreHandlers],
   ['messageTemplates', messageTemplateHandlers], // Ayarlar > Mesaj şablonları (Faz 1'de gerçek)
-  ['settings', [...settingsHandlers, ...settingsListHandlers]],
+  ['reportTags', reportTagHandlers], // Ayarlar > Rapor etiketleri (Faz 2 / 2.10'da gerçek)
+  ['settings', settingsHandlers],
   ['audit', auditHandlers],
 ];
 

@@ -41,8 +41,10 @@ function categoryRow(c: (typeof categories)[number]): CategoryAdmin {
   };
 }
 
-export const settingsListHandlers = [
-  /* ---------- Mesaj şablonları ---------- */
+/** Rapor etiketleri. Faz 2 / 2.10'da GERÇEK oldu (backend: modules/surveys/report-tags.*);
+ *  `VITE_LIVE_GROUPS=reportTags` ile ayrı canlıya alınır. */
+export const reportTagHandlers = [
+  /* ---------- Rapor etiketleri ---------- */
   http.get('/api/report-tags', async () => {
     await delay(200);
     return isAdmin() ? HttpResponse.json(reportTags) : forbidden();
@@ -77,7 +79,7 @@ export const settingsListHandlers = [
 /**
  * Mesaj şablonları Faz 1 kapanışında GERÇEK oldu (backend: modules/settings/templates.*).
  * Ayrı grupta duruyor ki `VITE_LIVE_GROUPS=messageTemplates` ile yalnız bu sekme canlıya
- * alınabilsin; rapor etiketleri ve anket kategorileri kendi fazlarını bekliyor.
+ * alınabilsin.
  */
 export const messageTemplateHandlers = [
   http.get('/api/message-templates', async () => {
