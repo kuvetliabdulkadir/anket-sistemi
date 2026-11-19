@@ -21,9 +21,9 @@ import { Injectable } from '@nestjs/common';
 import type { Kysely } from 'kysely';
 import { AuditService } from '../../audit/audit.service.js';
 import type { DB } from '../../db/types.generated.js';
-import type { SessionUser } from '../auth/auth.repository.js';
-import { UnitsRepository } from '../units/units.repository.js';
-import { SyncRepository } from './sync.repository.js';
+import type { SessionUser } from '../auth/repositories/auth.repository.js';
+import { UnitsRepository } from '../units/repositories/units.repository.js';
+import { SyncRepository } from './repositories/sync.repository.js';
 import type { PlannedUnitRow } from './unit-sync.types.js';
 
 /** Uygulama sonucu (sözleşmedeki UnitImportResult). */

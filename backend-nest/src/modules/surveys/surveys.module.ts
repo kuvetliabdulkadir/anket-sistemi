@@ -3,25 +3,25 @@
 // 2.10 soru bankası + rapor etiketleri + /meta/survey.
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
-import { CategoriesController } from './categories.controller.js';
-import { CategoriesRepository } from './categories.repository.js';
-import { CategoriesService } from './categories.service.js';
-import { LibraryController } from './library.controller.js';
-import { LibraryRepository } from './library.repository.js';
-import { LibraryService } from './library.service.js';
-import { ReportTagsController } from './report-tags.controller.js';
-import { ReportTagsRepository } from './report-tags.repository.js';
-import { ReportTagsService } from './report-tags.service.js';
-import { SurveyListController } from './survey-list.controller.js';
-import { SurveyListRepository } from './survey-list.repository.js';
-import { SurveyListService } from './survey-list.service.js';
-import { SurveyMetaController } from './survey-meta.controller.js';
-import { SurveysController } from './surveys.controller.js';
-import { SurveysRepository } from './surveys.repository.js';
-import { SurveysService } from './surveys.service.js';
-import { TemplatesController } from './templates.controller.js';
-import { TemplatesRepository } from './templates.repository.js';
-import { TemplatesService } from './templates.service.js';
+import { CategoriesController } from './controllers/categories.controller.js';
+import { CategoriesRepository } from './repositories/categories.repository.js';
+import { CategoriesService } from './services/categories.service.js';
+import { LibraryController } from './controllers/library.controller.js';
+import { LibraryRepository } from './repositories/library.repository.js';
+import { LibraryService } from './services/library.service.js';
+import { ReportTagsController } from './controllers/report-tags.controller.js';
+import { ReportTagsRepository } from './repositories/report-tags.repository.js';
+import { ReportTagsService } from './services/report-tags.service.js';
+import { SurveyListController } from './controllers/survey-list.controller.js';
+import { SurveyListRepository } from './repositories/survey-list.repository.js';
+import { SurveyListService } from './services/survey-list.service.js';
+import { SurveyMetaController } from './controllers/survey-meta.controller.js';
+import { SurveysController } from './controllers/surveys.controller.js';
+import { SurveysRepository } from './repositories/surveys.repository.js';
+import { SurveysService } from './services/surveys.service.js';
+import { TemplatesController } from './controllers/templates.controller.js';
+import { TemplatesRepository } from './repositories/templates.repository.js';
+import { TemplatesService } from './services/templates.service.js';
 
 @Module({
   imports: [AuthModule],

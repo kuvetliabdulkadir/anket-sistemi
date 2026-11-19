@@ -2,19 +2,19 @@
 // Repository ve guard dışa açılır; /api/me ve Adım 7'deki izin kontrolü bunları kullanır.
 import { Module } from '@nestjs/common';
 import { LoginRateLimitGuard } from '../../common/rate-limit.guard.js';
-import { AuthController } from './auth.controller.js';
-import { AuthRepository } from './auth.repository.js';
-import { AuthService } from './auth.service.js';
-import { PasswordTokenController } from './password-token.controller.js';
-import { PasswordTokenRepository } from './password-token.repository.js';
-import { PasswordTokenService } from './password-token.service.js';
+import { AuthController } from './controllers/auth.controller.js';
+import { AuthRepository } from './repositories/auth.repository.js';
+import { AuthService } from './services/auth.service.js';
+import { PasswordTokenController } from './controllers/password-token.controller.js';
+import { PasswordTokenRepository } from './repositories/password-token.repository.js';
+import { PasswordTokenService } from './services/password-token.service.js';
 import { PermissionGuard } from './permission.guard.js';
-import { PermissionsService } from './permissions.service.js';
+import { PermissionsService } from './services/permissions.service.js';
 import { SessionGuard } from './session.guard.js';
 import { StepUpGuard } from './stepup.guard.js';
-import { TotpController } from './totp.controller.js';
-import { TotpRepository } from './totp.repository.js';
-import { TotpService } from './totp.service.js';
+import { TotpController } from './controllers/totp.controller.js';
+import { TotpRepository } from './repositories/totp.repository.js';
+import { TotpService } from './services/totp.service.js';
 
 @Module({
   controllers: [AuthController, TotpController, PasswordTokenController],

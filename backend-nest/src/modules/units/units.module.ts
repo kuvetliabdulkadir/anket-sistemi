@@ -2,9 +2,9 @@
 // AuthModule'den guard'ları ve PermissionsService'i (kapsam + izin) alır.
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
-import { UnitsController } from './units.controller.js';
-import { UnitsRepository } from './units.repository.js';
-import { UnitsService } from './units.service.js';
+import { UnitsController } from './controllers/units.controller.js';
+import { UnitsRepository } from './repositories/units.repository.js';
+import { UnitsService } from './services/units.service.js';
 
 @Module({
   imports: [AuthModule],

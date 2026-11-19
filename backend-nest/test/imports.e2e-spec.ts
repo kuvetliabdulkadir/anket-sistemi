@@ -19,7 +19,7 @@ import { AppModule } from '../src/app.module.js';
 import { ApiExceptionFilter } from '../src/common/api-exception.filter.js';
 import { LoginRateLimitGuard } from '../src/common/rate-limit.guard.js';
 import { hashPassword } from '../src/modules/auth/password.js';
-import { PeopleCryptoService } from '../src/modules/people/people-crypto.service.js';
+import { PeopleCryptoService } from '../src/modules/people/services/people-crypto.service.js';
 import { cerez, kullaniciYaz, rolYaz } from './helpers/e2e.js';
 
 /** Süper yönetici: kapsam sınırı yok, her izni var. */

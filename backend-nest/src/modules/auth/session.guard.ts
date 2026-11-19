@@ -13,8 +13,8 @@ import {
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { errors } from '../../common/api-error.js';
-import { AuthRepository, type SessionUser } from './auth.repository.js';
-import type { EtkinYetki } from './permissions.service.js';
+import { AuthRepository, type SessionUser } from './repositories/auth.repository.js';
+import type { EtkinYetki } from './services/permissions.service.js';
 import { SESSION_COOKIE } from './cookie.js';
 
 /** Geçici parolalı kullanıcının da girebileceği uçlar (çıkış, parola değiştirme, /me). */

@@ -8,13 +8,13 @@ import { AuthModule } from '../auth/auth.module.js';
 import { PeopleModule } from '../people/people.module.js';
 import { PersonRolesModule } from '../person-roles/person-roles.module.js';
 import { SyncApplyService } from '../sync/apply.js';
-import { SyncRepository } from '../sync/sync.repository.js';
+import { SyncRepository } from '../sync/repositories/sync.repository.js';
 import { UnitApplyService } from '../sync/unit-apply.js';
 import { UnitsModule } from '../units/units.module.js';
-import { ImportsController } from './imports.controller.js';
-import { ImportsService } from './imports.service.js';
-import { UnitImportsController } from './unit-imports.controller.js';
-import { UnitImportsService } from './unit-imports.service.js';
+import { ImportsController } from './controllers/imports.controller.js';
+import { ImportsService } from './services/imports.service.js';
+import { UnitImportsController } from './controllers/unit-imports.controller.js';
+import { UnitImportsService } from './services/unit-imports.service.js';
 
 @Module({
   // PeopleModule: kişi SQL'i ve şifreleme servisi tekrar yazılmıyor, oradan geliyor.

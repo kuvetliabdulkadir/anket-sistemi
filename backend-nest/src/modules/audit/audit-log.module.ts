@@ -2,9 +2,9 @@
 // Yazma tarafı global AuditModule'de (src/audit); burada yalnız okuma ve dışa aktarma var.
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
-import { AuditLogController } from './audit-log.controller.js';
-import { AuditLogRepository } from './audit-log.repository.js';
-import { AuditLogService } from './audit-log.service.js';
+import { AuditLogController } from './controllers/audit-log.controller.js';
+import { AuditLogRepository } from './repositories/audit-log.repository.js';
+import { AuditLogService } from './services/audit-log.service.js';
 
 @Module({
   imports: [AuthModule],

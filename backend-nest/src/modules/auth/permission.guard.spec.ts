@@ -2,9 +2,9 @@
 // Reflector taklit edilir, guard'ın kararı doğrudan ölçülür.
 import { afterEach, describe, expect, it } from 'vitest';
 import { PermissionGuard } from './permission.guard.js';
-import type { PermissionsService } from './permissions.service.js';
+import type { PermissionsService } from './services/permissions.service.js';
 import { buildScope } from './scope.js';
-import type { SessionUser } from './auth.repository.js';
+import type { SessionUser } from './repositories/auth.repository.js';
 
 /** Guard'ın sorduğu izinleri (ve istenirse "yalnız süper yönetici" işaretini) döndüren taklit Reflector. */
 const reflector = (codes: string[] | undefined, superAdmin = false) =>

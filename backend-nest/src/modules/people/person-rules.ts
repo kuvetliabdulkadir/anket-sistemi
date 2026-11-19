@@ -11,7 +11,7 @@
 // kendi karar verir (422 atmak ya da satırı hatalı işaretlemek).
 import { maskPhone, normPhone, phoneLast4 } from '../../common/phone.js';
 import { normRef, squash, titleCase, trLower } from '../../common/text.js';
-import type { PhoneWrite } from './people.repository.js';
+import type { PhoneWrite } from './repositories/people.repository.js';
 import type { PersonType } from './people.types.js';
 
 /** Basit e-posta biçim kontrolü. Tek amacı yazım hatasını yakalamak. */

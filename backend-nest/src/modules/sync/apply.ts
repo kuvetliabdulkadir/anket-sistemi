@@ -19,14 +19,14 @@ import type { Kysely } from 'kysely';
 import { AuditService } from '../../audit/audit.service.js';
 import { ApiError } from '../../common/api-error.js';
 import type { DB } from '../../db/types.generated.js';
-import type { SessionUser } from '../auth/auth.repository.js';
+import type { SessionUser } from '../auth/repositories/auth.repository.js';
 import type { Scope } from '../auth/scope.js';
-import { PeopleCryptoService } from '../people/people-crypto.service.js';
-import { PeopleRepository } from '../people/people.repository.js';
-import { PersonRolesRepository } from '../person-roles/person-roles.repository.js';
+import { PeopleCryptoService } from '../people/services/people-crypto.service.js';
+import { PeopleRepository } from '../people/repositories/people.repository.js';
+import { PersonRolesRepository } from '../person-roles/repositories/person-roles.repository.js';
 import { phoneWrite } from '../people/person-rules.js';
 import type { PersonType } from '../people/people.types.js';
-import { SyncRepository } from './sync.repository.js';
+import { SyncRepository } from './repositories/sync.repository.js';
 import type { ExistingRow, PlannedRow, RowWrite, SyncLookup } from './sync.types.js';
 
 /** "Olası tekrar" satırında kullanıcının kararı. */

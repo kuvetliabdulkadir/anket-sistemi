@@ -7,9 +7,9 @@ import type { AuditService } from '../../audit/audit.service.js';
 import type { AuditAction } from '../../audit/audit-actions.js';
 import { ApiError } from '../../common/api-error.js';
 import type { DB } from '../../db/types.generated.js';
-import type { SessionUser } from '../auth/auth.repository.js';
+import type { SessionUser } from '../auth/repositories/auth.repository.js';
 import type { Scope } from '../auth/scope.js';
-import type { UnitsRepository } from '../units/units.repository.js';
+import type { UnitsRepository } from '../units/repositories/units.repository.js';
 
 export const peopleErrors = {
   /** Yok ya da kapsam dışı. */

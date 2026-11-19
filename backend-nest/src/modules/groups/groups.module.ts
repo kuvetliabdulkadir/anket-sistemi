@@ -9,9 +9,9 @@ import { AuthModule } from '../auth/auth.module.js';
 import { PeopleModule } from '../people/people.module.js';
 import { PersonRolesModule } from '../person-roles/person-roles.module.js';
 import { UnitsModule } from '../units/units.module.js';
-import { GroupsController } from './groups.controller.js';
-import { GroupsRepository } from './groups.repository.js';
-import { GroupsService } from './groups.service.js';
+import { GroupsController } from './controllers/groups.controller.js';
+import { GroupsRepository } from './repositories/groups.repository.js';
+import { GroupsService } from './services/groups.service.js';
 
 @Module({
   imports: [AuthModule, PeopleModule, PersonRolesModule, UnitsModule],

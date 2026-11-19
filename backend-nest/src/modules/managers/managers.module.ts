@@ -3,14 +3,14 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
 import { PersonRolesModule } from '../person-roles/person-roles.module.js';
-import { ManagersController } from './managers.controller.js';
-import { ManagersRepository } from './managers.repository.js';
-import { ManagerTransferRepository } from './manager-transfer.repository.js';
-import { ManagerTransferService } from './manager-transfer.service.js';
-import { ManagersService } from './managers.service.js';
-import { PackagesController } from './packages.controller.js';
-import { PackagesRepository } from './packages.repository.js';
-import { PackagesService } from './packages.service.js';
+import { ManagersController } from './controllers/managers.controller.js';
+import { ManagersRepository } from './repositories/managers.repository.js';
+import { ManagerTransferRepository } from './repositories/manager-transfer.repository.js';
+import { ManagerTransferService } from './services/manager-transfer.service.js';
+import { ManagersService } from './services/managers.service.js';
+import { PackagesController } from './controllers/packages.controller.js';
+import { PackagesRepository } from './repositories/packages.repository.js';
+import { PackagesService } from './services/packages.service.js';
 
 @Module({
   imports: [AuthModule, PersonRolesModule],

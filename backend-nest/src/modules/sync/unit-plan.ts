@@ -12,7 +12,7 @@
 // Eşleştirme sırası: kod varsa kod (kurum genelinde tekil), yoksa üst + ad. İkincisi
 // şart: kurulu sistemde birimlerin çoğunda kod boş, yalnız koda bakan bir aktarım
 // hepsini yeniden oluştururdu.
-import { EN_FAZLA_KADEME } from '../units/units.service.js';
+import { EN_FAZLA_KADEME } from '../units/services/units.service.js';
 import { fold, normRef, squash } from '../../common/text.js';
 import type { PlanCounts, RowError, RowStatus } from './sync.types.js';
 import type {

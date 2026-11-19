@@ -3,9 +3,9 @@
 // kodunu doğrularken kullanacak.
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
-import { PersonRolesController } from './person-roles.controller.js';
-import { PersonRolesRepository } from './person-roles.repository.js';
-import { PersonRolesService } from './person-roles.service.js';
+import { PersonRolesController } from './controllers/person-roles.controller.js';
+import { PersonRolesRepository } from './repositories/person-roles.repository.js';
+import { PersonRolesService } from './services/person-roles.service.js';
 
 @Module({
   imports: [AuthModule],
