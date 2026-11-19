@@ -246,6 +246,10 @@ describe('ilk açılış ve aynı cihaz', () => {
       threshold: 7,
       showReview: true,
     });
+    // Sorular da gelmeli (bölüm → soru, editör kimlikleriyle)
+    expect(res.body.survey.sections).toEqual([
+      { id: 's1', title: 'Bölüm', questions: [{ id: 'k1', type: 'scale', text: 'Memnun musunuz?' }] },
+    ]);
     const satir = ([] as string[])
       .concat(res.headers['set-cookie'] ?? [])
       .find((x) => x.startsWith('anket_fill='))!;
