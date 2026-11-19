@@ -8,13 +8,14 @@ import type { SurveySummary } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, EmptyState, Modal, Skeleton } from '@anket/ui';
 import { SaveTemplateModal } from '../surveys/editor/SaveTemplateModal';
-import { useMySurveys } from '../surveys/queries';
+import { useCategories, useMySurveys } from '../surveys/queries';
 import { StatusBadge } from '../surveys/StatusBadge';
 
 export function NewTemplateModal({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
   const { t } = useTranslation('panel');
   const navigate = useNavigate();
   const { data, isLoading } = useMySurveys();
+  const { data: cats = [] } = useCategories();
   const [picked, setPicked] = useState<SurveySummary | null>(null);
 
   const close = () => {
@@ -41,6 +42,12 @@ export function NewTemplateModal({ open, onClose, onDone }: { open: boolean; onC
               {data.map((s) => (
                 <li key={s.id}>
                   <button type="button" className="pick-row" onClick={() => setPicked(s)}>
+                    {/* Kategori şeridi: satırın sol boşluğunu da o verir (Yeni anket → Kopyala ile aynı görünüm) */}
+                    <span
+                      className="pick-row__stripe"
+                      style={{ background: cats.find((c) => c.id === s.categoryId)?.color }}
+                      aria-hidden="true"
+                    />
                     <span className="pick-row__main">
                       <span className="pick-row__title">{s.title}</span>
                       <span className="pick-row__meta">
