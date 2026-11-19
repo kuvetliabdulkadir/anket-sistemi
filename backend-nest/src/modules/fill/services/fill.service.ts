@@ -9,6 +9,7 @@ import { Injectable } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { tokenHash } from '../../messaging/lib/invite-link.js';
 import { InviteTokenService } from '../../messaging/services/invite-token.service.js';
+import { FillDraftService, type Taslak } from './fill-draft.service.js';
 import {
   anketGorunumu,
   linkDurumu,
@@ -27,6 +28,7 @@ export interface CozumSonucu {
   body: {
     status: FillStatus;
     survey?: ReturnType<typeof anketGorunumu>;
+    draft?: Taslak;
     opensAt?: string;
     closedAt?: string;
     phoneLast4?: string;
@@ -40,6 +42,7 @@ export class FillService {
   constructor(
     private readonly repo: FillRepository,
     private readonly tokens: InviteTokenService,
+    private readonly drafts: FillDraftService,
   ) {}
 
   /** Çerez bozuksa yok sayılır (dışarıdan uydurma değerle eşleşme denenmesin). */
@@ -117,14 +120,19 @@ export class FillService {
             ? this.resolve(token, gizli, 1)
             : { body: { status: 'invalid' } };
         await this.repo.markOpened(davet.invitation_id);
-        return { body: this.acik(davet), yeniCerez: cerez ? undefined : gizli };
+        return {
+          body: await this.acik(davet),
+          yeniCerez: cerez ? undefined : gizli,
+        };
       }
     }
     await this.repo.markOpened(davet.invitation_id);
-    return { body: this.acik(davet) };
+    return { body: await this.acik(davet) };
   }
 
-  private acik(d: DavetSatiri): CozumSonucu['body'] {
+  /** Açık anket + varsa yarım cevap (kaldığı yerden devam). */
+  private async acik(d: DavetSatiri): Promise<CozumSonucu['body']> {
+    const draft = await this.drafts.read(d.invitation_id, d.version_id);
     return {
       status: 'ok',
       survey: anketGorunumu(d.survey_title, d.definition ?? {}, {
@@ -132,6 +140,7 @@ export class FillService {
         minGroup: d.min_group,
         closesAt: d.closes_at,
       }),
+      ...(draft ? { draft } : {}),
     };
   }
 }

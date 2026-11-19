@@ -5,6 +5,7 @@ import {
   Body,
   Controller,
   Get,
+  Put,
   HttpCode,
   HttpStatus,
   Param,
@@ -12,11 +13,25 @@ import {
   Req,
   Res,
 } from '@nestjs/common';
-import { IsString, MaxLength } from 'class-validator';
+import {
+  IsInt,
+  IsObject,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import { ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
+import { FillDraftService } from '../services/fill-draft.service.js';
 import { FillLeaseService } from '../services/fill-lease.service.js';
 import { FillService } from '../services/fill.service.js';
+
+class DraftDto {
+  @IsObject() answers!: Record<string, unknown>;
+  @IsObject() other!: Record<string, string>;
+  @IsInt() @Min(0) @Max(10_000) position!: number;
+}
 
 class HeartbeatDto {
   @IsString() @MaxLength(64) leaseId!: string;
@@ -38,6 +53,7 @@ export class FillController {
   constructor(
     private readonly service: FillService,
     private readonly lease: FillLeaseService,
+    private readonly draft: FillDraftService,
   ) {}
 
   /** Linkin durumu ve anketi. İlk açılışta cihaza çerez verilir, link bu cihaza bağlanır. */
@@ -87,5 +103,18 @@ export class FillController {
       req.cookies?.[FILL_COOKIE],
       body.leaseId,
     );
+  }
+
+  /** Yarım cevabı kaydeder (sunucuda davete özel anahtarla şifreli). */
+  @Put(':token/draft')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  saveDraft(
+    @Param('token') token: string,
+    @Body() body: DraftDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    guvenliBasliklar(res);
+    return this.draft.save(token, req.cookies?.[FILL_COOKIE], body);
   }
 }

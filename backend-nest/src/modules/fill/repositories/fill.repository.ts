@@ -176,4 +176,62 @@ export class FillRepository {
     `.execute(this.db);
     return Number(r.numAffectedRows ?? 0) === 1;
   }
+
+  /* ---------- yarım cevap (3.9c) ---------- */
+
+  async draftKey(invitationId: string): Promise<Buffer | null> {
+    const { rows } = await sql<{ k: Buffer | null }>`
+      SELECT draft_key_enc AS k FROM dist.invitations WHERE id = ${invitationId}::bigint
+    `.execute(this.db);
+    return rows[0]?.k ?? null;
+  }
+
+  /** Anahtar boşsa yazar; her durumda geçerli (kazanan) anahtarı döner. */
+  async setDraftKeyIfEmpty(
+    invitationId: string,
+    sarili: Buffer,
+  ): Promise<Buffer> {
+    const { rows } = await sql<{ k: Buffer }>`
+      UPDATE dist.invitations SET draft_key_enc = coalesce(draft_key_enc, ${sarili})
+       WHERE id = ${invitationId}::bigint RETURNING draft_key_enc AS k
+    `.execute(this.db);
+    return rows[0]!.k;
+  }
+
+  /** Taslak yazılır; ilk kayıtta davet "başladı" olur (anonimde de tutulur, gösterilmez — K5). */
+  async saveDraft(v: {
+    invitationId: string;
+    versionId: string;
+    ct: Buffer;
+    answered: number;
+    expiresAt: Date;
+  }): Promise<void> {
+    await this.db.transaction().execute(async (trx) => {
+      await sql`
+        INSERT INTO resp.drafts (invitation_id, version_id, answers_ct, answered_ct, expires_at)
+        VALUES (${v.invitationId}::bigint, ${v.versionId}::bigint, ${v.ct}, ${v.answered}, ${v.expiresAt})
+        ON CONFLICT (invitation_id) DO UPDATE
+           SET version_id = EXCLUDED.version_id, answers_ct = EXCLUDED.answers_ct,
+               answered_ct = EXCLUDED.answered_ct, rev = resp.drafts.rev + 1,
+               updated_at = now(), expires_at = EXCLUDED.expires_at
+      `.execute(trx);
+      await sql`
+        UPDATE dist.invitations
+           SET started_at = coalesce(started_at, now()),
+               progress_state = CASE WHEN progress_state IN ('none', 'opened')
+                                     THEN 'started'::dist.progress_state ELSE progress_state END
+         WHERE id = ${v.invitationId}::bigint
+      `.execute(trx);
+    });
+  }
+
+  async getDraft(
+    invitationId: string,
+  ): Promise<{ version_id: string; answers_ct: Buffer } | null> {
+    const { rows } = await sql<{ version_id: string; answers_ct: Buffer }>`
+      SELECT version_id::text AS version_id, answers_ct FROM resp.drafts
+       WHERE invitation_id = ${invitationId}::bigint AND expires_at > now()
+    `.execute(this.db);
+    return rows[0] ?? null;
+  }
 }

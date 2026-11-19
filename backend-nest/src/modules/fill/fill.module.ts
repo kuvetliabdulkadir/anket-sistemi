@@ -8,18 +8,26 @@
 //   services/fill.service.ts       link açma (GET)
 //   services/fill-auth.service.ts  diğer uçların ortak yetkisi (token + çerez), hata kodları
 //   services/fill-lease.service.ts tek cihaz kilidi
+//   services/fill-draft.service.ts yarım cevap (davete özel anahtarla şifreli)
 //   controllers/fill.controller.ts /api/f/:token …, cihaz çerezi
 import { Module } from '@nestjs/common';
 import { MessagingModule } from '../messaging/messaging.module.js';
 import { FillController } from './controllers/fill.controller.js';
 import { FillRepository } from './repositories/fill.repository.js';
 import { FillAuthService } from './services/fill-auth.service.js';
+import { FillDraftService } from './services/fill-draft.service.js';
 import { FillLeaseService } from './services/fill-lease.service.js';
 import { FillService } from './services/fill.service.js';
 
 @Module({
   imports: [MessagingModule],
   controllers: [FillController],
-  providers: [FillRepository, FillService, FillAuthService, FillLeaseService],
+  providers: [
+    FillRepository,
+    FillService,
+    FillAuthService,
+    FillLeaseService,
+    FillDraftService,
+  ],
 })
 export class FillModule {}
