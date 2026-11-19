@@ -1,5 +1,5 @@
 // Uygulama açılışı: güvenlik başlıkları, çerez okuma, CORS, /api öneki ve DTO doğrulama.
-// Panel ve anket ayrı alan adlarında (Karar 13), bu yüzden CORS listesi ortamdan okunur.
+// Panel ve doldurma ekranı aynı alan adında (/f yolu, karar 18 Kasım); CORS listesi ortamdan okunur.
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationPipe, Logger } from '@nestjs/common';

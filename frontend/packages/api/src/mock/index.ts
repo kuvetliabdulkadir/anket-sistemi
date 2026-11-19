@@ -87,5 +87,7 @@ export async function startMockApi(opts: StartOptions = {}) {
   await worker.start({
     onUnhandledRequest: 'bypass', // yazı tipi gibi API dışı istekleri ve canlı uçları karıştırma
     quiet: true,
+    // Uygulama alt yolda yayınlanabilir (doldurma: /f/): çalışan dosyası taban adresten yüklenir
+    serviceWorker: { url: `${import.meta.env.BASE_URL}mockServiceWorker.js` },
   });
 }
