@@ -89,6 +89,11 @@ export const AUDIT_ACTIONS = [
   'surveyCategory.deactivate',
   'surveyCategory.merge',
   'surveyCategory.update',
+  // --- şablonlar (Faz 2 / 2.9)
+  'template.create',
+  'template.delete',
+  'template.promote',
+  'template.update',
 ] as const;
 
 /** Yazılabilir eylem kodu. Yeni kod önce yukarıdaki listeye eklenir. */

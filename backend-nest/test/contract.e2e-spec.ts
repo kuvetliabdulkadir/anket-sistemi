@@ -599,4 +599,26 @@ describe('sözleşme uyumu — anket (Faz 2)', () => {
     const res = await al(`/api/surveys/${olusan.body.id}`);
     karsilastir(res.body, 'surveys.ts', 'SurveyDraft');
   });
+
+  it('POST /templates, GET /templates → TemplateSummary; GET /templates/:id → TemplateDetail', async () => {
+    const anket = await sunucu
+      .post('/api/surveys')
+      .set('Cookie', oturum)
+      .send({ title: 'Sözleşme Şablon Kaynağı', categoryId: null, source: { kind: 'blank' } })
+      .expect(201);
+    // Bu dosya veriyi temizlemiyor: ad her çalıştırmada farklı, şablon sonda silinir.
+    const kayit = await sunucu
+      .post('/api/templates')
+      .set('Cookie', oturum)
+      .send({ surveyId: anket.body.id, name: `Sözleşme Şablonu ${Date.now()}`, description: '', categoryId: null })
+      .expect(201);
+    karsilastir(kayit.body, 'surveys.ts', 'TemplateSummary');
+
+    const liste = await al('/api/templates');
+    karsilastir(liste.body[0], 'surveys.ts', 'TemplateSummary');
+    const detay = await al(`/api/templates/${kayit.body.id}`);
+    karsilastir(detay.body, 'surveys.ts', 'TemplateDetail');
+
+    await sunucu.delete(`/api/templates/${kayit.body.id}`).set('Cookie', oturum).expect(204);
+  });
 });

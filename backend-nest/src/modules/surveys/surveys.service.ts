@@ -19,10 +19,11 @@ import { ESIK_EN_AZ, ESIK_TAVANI } from '../../common/privacy-limits.js';
 import { squash } from '../../common/text.js';
 import type { SessionUser } from '../auth/auth.repository.js';
 import type { CreateSurveyDto, DraftDto } from './dto/survey.dto.js';
-import { bosBelge, durumAdi, etagCoz, etagOf, type SurveyDoc, type SurveyStatus } from './survey-doc.js';
+import { belgeOf, bosBelge, durumAdi, etagCoz, etagOf, type SurveyDoc, type SurveyStatus } from './survey-doc.js';
 import { belgeOzeti, yayinPlani } from './survey-publish.js';
 import { sorunlar, yapiHatasi } from './survey-validate.js';
 import { SurveysRepository, type SurveyRow } from './surveys.repository.js';
+import { TemplatesRepository } from './templates.repository.js';
 
 const EN_UZUN_BASLIK = 200;
 /** Belgenin JSON hâli en çok bu kadar olabilir (veritabanını ve editörü korumak için). */
@@ -37,7 +38,7 @@ const surveyErrors = {
   /** Yayın öncesi kontrolde hata var: ilk sorunun kodu ve toplam hata sayısı. */
   invalid: (issue: string, count: number) =>
     new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'SURVEY_INVALID', { issue, count: String(count) }),
-  // Şablon (2.9) ve Excel (2.8) kaynakları kendi adımlarında gelecek; o zamana kadar bulunamaz.
+  // Excel kaynağı (2.8) ertelendi: her zaman bulunamaz.
   templateNotFound: () => new ApiError(HttpStatus.NOT_FOUND, 'TEMPLATE_NOT_FOUND'),
   importNotFound: () => new ApiError(HttpStatus.NOT_FOUND, 'IMPORT_NOT_FOUND'),
 };
@@ -58,6 +59,7 @@ export interface SurveyDraft extends SurveyDoc {
 export class SurveysService {
   constructor(
     private readonly repo: SurveysRepository,
+    private readonly templates: TemplatesRepository,
     private readonly audit: AuditService,
   ) {}
 
@@ -77,8 +79,13 @@ export class SurveysService {
         doc = structuredClone(belgeOf(kaynak));
         break;
       }
-      case 'template':
-        throw surveyErrors.templateNotFound();
+      case 'template': {
+        // Görünür şablon (kurumsal ya da kendi); içerik ankete kopyalanır (2.9).
+        const sablon = await this.templates.visible(user.tenantId, user.userId, dto.source.templateId ?? '');
+        if (!sablon) throw surveyErrors.templateNotFound();
+        doc = structuredClone(sablon.definition);
+        break;
+      }
       case 'import':
         // Excel'den soru aktarma ertelendi (2.8, 19 Kasım); panel bu kaynağı göstermiyor.
         throw surveyErrors.importNotFound();
@@ -248,11 +255,6 @@ export class SurveysService {
     if (!(await this.repo.aktifKategori(tenantId, id))) throw surveyErrors.validation({ categoryId: 'invalid' });
     return id;
   }
-}
-
-/** Açık sürümün belgesi: taslaksa çalışma kopyası, yayındaysa değişmez anlık görüntü. */
-function belgeOf(r: SurveyRow): SurveyDoc {
-  return (r.version_state === 'draft' ? r.draft_doc : r.definition) ?? bosBelge();
 }
 
 function taslakOf(r: SurveyRow): SurveyDraft {

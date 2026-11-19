@@ -801,6 +801,7 @@ export interface SurveyTemplates {
   suggested_audience: string | null;
   suggested_mode: Generated<SurveyPrivacyMode>;
   tenant_id: Int8 | null;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface SurveyThemes {

@@ -159,6 +159,12 @@
         "unarchive": "Anket arşivden çıkarıldı",
         "delete": "Anket silindi"
       },
+      "template": {
+        "create": "Anket şablonu kaydedildi",
+        "update": "Anket şablonu değiştirildi",
+        "delete": "Anket şablonu silindi",
+        "promote": "Şablon kurumsal yapıldı"
+      },
       "surveyCategory": {
         "create": "Anket kategorisi eklendi",
         "update": "Kategori değiştirildi",
