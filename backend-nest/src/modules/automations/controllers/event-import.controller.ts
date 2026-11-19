@@ -9,7 +9,14 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { ArrayMaxSize, IsArray, IsString, MaxLength } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 import type { Request } from 'express';
 import { istekIp } from '../../../common/http/request-ip.js';
 import { CurrentUser } from '../../auth/guards/current-user.decorator.js';
@@ -24,6 +31,8 @@ class EventImportDto {
   @IsString() @MaxLength(40) eventType!: string;
   /** Satırlar tek tek serviste denetlenir (hatalı satır reddedilmez, sebebiyle atlanır). */
   @IsArray() @ArrayMaxSize(20_000) rows!: OlaySatirGirdisi[];
+  /** true: yalnız geçmiş olarak kaydet (sayılır, anket gönderilmez — K17). */
+  @IsOptional() @IsBoolean() historyOnly?: boolean;
 }
 
 @Controller('settings/events')
@@ -39,6 +48,12 @@ export class EventImportController {
     @Body() b: EventImportDto,
     @Req() req: Request,
   ) {
-    return this.service.import(user, b.eventType, b.rows, istekIp(req));
+    return this.service.import(
+      user,
+      b.eventType,
+      b.rows,
+      istekIp(req),
+      b.historyOnly === true,
+    );
   }
 }

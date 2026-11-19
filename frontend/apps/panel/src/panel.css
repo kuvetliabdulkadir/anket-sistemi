@@ -1028,3 +1028,12 @@ a { text-decoration: none; }
 @media (max-width: 480px) {
   .authp__codes { grid-template-columns: 1fr; }
 }
+
+/* Satır içi onay kutusu + metin (kural sihirbazı "kaçıncı olay", olay içe aktarma "yalnız geçmiş") */
+.wz-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  cursor: pointer;
+}

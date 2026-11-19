@@ -75,7 +75,7 @@ export class EventsRepository {
     name: string;
     dealerId: string | null;
     category: string | null;
-    source: 'import' | 'test';
+    source: 'import' | 'history' | 'test';
     userId: string;
   }): Promise<string | null> {
     const { rows } = await sql<{ id: string }>`
@@ -214,6 +214,26 @@ export class EventsRepository {
          AND coalesce(w.opens_at, w.created_at) > now() - make_interval(days => ${gun}) LIMIT 1
     `.execute(trx);
     return rows.length > 0;
+  }
+
+  /**
+   * Bu kişinin bu olaydan ÖNCE aynı türde kaç olayı var (K17: kaçıncı tekrar). Sıra olay tarihine
+   * göre; aynı gün içinde kayıt sırasına göre. Test olayları sayılmaz.
+   */
+  async previousCount(
+    trx: Kysely<DB>,
+    e: OlayKaydi,
+    o: { withinDays: number | null; sameCategory: boolean },
+  ): Promise<number> {
+    const { rows } = await sql<{ n: number }>`
+      SELECT count(*)::int AS n FROM dist.automation_events x
+       WHERE x.tenant_id = ${e.tenant_id}::bigint AND x.event_type = ${e.event_type}
+         AND x.phone_bidx = ${e.phone_bidx} AND x.source <> 'test' AND x.id <> ${e.id}::bigint
+         AND (x.occurred_on < ${e.occurred_on}::date OR (x.occurred_on = ${e.occurred_on}::date AND x.id < ${e.id}::bigint))
+         AND (${o.withinDays}::int IS NULL OR x.occurred_on >= ${e.occurred_on}::date - ${o.withinDays}::int)
+         AND (NOT ${o.sameCategory} OR x.category IS NOT DISTINCT FROM ${e.category})
+    `.execute(trx);
+    return rows[0]?.n ?? 0;
   }
 
   async skip(

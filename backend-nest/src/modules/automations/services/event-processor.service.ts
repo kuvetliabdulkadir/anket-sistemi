@@ -4,11 +4,17 @@
 //
 // Sıra (ilk tutan sebep yazılır):
 //   kural duraklatılmış → paused        olay geçerlilik aralığı / birim / işlem türü dışında → filter
-//   olayda telefon yok → no_phone        kişi yok ve "oluştur" kapalı → filter
+//   olayda telefon yok → no_phone        kaçıncı tekrar aralık dışı (K17) → filter
+//   kişi yok ve "oluştur" kapalı → filter
 //   kişi kuralın kitlesinde değil → filter   kişi pasif ya da SMS izni yok → no_consent
 //   bu kuraldan son N günde davet aldı → frequency   son N günde başka anket aldı → recent
 import { Injectable, Logger } from '@nestjs/common';
-import { gecerliMi, gonderimAni, type RuleConfig } from '../lib/rule-rules.js';
+import {
+  gecerliMi,
+  gonderimAni,
+  siraUygun,
+  type RuleConfig,
+} from '../lib/rule-rules.js';
 import {
   EventsRepository,
   type IslenecekKural,
@@ -80,6 +86,16 @@ export class EventProcessorService {
       }
       if (c.category && e.category !== c.category) return atla('filter');
       if (!e.phone_bidx) return atla('no_phone');
+      // Kaçıncı tekrar (K17): ör. yalnız ilk alışveriş; aralık dışıysa süzgece uymadı
+      if (
+        c.occurrence &&
+        !siraUygun(
+          await this.repo.previousCount(trx, e, c.occurrence),
+          c.occurrence,
+        )
+      ) {
+        return atla('filter');
+      }
 
       let kisi = await this.repo.personByPhone(trx, e.tenant_id, e.phone_bidx);
       if (!kisi) {

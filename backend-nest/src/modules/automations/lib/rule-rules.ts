@@ -69,6 +69,17 @@ export interface RuleConfig {
   smsText: string;
   whatsapp: boolean;
   followUp: { enabled: boolean; npsMax: number; scaleMax: number };
+  /**
+   * Olayın kişideki kaçıncı tekrarı (K17): null = hepsi. min/max dahil (max null = üst sınır yok).
+   * withinDays: yalnız son N gün içindeki önceki olaylar sayılır; sameCategory: yalnız aynı işlem türü.
+   * Ör. yalnız ilk alışveriş {min:1,max:1}; tekrar edenler {min:2,max:null}.
+   */
+  occurrence: {
+    min: number;
+    max: number | null;
+    withinDays: number | null;
+    sameCategory: boolean;
+  } | null;
 }
 
 export function varsayilanKural(): RuleConfig {
@@ -92,6 +103,7 @@ export function varsayilanKural(): RuleConfig {
       'Merhaba {ad}, alışverişiniz için kısa anketimize katılır mısınız? {link}',
     whatsapp: false,
     followUp: { enabled: true, npsMax: 6, scaleMax: 2 },
+    occurrence: null,
   };
 }
 
@@ -148,6 +160,16 @@ export function kuralHatasi(
   if (c.reminder?.enabled && c.reminder.afterDays >= c.linkDays)
     return { reminder: 'range' };
   if ((c.smsText ?? '').length > 1000) return { smsText: 'tooLong' };
+  const o = c.occurrence;
+  if (o) {
+    const ok =
+      typeof o === 'object' &&
+      tamSayi(o.min, 1, 1000) &&
+      (o.max === null || (tamSayi(o.max, 1, 1000) && o.max >= o.min)) &&
+      (o.withinDays === null || tamSayi(o.withinDays, 1, 3650)) &&
+      typeof o.sameCategory === 'boolean';
+    if (!ok) return { occurrence: 'range' };
+  }
   if (etkin && !c.smsText?.includes('{link}')) return { smsText: 'link' };
   return null;
 }
@@ -192,6 +214,16 @@ export function gonderimAni(
 }
 
 /** Olay tarihi kuralın geçerlilik aralığında mı (YYYY-AA-GG, iki uç dahil). */
+/** Kişinin bu olaydaki sırası (önceki olay sayısı + 1) kuralın aralığına uyuyor mu. */
+export function siraUygun(
+  onceki: number,
+  o: RuleConfig['occurrence'],
+): boolean {
+  if (!o) return true;
+  const sira = onceki + 1;
+  return sira >= o.min && (o.max === null || sira <= o.max);
+}
+
 export function gecerliMi(
   olayGunu: string,
   c: Pick<RuleConfig, 'validFrom' | 'validTo'>,

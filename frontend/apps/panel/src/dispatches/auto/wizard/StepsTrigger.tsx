@@ -9,6 +9,7 @@ import { Field } from '@anket/ui';
 import { Note, RadioCard } from '../../../components/formBits';
 import { useDebounced } from '../../../hooks/useDebounced';
 import { UnitTree } from '../../wizard/audience/UnitTree';
+import { OccurrenceField } from './OccurrenceField';
 
 interface StepProps {
   c: RuleConfig;
@@ -74,6 +75,8 @@ export function StepTrigger({ c, onChange, meta, scope }: StepProps & { meta: Au
           <UnitTree units={scope.units} selected={c.units} cascade label={t('auto.w.units')} onToggle={toggle} />
         </div>
       )}
+
+      <OccurrenceField c={c} hasCategories={!!ev?.categories.length} onChange={onChange} />
 
       <h3 className="wz-sub">{t('auto.w.missing')}</h3>
       <div className="radio-cards" role="radiogroup" aria-label={t('auto.w.missing')}>

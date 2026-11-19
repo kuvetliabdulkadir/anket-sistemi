@@ -31,13 +31,14 @@ export function EventImport() {
   const meta = useQuery({ queryKey: ['automations', 'meta'], queryFn: automationsApi.meta });
   const input = useRef<HTMLInputElement>(null);
   const [eventType, setEventType] = useState('');
+  const [history, setHistory] = useState(false); // yalnız geçmiş olarak kaydet (K17)
   const [file, setFile] = useState<{ name: string; header: string[]; rows: string[][] } | null>(null);
   const [map, setMap] = useState<Record<Col, number>>({ phone: -1, name: -1, dealer: -1, date: -1 });
   const [readErr, setReadErr] = useState<string | null>(null);
   const send = useMutation({
     mutationFn: () => settingsApi.importEvents(eventType, file!.rows.map((r) => ({
       phone: r[map.phone] ?? '', name: map.name >= 0 ? r[map.name] ?? '' : '', dealer: map.dealer >= 0 ? r[map.dealer] ?? '' : '', date: toIso(r[map.date] ?? ''),
-    }))),
+    })), history),
   });
 
   async function pick(f: File | undefined) {
@@ -109,6 +110,11 @@ export function EventImport() {
           </div>
         </fieldset>
       )}
+      <label className="wz-check">
+        <input type="checkbox" checked={history} onChange={(e) => setHistory(e.target.checked)} />
+        <span>{t('set.ev.history')}</span>
+      </label>
+      <p className="muted small">{t('set.ev.historyHint')}</p>
       {send.isError && <Note tone="error">{t('set.err.save')}</Note>}
       <div className="setbtns">
         <Button disabled={!ready} loading={send.isPending} onClick={() => send.mutate()}>{file ? t('set.ev.send', { count: file.rows.length }) : t('set.ev.sendEmpty')}</Button>

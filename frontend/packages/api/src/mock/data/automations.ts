@@ -45,6 +45,7 @@ export const defaultConfig = (): RuleConfig => ({
   frequencyDays: 30, recentDays: 7, linkDays: 7, reminder: { enabled: true, afterDays: 2 },
   smsText: DEFAULT_SMS.replace('{anket_adi} anketimize', '{bayi_adi} alışverişiniz için kısa anketimize'), whatsapp: false,
   followUp: { enabled: true, npsMax: 6, scaleMax: 2 },
+  occurrence: null, // hepsi (K17)
 });
 
 const HOUR = 3600000;

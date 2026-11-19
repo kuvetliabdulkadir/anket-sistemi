@@ -1434,7 +1434,19 @@
       "sumNoFrequency": "sıklık sınırı olmadan",
       "sumReminder": "{count} gün sonra bir kez",
       "sumFollowUp": "Açık (müşteri izniyle)",
-      "off": "Kapalı"
+      "off": "Kapalı",
+      "occ": "Kaçıncı olayda gönderilsin",
+      "occHint": "Kişinin bu olaydaki sırası olay tarihine göre sayılır (ör. ilk alışveriş, 3. servis).",
+      "occAll": "Hepsi",
+      "occFirst": "Yalnız ilk kez",
+      "occRepeat": "Tekrar edenler (2. ve sonrası)",
+      "occCustom": "Özel aralık",
+      "occMin": "En az kaçıncı",
+      "occMax": "En çok kaçıncı",
+      "occMaxHint": "Boş bırakılırsa üst sınır yok.",
+      "occWithin": "Yalnız son kaç gün sayılsın",
+      "occWithinHint": "Boş bırakılırsa tüm geçmiş sayılır.",
+      "occSameCategory": "Yalnız aynı işlem türü sayılsın"
     },
     "result": {
       "planned": "Davet planlandı",

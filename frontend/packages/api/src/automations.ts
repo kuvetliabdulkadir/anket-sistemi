@@ -43,6 +43,11 @@ export interface RuleConfig {
   smsText: string;
   whatsapp: boolean;
   followUp: { enabled: boolean; npsMax: number; scaleMax: number }; // düşük puan süzgeci varsayılanı
+  /**
+   * Kişinin bu olaydaki kaçıncı tekrarı (K17): null = hepsi. Ör. yalnız ilk alışveriş {min:1,max:1}.
+   * withinDays: yalnız son N gündeki olaylar sayılır; sameCategory: yalnız aynı işlem türü.
+   */
+  occurrence: { min: number; max: number | null; withinDays: number | null; sameCategory: boolean } | null;
 }
 
 export interface RuleSummary {

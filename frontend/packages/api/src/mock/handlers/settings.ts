@@ -118,7 +118,7 @@ export const eventImportHandlers = [
   http.post('/api/settings/events/import', async ({ request }) => {
     await delay(700);
     if (!isAdmin()) return forbidden();
-    const { eventType, rows } = (await request.json()) as { eventType: string; rows: EventImportRow[] };
+    const { eventType, rows, historyOnly } = (await request.json()) as { eventType: string; rows: EventImportRow[]; historyOnly?: boolean };
     const ev = EVENTS.find((e) => e.type === eventType);
     if (!ev) return invalid({ eventType: 'required' });
     const dealers = units.filter((u) => u.type === 'dealer' && u.active);
@@ -138,7 +138,8 @@ export const eventImportHandlers = [
       else { seen.add(phone + date); accepted.push({ phone, name: r.name.trim() || '—', dealer: dealer?.name ?? '—', dealerId: dealer?.id ?? '', date }); }
     });
     res.accepted = accepted.length;
-    const active = rules.filter((x) => x.status === 'active' && x.config.eventType === eventType);
+    // Geçmiş yükleme (K17): olaylar sayılır ama kurala uygulanmaz
+    const active = historyOnly ? [] : rules.filter((x) => x.status === 'active' && x.config.eventType === eventType);
     res.matchedRules = active.length;
     active.forEach((rule) => {
       const rows2: EventLogRow[] = accepted

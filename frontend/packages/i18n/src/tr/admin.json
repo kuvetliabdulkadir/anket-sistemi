@@ -821,7 +821,9 @@
       "matched": "{count, plural, one {# aktif kural bu olayları işleyecek.} other {# aktif kural bu olayları işleyecek.}}",
       "noRule": "Bu olay türünü dinleyen aktif kural yok; olaylar kayda alındı ama davet oluşmaz.",
       "toRules": "Otomatik gönderimlere git",
-      "again": "Başka dosya yükle"
+      "again": "Başka dosya yükle",
+      "history": "Yalnız geçmiş olarak kaydet (anket gönderilmez)",
+      "historyHint": "Başlarken eski kayıtları bir kez bu seçenekle yükleyin: sistem kimin kaçıncı kez geldiğini öğrenir, kimseye SMS gitmez."
     },
     "ret": {
       "title": "Saklama süreleri",

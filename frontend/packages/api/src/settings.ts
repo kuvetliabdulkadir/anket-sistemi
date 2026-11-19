@@ -126,8 +126,9 @@ export const settingsApi = {
   saveRetention: (body: RetentionSettings) => apiFetch<RetentionSettings>('/settings/retention', { method: 'PUT', body }),
   upcomingPurges: () => apiFetch<UpcomingPurge[]>('/settings/retention/upcoming'),
 
-  importEvents: (eventType: string, rows: EventImportRow[]) =>
-    apiFetch<EventImportResult>('/settings/events/import', { method: 'POST', body: { eventType, rows } }),
+  /** historyOnly: yalnız geçmiş olarak kaydet — olay sayılır (kaçıncı tekrar, K17) ama anket gönderilmez */
+  importEvents: (eventType: string, rows: EventImportRow[], historyOnly = false) =>
+    apiFetch<EventImportResult>('/settings/events/import', { method: 'POST', body: { eventType, rows, historyOnly } }),
 };
 
 export const messageTemplatesApi = {

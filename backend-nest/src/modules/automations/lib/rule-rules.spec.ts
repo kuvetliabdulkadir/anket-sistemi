@@ -5,6 +5,7 @@ import {
   gecerliMi,
   gonderimAni,
   kuralHatasi,
+  siraUygun,
   varsayilanKural,
   type RuleConfig,
 } from './rule-rules.js';
@@ -163,5 +164,56 @@ describe('çakışma', () => {
         { id: '2', status: 'active', eventType: 'sale_completed', units: [] },
       ]),
     ).toBe(false);
+  });
+});
+
+describe('kaçıncı tekrar (K17)', () => {
+  it('aralık: ilk, tekrar edenler, özel aralık; ayar yoksa hepsi', () => {
+    const ilk = { min: 1, max: 1, withinDays: null, sameCategory: false };
+    expect([0, 1].map((n) => siraUygun(n, ilk))).toEqual([true, false]);
+    const tekrar = { min: 2, max: null, withinDays: null, sameCategory: false };
+    expect([0, 1, 9].map((n) => siraUygun(n, tekrar))).toEqual([
+      false,
+      true,
+      true,
+    ]);
+    const aralik = { min: 3, max: 5, withinDays: 365, sameCategory: true };
+    expect([1, 2, 4, 5].map((n) => siraUygun(n, aralik))).toEqual([
+      false,
+      true,
+      true,
+      false,
+    ]);
+    expect(siraUygun(7, null)).toBe(true);
+  });
+  it('doğrulama', () => {
+    expect(
+      kuralHatasi(
+        k({
+          occurrence: { min: 2, max: 1, withinDays: null, sameCategory: false },
+        }),
+        false,
+      ),
+    ).toEqual({
+      occurrence: 'range',
+    });
+    expect(
+      kuralHatasi(
+        k({
+          occurrence: { min: 1, max: null, withinDays: 0, sameCategory: false },
+        }),
+        false,
+      ),
+    ).toEqual({
+      occurrence: 'range',
+    });
+    expect(
+      kuralHatasi(
+        k({
+          occurrence: { min: 1, max: 1, withinDays: 365, sameCategory: true },
+        }),
+        false,
+      ),
+    ).toBeNull();
   });
 });

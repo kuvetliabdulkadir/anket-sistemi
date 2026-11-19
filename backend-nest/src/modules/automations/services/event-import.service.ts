@@ -37,6 +37,7 @@ export class EventImportService {
     eventType: string,
     satirlar: OlaySatirGirdisi[],
     ip: string | null,
+    yalnizGecmis = false,
   ) {
     if (!user.isSuperAdmin)
       throw new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN');
@@ -94,7 +95,8 @@ export class EventImportService {
             .slice(0, 120) || '—',
         dealerId: bayi,
         category: null,
-        source: 'import',
+        // Geçmiş yükleme (K17): olay sayılır ama hiçbir kurala uygulanmaz, SMS gitmez
+        source: yalnizGecmis ? 'history' : 'import',
         userId: user.userId,
       });
       if (!id)
@@ -102,10 +104,13 @@ export class EventImportService {
       else yeniOlaylar.push(id);
     }
 
-    for (const id of yeniOlaylar) await this.processor.process(id);
-    const matchedRules = (
-      await this.repo.rulesFor(user.tenantId, eventType)
-    ).filter((k) => k.status === 'active').length;
+    if (!yalnizGecmis)
+      for (const id of yeniOlaylar) await this.processor.process(id);
+    const matchedRules = yalnizGecmis
+      ? 0
+      : (await this.repo.rulesFor(user.tenantId, eventType)).filter(
+          (k) => k.status === 'active',
+        ).length;
 
     await this.repo.transaction((trx) =>
       this.audit.append(trx, {
@@ -118,6 +123,7 @@ export class EventImportService {
           event: olay.label,
           accepted: yeniOlaylar.length,
           skipped: skipped.length,
+          history: yalnizGecmis,
         },
         ip,
       }),
