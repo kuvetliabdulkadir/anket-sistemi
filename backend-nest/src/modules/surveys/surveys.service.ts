@@ -80,6 +80,7 @@ export class SurveysService {
       case 'template':
         throw surveyErrors.templateNotFound();
       case 'import':
+        // Excel'den soru aktarma ertelendi (2.8, 19 Kasım); panel bu kaynağı göstermiyor.
         throw surveyErrors.importNotFound();
     }
 

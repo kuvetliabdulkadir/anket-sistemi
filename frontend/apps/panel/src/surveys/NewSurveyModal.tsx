@@ -132,14 +132,19 @@ export function NewSurveyModal({ open, onClose }: { open: boolean; onClose: () =
 
 /* ---------- 1. Kaynak seçimi ---------- */
 
+// Excel'den soru aktarma ERTELENDİ (Faz 2 / 2.8, 19 Kasım): soru bankası yeterli görüldü.
+// Kod duruyor; açmak için true yap ve sunucuda 'import' kaynağını yaz.
+const EXCEL_SORU_AKTARMA = false;
+
 function SourceStep({ onPick }: { onPick: (s: 'blank' | 'template' | 'copy' | 'import') => void }) {
   const { t } = useTranslation('panel');
-  const items: { key: 'blank' | 'template' | 'copy' | 'import'; icon: LucideIcon }[] = [
+  type Item = { key: 'blank' | 'template' | 'copy' | 'import'; icon: LucideIcon };
+  const items = ([
     { key: 'blank', icon: FilePlus2 },
     { key: 'template', icon: LayoutTemplate },
     { key: 'copy', icon: Copy },
     { key: 'import', icon: FileSpreadsheet },
-  ];
+  ] satisfies Item[] as Item[]).filter((i) => i.key !== 'import' || EXCEL_SORU_AKTARMA);
   return (
     <div className="source-grid">
       {items.map(({ key, icon: Icon }) => (

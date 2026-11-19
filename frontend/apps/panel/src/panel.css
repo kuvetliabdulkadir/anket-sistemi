@@ -574,7 +574,8 @@ a { text-decoration: none; }
 /* --- Yeni anket penceresi --- */
 .source-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* Kart sayısı değişebilir (Excel kartı gizli): sütunlar sayıya uyar, boş hücre kalmaz */
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px;
 }
 .source-grid__wide {
