@@ -246,3 +246,87 @@ describe('kullanıcı telefonu (K3)', () => {
     });
   });
 });
+
+describe('doldurma oturumu ve devralma kodu (040)', () => {
+  /** Gönderim + kişi + davet kurar (taslak dışı gönderim). */
+  async function davetKur(c: PoolClient): Promise<string> {
+    const { anket, surum } = await anketKur(c);
+    const dalga = (
+      await c.query(
+        `INSERT INTO dist.waves (tenant_id, survey_id, version_id, name, opens_at, closes_at, created_by)
+         VALUES ($1,$2,$3,'Doldurma',now(),now()+interval '7 days',$4) RETURNING id`,
+        [tenantId, anket, surum, userId],
+      )
+    ).rows[0].id;
+    const tur = (
+      await c.query(
+        `INSERT INTO org.unit_types (tenant_id, code, name, icon) VALUES ($1,'e2e-ds','E2E','folder')
+         ON CONFLICT (tenant_id, code) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+        [tenantId],
+      )
+    ).rows[0].id;
+    const birim = (
+      await c.query(
+        `INSERT INTO org.units (tenant_id, type_id, name, code, path, depth)
+         VALUES ($1,$2,'DS','E2EDS','e2e_ds'::ltree,0)
+         ON CONFLICT (tenant_id, code) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+        [tenantId, tur],
+      )
+    ).rows[0].id;
+    const kisi = (
+      await c.query(
+        `INSERT INTO people.persons (tenant_id, first_name, last_name, unit_id) VALUES ($1,'D','S',$2) RETURNING id`,
+        [tenantId, birim],
+      )
+    ).rows[0].id;
+    return (
+      await c.query(
+        `INSERT INTO dist.invitations (wave_id, person_id, token_hash, unit_id_snap, unit_path_snap, person_type_snap)
+         VALUES ($1,$2,'\x0a0b',$3,'e2e_ds'::ltree,'employee') RETURNING id`,
+        [dalga, kisi, birim],
+      )
+    ).rows[0].id;
+  }
+
+  it('bir link tek oturuma bağlanır (token özeti tekil)', async () => {
+    await islemde(async (c) => {
+      const davet = await davetKur(c);
+      const ekle = `INSERT INTO dist.fill_sessions (invitation_id, token_hash, secret_hash, via) VALUES ($1,'\x01',$2,'link')`;
+      await c.query(ekle, [davet, Buffer.from('a')]);
+      expect(await reddedilir(c, ekle, [davet, Buffer.from('b')])).toMatch(
+        /fill_sessions_token_hash_key/,
+      );
+      expect(
+        await reddedilir(
+          c,
+          `INSERT INTO dist.fill_sessions (invitation_id, token_hash, secret_hash, via) VALUES ($1,'\x02','\x03','kopya')`,
+          [davet],
+        ),
+      ).toMatch(/fill_sessions_via_check/);
+    });
+  });
+
+  it('devralma kodu: kod ve süre birlikte, en çok 5 deneme', async () => {
+    await islemde(async (c) => {
+      const davet = await davetKur(c);
+      expect(
+        await reddedilir(
+          c,
+          `INSERT INTO dist.takeover_codes (invitation_id, code_hash) VALUES ($1,'\x01')`,
+          [davet],
+        ),
+      ).toMatch(/takeover_codes_check/);
+      await c.query(
+        `INSERT INTO dist.takeover_codes (invitation_id, code_hash, expires_at) VALUES ($1,'\x01',now()+interval '5 minutes')`,
+        [davet],
+      );
+      expect(
+        await reddedilir(
+          c,
+          `UPDATE dist.takeover_codes SET attempts = 6 WHERE invitation_id=$1`,
+          [davet],
+        ),
+      ).toMatch(/takeover_codes_attempts_check/);
+    });
+  });
+});

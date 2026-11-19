@@ -113,8 +113,20 @@ export interface DistChannelAccounts {
   tenant_id: Int8;
 }
 
+export interface DistFillSessions {
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  invitation_id: Int8;
+  last_seen_at: Generated<Timestamp>;
+  revoked_at: Timestamp | null;
+  secret_hash: Buffer;
+  token_hash: Buffer;
+  via: string;
+}
+
 export interface DistInvitations {
   delivery_state: Generated<DistDeliveryState>;
+  draft_key_enc: Buffer | null;
   expired_at: Timestamp | null;
   id: Generated<Int8>;
   lease_epoch: Generated<number>;
@@ -210,6 +222,15 @@ export interface DistSuppressions {
   reason: string;
   tenant_id: Int8;
   to_bidx: Buffer;
+}
+
+export interface DistTakeoverCodes {
+  attempts: Generated<number>;
+  code_hash: Buffer | null;
+  created_at: Generated<Timestamp>;
+  expires_at: Timestamp | null;
+  invitation_id: Int8;
+  locked_until: Timestamp | null;
 }
 
 export interface DistWaveReminders {
@@ -693,6 +714,9 @@ export interface RespComments {
 
 export interface RespDrafts {
   answered_ct: Generated<number>;
+  /**
+   * davetin draft_key_enc anahtarıyla şifreli (040; önceden token'dan türetiliyordu)
+   */
   answers_ct: Buffer;
   cursor_key: string | null;
   expires_at: Timestamp;
@@ -923,11 +947,13 @@ export interface DB {
   "act.updates": ActUpdates;
   "audit.log": AuditLog;
   "dist.channel_accounts": DistChannelAccounts;
+  "dist.fill_sessions": DistFillSessions;
   "dist.invitations": DistInvitations;
   "dist.message_events": DistMessageEvents;
   "dist.message_templates": DistMessageTemplates;
   "dist.messages": DistMessages;
   "dist.suppressions": DistSuppressions;
+  "dist.takeover_codes": DistTakeoverCodes;
   "dist.wave_reminders": DistWaveReminders;
   "dist.waves": DistWaves;
   "iam.password_tokens": IamPasswordTokens;
