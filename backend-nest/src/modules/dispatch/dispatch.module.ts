@@ -10,6 +10,11 @@
 //   repositories/waves.repository.ts         gönderim + davet + taslak + test mesajı SQL'i
 //   services/wizard.service.ts               sihirbaz: meta, oluştur, taslak, test SMS'i
 //   controllers/wizard.controller.ts         /waves/wizard, POST /waves, /waves/drafts, /waves/test
+//   lib/wave-view.ts                         özet, kilit, planlı hatırlatma, günlük katılım (saf)
+//   repositories/wave-read.repository.ts     liste, detay, başarısızlar, alıcılar SQL'i
+//   repositories/wave-actions.repository.ts  durdur, uzat, hatırlat, tekrar dene, iptal, sil SQL'i
+//   services/waves.service.ts                Gönderimler ekranı kuralları
+//   controllers/waves.controller.ts          GET /waves, /waves/:id/…  (WizardController'dan SONRA)
 import { Module } from '@nestjs/common';
 import { IdempotencyService } from '../../common/http/idempotency.js';
 import { AuthModule } from '../auth/auth.module.js';
@@ -23,6 +28,10 @@ import { AudienceService } from './services/audience.service.js';
 import { WizardController } from './controllers/wizard.controller.js';
 import { WavesRepository } from './repositories/waves.repository.js';
 import { WizardService } from './services/wizard.service.js';
+import { WavesController } from './controllers/waves.controller.js';
+import { WaveActionsRepository } from './repositories/wave-actions.repository.js';
+import { WaveReadRepository } from './repositories/wave-read.repository.js';
+import { WavesService } from './services/waves.service.js';
 
 @Module({
   imports: [
@@ -32,13 +41,17 @@ import { WizardService } from './services/wizard.service.js';
     MessagingModule,
     SchedulerModule,
   ],
-  controllers: [AudienceController, WizardController],
+  // Sıra önemli: /waves/wizard ve /waves/drafts/:id, /waves/:id'den önce eşleşmeli.
+  controllers: [AudienceController, WizardController, WavesController],
   providers: [
     AudienceRepository,
     AudienceService,
     WavesRepository,
     WizardService,
     IdempotencyService,
+    WaveReadRepository,
+    WaveActionsRepository,
+    WavesService,
   ],
   exports: [AudienceService],
 })

@@ -216,7 +216,13 @@
       "wave": {
         "schedule": "Gönderim planlandı",
         "start": "Gönderim başlatıldı",
-        "test": "Test SMS'i gönderildi"
+        "test": "Test SMS'i gönderildi",
+        "cancel": "Planlı gönderim iptal edildi",
+        "delete": "Gönderim taslağı silindi",
+        "extend": "Gönderim süresi uzatıldı",
+        "remind": "Hatırlatma gönderildi",
+        "retry": "Başarısız mesajlar tekrar denendi",
+        "stop": "Gönderim durduruldu"
       }
     },
     "category": {

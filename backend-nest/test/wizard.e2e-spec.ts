@@ -191,6 +191,11 @@ async function veriKur(): Promise<void> {
       `DELETE FROM people.person_roles WHERE person_id IN (SELECT id FROM people.persons WHERE tenant_id=$1)`,
       [tenantId],
     );
+    // Önceki çalıştırmanın davetlerine bağlı mesajlar önce silinir (yabancı anahtar).
+    await c.query(
+      `DELETE FROM dist.messages WHERE invitation_id IN (SELECT i.id FROM dist.invitations i JOIN people.persons p ON p.id = i.person_id WHERE p.tenant_id=$1)`,
+      [tenantId],
+    );
     await c.query(
       `DELETE FROM dist.invitations WHERE person_id IN (SELECT id FROM people.persons WHERE tenant_id=$1)`,
       [tenantId],

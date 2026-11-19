@@ -801,3 +801,34 @@ describe('sözleşme uyumu — gönderim sihirbazı (Faz 3)', () => {
     karsilastir(satir, 'dispatchWizard.ts', 'WizardSurvey');
   });
 });
+
+describe('sözleşme uyumu — gönderimler (Faz 3)', () => {
+  it('GET /waves → WaveListResult ve WaveSummary; GET /waves/:id → WaveDetail', async () => {
+    const anket = await sunucu
+      .post('/api/surveys')
+      .set('Cookie', oturum)
+      .send({
+        title: `Sözleşme Dalga ${Date.now()}`,
+        categoryId: null,
+        source: { kind: 'blank' },
+      })
+      .expect(201);
+    const taslak = await sunucu
+      .post('/api/waves/drafts')
+      .set('Cookie', oturum)
+      .send({ state: { surveyId: anket.body.id, name: 'Sözleşme taslağı' } })
+      .expect(201);
+    const liste = await al('/api/waves');
+    karsilastir(liste.body, 'waves.ts', 'WaveListResult');
+    karsilastir(liste.body.items[0], 'waves.ts', 'WaveSummary');
+    karsilastir(
+      (await al(`/api/waves/${taslak.body.id}`)).body,
+      'waves.ts',
+      'WaveDetail',
+    );
+    await sunucu
+      .delete(`/api/waves/${taslak.body.id}`)
+      .set('Cookie', oturum)
+      .expect(204);
+  });
+});

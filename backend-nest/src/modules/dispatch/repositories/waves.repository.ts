@@ -178,7 +178,10 @@ export class WavesRepository {
   ): Promise<{ id: string; state: unknown } | null> {
     if (!/^\d{1,18}$/.test(id)) return null;
     const { rows } = await sql<{ id: string; state: unknown }>`
-      SELECT id::text AS id, wizard_state AS state FROM dist.waves
+      SELECT id::text AS id,
+             -- planlıyken iptal edilen gönderimin sihirbaz durumu yok: anket ve ad yeter (sahte API ile aynı)
+             coalesce(wizard_state, jsonb_build_object('surveyId', survey_id::text, 'name', name)) AS state
+        FROM dist.waves
        WHERE id = ${id}::bigint AND tenant_id = ${tenantId}::bigint AND created_by = ${userId}::bigint
          AND state = 'draft'
     `.execute(this.db);

@@ -1,0 +1,116 @@
+// Gönderimler ekranının saf hesapları (Faz 3 / Adım 3.6): özet satırı, kilit, planlı hatırlatmalar,
+// günlük katılım. Sözleşme: frontend/packages/api/src/waves.ts. Referans: mock/handlers/waves.ts.
+//
+// Gizlilik (K6/K16): anonim gönderimde tamamlanan sayısı gönderimin eşiğinin altındaysa "kilitli":
+// sayılar null döner. Sahte API kilide anketin toplamıyla bakıyordu; burada gönderimin kendisiyle.
+
+export type WaveStatus =
+  'draft' | 'scheduled' | 'sending' | 'completed' | 'stopped';
+
+/** Okuma sorgusunun satırı. */
+export interface DalgaSatiri {
+  id: string;
+  name: string;
+  survey_id: string;
+  survey_title: string;
+  state: WaveStatus;
+  privacy_mode: 'named' | 'anonymous';
+  min_group: number;
+  recipient_ct: number;
+  opens_at: Date | null;
+  closes_at: Date | null;
+  stopped_at: Date | null;
+  updated_at: Date;
+  sms_text: string | null;
+  reminder_every_days: number | null;
+  reminder_max: number;
+  queued: number;
+  sent: number;
+  delivered: number;
+  failed: number;
+  completed: number;
+}
+
+export const basladi = (d: { state: WaveStatus }) =>
+  d.state !== 'draft' && d.state !== 'scheduled';
+
+/** Anonim + tamamlanan eşik altında → kilitli (yalnız başlamış gönderimde anlamlı). */
+export const kilitli = (d: DalgaSatiri) =>
+  basladi(d) && d.privacy_mode === 'anonymous' && d.completed < d.min_group;
+
+export function ozet(d: DalgaSatiri) {
+  const kilit = kilitli(d);
+  return {
+    id: d.id,
+    name: d.name,
+    surveyId: d.survey_id,
+    surveyTitle: d.survey_title,
+    status: d.state,
+    privacy: d.privacy_mode,
+    channels: ['sms'] as const,
+    recipients: d.recipient_ct,
+    delivered: d.delivered,
+    failed: d.failed,
+    completed: basladi(d) && !kilit ? d.completed : null,
+    locked: kilit,
+    startAt: d.state === 'draft' ? null : (d.opens_at?.toISOString() ?? null),
+    endAt: d.state === 'draft' ? null : (d.closes_at?.toISOString() ?? null),
+    updatedAt: d.updated_at.toISOString(),
+  };
+}
+
+/** Hatırlatma kuralı (yalnız isimli ve açıksa). */
+export const hatirlatmaKurali = (d: DalgaSatiri) =>
+  d.privacy_mode === 'named' && d.reminder_max > 0 && d.reminder_every_days
+    ? { everyDays: d.reminder_every_days, maxCount: d.reminder_max }
+    : null;
+
+/**
+ * Planlı hatırlatmalar: tur n = başlangıç + n·gün (zamanlayıcıyla aynı), son günden önce,
+ * gönderilmişlerin sayısı düşülerek. Durmuş / bitmiş gönderimde planlı yok.
+ */
+export function planliHatirlatmalar(
+  d: DalgaSatiri,
+  gidenSayisi: number,
+): { at: string; status: 'planned'; count: null }[] {
+  const k = hatirlatmaKurali(d);
+  if (!k || !d.opens_at || !['scheduled', 'sending'].includes(d.state))
+    return [];
+  const out: { at: string; status: 'planned'; count: null }[] = [];
+  for (let n = gidenSayisi + 1; n <= k.maxCount; n++) {
+    const at = new Date(d.opens_at.getTime() + n * k.everyDays * 86_400_000);
+    if (d.closes_at && at >= d.closes_at) break;
+    out.push({ at: at.toISOString(), status: 'planned', count: null });
+  }
+  return out;
+}
+
+/** Günlük katılım: başlangıçtan bugüne (ya da bitiş/durdurmaya) her gün, boş günler 0. */
+export function gunluk(
+  d: DalgaSatiri,
+  sayilar: ReadonlyMap<string, number>, // 'YYYY-MM-DD' → tamamlanan
+  simdi: Date,
+): { day: string; completed: number }[] {
+  if (!d.opens_at) return [];
+  const bitis = Math.min(
+    simdi.getTime(),
+    d.closes_at?.getTime() ?? Infinity,
+    d.stopped_at?.getTime() ?? Infinity,
+  );
+  const gun = (t: Date) => t.toISOString().slice(0, 10);
+  const out: { day: string; completed: number }[] = [];
+  const t = new Date(`${gun(d.opens_at)}T00:00:00Z`);
+  while (t.getTime() <= bitis && out.length < 400) {
+    out.push({ day: t.toISOString(), completed: sayilar.get(gun(t)) ?? 0 });
+    t.setUTCDate(t.getUTCDate() + 1);
+  }
+  return out;
+}
+
+/** Eski hata adı → sözleşmedeki ad (şema yorumu operator_reject diyordu). */
+export const basarisizlikSebebi = (
+  r: string | null,
+): 'invalid_number' | 'operator_rejected' | 'no_consent' | 'no_phone' =>
+  r === 'invalid_number' || r === 'no_consent' || r === 'no_phone'
+    ? r
+    : 'operator_rejected';

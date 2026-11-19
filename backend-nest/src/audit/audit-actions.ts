@@ -100,8 +100,14 @@ export const AUDIT_ACTIONS = [
   'reportTag.create',
   'reportTag.update',
   // --- gönderim (Faz 3)
+  'wave.cancel',
+  'wave.delete',
+  'wave.extend',
+  'wave.remind',
+  'wave.retry',
   'wave.schedule',
   'wave.start',
+  'wave.stop',
   'wave.test',
 ] as const;
 
