@@ -9,8 +9,12 @@
 import { sql, type RawBuilder } from 'kysely';
 import type { Scope } from './scope.js';
 
-/** Birim yolunun bulunduğu kolon: sorgudaki birim tablosu takma adıyla. */
-export type YolKolonu = 'u.path' | 'cu.path';
+/**
+ * Birim yolunun bulunduğu kolon: sorgudaki birim tablosu takma adıyla.
+ * Raporlar (Faz 4): cevap anındaki birim (r.unit_path) ve davet anındaki birim (i.unit_path_snap).
+ */
+export type YolKolonu =
+  'u.path' | 'cu.path' | 'r.unit_path' | 'i.unit_path_snap';
 
 export function kapsamSql(scope: Scope, kolon: YolKolonu): RawBuilder<unknown> {
   if (scope.unlimited) return sql`TRUE`;
