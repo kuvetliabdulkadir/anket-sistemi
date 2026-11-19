@@ -9,8 +9,7 @@
 //     (portalTitle, portalUnit, firstLoginAt) yerine davetin kendisi veriliyor:
 //     e-posta, ne zaman ve kim davet etti, bağlantı ne zaman doluyor.
 //
-// Faz 1'de anket modülü yok: ManagerDetail.surveys sıfır, transfers boş geliyor
-// (anket devri Faz 2'ye bırakıldı, karar 2026-11-13).
+// Anket sayısı ve devir geçmişi ManagerTransferService'ten (19 Kasım; Faz 1'de sıfır/boştu).
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../audit/audit.service.js';
 import { PersonRolesRepository } from '../person-roles/person-roles.repository.js';
@@ -19,6 +18,7 @@ import { PERMISSION_CODES } from '../../common/permissions.js';
 import { squash } from '../../common/text.js';
 import type { SessionUser } from '../auth/auth.repository.js';
 import { PasswordTokenService } from '../auth/password-token.service.js';
+import { ManagerTransferService } from './manager-transfer.service.js';
 import type { CreateManagerDto, ManagerBodyDto } from './dto/manager-body.dto.js';
 import type { ScopePreviewDto } from './dto/scope-preview.dto.js';
 import {
@@ -62,6 +62,7 @@ export class ManagersService {
     private readonly davet: PasswordTokenService,
     private readonly audit: AuditService,
     private readonly roles: PersonRolesRepository,
+    private readonly devir: ManagerTransferService,
   ) {}
 
   /** Liste + davet bekleyen sayısı (ekran sekmede rozet gösteriyor). */
@@ -129,9 +130,8 @@ export class ManagersService {
         name: c.name,
         status: this.durum(c),
       })),
-      // Faz 1'de anket yok; devir Faz 2'de.
-      surveys: { total: 0, active: 0 },
-      transfers: [],
+      surveys: await this.devir.counts(user.tenantId, id),
+      transfers: await this.devir.history(user.tenantId, id),
       isSelf: row.id === user.userId,
     };
   }
@@ -308,10 +308,10 @@ export class ManagersService {
 
   /**
    * Pasife alma. Kurumda admin kalmali ve kullanici kendini pasife alamaz.
-   * Faz 1'de anket modulu yok: "anketi olan yonetici devretmeden kapatilamaz" kurali
-   * Faz 2'de eklenecek (karar 2026-11-13).
+   * Anketi olan yonetici devretmeden kapatilamaz: 409 HAS_SURVEYS; transferTo verilirse
+   * anketler ayni islemde devredilir (19 Kasim).
    */
-  async deactivate(user: SessionUser, id: string, ip: string | null): Promise<void> {
+  async deactivate(user: SessionUser, id: string, transferTo: string | undefined, ip: string | null): Promise<void> {
     const kendisi = await this.repo.byId(user.tenantId, id);
     if (!kendisi) throw managerErrors.notFound();
     if (kendisi.id === user.userId) throw managerErrors.self();
@@ -319,8 +319,10 @@ export class ManagersService {
     if (kendisi.is_admin && (await this.repo.adminCount(user.tenantId, id)) === 0) {
       throw managerErrors.lastAdmin();
     }
+    const devralan = await this.devir.pasifOncesi(user, kendisi, transferTo);
 
     await this.repo.transaction(async (trx) => {
+      if (devralan) await this.devir.tasi(trx, user, kendisi, devralan, ip);
       await this.repo.setStatus(trx, id, false);
       await this.audit.append(trx, {
         tenantId: user.tenantId,
@@ -332,6 +334,20 @@ export class ManagersService {
         ip,
       });
     });
+  }
+
+  /** Devralabilecek yöneticiler (anket oluşturma izni olan, aktif). */
+  async transferTargets(user: SessionUser, id: string) {
+    const kendisi = await this.repo.byId(user.tenantId, id);
+    if (!kendisi) throw managerErrors.notFound();
+    return this.devir.targets(user, kendisi);
+  }
+
+  /** Yönetici detayındaki "Anketlerini devret". */
+  async transfer(user: SessionUser, id: string, toId: string, ip: string | null): Promise<{ count: number }> {
+    const kendisi = await this.repo.byId(user.tenantId, id);
+    if (!kendisi) throw managerErrors.notFound();
+    return this.devir.transfer(user, kendisi, toId, ip);
   }
 
   async reactivate(user: SessionUser, id: string, ip: string | null): Promise<void> {

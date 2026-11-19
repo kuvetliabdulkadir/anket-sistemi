@@ -131,7 +131,7 @@ export const managersApi = {
   /** Davet bekleyen kişide kaydetmek yetki vermektir; kişi parolasını kurunca aktif olur */
   update: (id: string, body: ManagerBody) => apiFetch<ManagerDetail>(`/managers/${id}`, { method: 'PUT', body }),
   reject: (id: string) => apiFetch<void>(`/managers/${id}/reject`, { method: 'POST' }),
-  /** Son admin ve kullanıcının kendisi pasife alınamaz. Anket devri Faz 2'de (transferTo şimdilik yok sayılır) */
+  /** Son admin ve kullanıcının kendisi pasife alınamaz. Anketi varsa transferTo zorunlu (yoksa 409 HAS_SURVEYS) */
   deactivate: (id: string, transferTo?: string) => apiFetch<void>(`/managers/${id}/deactivate`, { method: 'POST', body: { transferTo } }),
   reactivate: (id: string) => apiFetch<void>(`/managers/${id}/reactivate`, { method: 'POST' }),
   /** Anketleri ve raporları yeni sahibe geçirir; loglanır, iki tarafa bildirim gider */

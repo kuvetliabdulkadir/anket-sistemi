@@ -25,6 +25,8 @@ import { PermissionGuard, RequireSuperAdmin } from '../auth/permission.guard.js'
 import { SessionGuard } from '../auth/session.guard.js';
 import { CreateManagerDto, ManagerBodyDto } from './dto/manager-body.dto.js';
 import { ManagerQueryDto, ScopePreviewDto } from './dto/scope-preview.dto.js';
+import { DeactivateDto, TransferDto } from './dto/transfer.dto.js';
+import type { TransferTarget } from './manager-transfer.service.js';
 import { ManagersService } from './managers.service.js';
 import type {
   ActivityRow,
@@ -116,9 +118,28 @@ export class ManagersController {
   deactivate(
     @CurrentUser() user: SessionUser,
     @Param('id') id: string,
+    @Body() dto: DeactivateDto,
     @Req() req: Request,
   ): Promise<void> {
-    return this.managers.deactivate(user, id, istekIp(req));
+    return this.managers.deactivate(user, id, dto.transferTo, istekIp(req));
+  }
+
+  /** Anketleri devralabilecek yöneticiler; kapsamı dar olan işaretli. */
+  @Get(':id/transfer-targets')
+  transferTargets(@CurrentUser() user: SessionUser, @Param('id') id: string): Promise<TransferTarget[]> {
+    return this.managers.transferTargets(user, id);
+  }
+
+  /** Kişinin bütün anketlerini başka yöneticiye geçirir. */
+  @Post(':id/transfer')
+  @HttpCode(HttpStatus.OK)
+  transfer(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Body() dto: TransferDto,
+    @Req() req: Request,
+  ): Promise<{ count: number }> {
+    return this.managers.transfer(user, id, dto.toId, istekIp(req));
   }
 
   /** Pasif yöneticiyi yeniden aktif eder. */

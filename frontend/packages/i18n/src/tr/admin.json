@@ -103,7 +103,8 @@
         "update": "Yöneticinin yetkileri değiştirildi",
         "deactivate": "Yönetici pasife alındı",
         "reactivate": "Yönetici aktifleştirildi",
-        "inviteCancel": "Yönetici daveti iptal edildi"
+        "inviteCancel": "Yönetici daveti iptal edildi",
+        "surveysTransfer": "Anketler başka yöneticiye devredildi"
       },
       "rolePackage": {
         "create": "Yetki paketi oluşturuldu",

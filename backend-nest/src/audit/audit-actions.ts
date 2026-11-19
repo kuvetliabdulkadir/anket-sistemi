@@ -30,6 +30,7 @@ export const AUDIT_ACTIONS = [
   'manager.deactivate',
   'manager.inviteCancel',
   'manager.reactivate',
+  'manager.surveysTransfer',
   'manager.update',
   'rolePackage.create',
   'rolePackage.duplicate',

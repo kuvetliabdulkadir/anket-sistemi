@@ -28,11 +28,8 @@ const PANEL_KENDI_KODLARI = new Set(['THRESHOLD_RANGE', 'REFRESH_LOW']);
  * Henüz yazılmamış akışların kodları. Listeye yeni kod eklerken SEBEBİNİ yaz:
  * buraya bilinçli olmayan bir kod girerse testin anlamı kalmaz.
  */
-const HENUZ_YOK = new Map([
-  // Yöneticiyi pasife alırken anketleri varsa sunucu devir ister. Anket modülü
-  // Faz 2'de yazılacak; panel devir penceresini şimdiden hazırlamış durumda.
-  ['HAS_SURVEYS', 'Anket devri Faz 2 (surveys modülü yok)'],
-]);
+// HAS_SURVEYS (anket devri) 19 Kasım'da sunucuya geldi ve listeden çıktı; liste şimdilik boş.
+const HENUZ_YOK = new Map<string, string>([]);
 
 function dosyalar(dir: string, uzanti = /\.(ts|tsx)$/): string[] {
   const out: string[] = [];
