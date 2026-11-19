@@ -48,6 +48,7 @@ export class WaveReadRepository {
     const { rows } = await sql<DalgaSatiri>`
       ${DALGA_SELECT}
        WHERE w.tenant_id = ${tenantId}::bigint AND w.created_by = ${userId}::bigint
+         AND w.automation_rule_id IS NULL -- otomasyonun tek kişilik gönderimleri listede yok (3.11)
          AND (${f.status ?? null}::text IS NULL OR w.state::text = ${f.status ?? null})
          AND (${f.surveyId ?? null}::bigint IS NULL OR w.survey_id = ${f.surveyId ?? null}::bigint)
          AND (${f.since ?? null}::timestamptz IS NULL OR w.state = 'draft' OR w.opens_at >= ${f.since ?? null})
@@ -65,6 +66,7 @@ export class WaveReadRepository {
       SELECT DISTINCT s.id::text AS id, s.title
         FROM dist.waves w JOIN survey.surveys s ON s.id = w.survey_id
        WHERE w.tenant_id = ${tenantId}::bigint AND w.created_by = ${userId}::bigint
+         AND w.automation_rule_id IS NULL -- otomasyonun tek kişilik gönderimleri listede yok (3.11)
        ORDER BY s.title
     `.execute(this.db);
     return rows;

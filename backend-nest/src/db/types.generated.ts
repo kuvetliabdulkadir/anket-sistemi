@@ -101,6 +101,47 @@ export interface AuditLog {
   tenant_id: Int8;
 }
 
+export interface DistAutomationEvents {
+  category: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: Int8 | null;
+  dealer_unit_id: Int8 | null;
+  event_type: string;
+  id: Generated<Int8>;
+  name: Generated<string>;
+  occurred_at: Timestamp;
+  occurred_on: Timestamp;
+  phone_bidx: Buffer | null;
+  phone_enc: Buffer | null;
+  phone_last4: string | null;
+  source: string;
+  tenant_id: Int8;
+}
+
+export interface DistAutomationRules {
+  config: Json;
+  created_at: Generated<Timestamp>;
+  event_type: string;
+  id: Generated<Int8>;
+  name: string;
+  owner_id: Int8;
+  status: Generated<string>;
+  survey_id: Int8 | null;
+  tenant_id: Int8;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface DistAutomationRuns {
+  created_at: Generated<Timestamp>;
+  event_id: Int8;
+  id: Generated<Int8>;
+  person_id: Int8 | null;
+  planned_at: Timestamp | null;
+  rule_id: Int8;
+  skip_reason: string | null;
+  wave_id: Int8 | null;
+}
+
 export interface DistChannelAccounts {
   channel: DistChannel;
   credentials_enc: Buffer;
@@ -244,6 +285,7 @@ export interface DistWaveReminders {
 
 export interface DistWaves {
   audience_def: Generated<Json>;
+  automation_rule_id: Int8 | null;
   channel_policy: Generated<string>;
   closes_at: Timestamp | null;
   created_at: Generated<Timestamp>;
@@ -946,6 +988,9 @@ export interface DB {
   "act.followers": ActFollowers;
   "act.updates": ActUpdates;
   "audit.log": AuditLog;
+  "dist.automation_events": DistAutomationEvents;
+  "dist.automation_rules": DistAutomationRules;
+  "dist.automation_runs": DistAutomationRuns;
   "dist.channel_accounts": DistChannelAccounts;
   "dist.fill_sessions": DistFillSessions;
   "dist.invitations": DistInvitations;
