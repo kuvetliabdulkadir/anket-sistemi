@@ -1,0 +1,76 @@
+// Kitle birleştirme ve önizleme birim testleri.
+import { describe, expect, it } from 'vitest';
+import { birlestir, onizleme, type KaynakSatiri } from './audience.js';
+
+const s = (
+  key: KaynakSatiri['key'],
+  ref: string,
+  personId: string,
+  label = '',
+): KaynakSatiri => ({
+  key,
+  ref,
+  personId,
+  label,
+});
+
+describe('kitle birleştirme', () => {
+  it('iki kaynaktan gelen kişi bir kez sayılır, tekrar sayısı tutulur', () => {
+    const r = birlestir(
+      [
+        s('units', 'u1', '1', 'Satış'),
+        s('units', 'u1', '2', 'Satış'),
+        s('people', '', '2'),
+      ],
+      new Set(),
+    );
+    expect(r.ids).toEqual(['1', '2']);
+    expect(r.duplicates).toBe(1);
+    expect(r.sources).toEqual([
+      { key: 'units', label: 'Satış', count: 2 },
+      { key: 'people', label: '', count: 1 },
+    ]);
+  });
+
+  it('aynı türden iki kaynak ayrı satırda', () => {
+    const r = birlestir(
+      [s('units', 'u1', '1', 'A'), s('units', 'u2', '2', 'B')],
+      new Set(),
+    );
+    expect(r.sources.map((x) => x.label)).toEqual(['A', 'B']);
+  });
+
+  it('hariç tutulan düşer ve sayılır', () => {
+    const r = birlestir(
+      [s('everyone', '', '1'), s('everyone', '', '2'), s('everyone', '', '3')],
+      new Set(['2', '9']),
+    );
+    expect(r.ids).toEqual(['1', '3']);
+    expect(r.excluded).toBe(1);
+  });
+});
+
+describe('önizleme', () => {
+  it('telefonsuz ve SMS izni olmayan ulaşılamaz listesine girer', () => {
+    const sonuc = birlestir(
+      [s('people', '', '1'), s('people', '', '2'), s('people', '', '3')],
+      new Set(),
+    );
+    const p = onizleme(sonuc, [
+      { id: '1', name: 'A', hasPhone: true, smsOk: true },
+      { id: '2', name: 'B', hasPhone: false, smsOk: true },
+      { id: '3', name: 'C', hasPhone: true, smsOk: false },
+    ]);
+    expect(p).toMatchObject({
+      total: 3,
+      noPhone: 1,
+      noSms: 1,
+      noPortal: 0,
+      unreachable: 2,
+    });
+    expect(p.unreachableList).toEqual([
+      { id: '2', name: 'B', reason: 'no_phone' },
+      { id: '3', name: 'C', reason: 'no_sms' },
+    ]);
+  });
+});

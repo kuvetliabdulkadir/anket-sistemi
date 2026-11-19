@@ -63,7 +63,6 @@ export interface GroupWrite {
   rules: GroupRule[] | null;
 }
 
-
 /** Ortak select listesi (liste ve detay aynı alanları döndürsün diye tek yerde). */
 const GROUP_SELECT = sql`
   g.id::text AS id, g.name, g.description, g.is_dynamic, g.rule,
@@ -372,9 +371,9 @@ export class GroupsRepository {
   /**
    * Kural koşulu. Koşullar VE ile bağlanır; boş kural hiç kimseyi getirmez (FALSE) —
    * "kuralsız dinamik grup herkesi kapsar" demek, yanlışlıkla tüm kuruma gönderim
-   * yapılmasına açık kapı bırakırdı.
+   * yapılmasına açık kapı bırakırdı. Kitle hesabı (dispatch) da kullanır, bu yüzden açık.
    */
-  private ruleFragment(tenantId: string, rules: readonly GroupRule[]) {
+  ruleFragment(tenantId: string, rules: readonly GroupRule[]) {
     if (rules.length === 0) return sql`FALSE`;
 
     const parcalar = rules.map((r) => {

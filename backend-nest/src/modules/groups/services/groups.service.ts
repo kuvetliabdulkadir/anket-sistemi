@@ -27,6 +27,7 @@ import { PersonRolesRepository } from '../../person-roles/repositories/person-ro
 import type { GroupBodyDto } from '../dto/group-body.dto.js';
 import type { MembersDto } from '../dto/members.dto.js';
 import type { PreviewDto } from '../dto/preview.dto.js';
+import { rulesOf } from '../lib/group-rules.js';
 import {
   GroupsRepository,
   type GroupRow,
@@ -293,7 +294,9 @@ export class GroupsService {
     // kaydederken birinin eklediği üye diğerinin "silinecek" listesine düşerdi (3.1).
     const hedef = g.is_dynamic
       ? null
-      : new Set(await this.validMembers(user.tenantId, dto.memberIds, yetki.scope));
+      : new Set(
+          await this.validMembers(user.tenantId, dto.memberIds, yetki.scope),
+        );
 
     await this.cakismayiCevir(() =>
       this.repo.transaction(async (trx) => {
@@ -546,7 +549,8 @@ export class GroupsService {
       if (r.field === 'type') {
         // Kural artık "rolleri arasında var mı" demek; değer kurumun rol kodu.
         const bulunan = await this.roles.byCodes(tenantId, [r.value]);
-        if (bulunan.length === 0) throw groupErrors.validation({ rules: 'invalidValue' });
+        if (bulunan.length === 0)
+          throw groupErrors.validation({ rules: 'invalidValue' });
         continue;
       }
       if (!SOURCES.includes(r.value)) {
@@ -559,15 +563,7 @@ export class GroupsService {
 
   /** jsonb kolonundaki kuralı diziye çevirir: {"all": [...]}. */
   private rulesOf(g: GroupRow): GroupRule[] {
-    if (!g.is_dynamic || g.rule == null) return [];
-
-    const ham = g.rule as { all?: unknown };
-    const liste = Array.isArray(ham)
-      ? ham
-      : Array.isArray(ham.all)
-        ? ham.all
-        : [];
-    return liste as GroupRule[];
+    return rulesOf(g);
   }
 
   /** Liste satırı. */

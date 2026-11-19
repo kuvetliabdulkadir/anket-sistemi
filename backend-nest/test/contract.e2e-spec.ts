@@ -28,7 +28,14 @@ import { cerez } from './helpers/e2e.js';
 
 const ADMIN = 'e2e-contract-admin@ozbag.local';
 const PAROLA = 'E2eParola123';
-const SOZLESME = join(process.cwd(), '..', 'frontend', 'packages', 'api', 'src');
+const SOZLESME = join(
+  process.cwd(),
+  '..',
+  'frontend',
+  'packages',
+  'api',
+  'src',
+);
 
 let app: NestExpressApplication;
 let pool: Pool;
@@ -44,25 +51,35 @@ let oturum: string;
  */
 function sozlesmeAlanlari(dosya: string, arayuz: string): Set<string> {
   const metin = readFileSync(join(SOZLESME, dosya), 'utf8');
-  const bas = new RegExp(`export interface ${arayuz}(\\s+extends\\s+([A-Za-z]+))?\\s*\\{`).exec(metin);
+  const bas = new RegExp(
+    `export interface ${arayuz}(\\s+extends\\s+([A-Za-z]+))?\\s*\\{`,
+  ).exec(metin);
   if (!bas) throw new Error(`Sözleşmede bulunamadı: ${arayuz} (${dosya})`);
 
   const alanlar = new Set<string>();
   // Üst arayüz başka sözleşme dosyasından içe aktarılmış olabilir (CategoryAdmin extends Category).
-  if (bas[2]) for (const x of sozlesmeAlanlari(ustDosya(dosya, bas[2]), bas[2])) alanlar.add(x);
+  if (bas[2])
+    for (const x of sozlesmeAlanlari(ustDosya(dosya, bas[2]), bas[2]))
+      alanlar.add(x);
 
   let derinlik = 1;
   const satirlar = metin.slice(bas.index + bas[0].length).split('\n');
   for (const satir of satirlar) {
     const temiz = satir.trim();
-    if (temiz.startsWith('//') || temiz.startsWith('*') || temiz.startsWith('/*')) continue;
+    if (
+      temiz.startsWith('//') ||
+      temiz.startsWith('*') ||
+      temiz.startsWith('/*')
+    )
+      continue;
 
     // Alan adı yalnız ÜST düzeyde (derinlik 1) sayılır; iç içe nesneler atlanır.
     if (derinlik === 1) {
       const eslesme = /^(\w+)\??\s*:/.exec(temiz);
       if (eslesme) alanlar.add(eslesme[1]!);
     }
-    derinlik += (satir.match(/\{/g)?.length ?? 0) - (satir.match(/\}/g)?.length ?? 0);
+    derinlik +=
+      (satir.match(/\{/g)?.length ?? 0) - (satir.match(/\}/g)?.length ?? 0);
     if (derinlik <= 0) break;
   }
   return alanlar;
@@ -73,9 +90,11 @@ function ustDosya(dosya: string, arayuz: string): string {
   const desen = new RegExp(`export interface ${arayuz}\\b`);
   if (desen.test(readFileSync(join(SOZLESME, dosya), 'utf8'))) return dosya;
   const bulunan = readdirSync(SOZLESME).find(
-    (f) => f.endsWith('.ts') && desen.test(readFileSync(join(SOZLESME, f), 'utf8')),
+    (f) =>
+      f.endsWith('.ts') && desen.test(readFileSync(join(SOZLESME, f), 'utf8')),
   );
-  if (!bulunan) throw new Error(`Sözleşmede bulunamadı: ${arayuz} (üst arayüz)`);
+  if (!bulunan)
+    throw new Error(`Sözleşmede bulunamadı: ${arayuz} (üst arayüz)`);
   return bulunan;
 }
 
@@ -89,20 +108,32 @@ function karsilastir(
   const beklenen = sozlesmeAlanlari(dosya, arayuz);
   const gelen = new Set(Object.keys(yanit));
 
-  const eksik = [...beklenen].filter((a) => !gelen.has(a) && !(sapma.eksik ?? []).includes(a));
-  const fazla = [...gelen].filter((a) => !beklenen.has(a) && !(sapma.fazla ?? []).includes(a));
+  const eksik = [...beklenen].filter(
+    (a) => !gelen.has(a) && !(sapma.eksik ?? []).includes(a),
+  );
+  const fazla = [...gelen].filter(
+    (a) => !beklenen.has(a) && !(sapma.fazla ?? []).includes(a),
+  );
 
   expect({ arayuz, eksik, fazla }).toEqual({ arayuz, eksik: [], fazla: [] });
 }
 
 beforeAll(async () => {
-  const modul = await Test.createTestingModule({ imports: [AppModule] }).compile();
+  const modul = await Test.createTestingModule({
+    imports: [AppModule],
+  }).compile();
 
-  app = modul.createNestApplication<NestExpressApplication>({ logger: ['error'] });
+  app = modul.createNestApplication<NestExpressApplication>({
+    logger: ['error'],
+  });
   app.use(cookieParser());
   app.setGlobalPrefix('api');
   app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
   );
   app.useGlobalFilters(new ApiExceptionFilter());
   await app.init();
@@ -114,7 +145,10 @@ beforeAll(async () => {
 
   hizSiniri.sifirla();
   oturum = cerez(
-    await sunucu.post('/api/auth/login').send({ email: ADMIN, password: PAROLA }).expect(200),
+    await sunucu
+      .post('/api/auth/login')
+      .send({ email: ADMIN, password: PAROLA })
+      .expect(200),
   );
 });
 
@@ -137,7 +171,8 @@ async function veriKur(): Promise<void> {
       )
     ).rows[0].id;
 
-    const { PERMISSION_CATALOG } = await import('../src/common/security/permissions.js');
+    const { PERMISSION_CATALOG } =
+      await import('../src/common/security/permissions.js');
     for (const izin of PERMISSION_CATALOG) {
       await c.query(
         `INSERT INTO iam.permissions (name, module, is_sensitive) VALUES ($1,$2,$3)
@@ -245,21 +280,18 @@ describe('sözleşme uyumu — oturum ve kurum', () => {
 
 describe('sözleşme uyumu — kişiler ve gruplar', () => {
   it('GET /people → PeopleListResult ve PersonListItem', async () => {
-    const kisi = await sunucu
-      .post('/api/people')
-      .set('Cookie', oturum)
-      .send({
-        type: 'employee',
-        firstName: 'Sözleşme',
-        lastName: 'Kişisi',
-        phone: '0532 777 00 01',
-        email: '',
-        externalRef: 'SOZ-1',
-        unitId: kokId,
-        smsOk: true,
-        whatsappOk: false,
-        groupIds: [],
-      });
+    const kisi = await sunucu.post('/api/people').set('Cookie', oturum).send({
+      type: 'employee',
+      firstName: 'Sözleşme',
+      lastName: 'Kişisi',
+      phone: '0532 777 00 01',
+      email: '',
+      externalRef: 'SOZ-1',
+      unitId: kokId,
+      smsOk: true,
+      whatsappOk: false,
+      groupIds: [],
+    });
     expect([201, 409]).toContain(kisi.status);
 
     const res = await al('/api/people');
@@ -298,11 +330,21 @@ describe('sözleşme uyumu — kişiler ve gruplar', () => {
     const olusan = await sunucu
       .post('/api/groups')
       .set('Cookie', oturum)
-      .send({ name: 'Sözleşme Grubu', description: '', kind: 'static', rules: [], memberIds: [] });
+      .send({
+        name: 'Sözleşme Grubu',
+        description: '',
+        kind: 'static',
+        rules: [],
+        memberIds: [],
+      });
     expect([201, 409]).toContain(olusan.status);
 
     const res = await al('/api/groups');
-    karsilastir(res.body.items ? res.body.items[0] : res.body[0], 'groups.ts', 'GroupSummary');
+    karsilastir(
+      res.body.items ? res.body.items[0] : res.body[0],
+      'groups.ts',
+      'GroupSummary',
+    );
   });
 
   it('GET /groups/:id → GroupDetail, GroupMember ve GroupRule', async () => {
@@ -313,7 +355,13 @@ describe('sözleşme uyumu — kişiler ve gruplar', () => {
     const statikAd = 'Sözleşme Statik Detay';
     const dinamikAd = 'Sözleşme Dinamik Detay';
     for (const govde of [
-      { name: statikAd, description: 'detay', kind: 'static', rules: [], memberIds: [kisiId] },
+      {
+        name: statikAd,
+        description: 'detay',
+        kind: 'static',
+        rules: [],
+        memberIds: [kisiId],
+      },
       {
         name: dinamikAd,
         description: 'detay',
@@ -322,13 +370,19 @@ describe('sözleşme uyumu — kişiler ve gruplar', () => {
         memberIds: [],
       },
     ]) {
-      const olusan = await sunucu.post('/api/groups').set('Cookie', oturum).send(govde);
+      const olusan = await sunucu
+        .post('/api/groups')
+        .set('Cookie', oturum)
+        .send(govde);
       // 409: test daha önce çalışmış, grup duruyor
       expect([201, 409]).toContain(olusan.status);
     }
 
     const liste = await al('/api/groups');
-    const satirlar = (liste.body.items ?? liste.body) as { id: string; name: string }[];
+    const satirlar = (liste.body.items ?? liste.body) as {
+      id: string;
+      name: string;
+    }[];
     const bul = (ad: string) => satirlar.find((g) => g.name === ad)!.id;
 
     const statik = await al(`/api/groups/${bul(statikAd)}`);
@@ -377,10 +431,17 @@ describe('sözleşme uyumu — içe aktarma', () => {
     const kaydedilen = await sunucu
       .post('/api/imports/layouts')
       .set('Cookie', oturum)
-      .send({ name: 'Sözleşme Düzeni', headers: ['Ad'], columns: { Ad: 'firstName' }, values: {} })
+      .send({
+        name: 'Sözleşme Düzeni',
+        headers: ['Ad'],
+        columns: { Ad: 'firstName' },
+        values: {},
+      })
       .expect(201);
     // SAPMA: sözleşmede olmayan by + at alanları bilerek eklendi (kim kaydetti, ne zaman).
-    karsilastir(kaydedilen.body, 'imports.ts', 'ImportLayout', { fazla: ['by', 'at'] });
+    karsilastir(kaydedilen.body, 'imports.ts', 'ImportLayout', {
+      fazla: ['by', 'at'],
+    });
   });
 
   it('POST /imports/units/preview → UnitImportPreview ve UnitRowResult', async () => {
@@ -516,7 +577,10 @@ describe('sözleşme uyumu — yöneticiler', () => {
     const davet = await sunucu
       .post('/api/managers')
       .set('Cookie', oturum)
-      .send({ name: 'Sözleşme Daveti', email: 'e2e-contract-invite@ozbag.local' });
+      .send({
+        name: 'Sözleşme Daveti',
+        email: 'e2e-contract-invite@ozbag.local',
+      });
     // 409: davet daha önceki çalışmada oluşmuş, kuyrukta duruyor
     expect([201, 409]).toContain(davet.status);
 
@@ -538,7 +602,11 @@ describe('sözleşme uyumu — yöneticiler', () => {
     const olusan = await sunucu
       .post('/api/role-packages')
       .set('Cookie', oturum)
-      .send({ name: 'Sözleşme Paketi', description: '', permissions: ['report.view'] });
+      .send({
+        name: 'Sözleşme Paketi',
+        description: '',
+        permissions: ['report.view'],
+      });
     expect([201, 409]).toContain(olusan.status);
 
     const res = await al('/api/role-packages');
@@ -557,7 +625,9 @@ describe('sözleşme uyumu — günlük ve ayarlar', () => {
     karsilastir(res.body, 'audit.ts', 'AuditList');
     expect(res.body.items.length).toBeGreaterThan(0);
     // device: cihaz bilgisi saklanmıyor (user-agent yazılmıyor), bu yüzden gönderilmez.
-    karsilastir(res.body.items[0], 'audit.ts', 'AuditRow', { eksik: ['device'] });
+    karsilastir(res.body.items[0], 'audit.ts', 'AuditRow', {
+      eksik: ['device'],
+    });
   });
 
   it('GET /audit/:id → AuditDetail', async () => {
@@ -565,7 +635,9 @@ describe('sözleşme uyumu — günlük ve ayarlar', () => {
     const id = liste.body.items[0].id as string;
     const res = await al(`/api/audit/${id}`);
     // diff yalnız alan değişikliği olan kayıtlarda, device hiç yok.
-    karsilastir(res.body, 'audit.ts', 'AuditDetail', { eksik: ['device', 'diff', 'meta'] });
+    karsilastir(res.body, 'audit.ts', 'AuditDetail', {
+      eksik: ['device', 'diff', 'meta'],
+    });
   });
 
   it('GET /settings/general → GeneralSettings', async () => {
@@ -593,7 +665,11 @@ describe('sözleşme uyumu — anket (Faz 2)', () => {
     const olusan = await sunucu
       .post('/api/surveys')
       .set('Cookie', oturum)
-      .send({ title: 'Sözleşme Anketi', categoryId: null, source: { kind: 'blank' } })
+      .send({
+        title: 'Sözleşme Anketi',
+        categoryId: null,
+        source: { kind: 'blank' },
+      })
       .expect(201);
     expect(Object.keys(olusan.body)).toEqual(['id']);
     const res = await al(`/api/surveys/${olusan.body.id}`);
@@ -604,13 +680,22 @@ describe('sözleşme uyumu — anket (Faz 2)', () => {
     const anket = await sunucu
       .post('/api/surveys')
       .set('Cookie', oturum)
-      .send({ title: 'Sözleşme Şablon Kaynağı', categoryId: null, source: { kind: 'blank' } })
+      .send({
+        title: 'Sözleşme Şablon Kaynağı',
+        categoryId: null,
+        source: { kind: 'blank' },
+      })
       .expect(201);
     // Bu dosya veriyi temizlemiyor: ad her çalıştırmada farklı, şablon sonda silinir.
     const kayit = await sunucu
       .post('/api/templates')
       .set('Cookie', oturum)
-      .send({ surveyId: anket.body.id, name: `Sözleşme Şablonu ${Date.now()}`, description: '', categoryId: null })
+      .send({
+        surveyId: anket.body.id,
+        name: `Sözleşme Şablonu ${Date.now()}`,
+        description: '',
+        categoryId: null,
+      })
       .expect(201);
     karsilastir(kayit.body, 'surveys.ts', 'TemplateSummary');
 
@@ -619,21 +704,82 @@ describe('sözleşme uyumu — anket (Faz 2)', () => {
     const detay = await al(`/api/templates/${kayit.body.id}`);
     karsilastir(detay.body, 'surveys.ts', 'TemplateDetail');
 
-    await sunucu.delete(`/api/templates/${kayit.body.id}`).set('Cookie', oturum).expect(204);
+    await sunucu
+      .delete(`/api/templates/${kayit.body.id}`)
+      .set('Cookie', oturum)
+      .expect(204);
   });
 
   it('POST/GET /library → LibraryItem; GET /meta/survey → SurveyMeta; /report-tags → ReportTag', async () => {
     // Aynı soru tekrar gelirse 200 + mevcut kayıt döner: veri temizlenmese de test tekrar çalışır.
     const soru = { id: 'k1', type: 'short_text', text: 'Sözleşme sorusu' };
-    const oge = await sunucu.post('/api/library').set('Cookie', oturum).send({ question: soru });
+    const oge = await sunucu
+      .post('/api/library')
+      .set('Cookie', oturum)
+      .send({ question: soru });
     expect([200, 201]).toContain(oge.status);
     karsilastir(oge.body, 'surveys.ts', 'LibraryItem');
-    karsilastir((await al('/api/library')).body[0], 'surveys.ts', 'LibraryItem');
+    karsilastir(
+      (await al('/api/library')).body[0],
+      'surveys.ts',
+      'LibraryItem',
+    );
 
-    karsilastir((await al('/api/meta/survey')).body, 'surveys.ts', 'SurveyMeta');
+    karsilastir(
+      (await al('/api/meta/survey')).body,
+      'surveys.ts',
+      'SurveyMeta',
+    );
 
-    const etiket = await sunucu.post('/api/report-tags').set('Cookie', oturum).send({ name: 'Sözleşme' });
+    const etiket = await sunucu
+      .post('/api/report-tags')
+      .set('Cookie', oturum)
+      .send({ name: 'Sözleşme' });
     expect([201, 422]).toContain(etiket.status);
-    karsilastir((await al('/api/report-tags')).body[0], 'settings.ts', 'ReportTag');
+    karsilastir(
+      (await al('/api/report-tags')).body[0],
+      'settings.ts',
+      'ReportTag',
+    );
+  });
+});
+
+describe('sözleşme uyumu — gönderim kitlesi (Faz 3)', () => {
+  it('GET /audience/scope → AudienceScope ve ScopeUnit', async () => {
+    const res = await al('/api/audience/scope');
+    karsilastir(res.body, 'dispatchWizard.ts', 'AudienceScope');
+    karsilastir(res.body.units[0], 'dispatchWizard.ts', 'ScopeUnit');
+  });
+
+  it('GET /audience/people → PersonRow', async () => {
+    const res = await al('/api/audience/people?q=');
+    expect(res.body.items.length).toBeGreaterThan(0);
+    karsilastir(res.body.items[0], 'dispatchWizard.ts', 'PersonRow');
+  });
+
+  it('POST /audience/preview → AudiencePreview', async () => {
+    const bos = {
+      people: [],
+      groups: [],
+      units: [],
+      dealers: [],
+      excludePeople: [],
+      excludeGroups: [],
+      types: [],
+    };
+    const res = await sunucu
+      .post('/api/audience/preview')
+      .set('Cookie', oturum)
+      .send({
+        spec: {
+          ...bos,
+          withChildren: true,
+          dealerMode: 'customers',
+          everyone: true,
+        },
+        channels: ['sms'],
+      })
+      .expect(200);
+    karsilastir(res.body, 'dispatchWizard.ts', 'AudiencePreview');
   });
 });
