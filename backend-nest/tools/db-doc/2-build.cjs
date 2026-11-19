@@ -27,7 +27,7 @@ const SCHEMA_INFO = {
   },
   survey: {
     ozet: 'Anket, sürüm, soru, mantık, şablon',
-    uzun: 'Anketin içeriği. `surveys` anket başlığı, `versions` sürümleri: bir sürüm yayına çıkınca soruları **değiştirilemez**, değişiklik yeni sürüm açar (tetikleyiciyle korunur). `sections` bölümler, `questions` sorular, `question_options` seçenekler, `matrix_rows` matris soru satırları, `logic_rules` koşullu gösterim kuralları. `templates`, `library_items`, `categories`, `themes` yeniden kullanım ve görünüm içindir.',
+    uzun: 'Anketin içeriği. `surveys` anket başlığı, `versions` sürümleri: bir sürüm yayına çıkınca soruları **değiştirilemez**, değişiklik yeni sürüm açar (tetikleyiciyle korunur). `sections` bölümler, `questions` sorular, `question_options` seçenekler, `matrix_rows` matris soru satırları, `logic_rules` koşullu gösterim kuralları. Editör taslağı tek belge olarak `versions.draft_doc`ta tutar; yayında belge bu tablolara açılır ve `definition` değişmez anlık görüntü olur. `templates` şablonlar (`is_corporate` = herkese açık, değilse yalnız sahibi `created_by` görür), `library_items` soru bankası (kendi + onaylı sorular), `report_tags` rapor etiketleri (sorunun `dimension` değeri), `categories` ve `themes` sınıflama ve görünüm içindir.',
   },
   dist: {
     ozet: 'Gönderim (wave), davet, mesaj',
@@ -97,7 +97,9 @@ const tabsOf = (sch) => d.tables.filter((t) => t.sch === sch).map((t) => t.nm);
 // --- Başlık ---
 w('# Anket Sistemi — Veritabanı Dokümantasyonu');
 w();
-w('**Tarih:** 2026-11-06 · **Kaynak:** canlı `anket` veritabanı (PostgreSQL 16), `016_auth_tables.sql` uygulandıktan sonraki hâli.');
+// Tarih ve son göç her üretimde hesaplanır (önceden 6 Kasım / 016 olarak sabit yazılıydı).
+const sonGoc = fs.readdirSync(path.join(process.cwd(), 'src', 'db', 'sql')).filter((x) => x.endsWith('.sql')).sort().pop();
+w(`**Tarih:** ${new Date().toISOString().slice(0, 10)} · **Kaynak:** veritabanı (PostgreSQL 16), \`${sonGoc}\` dahil bütün göçler uygulandıktan sonraki hâli.`);
 w();
 w('Bu dokümanın tablo, kolon, kural ve indeks listeleri **veritabanından otomatik çıkarıldı**;');
 w('yani burada yazan her şey gerçekten veritabanında var. Elle yazılan kısımlar yalnız şema');

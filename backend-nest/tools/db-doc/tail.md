@@ -6,6 +6,7 @@ unutsa bile veritabanı yine de izin vermez. Her satırın yanında kuralı uygu
 | Engellenen şey | Nerede |
 | --- | --- |
 | Yayındaki anketin soruları, bölümleri veya mantık kuralları değiştirilemez; değişiklik yeni sürüm açar | `survey.lock_published` + `questions_lock`, `sections_lock`, `logic_lock` |
+| Yayındaki sorunun seçenekleri ve matris satırları da değiştirilemez *(032 ile; önceden açıktı)* | `survey.lock_published_child` + `question_options_lock`, `matrix_rows_lock` |
 | Gönderim başladıktan sonra anonim / isimli ayarı değiştirilemez | `dist.lock_privacy_mode` + `waves_lock_privacy` |
 | Denetim kaydı güncellenemez ve silinemez | `audit.no_mutation` + `audit_log_immutable` |
 | Kalıcı temizlenmiş kişi veya kullanıcı yeniden aktifleştirilemez | `sys.block_reactivate_purged` + `users_no_reactivate`, `persons_no_reactivate` |
@@ -16,7 +17,7 @@ unutsa bile veritabanı yine de izin vermez. Her satırın yanında kuralı uygu
 | Bir kişiye bir gönderimde iki davet çıkarılamaz | `invitations_wave_id_person_id_key` |
 | **Bir kişi bir gönderimde iki kez yanıt veremez** | `responses_wave_person_uq` *(015 ile eklendi)* |
 | **Kişiye bağlı olmayan yanıt kaydedilemez** | `resp.responses.person_id NOT NULL` *(015 ile)* |
-| Raporda gösterilecek en küçük grup 5'in altına çekilemez, 10'un üstüne çıkarılamaz | `waves_min_group_check` |
+| Raporda gösterilecek en küçük grup 5'in altına çekilemez; üst sınır yok, 1000 yalnız teknik tavan *(035 ile; önceden 10)* | `waves_min_group_check` |
 | Müşteri olmayan kişiye bayi atanamaz | `persons_check` |
 | Pasif kayıt, pasife alınma tarihi olmadan pasif olamaz (ve tersi) | Her tabloda `..._check`: `status = passive` ⇔ `deactivated_at` dolu |
 | Temizlenmiş kişide telefon, e-posta ve dış referans kalamaz | `persons_check2` |
@@ -38,7 +39,7 @@ Bunlar NestJS tarafında yazılır; veritabanı tek başına engelleyemez:
 
 ---
 
-## 7. Faz 1 şema değişiklikleri
+## 7. Şema değişiklikleri (Faz 1 ve Faz 2)
 
 Şemanın ilk hâli `001`–`013` dosyalarında duruyor ve **değiştirilmiyor**. 2026-11-05/06
 tarihlerinde alınan kararların şemaya yansıması üç ayrı dosyayla yapıldı:
@@ -80,6 +81,25 @@ ve her çözme denetim kaydına yazılır. Frontend'e kişi kimliği gitmez, `re
 | `iam.user_totp` | TOTP kurulumu. `secret_enc` şifreli; `last_step` aynı kodun ikinci kez kullanılmasını engeller. |
 | `iam.totp_recovery_codes` | Telefon kaybında kullanılan 8 tek kullanımlık kod (yalnız özetleri saklanır). |
 
+### `017`–`031` — Faz 1'in geri kalanı
+
+Birimler, kişiler, gruplar, Excel aktarma, yöneticiler, ayarlar ve çoklu kişi rolü için yapılan
+değişiklikler. Her dosyanın başında kararı ve gerekçesi Türkçe yazılı; tabloların son hâli
+yukarıdaki 4. bölümde.
+
+### `032`–`037` — Faz 2, anket oluşturucu
+
+Plan: `docs/Faz 2 Planı — Anket Oluşturucu.md` (kararlar K1–K6).
+
+| Dosya | Ne değişti | Neden |
+| --- | --- | --- |
+| `032_survey_builder.sql` | Soru tipi enum'una `star`, `ranking`, `repeat_list`, `number`; seçenek ve matris satırı kilidi; kategoride renk ve aktiflik; ankette `deleted_at` (yumuşak silme); şablonda `is_corporate` | Arayüz 16 tip çiziyordu, enum'da 12 vardı. Yayındaki sorunun seçenekleri değiştirilebiliyordu (açık). |
+| `033_survey_categories.sql` | Kategoride `created_by`; ad tekilliği yalnız **aktif** kategoriler arasında (`categories_active_name_uq`) | Pasife alınan kategorinin adı sonsuza dek kilitleniyordu. |
+| `034_survey_drafts.sql` | `survey.versions.updated_at` | Editörün "son kayıt" saati ve Anketlerim'in sıralaması. |
+| `035_threshold_range.sql` | `waves_min_group_check` → 5–1000 | Karar 18 Kasım: en az 5, üst sınırı anketi hazırlayan seçer. |
+| `036_survey_templates.sql` | `survey.templates.updated_at` + liste indeksi | Şablon bilgisi sonradan değişebiliyor. `is_corporate` = **herkese açık** (19 Kasım kararı: sahibi açar/gizler); açıklama `purpose` sütununda. |
+| `037_report_tags.sql` | Yeni tablo `survey.report_tags`; soru bankası liste indeksi | Ayarlar → Rapor etiketleri. Soruda ad olarak tutulur (`questions.dimension`); yayındaki soru kilitli olduğu için etiketin adı değişince eski soruların boyutu **değişmez**. |
+
 ---
 
 ## 8. Migration düzeni ve komutlar
@@ -116,5 +136,6 @@ kod yeni tabloları görmez.
 ### Bu doküman nasıl güncellenir
 
 Tablo / kolon / kural listeleri canlı veritabanından üretildi. Şema değiştiğinde elle
-düzeltilmez, yeniden üretilir; elle yazılan kısımlar (şema anlatımları, 6.–8. bölümler)
-üretici betiğin içinde durur.
+düzeltilmez, yeniden üretilir: `backend-nest` klasöründe `npm run docs:db` (`.env`'deki
+veritabanını okur, salt okuma). Elle yazılan kısımlar: şema anlatımları
+`tools/db-doc/2-build.cjs` içinde, 6.–8. bölümler `tools/db-doc/tail.md` dosyasında.
