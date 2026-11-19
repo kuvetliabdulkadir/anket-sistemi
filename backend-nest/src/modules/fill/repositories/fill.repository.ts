@@ -326,11 +326,13 @@ export class FillRepository {
       const isimli = v.d.privacy_mode === 'named';
       const { rows } = await sql<{ id: string }>`
         INSERT INTO resp.responses (tenant_id, wave_id, version_id, privacy_mode, person_id, unit_id, unit_path,
-                                    person_type, submitted_on, submitted_at, duration_bucket)
+                                    person_type, submitted_on, submitted_at, duration_bucket, release_no)
         VALUES (${v.d.tenant_id}::bigint, ${v.d.wave_id}::bigint, ${v.d.version_id}::bigint,
                 ${v.d.privacy_mode}::survey.privacy_mode, ${v.d.person_id}::bigint, ${v.d.unit_id_snap}::bigint,
                 ${v.d.unit_path_snap}::ltree, ${v.d.person_type_snap}, (now() AT TIME ZONE 'Europe/Istanbul')::date,
-                ${isimli ? sql`now()` : sql`NULL`}, ${v.durationBucket})
+                ${isimli ? sql`now()` : sql`NULL`}, ${v.durationBucket},
+                -- isimli cevap raporda hemen sayılır; anonim, parti dağıtımını bekler (göç 043, K2)
+                ${isimli ? sql`0` : sql`NULL`})
         RETURNING id::text AS id
       `.execute(trx);
       const cevapId = rows[0]!.id;

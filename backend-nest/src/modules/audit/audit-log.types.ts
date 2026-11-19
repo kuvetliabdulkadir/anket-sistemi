@@ -23,6 +23,10 @@ const KATEGORI_KURALLARI: { onek: string; kategori: AuditCategory }[] = [
   // Hassas: telefonun açık hâli ve kimlik çözme
   { onek: 'phoneRevealed', kategori: 'sensitive' },
   { onek: 'report.revealIdentity', kategori: 'sensitive' },
+  // Faz 4: ham yorum ve kişi bazlı döküm (dışa aktarılanlar da burada, export'ta değil)
+  { onek: 'report.raw', kategori: 'sensitive' },
+  { onek: 'report.respondent', kategori: 'sensitive' },
+  { onek: 'report.questionRespondents', kategori: 'sensitive' },
   // Dışa aktarma
   { onek: 'peopleExported', kategori: 'export' },
   { onek: 'export.', kategori: 'export' },

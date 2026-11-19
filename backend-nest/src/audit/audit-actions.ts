@@ -103,6 +103,15 @@ export const AUDIT_ACTIONS = [
   // --- rapor etiketleri (Faz 2 / 2.10)
   'reportTag.create',
   'reportTag.update',
+  // --- raporlar (Faz 4). Ham metin ve kişi bilgisi kayda yazılmaz, yalnız ne açıldığı.
+  'report.exported',
+  'report.questionRespondentsOpened',
+  'report.rawCommentOpened',
+  'report.rawCommentsExported',
+  'report.respondentAnswersOpened',
+  'report.respondentListOpened',
+  'report.respondentTableExported',
+  'report.viewed',
   // --- otomatik gönderim (Faz 3 / 3.11)
   'automation.create',
   'automation.pause',

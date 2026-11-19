@@ -697,9 +697,15 @@ export interface ReportExports {
   file_id: Int8 | null;
   format: string;
   id: Generated<Int8>;
+  parts: Generated<string[]>;
+  /**
+   * yorumlar maskesiz mi (report.rawComments + gerekçe + step-up)
+   */
+  raw: Generated<boolean>;
   requested_by: Int8;
   scope: Json;
   state: Generated<string>;
+  survey_id: Int8;
   tenant_id: Int8;
   wave_id: Int8 | null;
 }
@@ -784,6 +790,10 @@ export interface RespResponses {
   person_type: string;
   privacy_mode: SurveyPrivacyMode;
   quality_flags: Generated<Json>;
+  /**
+   * görünür parti: NULL = raporda henüz sayılmaz (anonim adım kuralı); isimlide 0
+   */
+  release_no: number | null;
   submitted_at: Timestamp | null;
   submitted_on: Timestamp;
   tenant_id: Int8;

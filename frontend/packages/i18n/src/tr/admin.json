@@ -167,6 +167,16 @@
         "create": "Rapor etiketi eklendi",
         "update": "Rapor etiketi değiştirildi"
       },
+      "report": {
+        "viewed": "Rapor görüntülendi",
+        "exported": "Rapor çıktısı alındı",
+        "rawCommentOpened": "Ham yorum açıldı",
+        "rawCommentsExported": "Ham yorumlar dışa aktarıldı",
+        "respondentListOpened": "Kişi bazlı döküm açıldı",
+        "respondentAnswersOpened": "Kişinin cevapları açıldı",
+        "respondentTableExported": "Kişi bazlı cevaplar dışa aktarıldı",
+        "questionRespondentsOpened": "Soru bazlı döküm açıldı"
+      },
       "template": {
         "create": "Anket şablonu kaydedildi",
         "update": "Anket şablonu değiştirildi",
