@@ -65,7 +65,7 @@ export const surveyListApi = {
   extend: (id: string, deadline: string) => apiFetch<void>(`/surveys/${id}/extend`, { method: 'POST', body: { deadline } }),
   /** Aktif anketi erken bitirir (yeni cevap alınmaz) */
   close: (id: string) => apiFetch<void>(`/surveys/${id}/close`, { method: 'POST' }),
-  /** Planlı gönderimi iptal eder; anket taslağa döner */
+  /** Planlı gönderimleri iptal eder (taslağa döner); anket YAYINDA kalır (Faz 3, K4) */
   cancelSchedule: (id: string) => apiFetch<void>(`/surveys/${id}/cancel-schedule`, { method: 'POST' }),
   /** Doldurmayanlara hatırlatma (yalnız isimli ve aktif, K11) */
   remind: (id: string) => apiFetch<{ sent: number }>(`/surveys/${id}/remind`, { method: 'POST' }),

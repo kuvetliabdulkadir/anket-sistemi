@@ -10,14 +10,15 @@
 //   wizard.css
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { wizardApi, type Me } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, ErrorState, Skeleton } from '@anket/ui';
 import { useDebounced } from '../../hooks/useDebounced';
 import { useToast } from '../../toast';
-import { useAudiencePreview, useScope, useWizardMeta } from '../queries';
+import { useAudiencePreview, useScope, useWizardMeta, wqk } from '../queries';
 import { LaunchDialog } from './LaunchDialog';
+import { PhoneDialog } from './PhoneDialog';
 import { applySurvey, audienceEmpty, blockers, initialState, STEPS, stepErrors, type WizardState } from './state';
 import { StepAudience } from './StepAudience';
 import { StepChannel } from './StepChannel';
@@ -45,6 +46,8 @@ export function WizardPage({ me }: { me: Me }) {
   const [reached, setReached] = useState(0);
   const [showErrors, setShowErrors] = useState(false);
   const [launchOpen, setLaunchOpen] = useState(false);
+  const [phoneOpen, setPhoneOpen] = useState(false); // test SMS'i için telefon yoksa (K3)
+  const qc = useQueryClient();
 
   // Açılış: taslaktan veya ?anket= ile gelen anketle başla (bir kez)
   useEffect(() => {
@@ -139,7 +142,7 @@ export function WizardPage({ me }: { me: Me }) {
         <span className="spacer" />
         <Button variant="secondary" loading={save.isPending} disabled={!s.surveyId} onClick={() => save.mutate()}>{t('wizard.saveDraft')}</Button>
         {last && s.channels.includes('sms') && (
-          <Button variant="secondary" loading={test.isPending} onClick={() => test.mutate()}>{t('wizard.test')}</Button>
+          <Button variant="secondary" loading={test.isPending} onClick={() => (meta.data?.myPhoneLast4 ? test.mutate() : setPhoneOpen(true))}>{t('wizard.test')}</Button>
         )}
         {last ? (
           <Button disabled={blocked} onClick={() => setLaunchOpen(true)}>
@@ -150,6 +153,15 @@ export function WizardPage({ me }: { me: Me }) {
         )}
       </footer>
 
+      <PhoneDialog
+        open={phoneOpen}
+        onClose={() => setPhoneOpen(false)}
+        onSaved={async () => {
+          setPhoneOpen(false);
+          await qc.invalidateQueries({ queryKey: wqk.wizard }); // son 4 hane yenilensin
+          test.mutate();
+        }}
+      />
       {preview && <LaunchDialog open={launchOpen} s={s} meta={m} preview={preview} draftId={draftId} onClose={() => setLaunchOpen(false)} />}
     </>
   );

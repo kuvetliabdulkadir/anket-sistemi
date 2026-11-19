@@ -208,7 +208,7 @@
       "closeText": "\"{title}\" için yeni cevap alınmayacak. Bu işlem geri alınamaz.",
       "closeOk": "Erken bitir",
       "cancelTitle": "Planlı gönderimi iptal et",
-      "cancelText": "\"{title}\" gönderilmeyecek ve taslağa dönecek.",
+      "cancelText": "\"{title}\" için planlı gönderim iptal edilecek ve taslağa dönecek. Anket yayında kalır; yeniden planlayabilirsiniz.",
       "cancelOk": "Gönderimi iptal et",
       "remindTitle": "Hatırlatma gönder",
       "remindText": "\"{title}\" anketini henüz doldurmayanlara SMS ile hatırlatma gönderilecek.",
@@ -1197,7 +1197,14 @@
     "next": "Devam",
     "start": "Gönderimi başlat",
     "schedule": "Gönderimi planla",
-    "test": "Test gönderimi"
+    "test": "Test gönderimi",
+    "phone": {
+      "title": "Test SMS'i için telefonunuz",
+      "text": "Test SMS'i kendi telefonunuza gider. Numaranız şifreli saklanır, yalnız son 4 hanesi görünür.",
+      "label": "Cep telefonu",
+      "save": "Kaydet ve gönder",
+      "invalid": "Geçerli bir cep telefonu yazın (05XX XXX XX XX)."
+    }
   },
   "wave": {
     "loadError": "Gönderim yüklenemedi.",

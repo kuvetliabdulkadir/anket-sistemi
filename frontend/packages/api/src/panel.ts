@@ -72,6 +72,8 @@ export interface TotpSetup {
 
 export const authApi = {
   me: () => apiFetch<Me>('/me'),
+  /** Kendi telefonu (test SMS'i bu numaraya gider); boş → kaldır. Numara sunucuda şifreli. */
+  setPhone: (phone: string | null) => apiFetch<{ phoneLast4: string | null }>('/me/phone', { method: 'PUT', body: { phone } }),
   logout: () => apiFetch<void>('/auth/logout', { method: 'POST' }),
 
   /** E-posta + parola. Başarılıysa oturum çerezi yazılır. */

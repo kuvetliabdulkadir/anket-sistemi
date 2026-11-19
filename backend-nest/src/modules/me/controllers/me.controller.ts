@@ -3,7 +3,8 @@
 //
 // İzinler PermissionsService'ten gelir: guard da aynı kaynağı kullanır, böylece ekranın
 // gördüğü izinle sunucunun uyguladığı izin ayrışmaz.
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Put, UseGuards } from '@nestjs/common';
+import { IsOptional, IsString, MaxLength } from 'class-validator';
 import { SENSITIVE_CODES } from '../../../common/security/permissions.js';
 import { totpZorunluMu } from '../../../common/security/totp-enforce.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
@@ -11,6 +12,12 @@ import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { CurrentUser } from '../../auth/guards/current-user.decorator.js';
 import { AllowPasswordChange, AllowTotpPending, SessionGuard } from '../../auth/guards/session.guard.js';
 import { ApiTags } from '@nestjs/swagger';
+import { MePhoneService } from '../services/me-phone.service.js';
+
+/** Kendi telefonu: boş ya da null → kaldır. */
+class PhoneDto {
+  @IsOptional() @IsString() @MaxLength(30) phone!: string | null;
+}
 
 /** Sözleşmedeki Me tipi + sonradan eklenen iki alan. */
 interface Me {
@@ -33,7 +40,17 @@ interface Me {
 @Controller('me')
 @ApiTags('Oturum')
 export class MeController {
-  constructor(private readonly perms: PermissionsService) {}
+  constructor(
+    private readonly perms: PermissionsService,
+    private readonly phone: MePhoneService,
+  ) {}
+
+  /** Kendi telefonunu yazar (test SMS'i bu numaraya gider — Faz 3, K3). */
+  @Put('phone')
+  @UseGuards(SessionGuard)
+  setPhone(@CurrentUser() user: SessionUser, @Body() b: PhoneDto): Promise<{ phoneLast4: string | null }> {
+    return this.phone.set(user.userId, b.phone ?? null);
+  }
 
   /** Giriş yapan kullanıcının kendisi: izinleri, paketi ve 2FA durumu. */
   @Get()

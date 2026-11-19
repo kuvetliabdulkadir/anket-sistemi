@@ -73,6 +73,14 @@ export function notify(n: Pick<Notification, 'kind' | 'text' | 'href'>) {
 
 export const panelHandlers = [
 
+  // Kendi telefonu: tanıtımda yalnız son 4 hane döner (sihirbaz meta'sı sabit '0042' gösterir)
+  http.put('/api/me/phone', async ({ request }) => {
+    const { phone } = (await request.json()) as { phone: string | null };
+    const rakam = (phone ?? '').replace(/\D/g, '');
+    if (phone && rakam.length < 10) return HttpResponse.json({ code: 'VALIDATION', fields: { phone: 'invalid' } }, { status: 422 });
+    return HttpResponse.json({ phoneLast4: rakam ? rakam.slice(-4) : null });
+  }),
+
   http.get('/api/me', async () => {
     await delay(250);
     return HttpResponse.json({ ...roleUser(role), pendingCount: PENDING[role].length } satisfies Me);
