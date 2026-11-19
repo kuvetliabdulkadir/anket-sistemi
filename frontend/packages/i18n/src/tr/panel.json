@@ -818,7 +818,15 @@
     "visibility": {
       "corporate": "Herkese açık",
       "mine": "Yalnız ben"
-    }
+    },
+    "new": "Anketten şablon",
+    "newTitle": "Anketten şablon oluştur",
+    "newNote": "Şablona dönüştürmek istediğiniz anketi seçin. Sorular, metinler ve ayarlar şablona kopyalanır; anket değişmez.",
+    "newNoSurvey": "Şablon oluşturmak için önce bir anket hazırlayın.",
+    "goSurveys": "Anketlerime git",
+    "noneText": "Şablon, hazırladığınız anketlerden birinden oluşturulur. Oluşturduğunuz şablonu yalnız siz görürsünüz; isterseniz herkese açabilirsiniz.",
+    "noneTextReadOnly": "Henüz kimse şablon paylaşmadı. Paylaşılan şablonlar burada görünür.",
+    "pickerHint": "Şablonlar sayfasındaki \"Anketten şablon\" düğmesiyle kendi anketinizden şablon oluşturabilirsiniz."
   },
   "dash": {
     "welcome": "Hoş geldiniz, {name}.",

@@ -1,4 +1,5 @@
-// Şablonlar (tasarım 7.3, /sablonlar): Hazır şablonlar · Benim şablonlarım, kategori listesi, arama, kart ızgarası.
+// Şablonlar (tasarım 7.3, /sablonlar): Herkese açık · Benim şablonlarım, kategori listesi, arama, kart ızgarası.
+// Hiç şablon yoksa sekmeler gizlenir; bilgi yazısı ve "Anketten şablon" düğmesi görünür (19 Kasım kararı).
 // Sekme ve kategori adreste tutulur (?tur=benim&kategori=cat-2). Şablon sayısı az olduğu için
 // süzme tarayıcıda yapılır; liste büyürse sunucu tarafına alınır (templates.list parametreleri).
 //
@@ -6,17 +7,20 @@
 //   TemplatesPage.tsx    bu sayfa          CategoryNav.tsx     sol kategori listesi (telefonda açılır liste)
 //   TemplateCard.tsx     şablon kartı      TemplateDrawer.tsx  önizleme çekmecesi
 //   UseTemplateModal.tsx "Kullan": ad sor → taslak → editör
-//   EditTemplateModal.tsx bilgileri düzenle useTemplateMenu.tsx ⋯ menüsü + sil / kurumsal yap
+//   EditTemplateModal.tsx bilgileri düzenle useTemplateMenu.tsx ⋯ menüsü + sil / herkese aç / gizle
+//   NewTemplateModal.tsx "Anketten şablon": anket seç → şablon olarak kaydet
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { LayoutTemplate, Search, SearchX } from 'lucide-react';
+import { LayoutTemplate, Plus, Search, SearchX } from 'lucide-react';
 import { foldName, type Me, type TemplateSummary } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, EmptyState, ErrorState, Skeleton } from '@anket/ui';
 import { can } from '../auth';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useCategories, useTemplates } from '../surveys/queries';
+import { useToast } from '../toast';
 import { CategoryNav } from './CategoryNav';
+import { NewTemplateModal } from './NewTemplateModal';
 import { TemplateCard } from './TemplateCard';
 import { TemplateDrawer } from './TemplateDrawer';
 import { UseTemplateModal } from './UseTemplateModal';
@@ -40,6 +44,11 @@ export function TemplatesPage({ me }: { me: Me }) {
   const [preview, setPreview] = useState<TemplateSummary | null>(null);
   const [using, setUsing] = useState<TemplateSummary | null>(null);
   const canUse = can(me, 'survey.create');
+  const canSave = can(me, 'template.save');
+  const toast = useToast();
+  const [creating, setCreating] = useState(false);
+  /** Hiç şablon yok (ne herkese açık ne kendi): sekmeler yerine bilgi + yönlendirme */
+  const none = !isLoading && !isError && data.length === 0;
 
   const scope: Scope = sp.get('tur') === 'benim' ? 'mine' : 'corporate';
   const catId = sp.get('kategori');
@@ -76,6 +85,17 @@ export function TemplatesPage({ me }: { me: Me }) {
     body = (
       <div className="state-fill">
         <ErrorState title={t('templates.loadError')} action={<Button variant="secondary" onClick={() => refetch()}>{t('error.retry')}</Button>} />
+      </div>
+    );
+  } else if (none) {
+    body = (
+      <div className="state-fill">
+        <EmptyState
+          icon={LayoutTemplate}
+          title={t('templates.emptyCorporate')}
+          text={t(canSave ? 'templates.noneText' : 'templates.noneTextReadOnly')}
+          action={canSave ? <Button icon={Plus} onClick={() => setCreating(true)}>{t('templates.new')}</Button> : undefined}
+        />
       </div>
     );
   } else if (inScope.length === 0) {
@@ -118,10 +138,11 @@ export function TemplatesPage({ me }: { me: Me }) {
     <>
       <div className="page-head">
         <h1 className="page-title">{t('menu.templates')}</h1>
+        {canSave && !none && <Button icon={Plus} onClick={() => setCreating(true)}>{t('templates.new')}</Button>}
       </div>
 
       {/* Yükleme hatasında sekmeler de gizlenir (sayılar yanlış 0 görünürdü) */}
-      {!isError && <div className="stabs" role="tablist" aria-label={t('templates.tabsLabel')}>
+      {!isError && !none && <div className="stabs" role="tablist" aria-label={t('templates.tabsLabel')}>
         {(['corporate', 'mine'] as Scope[]).map((s) => (
           <button
             key={s}
@@ -162,6 +183,15 @@ export function TemplatesPage({ me }: { me: Me }) {
 
       <TemplateDrawer tpl={preview} canUse={canUse} onClose={() => setPreview(null)} onUse={startUse} />
       <UseTemplateModal tpl={using} onClose={() => setUsing(null)} />
+      <NewTemplateModal
+        open={creating}
+        onClose={() => setCreating(false)}
+        onDone={() => {
+          setCreating(false);
+          setParam('tur', 'benim'); // yeni şablon "Benim şablonlarım"da
+          toast(t('surveys.toast.templateSaved'));
+        }}
+      />
       {menu.dialogs}
     </>
   );

@@ -26,7 +26,7 @@ export function TemplatePickModal({ open, onClose, onPick }: { open: boolean; on
       {isLoading ? (
         <Skeleton height={120} />
       ) : data.length === 0 ? (
-        <EmptyState icon={LayoutTemplate} title={t('templates.emptyCorporate')} />
+        <EmptyState icon={LayoutTemplate} title={t('templates.emptyCorporate')} text={t('templates.pickerHint')} />
       ) : (
         <ul className="pick-list">
           {data.map((tpl) => (
