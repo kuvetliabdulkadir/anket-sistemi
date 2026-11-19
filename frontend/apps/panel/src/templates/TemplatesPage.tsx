@@ -26,6 +26,9 @@ import './templates.css';
 
 type Scope = TemplateSummary['scope'];
 
+/** Sekme: Herkese açık = herkese açık olanlar; Benim = sahibi olduklarım (açık + gizli) */
+const inTab = (x: TemplateSummary, s: Scope) => (s === 'mine' ? x.owned : x.scope === 'corporate');
+
 export function TemplatesPage({ me }: { me: Me }) {
   const { t } = useTranslation('panel');
   const [sp, setSp] = useSearchParams();
@@ -50,7 +53,7 @@ export function TemplatesPage({ me }: { me: Me }) {
     }, { replace: true });
 
   // Sekmedeki şablonlar → kategori sayıları → kategori + arama süzgeci
-  const inScope = useMemo(() => data.filter((x) => x.scope === scope), [data, scope]);
+  const inScope = useMemo(() => data.filter((x) => inTab(x, scope)), [data, scope]);
   const counts = useMemo(() => {
     const m = new Map<string, number>();
     inScope.forEach((x) => x.categoryId && m.set(x.categoryId, (m.get(x.categoryId) ?? 0) + 1));
@@ -129,7 +132,7 @@ export function TemplatesPage({ me }: { me: Me }) {
             onClick={() => setParam('tur', s === 'mine' ? 'benim' : null)}
           >
             {t(`templates.${s}`)}
-            {!isLoading && <span className="stabs__count">{data.filter((x) => x.scope === s).length}</span>}
+            {!isLoading && <span className="stabs__count">{data.filter((x) => inTab(x, s)).length}</span>}
           </button>
         ))}
       </div>}

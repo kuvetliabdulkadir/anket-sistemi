@@ -109,7 +109,8 @@ export interface TemplateSummary {
   name: string;
   description: string;
   categoryId: string | null;
-  scope: 'corporate' | 'mine'; // hazır (kurumsal) / benim
+  scope: 'corporate' | 'mine'; // herkese açık / yalnız sahibi görür (19 Kasım kararı)
+  owned: boolean; // sahibi ben miyim: düzenle ve herkese aç yalnız sahibinde
   questionCount: number;
   estimatedMinutes: number;
   suggestedPrivacy: PrivacyMode;
@@ -198,11 +199,15 @@ export const templatesApi = {
   get: (id: string) => apiFetch<TemplateDetail>(`/templates/${id}`),
   createFromSurvey: (body: { surveyId: string } & TemplateInfo) =>
     apiFetch<TemplateSummary>('/templates', { method: 'POST', body }),
-  /** Yalnız kendi şablonu (admin: kurumsal şablonlar da). Aynı adda şablon varsa 409 TEMPLATE_EXISTS */
+  /** Yalnız sahibi. Aynı adda şablon varsa 409 TEMPLATE_EXISTS */
   update: (id: string, body: TemplateInfo) => apiFetch<TemplateSummary>(`/templates/${id}`, { method: 'PUT', body }),
+  /** Sahibi; herkese açık şablonda süper yönetici de */
   remove: (id: string) => apiFetch<void>(`/templates/${id}`, { method: 'DELETE' }),
-  /** Admin: kişisel şablonu kurumsal yapar (herkes görür) */
+  /** Sahibi: şablonu herkese açar (kurumdaki herkes görür ve kullanır) */
   promote: (id: string) => apiFetch<TemplateSummary>(`/templates/${id}/promote`, { method: 'POST' }),
+  /** Sahibi ya da (herkese açıksa) süper yönetici: yalnız sahibine görünür yapar.
+   *  Başkasınınkini gizleyen süper yöneticiye gövde dönmez (204): artık göremez. */
+  makePrivate: (id: string) => apiFetch<TemplateSummary | undefined>(`/templates/${id}/make-private`, { method: 'POST' }),
 };
 
 export const libraryApi = {

@@ -1,9 +1,9 @@
-// Şablon kartı ⋯ menüsü: Bilgileri düzenle, Sil, (admin) Kurumsal yap.
-// Kim ne görür: kendi şablonunda düzenle/sil (şablon kaydetme yetkisiyle); admin ayrıca kurumsal şablonları
-// düzenleyip silebilir ve kişisel şablonunu kurumsal yapabilir. Asıl kontrol sunucuda.
+// Şablon kartı ⋯ menüsü: Bilgileri düzenle, Herkese aç / Gizle, Sil.
+// Kim ne görür (19 Kasım kararı): sahibi düzenler, herkese açar, gizler, siler (şablon kaydetme yetkisiyle).
+// Süper yönetici başkasının herkese açık şablonunu yalnız gizleyip silebilir. Asıl kontrol sunucuda.
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Building2, Pencil, Trash2 } from 'lucide-react';
+import { EyeOff, Globe, Pencil, Trash2 } from 'lucide-react';
 import { ApiError, templatesApi, type Me, type TemplateSummary } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { can } from '../auth';
@@ -13,7 +13,7 @@ import { qk } from '../surveys/queries';
 import { ConfirmDialog } from '../surveys/list/ActionDialogs';
 import { EditTemplateModal } from './EditTemplateModal';
 
-type Dialog = { kind: 'edit' | 'delete' | 'promote'; tpl: TemplateSummary } | null;
+type Dialog = { kind: 'edit' | 'delete' | 'promote' | 'makePrivate'; tpl: TemplateSummary } | null;
 
 export function useTemplateMenu(me: Me) {
   const { t } = useTranslation('panel');
@@ -24,12 +24,13 @@ export function useTemplateMenu(me: Me) {
   const run = useMutation({
     mutationFn: async (d: NonNullable<Dialog>) => {
       if (d.kind === 'delete') await templatesApi.remove(d.tpl.id);
+      else if (d.kind === 'makePrivate') await templatesApi.makePrivate(d.tpl.id);
       else await templatesApi.promote(d.tpl.id);
       return d.kind;
     },
     onSuccess: (kind) => {
       setDialog(null);
-      toast(t(kind === 'delete' ? 'templates.toast.deleted' : 'templates.toast.promoted'));
+      toast(t(`templates.toast.${kind}`));
       qc.invalidateQueries({ queryKey: qk.templates });
     },
     onError: (err) => {
@@ -40,13 +41,18 @@ export function useTemplateMenu(me: Me) {
   });
 
   function itemsFor(tpl: TemplateSummary): MenuItem[] {
-    const mine = tpl.scope === 'mine';
-    const canEdit = (mine && can(me, 'template.save')) || (!mine && me.isAdmin);
-    if (!canEdit) return [];
+    const isPublic = tpl.scope === 'corporate';
+    const owner = tpl.owned && can(me, 'template.save');
+    const moderator = !tpl.owned && isPublic && me.isAdmin; // başkasının herkese açık şablonu
+    if (!owner && !moderator) return [];
+    const item = (kind: NonNullable<Dialog>['kind'], icon: MenuItem['icon'], danger = false): MenuItem => ({
+      label: t(`templates.${kind}`), icon, danger, onSelect: () => setDialog({ kind, tpl }),
+    });
     return [
-      { label: t('templates.edit'), icon: Pencil, onSelect: () => setDialog({ kind: 'edit', tpl }) },
-      ...(mine && me.isAdmin ? [{ label: t('templates.promote'), icon: Building2, onSelect: () => setDialog({ kind: 'promote', tpl }) }] : []),
-      { label: t('templates.delete'), icon: Trash2, danger: true, onSelect: () => setDialog({ kind: 'delete', tpl }) },
+      ...(owner ? [item('edit', Pencil)] : []),
+      ...(owner && !isPublic ? [item('promote', Globe)] : []),
+      ...(isPublic ? [item('makePrivate', EyeOff)] : []),
+      item('delete', Trash2, true),
     ];
   }
 

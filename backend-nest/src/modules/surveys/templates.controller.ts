@@ -1,13 +1,13 @@
 // Şablon uçları (2.9). Sözleşme: frontend/packages/api/src/surveys.ts (templatesApi).
-// Yetki: okuma oturumla; kaydetme template.save; kurumsal yapma süper yönetici (guard).
-// Düzenle/sil yetkisi şablona göre değiştiği için serviste (kendi şablonu / kurumsalda süper yönetici).
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
+// Yetki: okuma oturumla; kaydetme template.save. Düzenle / herkese aç / gizle / sil yetkisi
+// şablona göre değiştiği için serviste (sahibi; herkese açıkta gizle/sil süper yöneticiye de açık).
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Put, Req, Res, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { istekIp } from '../../common/request-ip.js';
 import type { SessionUser } from '../auth/auth.repository.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
-import { PermissionGuard, RequirePermission, RequireSuperAdmin } from '../auth/permission.guard.js';
+import { PermissionGuard, RequirePermission } from '../auth/permission.guard.js';
 import { SessionGuard } from '../auth/session.guard.js';
 import { SaveTemplateDto, TemplateInfoDto } from './dto/template.dto.js';
 import { TemplatesService, type TemplateDetail, type TemplateSummary } from './templates.service.js';
@@ -54,11 +54,24 @@ export class TemplatesController {
     return this.templates.remove(user, id, istekIp(req));
   }
 
-  /** Kişisel şablonu kurumsal yapar (herkes görür). */
+  /** Herkese açar (yalnız sahibi). */
   @Post(':id/promote')
-  @RequireSuperAdmin()
   @HttpCode(HttpStatus.OK)
   promote(@CurrentUser() user: SessionUser, @Param('id') id: string, @Req() req: Request): Promise<TemplateSummary> {
     return this.templates.promote(user, id, istekIp(req));
+  }
+
+  /** Gizler (sahibi; herkese açıksa süper yönetici de). Başkasınınkini gizleyen süper yöneticiye 204. */
+  @Post(':id/make-private')
+  @HttpCode(HttpStatus.OK)
+  async makePrivate(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<TemplateSummary | undefined> {
+    const sonuc = await this.templates.makePrivate(user, id, istekIp(req));
+    if (!sonuc) res.status(HttpStatus.NO_CONTENT);
+    return sonuc ?? undefined;
   }
 }

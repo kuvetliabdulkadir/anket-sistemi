@@ -2,7 +2,7 @@
 // "12 soru · ~5 dk · Anonim önerilir", altta Önizle + Kullan; yetkiliyse ⋯ menüsü.
 import type { Category, TemplateSummary } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
-import { Button } from '@anket/ui';
+import { Badge, Button } from '@anket/ui';
 import { Menu, type MenuItem } from '../surveys/editor/Menu';
 
 interface Props {
@@ -21,6 +21,7 @@ export function TemplateCard({ tpl, cat, canUse, menu, onPreview, onUse }: Props
       <span className={`tcard__stripe ${cat ? '' : 'tcard__stripe--none'}`} style={cat ? { background: cat.color } : undefined} aria-hidden="true" />
       <div className="tcard__head">
         <h3 className="tcard__title">{tpl.name}</h3>
+        {tpl.owned && <Badge tone={tpl.scope === 'corporate' ? 'info' : undefined}>{t(`templates.visibility.${tpl.scope}`)}</Badge>}
         {menu.length > 0 && <Menu label={t('templates.menu', { name: tpl.name })} items={menu} backLabel={t('surveys.actions.back')} />}
       </div>
       {cat && (

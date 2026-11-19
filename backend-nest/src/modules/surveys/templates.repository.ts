@@ -1,5 +1,5 @@
 // Şablonların SQL'i (survey.templates). Kurallar serviste; burada okuma/yazma.
-// Görünürlük: kurumun kurumsal şablonları + kişinin kendi şablonları (sahibi created_by).
+// Görünürlük: kurumun herkese açık şablonları (is_corporate) + kişinin kendi şablonları (sahibi created_by).
 // Sistem şablonları (tenant_id NULL) henüz yok; hazır şablonlar en sona bırakıldı.
 import { Inject, Injectable } from '@nestjs/common';
 import { sql, type Kysely } from 'kysely';
@@ -120,10 +120,11 @@ export class TemplatesRepository {
     await trx.deleteFrom('survey.templates').where('id', '=', id).execute();
   }
 
-  async promote(trx: Kysely<DB>, id: string): Promise<void> {
+  /** Herkese açık (true) ya da yalnız sahibi (false). */
+  async setPublic(trx: Kysely<DB>, id: string, acik: boolean): Promise<void> {
     await trx
       .updateTable('survey.templates')
-      .set({ is_corporate: true, updated_at: sql`now()` })
+      .set({ is_corporate: acik, updated_at: sql`now()` })
       .where('id', '=', id)
       .execute();
   }

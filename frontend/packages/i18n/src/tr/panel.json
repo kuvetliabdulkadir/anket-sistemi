@@ -749,7 +749,7 @@
   },
   "templates": {
     "tabsLabel": "Şablon türü",
-    "corporate": "Hazır şablonlar",
+    "corporate": "Herkese açık",
     "mine": "Benim şablonlarım",
     "categories": "Kategoriler",
     "allCategories": "Tüm kategoriler",
@@ -767,11 +767,11 @@
     "menu": "İşlemler: {name}",
     "edit": "Bilgileri düzenle",
     "delete": "Sil",
-    "promote": "Kurumsal yap",
+    "promote": "Herkese aç",
     "loadError": "Şablonlar şu an yüklenemedi.",
     "emptyMineTitle": "Henüz kaydettiğiniz şablon yok",
     "emptyMineText": "Kaydettiğiniz şablonlar burada görünür. Bir anketi editörde 'Şablon olarak kaydet' ile ekleyebilirsiniz.",
-    "emptyCorporate": "Hazır şablon yok",
+    "emptyCorporate": "Herkese açık şablon yok",
     "noResults": "Aramanıza uyan şablon yok",
     "clearSearch": "Aramayı temizle",
     "drawer": {
@@ -799,16 +799,25 @@
       "deleteTitle": "Şablonu sil",
       "deleteText": "\"{name}\" şablonu silinecek. Bu şablonla oluşturulmuş anketler etkilenmez.",
       "deleteOk": "Sil",
-      "promoteTitle": "Kurumsal yap",
-      "promoteText": "\"{name}\" tüm yöneticilerin Hazır şablonlar listesinde görünecek.",
-      "promoteOk": "Kurumsal yap"
+      "promoteTitle": "Herkese aç",
+      "promoteText": "\"{name}\" kurumdaki herkesin Herkese açık listesinde görünecek ve kullanılabilecek. Düzenlemeyi yalnız siz yapabilirsiniz.",
+      "promoteOk": "Herkese aç",
+      "makePrivateTitle": "Şablonu gizle",
+      "makePrivateText": "\"{name}\" yalnız sahibine görünür olacak. Bu şablonla oluşturulmuş anketler etkilenmez.",
+      "makePrivateOk": "Gizle"
     },
     "toast": {
-      "deleted": "Şablon silindi.",
-      "promoted": "Şablon kurumsal yapıldı.",
       "saved": "Şablon bilgileri kaydedildi.",
-      "exists": "Kurumsal şablonlarda aynı adda bir şablon var.",
-      "error": "İşlem yapılamadı. Lütfen tekrar deneyin."
+      "exists": "Aynı adda bir şablon zaten var.",
+      "error": "İşlem yapılamadı. Lütfen tekrar deneyin.",
+      "promote": "Şablon herkese açıldı.",
+      "makePrivate": "Şablon gizlendi.",
+      "delete": "Şablon silindi."
+    },
+    "makePrivate": "Gizle (yalnız ben)",
+    "visibility": {
+      "corporate": "Herkese açık",
+      "mine": "Yalnız ben"
     }
   },
   "dash": {
@@ -2226,7 +2235,6 @@
     "emptyText": "Merkez, tesis, departman, bölge ve bayileri ekleyin.",
     "search": "Birim ara",
     "showInactive": "Pasifleri göster",
-    "noMatch": "Eşleşen birim yok.",
     "treeLabel": "Birim ağacı",
     "expand": "{name} dalını aç",
     "collapse": "{name} dalını kapat",

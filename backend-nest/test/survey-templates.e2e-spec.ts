@@ -184,6 +184,7 @@ describe('anket şablonları — kaydetme', () => {
       description: 'Açıklama',
       categoryId: null,
       scope: 'mine',
+      owned: true,
       questionCount: 3,
       estimatedMinutes: 1,
       suggestedPrivacy: 'anonymous',
@@ -234,40 +235,83 @@ describe('anket şablonları — görünürlük ve yetki', () => {
     expect(res.body.settings).toMatchObject({ privacy: 'anonymous' });
   });
 
-  // Süper yönetici de başkasının kişisel şablonunu görmez (sahte API ile aynı):
-  // yalnız KENDİ şablonunu kurumsal yapar.
-  it('kurumsal yapma yalnız süper yönetici; sonra herkes görür, yalnız süper yönetici düzenler', async () => {
+  // Paylaşım (kullanıcı kararı 19 Kasım): sahibi "Herkese açık" / "Yalnız ben" seçer.
+  // Herkese açığı yalnız sahibi düzenler; süper yönetici yalnız gizleyip silebilir.
+  it('sahibi herkese açar; herkes görür ve kullanır ama yalnız sahibi düzenler', async () => {
     const kaydeden = await giris(KAYDEDEN);
-    const kendi = (await kaydet(kaydeden, await anketKur(kaydeden), 'Benim Şablonum')).body.id as string;
-    expect((await sunucu.post(`/api/templates/${kendi}/promote`).set('Cookie', kaydeden).expect(403)).body.code).toBe('FORBIDDEN');
-
-    const admin = await giris(ADMIN);
-    // Başkasının kişisel şablonu süper yöneticiye de görünmez
-    await sunucu.post(`/api/templates/${kendi}/promote`).set('Cookie', admin).expect(404);
-    const tpl = (await kaydet(admin, await anketKur(admin), 'Ortak Şablon')).body.id as string;
-    const terfi = await sunucu.post(`/api/templates/${tpl}/promote`).set('Cookie', admin).expect(200);
-    expect(terfi.body.scope).toBe('corporate');
-    expect((await sunucu.post(`/api/templates/${tpl}/promote`).set('Cookie', admin).expect(409)).body.code).toBe('TEMPLATE_STATE');
+    const tpl = (await kaydet(kaydeden, await anketKur(kaydeden), 'Ortak Şablon')).body.id as string;
+    const acik = await sunucu.post(`/api/templates/${tpl}/promote`).set('Cookie', kaydeden).expect(200);
+    expect(acik.body).toMatchObject({ scope: 'corporate', owned: true });
+    expect((await sunucu.post(`/api/templates/${tpl}/promote`).set('Cookie', kaydeden).expect(409)).body.code).toBe('TEMPLATE_STATE');
 
     const diger = await giris(DIGER);
     const liste = await sunucu.get('/api/templates').set('Cookie', diger).expect(200);
-    expect(liste.body.map((t: { id: string; scope: string }) => [t.id, t.scope])).toEqual([[tpl, 'corporate']]);
-
-    // Kurumsal şablonu görüyor ama düzenleyemez, silemez: 403
+    expect(liste.body.map((t: { id: string; scope: string; owned: boolean }) => [t.id, t.scope, t.owned])).toEqual([
+      [tpl, 'corporate', false],
+    ]);
     const govde = { name: 'Ortak Şablon v2', description: 'Yeni', categoryId: null };
-    await sunucu.put(`/api/templates/${tpl}`).set('Cookie', kaydeden).send(govde).expect(403);
-    await sunucu.delete(`/api/templates/${tpl}`).set('Cookie', kaydeden).expect(403);
-    const duz = await sunucu.put(`/api/templates/${tpl}`).set('Cookie', admin).send(govde).expect(200);
-    expect(duz.body).toMatchObject({ name: 'Ortak Şablon v2', description: 'Yeni', scope: 'corporate' });
+    await sunucu.put(`/api/templates/${tpl}`).set('Cookie', diger).send(govde).expect(403);
+    await sunucu.delete(`/api/templates/${tpl}`).set('Cookie', diger).expect(403);
+    await sunucu.post(`/api/templates/${tpl}/make-private`).set('Cookie', diger).expect(403);
+
+    // Süper yönetici de başkasının herkese açık şablonunu düzenleyemez
+    const admin = await giris(ADMIN);
+    await sunucu.put(`/api/templates/${tpl}`).set('Cookie', admin).send(govde).expect(403);
+    const duz = await sunucu.put(`/api/templates/${tpl}`).set('Cookie', kaydeden).send(govde).expect(200);
+    expect(duz.body).toMatchObject({ name: 'Ortak Şablon v2', scope: 'corporate', owned: true });
   });
 
-  it('kurumsalda aynı adlı şablon varsa kurumsal yapılamaz (409)', async () => {
+  it('başkasının gizli şablonu süper yöneticiye de görünmez (404)', async () => {
+    const kaydeden = await giris(KAYDEDEN);
+    const tpl = (await kaydet(kaydeden, await anketKur(kaydeden), 'Benim Şablonum')).body.id as string;
     const admin = await giris(ADMIN);
-    const a = (await kaydet(admin, await anketKur(admin), 'Bağlılık')).body.id as string;
-    await sunucu.post(`/api/templates/${a}/promote`).set('Cookie', admin).expect(200);
-    // Kişisel kapsam artık boş: aynı ad kişisel olarak kaydedilebilir, ama kurumsala çıkamaz
-    const b = (await kaydet(admin, await anketKur(admin), 'BAĞLILIK')).body.id as string;
-    expect((await sunucu.post(`/api/templates/${b}/promote`).set('Cookie', admin).expect(409)).body.code).toBe('TEMPLATE_EXISTS');
+    expect((await sunucu.get('/api/templates').set('Cookie', admin).expect(200)).body).toEqual([]);
+    await sunucu.post(`/api/templates/${tpl}/make-private`).set('Cookie', admin).expect(404);
+    await sunucu.delete(`/api/templates/${tpl}`).set('Cookie', admin).expect(404);
+  });
+
+  it('süper yönetici herkese açık şablonu gizler (204, sahibine döner) ya da siler', async () => {
+    const kaydeden = await giris(KAYDEDEN);
+    const a = (await kaydet(kaydeden, await anketKur(kaydeden), 'Uygunsuz')).body.id as string;
+    const b = (await kaydet(kaydeden, await anketKur(kaydeden), 'Hatalı')).body.id as string;
+    await sunucu.post(`/api/templates/${a}/promote`).set('Cookie', kaydeden).expect(200);
+    await sunucu.post(`/api/templates/${b}/promote`).set('Cookie', kaydeden).expect(200);
+
+    const admin = await giris(ADMIN);
+    await sunucu.post(`/api/templates/${a}/make-private`).set('Cookie', admin).expect(204);
+    await sunucu.delete(`/api/templates/${b}`).set('Cookie', admin).expect(204);
+
+    const liste = await sunucu.get('/api/templates').set('Cookie', kaydeden).expect(200);
+    expect(liste.body.map((t: { id: string; scope: string }) => [t.id, t.scope])).toEqual([[a, 'mine']]);
+    const log = await pool.query(
+      `SELECT action, meta->>'byOwner' AS by_owner FROM audit.log
+        WHERE tenant_id=$1 AND subject_type='template' AND subject_id=$2 ORDER BY id`,
+      [tenantId, a],
+    );
+    expect(log.rows.map((r) => r.action)).toEqual(['template.create', 'template.promote', 'template.makePrivate']);
+    expect(log.rows[2].by_owner).toBe('false');
+  });
+
+  it('sahibi gizler: güncel özet döner; zaten gizliyse 409', async () => {
+    const kaydeden = await giris(KAYDEDEN);
+    const tpl = (await kaydet(kaydeden, await anketKur(kaydeden), 'Geri Al')).body.id as string;
+    expect((await sunucu.post(`/api/templates/${tpl}/make-private`).set('Cookie', kaydeden).expect(409)).body.code).toBe('TEMPLATE_STATE');
+    await sunucu.post(`/api/templates/${tpl}/promote`).set('Cookie', kaydeden).expect(200);
+    const gizli = await sunucu.post(`/api/templates/${tpl}/make-private`).set('Cookie', kaydeden).expect(200);
+    expect(gizli.body).toMatchObject({ id: tpl, scope: 'mine', owned: true });
+  });
+
+  it('aynı ad: herkese açıklarda varsa açılamaz; sahibinin gizlilerinde varsa gizlenemez (409)', async () => {
+    const kaydeden = await giris(KAYDEDEN);
+    const diger = await giris(DIGER);
+    const a = (await kaydet(kaydeden, await anketKur(kaydeden), 'Bağlılık')).body.id as string;
+    await sunucu.post(`/api/templates/${a}/promote`).set('Cookie', kaydeden).expect(200);
+    const b = (await kaydet(diger, await anketKur(diger), 'BAĞLILIK')).body.id as string;
+    expect((await sunucu.post(`/api/templates/${b}/promote`).set('Cookie', diger).expect(409)).body.code).toBe('TEMPLATE_EXISTS');
+
+    // Gizli kapsam artık boş: aynı ad gizli kaydedilebilir, ama açık olan gizliye dönemez
+    await kaydet(kaydeden, await anketKur(kaydeden), 'bağlılık');
+    expect((await sunucu.post(`/api/templates/${a}/make-private`).set('Cookie', kaydeden).expect(409)).body.code).toBe('TEMPLATE_EXISTS');
   });
 
   it('sahibi kendi şablonunu düzenler ve siler; günlüğe yazılır', async () => {
@@ -290,10 +334,10 @@ describe('anket şablonları — görünürlük ve yetki', () => {
 });
 
 describe('anket şablonları — şablondan anket', () => {
-  it('kurumsal şablondan anket: içerik kopyalanır; şablon silinince anket kalır', async () => {
-    const admin = await giris(ADMIN);
-    const tpl = (await kaydet(admin, await anketKur(admin), 'Kopyalanacak')).body.id as string;
-    await sunucu.post(`/api/templates/${tpl}/promote`).set('Cookie', admin).expect(200);
+  it('herkese açık şablondan anket: içerik kopyalanır; şablon silinince anket kalır', async () => {
+    const kaydeden = await giris(KAYDEDEN);
+    const tpl = (await kaydet(kaydeden, await anketKur(kaydeden), 'Kopyalanacak')).body.id as string;
+    await sunucu.post(`/api/templates/${tpl}/promote`).set('Cookie', kaydeden).expect(200);
 
     const anketci = await giris(ANKETCI);
     const yeni = await sunucu
@@ -305,7 +349,7 @@ describe('anket şablonları — şablondan anket', () => {
     expect(taslak.body.sections).toEqual(BOLUMLER);
     expect(taslak.body.welcomeText).toBe('Şablon karşılaması');
 
-    await sunucu.delete(`/api/templates/${tpl}`).set('Cookie', admin).expect(204);
+    await sunucu.delete(`/api/templates/${tpl}`).set('Cookie', kaydeden).expect(204);
     await sunucu.get(`/api/surveys/${yeni.body.id}`).set('Cookie', anketci).expect(200);
   });
 

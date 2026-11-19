@@ -106,7 +106,7 @@ export const templateContent: Record<string, Section[]> = {
   ],
 };
 
-export const seedTemplates: TemplateSummary[] = [
+export const seedTemplates: Omit<TemplateSummary, 'owned'>[] = [
   { id: 'tpl-engagement', name: 'Çalışan Bağlılık Anketi', description: 'Genel memnuniyet, yönetici ilişkisi ve çalışma ortamı. 15 soru tipinin hepsini içerir.', categoryId: 'cat-1', scope: 'corporate', questionCount: 15, estimatedMinutes: 5, suggestedPrivacy: 'anonymous' },
   { id: 'tpl-pulse', name: 'Aylık Nabız', description: 'Her ay tekrarlanan 3 soruluk kısa anket.', categoryId: 'cat-2', scope: 'corporate', questionCount: 3, estimatedMinutes: 1, suggestedPrivacy: 'anonymous' },
   { id: 'tpl-enps', name: 'eNPS', description: 'Çalışan tavsiye skoru ve nedeni.', categoryId: 'cat-3', scope: 'corporate', questionCount: 2, estimatedMinutes: 1, suggestedPrivacy: 'anonymous' },

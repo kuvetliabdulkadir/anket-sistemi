@@ -92,6 +92,7 @@ export const AUDIT_ACTIONS = [
   // --- şablonlar (Faz 2 / 2.9)
   'template.create',
   'template.delete',
+  'template.makePrivate',
   'template.promote',
   'template.update',
   // --- rapor etiketleri (Faz 2 / 2.10)
