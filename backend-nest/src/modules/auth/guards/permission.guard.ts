@@ -16,10 +16,10 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { ApiError } from '../../common/api-error.js';
-import { isSensitive } from '../../common/permissions.js';
-import { totpZorunluMu } from '../../common/totp-enforce.js';
-import { PermissionsService } from './services/permissions.service.js';
+import { ApiError } from '../../../common/api-error.js';
+import { isSensitive } from '../../../common/permissions.js';
+import { totpZorunluMu } from '../../../common/totp-enforce.js';
+import { PermissionsService } from '../services/permissions.service.js';
 import type { RequestWithUser } from './session.guard.js';
 
 const REQUIRED_PERMISSION = 'requiredPermission';

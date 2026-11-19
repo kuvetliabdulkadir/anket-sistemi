@@ -7,7 +7,7 @@ import { PermissionsService } from '../../auth/services/permissions.service.js';
 import { UnitsRepository } from '../../units/repositories/units.repository.js';
 import type { BulkDto } from '../dto/bulk.dto.js';
 import { PeopleRepository } from '../repositories/people.repository.js';
-import { aktifBirim, kisiCakismasiniCevir, kisiDenetimi, peopleErrors } from '../people-shared.js';
+import { aktifBirim, kisiCakismasiniCevir, kisiDenetimi, peopleErrors } from '../lib/people-shared.js';
 import type { BulkResult } from '../people.types.js';
 
 @Injectable()

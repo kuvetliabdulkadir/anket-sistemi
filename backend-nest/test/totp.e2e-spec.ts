@@ -17,9 +17,9 @@ import { AppModule } from '../src/app.module.js';
 import { ApiExceptionFilter } from '../src/common/api-exception.filter.js';
 import { LoginRateLimitGuard } from '../src/common/rate-limit.guard.js';
 import { AuthModule } from '../src/modules/auth/auth.module.js';
-import { PermissionGuard, RequirePermission } from '../src/modules/auth/permission.guard.js';
-import { SessionGuard } from '../src/modules/auth/session.guard.js';
-import { hashPassword } from '../src/modules/auth/password.js';
+import { PermissionGuard, RequirePermission } from '../src/modules/auth/guards/permission.guard.js';
+import { SessionGuard } from '../src/modules/auth/guards/session.guard.js';
+import { hashPassword } from '../src/modules/auth/lib/password.js';
 
 const ADMIN = 'e2e-totp-admin@ozbag.local';
 const KULLANICI = 'e2e-totp-user@ozbag.local';

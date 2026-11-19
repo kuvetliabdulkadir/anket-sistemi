@@ -9,7 +9,7 @@
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { sorunlar, type Sorun } from '../src/modules/surveys/survey-validate.js';
+import { sorunlar, type Sorun } from '../src/modules/surveys/lib/survey-validate.js';
 
 // Frontend dosyaları çalışma anında yüklenir: backend'in tsc'si (rootDir) klasör dışını derlemez,
 // Vitest ise TypeScript'i doğrudan çalıştırır. Tipler aşağıda elle verildi.

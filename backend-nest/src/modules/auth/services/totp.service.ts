@@ -14,14 +14,14 @@ import { decrypt, encrypt, loadKey } from '../../../common/crypto.js';
 import { SENSITIVE_CODES } from '../../../common/permissions.js';
 import { HATALI_DENEME_SINIRI, KILIT_DAKIKA } from './auth.service.js';
 import { PermissionsService } from './permissions.service.js';
-import { STEPUP_PENCERE_MS } from '../stepup.guard.js';
+import { STEPUP_PENCERE_MS } from '../guards/stepup.guard.js';
 import {
   createRecoveryCodes,
   createTotpSetup,
   hashRecoveryCode,
   recoveryCodeMatches,
   verifyTotp,
-} from '../totp.js';
+} from '../lib/totp.js';
 import { TotpRepository } from '../repositories/totp.repository.js';
 
 /** Aynı oturumda bu kadar yanlış koddan sonra oturum kapatılır. */

@@ -14,7 +14,7 @@ import { squash } from '../../../common/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import type { LibraryCreateDto } from '../dto/library.dto.js';
 import { LibraryRepository, type LibraryRow } from '../repositories/library.repository.js';
-import { yapiHatasi } from '../survey-validate.js';
+import { yapiHatasi } from '../lib/survey-validate.js';
 
 /** Tek sorunun JSON hâli en çok bu kadar olabilir. */
 const EN_BUYUK_SORU = 64 * 1024;

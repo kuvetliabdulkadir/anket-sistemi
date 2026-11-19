@@ -8,8 +8,8 @@ import { AuditService } from '../../../audit/audit.service.js';
 import { errors } from '../../../common/api-error.js';
 import { AuthRepository, type LoginUser } from '../repositories/auth.repository.js';
 import { totpZorunluMu } from '../../../common/totp-enforce.js';
-import { SESSION_TTL_MS } from '../cookie.js';
-import { hashPassword, isStrongEnough, verifyPassword } from '../password.js';
+import { SESSION_TTL_MS } from '../lib/cookie.js';
+import { hashPassword, isStrongEnough, verifyPassword } from '../lib/password.js';
 
 /** Hatalı deneme sınırı ve kilit süresi (şemadaki yoruma göre: 10 deneme → 15 dk). */
 export const HATALI_DENEME_SINIRI = 10;

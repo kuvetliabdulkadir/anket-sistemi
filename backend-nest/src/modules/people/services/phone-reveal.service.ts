@@ -10,11 +10,11 @@ import { formatPhone, maskPhone } from '../../../common/phone.js';
 import { squash } from '../../../common/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
-import { STEPUP_PENCERE_MS } from '../../auth/stepup.guard.js';
+import { STEPUP_PENCERE_MS } from '../../auth/guards/stepup.guard.js';
 import type { RevealPhoneDto } from '../dto/reveal-phone.dto.js';
 import { PeopleCryptoService } from './people-crypto.service.js';
 import { PeopleRepository, type PersonDetailRow } from '../repositories/people.repository.js';
-import { peopleErrors } from '../people-shared.js';
+import { peopleErrors } from '../lib/people-shared.js';
 
 /** "Telefonu açık görme" izni (hassas: 2FA + step-up ister). */
 const REVEAL = 'people.revealPhone';

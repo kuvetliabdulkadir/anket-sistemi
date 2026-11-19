@@ -2,7 +2,7 @@
 // Karşılığı: frontend/packages/api/src/audit.ts (AuditQuery).
 import { Transform } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, Matches, MaxLength, Min } from 'class-validator';
-import { AUDIT_CATEGORIES } from '../audit-log.categories.js';
+import { AUDIT_CATEGORIES } from '../lib/audit-log.categories.js';
 
 export class AuditQueryDto {
   /** YYYY-AA-GG (dahil). */

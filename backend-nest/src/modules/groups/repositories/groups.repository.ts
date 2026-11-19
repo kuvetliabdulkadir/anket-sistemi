@@ -16,8 +16,8 @@ import { KATLA_FROM, KATLA_TO } from '../../../common/text.js';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import type { DB } from '../../../db/types.generated.js';
-import type { Scope } from '../../auth/scope.js';
-import { kapsamSql } from '../../auth/scope-sql.js';
+import type { Scope } from '../../auth/lib/scope.js';
+import { kapsamSql } from '../../auth/lib/scope-sql.js';
 import type { GroupKind, GroupRule } from '../groups.types.js';
 
 /** Grup kaydının ham hâli (üye sayıları ayrı sorgulardan gelir). */

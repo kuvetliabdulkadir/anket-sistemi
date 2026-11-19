@@ -6,7 +6,7 @@
 // kör indeks de numaranın kendisinden üretilen sahte bir Buffer ile verilir.
 import { describe, expect, it } from 'vitest';
 import { buildPlan } from './plan.js';
-import type { ExistingRow, SourceRow, SyncLookup } from './sync.types.js';
+import type { ExistingRow, SourceRow, SyncLookup } from '../sync.types.js';
 
 /** Sahte kör indeks: aynı numara her zaman aynı Buffer. */
 const bidxOf = (phone: string): Buffer => Buffer.from(`bidx:${phone}`);

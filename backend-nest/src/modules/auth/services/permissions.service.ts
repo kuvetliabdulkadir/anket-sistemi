@@ -7,7 +7,7 @@
 import { Injectable } from '@nestjs/common';
 import { PERMISSION_CODES } from '../../../common/permissions.js';
 import { AuthRepository } from '../repositories/auth.repository.js';
-import { buildScope, type Scope } from '../scope.js';
+import { buildScope, type Scope } from '../lib/scope.js';
 
 export interface EtkinYetki {
   /** İzin kodları (tekilleştirilmiş). */

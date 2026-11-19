@@ -11,10 +11,10 @@
 // sunum: elle eklemede hata alan koduyla 422 dönüyor, burada satıra Türkçe mesaj olarak
 // yazılıyor — mesajlar ekranın sahte API'siyle birebir aynı
 // (frontend/packages/api/src/mock/handlers/importCheck.ts).
-import { maskPhone } from '../../common/phone.js';
-import { fold } from '../../common/text.js';
-import { fieldErrors, normalizePerson } from '../people/person-rules.js';
-import type { PersonType } from '../people/people.types.js';
+import { maskPhone } from '../../../common/phone.js';
+import { fold } from '../../../common/text.js';
+import { fieldErrors, normalizePerson } from '../../people/lib/person-rules.js';
+import type { PersonType } from '../../people/people.types.js';
 import type {
   CandidateRef,
   ExistingRow,
@@ -25,7 +25,7 @@ import type {
   SourceRow,
   SyncLookup,
   SyncPlan,
-} from './sync.types.js';
+} from '../sync.types.js';
 
 /** Alan kodu -> ekranda görünen kolon adı ve mesaj. Kural person-rules'ta, metin burada. */
 const ALAN_MESAJI: Record<string, { column: string; message: string }> = {

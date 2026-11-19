@@ -1,6 +1,6 @@
 // Step-up guard testleri. Veritabanı ve HTTP gerekmez.
 import { describe, expect, it } from 'vitest';
-import type { SessionUser } from './repositories/auth.repository.js';
+import type { SessionUser } from '../repositories/auth.repository.js';
 import { STEPUP_PENCERE_MS, StepUpGuard } from './stepup.guard.js';
 
 const reflector = (gerekli: boolean | undefined) =>

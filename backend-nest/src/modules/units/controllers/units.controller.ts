@@ -21,9 +21,9 @@ import {
 import type { Request } from 'express';
 import { istekIp } from '../../../common/request-ip.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
-import { CurrentUser } from '../../auth/current-user.decorator.js';
-import { PermissionGuard, RequirePermission } from '../../auth/permission.guard.js';
-import { SessionGuard } from '../../auth/session.guard.js';
+import { CurrentUser } from '../../auth/guards/current-user.decorator.js';
+import { PermissionGuard, RequirePermission } from '../../auth/guards/permission.guard.js';
+import { SessionGuard } from '../../auth/guards/session.guard.js';
 import { MoveUnitDto, UnitBodyDto, UnitTypeDto } from '../dto/unit.dto.js';
 import { UnitsService } from '../services/units.service.js';
 import type { UnitDetail, UnitTree, UnitType } from '../units.types.js';

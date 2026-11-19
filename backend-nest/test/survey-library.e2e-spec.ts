@@ -14,7 +14,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { ApiExceptionFilter } from '../src/common/api-exception.filter.js';
 import { LoginRateLimitGuard } from '../src/common/rate-limit.guard.js';
-import { hashPassword } from '../src/modules/auth/password.js';
+import { hashPassword } from '../src/modules/auth/lib/password.js';
 import { cerez, kullaniciYaz, rolYaz } from './helpers/e2e.js';
 
 // E-postalar başka test dosyasıyla çakışmamalı: aynı e-posta iki kurumda olursa giriş reddedilir.

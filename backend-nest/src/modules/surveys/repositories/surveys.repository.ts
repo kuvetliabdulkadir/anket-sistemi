@@ -6,8 +6,8 @@ import { sql, type Kysely } from 'kysely';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import type { DB, SurveyQuestionType } from '../../../db/types.generated.js';
-import type { SurveyDoc } from '../survey-doc.js';
-import type { YayinPlani } from '../survey-publish.js';
+import type { SurveyDoc } from '../lib/survey-doc.js';
+import type { YayinPlani } from '../lib/survey-publish.js';
 
 export interface SurveyRow {
   id: string;

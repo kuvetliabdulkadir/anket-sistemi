@@ -4,7 +4,7 @@ import type { Kysely } from 'kysely';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import type { DB } from '../../../db/types.generated.js';
-import type { TokenAmaci } from '../password-token.js';
+import type { TokenAmaci } from '../lib/password-token.js';
 
 /** Bağlantı doğrulandığında elde edilen kayıt. */
 export interface TokenKaydi {

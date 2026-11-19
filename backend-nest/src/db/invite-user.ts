@@ -12,7 +12,7 @@
 // SMTP bağlandığında aynı bağlantı e-postayla gidecek, bu komut yerinde kalacak
 // (yöneticinin "bağlantıyı tekrar üret" ihtiyacı için).
 import { Pool } from 'pg';
-import { buildPasswordLink, createPasswordToken } from '../modules/auth/password-token.js';
+import { buildPasswordLink, createPasswordToken } from '../modules/auth/lib/password-token.js';
 
 /**
  * npm'in Windows'ta eklediği '^' kaçış karakterlerini temizler ve baştaki/sondaki

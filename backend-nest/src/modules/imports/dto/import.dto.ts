@@ -1,7 +1,7 @@
 // İçe aktarma uçlarının gövdeleri. Karşılığı frontend/packages/api/src/imports.ts.
 //
 // Buradaki kontroller yalnız BİÇİM: tip, uzunluk, satır sayısı. Doğrulamanın kendisi
-// senkron çekirdeğinde (modules/sync/plan.ts), çünkü veritabanına bakmak gerekiyor.
+// senkron çekirdeğinde (modules/sync/lib/plan.ts), çünkü veritabanına bakmak gerekiyor.
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,

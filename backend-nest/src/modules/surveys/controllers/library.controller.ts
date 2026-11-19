@@ -3,9 +3,9 @@ import { Body, Controller, Get, Post, Res, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
-import { CurrentUser } from '../../auth/current-user.decorator.js';
-import { PermissionGuard, RequirePermission } from '../../auth/permission.guard.js';
-import { SessionGuard } from '../../auth/session.guard.js';
+import { CurrentUser } from '../../auth/guards/current-user.decorator.js';
+import { PermissionGuard, RequirePermission } from '../../auth/guards/permission.guard.js';
+import { SessionGuard } from '../../auth/guards/session.guard.js';
 import { LibraryCreateDto } from '../dto/library.dto.js';
 import { LibraryService, type LibraryItem } from '../services/library.service.js';
 

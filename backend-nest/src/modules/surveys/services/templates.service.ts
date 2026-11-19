@@ -22,7 +22,7 @@ import { ApiError } from '../../../common/api-error.js';
 import { squash, trLower } from '../../../common/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import type { SaveTemplateDto, TemplateInfoDto } from '../dto/template.dto.js';
-import { belgeOf } from '../survey-doc.js';
+import { belgeOf } from '../lib/survey-doc.js';
 import { SurveysRepository } from '../repositories/surveys.repository.js';
 import { TemplatesRepository, type TemplateDetailRow, type TemplateRow } from '../repositories/templates.repository.js';
 

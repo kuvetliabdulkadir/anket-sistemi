@@ -21,7 +21,7 @@ import { fold, normRef, squash } from '../../../common/text.js';
 import type { DB } from '../../../db/types.generated.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
-import { scopeCovers, type Scope } from '../../auth/scope.js';
+import { scopeCovers, type Scope } from '../../auth/lib/scope.js';
 import type { MoveUnitDto, UnitBodyDto, UnitTypeDto } from '../dto/unit.dto.js';
 import type {
   UnitDetail,

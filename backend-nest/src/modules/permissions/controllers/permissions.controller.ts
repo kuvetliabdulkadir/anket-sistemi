@@ -6,8 +6,8 @@ import { Controller, Get, HttpStatus, UseGuards } from '@nestjs/common';
 import { ApiError } from '../../../common/api-error.js';
 import { catalogResponse, type PermGroup } from '../../../common/permissions.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
-import { CurrentUser } from '../../auth/current-user.decorator.js';
-import { SessionGuard } from '../../auth/session.guard.js';
+import { CurrentUser } from '../../auth/guards/current-user.decorator.js';
+import { SessionGuard } from '../../auth/guards/session.guard.js';
 import { ApiTags } from '@nestjs/swagger';
 
 @Controller('permissions')

@@ -2,7 +2,7 @@
 // dosya: alanlar bambaşka.
 //
 // Buradaki kontroller yalnız BİÇİM: tip, uzunluk, satır sayısı. Doğrulamanın kendisi
-// senkron çekirdeğinde (modules/sync/unit-plan.ts), çünkü var olan ağaca bakmak gerekiyor.
+// senkron çekirdeğinde (modules/sync/lib/unit-plan.ts), çünkü var olan ağaca bakmak gerekiyor.
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,

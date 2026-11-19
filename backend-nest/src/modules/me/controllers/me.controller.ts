@@ -8,8 +8,8 @@ import { SENSITIVE_CODES } from '../../../common/permissions.js';
 import { totpZorunluMu } from '../../../common/totp-enforce.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
-import { CurrentUser } from '../../auth/current-user.decorator.js';
-import { AllowPasswordChange, AllowTotpPending, SessionGuard } from '../../auth/session.guard.js';
+import { CurrentUser } from '../../auth/guards/current-user.decorator.js';
+import { AllowPasswordChange, AllowTotpPending, SessionGuard } from '../../auth/guards/session.guard.js';
 import { ApiTags } from '@nestjs/swagger';
 
 /** Sözleşmedeki Me tipi + sonradan eklenen iki alan. */

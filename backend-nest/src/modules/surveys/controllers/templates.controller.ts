@@ -6,9 +6,9 @@ import { ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { istekIp } from '../../../common/request-ip.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
-import { CurrentUser } from '../../auth/current-user.decorator.js';
-import { PermissionGuard, RequirePermission } from '../../auth/permission.guard.js';
-import { SessionGuard } from '../../auth/session.guard.js';
+import { CurrentUser } from '../../auth/guards/current-user.decorator.js';
+import { PermissionGuard, RequirePermission } from '../../auth/guards/permission.guard.js';
+import { SessionGuard } from '../../auth/guards/session.guard.js';
 import { SaveTemplateDto, TemplateInfoDto } from '../dto/template.dto.js';
 import { TemplatesService, type TemplateDetail, type TemplateSummary } from '../services/templates.service.js';
 

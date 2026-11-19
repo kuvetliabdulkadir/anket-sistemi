@@ -14,7 +14,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { ApiExceptionFilter } from '../src/common/api-exception.filter.js';
 import { LoginRateLimitGuard } from '../src/common/rate-limit.guard.js';
-import { hashPassword } from '../src/modules/auth/password.js';
+import { hashPassword } from '../src/modules/auth/lib/password.js';
 import { cerez, rolYaz } from './helpers/e2e.js';
 
 /** survey.create izni olan iki yönetici: birbirinin anketini göremezler. */
@@ -440,7 +440,7 @@ describe('yayınlama', () => {
     ]);
 
     // Özet, veritabanından GERİ OKUNAN belgeyle de tutmalı (jsonb anahtar sırasını değiştirir).
-    const { belgeOzeti } = await import('../src/modules/surveys/survey-publish.js');
+    const { belgeOzeti } = await import('../src/modules/surveys/lib/survey-publish.js');
     const v = (await pool.query('SELECT definition, definition_hash FROM survey.versions WHERE survey_id = $1', [id])).rows[0];
     expect(belgeOzeti(v.definition).equals(v.definition_hash)).toBe(true);
 

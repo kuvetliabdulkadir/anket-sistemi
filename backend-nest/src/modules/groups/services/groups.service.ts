@@ -20,7 +20,7 @@ import { ApiError } from '../../../common/api-error.js';
 import { squash } from '../../../common/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
-import { isEmptyScope, type Scope } from '../../auth/scope.js';
+import { isEmptyScope, type Scope } from '../../auth/lib/scope.js';
 import { UnitsRepository } from '../../units/repositories/units.repository.js';
 import { PeopleRepository } from '../../people/repositories/people.repository.js';
 import { PersonRolesRepository } from '../../person-roles/repositories/person-roles.repository.js';

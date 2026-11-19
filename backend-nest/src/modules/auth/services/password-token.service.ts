@@ -10,13 +10,13 @@ import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AuditService } from '../../../audit/audit.service.js';
 import { ApiError } from '../../../common/api-error.js';
-import { hashPassword, isStrongEnough } from '../password.js';
+import { hashPassword, isStrongEnough } from '../lib/password.js';
 import {
   buildPasswordLink,
   createPasswordToken,
   hashToken,
   type TokenAmaci,
-} from '../password-token.js';
+} from '../lib/password-token.js';
 import { PasswordTokenRepository, type TokenKaydi } from '../repositories/password-token.repository.js';
 
 /** Bağlantı üretildiğinde dönen bilgi. */

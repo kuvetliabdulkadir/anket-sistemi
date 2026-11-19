@@ -19,9 +19,9 @@ import { ESIK_EN_AZ, ESIK_TAVANI } from '../../../common/privacy-limits.js';
 import { squash } from '../../../common/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import type { CreateSurveyDto, DraftDto } from '../dto/survey.dto.js';
-import { belgeOf, bosBelge, durumAdi, etagCoz, etagOf, type SurveyDoc, type SurveyStatus } from '../survey-doc.js';
-import { belgeOzeti, yayinPlani } from '../survey-publish.js';
-import { sorunlar, yapiHatasi } from '../survey-validate.js';
+import { belgeOf, bosBelge, durumAdi, etagCoz, etagOf, type SurveyDoc, type SurveyStatus } from '../lib/survey-doc.js';
+import { belgeOzeti, yayinPlani } from '../lib/survey-publish.js';
+import { sorunlar, yapiHatasi } from '../lib/survey-validate.js';
 import { SurveysRepository, type SurveyRow } from '../repositories/surveys.repository.js';
 import { TemplatesRepository } from '../repositories/templates.repository.js';
 

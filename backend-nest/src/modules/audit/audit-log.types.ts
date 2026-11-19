@@ -4,7 +4,7 @@
 // Günlük DEĞİŞTİRİLEMEZ (audit.log, hash zincirli): yalnız okuma ve dışa aktarma var.
 // Kayıtta anket cevabı ve kişisel veri bulunmaz; telefon maskeli yazılır.
 
-import { AUDIT_CATEGORIES } from './audit-log.categories.js';
+import { AUDIT_CATEGORIES } from './lib/audit-log.categories.js';
 
 export type AuditCategory = (typeof AUDIT_CATEGORIES)[number];
 

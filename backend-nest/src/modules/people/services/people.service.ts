@@ -22,13 +22,13 @@ import { fold, squash } from '../../../common/text.js';
 import type { DB } from '../../../db/types.generated.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
-import { scopeCovers, type Scope } from '../../auth/scope.js';
+import { scopeCovers, type Scope } from '../../auth/lib/scope.js';
 import { PersonRolesRepository } from '../../person-roles/repositories/person-roles.repository.js';
 import { UnitsRepository } from '../../units/repositories/units.repository.js';
 import type { PeopleQueryDto } from '../dto/people-query.dto.js';
 import type { PersonBodyDto } from '../dto/person-body.dto.js';
 import { PeopleCryptoService } from './people-crypto.service.js';
-import { aktifBirim, kisiCakismasiniCevir, kisiDenetimi, peopleErrors } from '../people-shared.js';
+import { aktifBirim, kisiCakismasiniCevir, kisiDenetimi, peopleErrors } from '../lib/people-shared.js';
 import {
   fieldErrors,
   identityIssue,
@@ -36,7 +36,7 @@ import {
   personChanges,
   phoneWrite,
   type Normalized,
-} from '../person-rules.js';
+} from '../lib/person-rules.js';
 import {
   PeopleRepository,
   type PeopleFilter,

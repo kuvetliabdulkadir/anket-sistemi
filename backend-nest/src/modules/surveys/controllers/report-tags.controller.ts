@@ -5,9 +5,9 @@ import { ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { istekIp } from '../../../common/request-ip.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
-import { CurrentUser } from '../../auth/current-user.decorator.js';
-import { PermissionGuard, RequireSuperAdmin } from '../../auth/permission.guard.js';
-import { SessionGuard } from '../../auth/session.guard.js';
+import { CurrentUser } from '../../auth/guards/current-user.decorator.js';
+import { PermissionGuard, RequireSuperAdmin } from '../../auth/guards/permission.guard.js';
+import { SessionGuard } from '../../auth/guards/session.guard.js';
 import { ReportTagCreateDto, ReportTagUpdateDto } from '../dto/report-tag.dto.js';
 import { ReportTagsService, type ReportTag } from '../services/report-tags.service.js';
 

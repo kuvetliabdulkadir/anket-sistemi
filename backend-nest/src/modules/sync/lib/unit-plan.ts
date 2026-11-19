@@ -12,9 +12,9 @@
 // Eşleştirme sırası: kod varsa kod (kurum genelinde tekil), yoksa üst + ad. İkincisi
 // şart: kurulu sistemde birimlerin çoğunda kod boş, yalnız koda bakan bir aktarım
 // hepsini yeniden oluştururdu.
-import { EN_FAZLA_KADEME } from '../units/services/units.service.js';
-import { fold, normRef, squash } from '../../common/text.js';
-import type { PlanCounts, RowError, RowStatus } from './sync.types.js';
+import { EN_FAZLA_KADEME } from '../../units/services/units.service.js';
+import { fold, normRef, squash } from '../../../common/text.js';
+import type { PlanCounts, RowError, RowStatus } from '../sync.types.js';
 import type {
   ExistingUnit,
   PlannedUnitRow,
@@ -22,7 +22,7 @@ import type {
   UnitLookup,
   UnitSyncPlan,
   UnitWrite,
-} from './unit-sync.types.js';
+} from '../unit-sync.types.js';
 
 const hata = (column: string, value: string, message: string): RowError => ({
   column,

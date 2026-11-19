@@ -12,8 +12,8 @@ import { fold, likeKacir, normRef, KATLA_FROM, KATLA_TO } from '../../../common/
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import type { DB } from '../../../db/types.generated.js';
-import type { Scope } from '../../auth/scope.js';
-import { kapsamSql } from '../../auth/scope-sql.js';
+import type { Scope } from '../../auth/lib/scope.js';
+import { kapsamSql } from '../../auth/lib/scope-sql.js';
 import type { PersonSource, PersonType } from '../people.types.js';
 
 /** Liste ve detay sorgularının ortak satırı. */

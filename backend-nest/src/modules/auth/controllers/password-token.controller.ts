@@ -19,10 +19,10 @@ import { ApiError } from '../../../common/api-error.js';
 import { LoginRateLimitGuard } from '../../../common/rate-limit.guard.js';
 import { istekIp } from '../../../common/request-ip.js';
 import type { SessionUser } from '../repositories/auth.repository.js';
-import { CurrentUser } from '../current-user.decorator.js';
+import { CurrentUser } from '../guards/current-user.decorator.js';
 import { ForgotPasswordDto, InviteUserDto, SetPasswordDto } from '../dto/password-token.dto.js';
 import { PasswordTokenService, type TokenBilgisi } from '../services/password-token.service.js';
-import { SessionGuard } from '../session.guard.js';
+import { SessionGuard } from '../guards/session.guard.js';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 
 @Controller()

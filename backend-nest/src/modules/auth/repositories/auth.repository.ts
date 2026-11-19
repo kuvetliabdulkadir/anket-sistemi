@@ -5,7 +5,7 @@ import { sql, type Kysely } from 'kysely';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import type { DB } from '../../../db/types.generated.js';
-import type { ScopeRow } from '../scope.js';
+import type { ScopeRow } from '../lib/scope.js';
 
 /** Girişte parola doğrulamak için gereken alanlar. */
 export interface LoginUser {

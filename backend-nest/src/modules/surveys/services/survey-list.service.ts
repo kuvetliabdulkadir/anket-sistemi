@@ -12,8 +12,8 @@ import { AuditService } from '../../../audit/audit.service.js';
 import { ApiError } from '../../../common/api-error.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import type { SurveySearchDto } from '../dto/survey-list.dto.js';
-import { durumAdi } from '../survey-doc.js';
-import { DONEM_GUN, sekmeSatirlari, sekmeSayilari, type SurveySummary, type SurveyTab } from '../survey-list.js';
+import { durumAdi } from '../lib/survey-doc.js';
+import { DONEM_GUN, sekmeSatirlari, sekmeSayilari, type SurveySummary, type SurveyTab } from '../lib/survey-list.js';
 import { SurveyListRepository, type ListRow } from '../repositories/survey-list.repository.js';
 
 const listErrors = {

@@ -14,9 +14,9 @@ import QRCode from 'qrcode';
 import { LoginRateLimitGuard } from '../../../common/rate-limit.guard.js';
 import { istekIp } from '../../../common/request-ip.js';
 import type { SessionUser } from '../repositories/auth.repository.js';
-import { CurrentUser } from '../current-user.decorator.js';
+import { CurrentUser } from '../guards/current-user.decorator.js';
 import { StepUpDto, TotpCodeDto } from '../dto/totp.dto.js';
-import { AllowPasswordChange, AllowTotpPending, SessionGuard } from '../session.guard.js';
+import { AllowPasswordChange, AllowTotpPending, SessionGuard } from '../guards/session.guard.js';
 import { TotpService } from '../services/totp.service.js';
 import { ApiTags } from '@nestjs/swagger';
 

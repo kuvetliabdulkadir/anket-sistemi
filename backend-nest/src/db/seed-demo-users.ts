@@ -12,7 +12,7 @@
 // rol ataması güncellenir. Hesaplar YALNIZ yerel geliştirme içindir.
 import { Pool, type PoolClient } from 'pg';
 import { PERMISSION_CATALOG } from '../common/permissions.js';
-import { hashPassword } from '../modules/auth/password.js';
+import { hashPassword } from '../modules/auth/lib/password.js';
 import { cmdKacisiniCoz } from './cli-arg.js';
 
 /** Parola verilmezse bu kullanılır (yerel deneme; gerçek kurulumda asla). */
