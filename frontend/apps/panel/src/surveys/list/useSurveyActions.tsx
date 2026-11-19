@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { ApiError, surveyListApi, surveysApi, type DraftContent, type SurveySummary } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
+import { can, useMe } from '../../auth';
 import { useToast } from '../../toast';
 import { PreviewModal } from '../editor/PreviewModal';
 import type { MenuItem } from '../editor/Menu';
@@ -24,6 +25,7 @@ export function useSurveyActions() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const toast = useToast();
+  const { data: me } = useMe();
   const [dialog, setDialog] = useState<Dialog>(null);
   const [preview, setPreview] = useState<DraftContent | null>(null);
 
@@ -72,15 +74,17 @@ export function useSurveyActions() {
     const toReport = () => navigate(`/raporlar/${s.id}`);
     const report = s.locked ? a('reportLocked', Lock, toReport, { hint: t('surveys.locked') }) : a('report', BarChart3, toReport);
     const copy = a('duplicate', Copy, () => duplicate(s));
-    const tpl = a('saveTemplate', FileText, () => setDialog({ kind: 'template', s }));
+    // İzne bağlı satırlar (Yapılacaklar 3.4): izni olmayan görmez, 403 almaz
+    const tpl = can(me, 'template.save') ? [a('saveTemplate', FileText, () => setDialog({ kind: 'template', s }))] : [];
+    const send = can(me, 'dispatch.send') ? [a('send', Send, () => navigate(`/gonderimler/yeni?anket=${s.id}`))] : [];
 
     switch (s.status) {
       case 'draft':
         return [
           a('edit', Pencil, () => open(s)),
           a('preview', Eye, () => openPreview(s)),
-          a('send', Send, () => navigate(`/gonderimler/yeni?anket=${s.id}`)),
-          copy, tpl,
+          ...send,
+          copy, ...tpl,
           a('delete', Trash2, () => setDialog({ kind: 'delete', s }), { danger: true }),
         ];
       case 'scheduled':
@@ -97,13 +101,13 @@ export function useSurveyActions() {
           ...(s.privacy === 'named' ? [a('remind', BellRing, () => setDialog({ kind: 'remind', s }))] : []), // K11
           a('extend', CalendarPlus, () => setDialog({ kind: 'extend', s })),
           a('close', Square, () => setDialog({ kind: 'close', s }), { danger: true }),
-          copy, tpl,
+          copy, ...tpl,
         ];
       case 'finished':
         return [
           report,
           a('excel', FileDown, () => navigate(`/raporlar/${s.id}?disa=excel`), { disabled: s.locked }),
-          copy, tpl,
+          copy, ...tpl,
           a('archive', Archive, () =>
             act(async () => {
               const r = await surveyListApi.archive([s.id]);
