@@ -8,3 +8,8 @@ export class ReportListQueryDto {
   @IsOptional() @IsIn(['all', '30d', '90d', 'year']) period?: string;
   @IsOptional() @Matches(/^\d{1,18}$/) categoryId?: string;
 }
+
+/** Kaynak: gönderim numarası ya da otomasyon kuralı ("kural-<id>"). Yoksa tüm gönderimler. */
+export class ReportWaveQueryDto {
+  @IsOptional() @Matches(/^(\d{1,18}|kural-\d{1,18})$/) wave?: string;
+}

@@ -185,17 +185,35 @@ async function veriKur(): Promise<void> {
     ).rows[0].id;
     const surum = (
       await c.query(
-        `INSERT INTO survey.versions (survey_id, no, state, definition, published_at)
-         VALUES ($1,1,'published',$2,now()) RETURNING id`,
-        [
-          anketId,
-          {
-            settings: { privacy: 'anonymous', threshold: 5, refreshEvery: 5 },
-            sections: [],
-          },
-        ],
+        `INSERT INTO survey.versions (survey_id, no) VALUES ($1,1) RETURNING id`,
+        [anketId],
       )
     ).rows[0].id;
+    // Tek ölçek sorusu, rapor etiketi "Kariyer": A'daki cevaplar 5, B'dekiler 2 puan
+    const bolum = (
+      await c.query(
+        `INSERT INTO survey.sections (version_id, title, sort) VALUES ($1,'Bölüm 1',1) RETURNING id`,
+        [surum],
+      )
+    ).rows[0].id;
+    const soru = (
+      await c.query(
+        `INSERT INTO survey.questions (version_id, section_id, key, type, text, dimension, sort)
+         VALUES ($1,$2,'Q1','scale5','Memnun musunuz?','Kariyer',1) RETURNING id`,
+        [surum, bolum],
+      )
+    ).rows[0].id;
+    // Yayındaki sürüme soru eklenemez (tetikleyici); sorular eklendikten sonra yayına alınır
+    await c.query(
+      `UPDATE survey.versions SET state='published', definition=$2, published_at=now() WHERE id=$1`,
+      [
+        surum,
+        {
+          settings: { privacy: 'anonymous', threshold: 5, refreshEvery: 5 },
+          sections: [],
+        },
+      ],
+    );
     const dalga = (
       await c.query(
         `INSERT INTO dist.waves (tenant_id, survey_id, version_id, name, privacy_mode, min_group, state,
@@ -224,11 +242,17 @@ async function veriKur(): Promise<void> {
           [dalga, kisi, Buffer.from(`rpt-${dalga}-${no}`), birim, yol],
         );
         if (i < cevap) {
+          const cevapId = (
+            await c.query(
+              `INSERT INTO resp.responses (tenant_id, wave_id, version_id, privacy_mode, person_id, unit_id, unit_path,
+                                           person_type, submitted_on, release_no)
+               VALUES ($1,$2,$3,'anonymous',$4,$5,$6::ltree,'employee','2026-11-18',1) RETURNING id`,
+              [tenantId, dalga, surum, kisi, birim, yol],
+            )
+          ).rows[0].id;
           await c.query(
-            `INSERT INTO resp.responses (tenant_id, wave_id, version_id, privacy_mode, person_id, unit_id, unit_path,
-                                         person_type, submitted_on, release_no)
-             VALUES ($1,$2,$3,'anonymous',$4,$5,$6::ltree,'employee','2026-11-18',1)`,
-            [tenantId, dalga, surum, kisi, birim, yol],
+            `INSERT INTO resp.answers (response_id, question_id, value_num) VALUES ($1,$2,$3)`,
+            [cevapId, soru, birim === a ? 5 : 2],
           );
         }
       }
@@ -330,5 +354,108 @@ describe('GET /reports (4.3a)', () => {
       .get('/api/reports?status=bitti')
       .set('Cookie', oturum)
       .expect(400);
+  });
+});
+
+const ozet = async (
+  email: string,
+  id: string | number = anketId,
+  durum = 200,
+) => {
+  const oturum = await giris(email);
+  return (
+    await sunucu.get(`/api/reports/${id}`).set('Cookie', oturum).expect(durum)
+  ).body;
+};
+
+describe('GET /reports/:id (4.3b)', () => {
+  it('sahip: KPI, günlük katılım, boyut, anlık görüntü', async () => {
+    const b = await ozet(SAHIP);
+    expect(b).toMatchObject({
+      surveyId: String(anketId),
+      title: 'Rapor Anketi',
+      privacy: 'anonymous',
+      status: 'active',
+      threshold: 5,
+      waveId: null,
+      locked: false,
+      participation: { invited: 9, completed: 7 },
+      // 7 cevap, eşik 5, adım 5 → bir sonraki parti 3 cevap sonra
+      snapshot: { count: 7, at: '2026-11-18T20:59:00.000Z', nextIn: 3 },
+      kpis: {
+        participationRate: 78,
+        average: { value: 3.7, previous: null },
+        nps: null,
+        positive: { value: 57, previous: null },
+      },
+      daily: [
+        {
+          from: '2026-11-18T00:00:00.000Z',
+          to: '2026-11-18T00:00:00.000Z',
+          count: 7,
+        },
+      ],
+      dimensions: [{ label: 'Kariyer', avg: 3.7, questions: 1 }],
+      dimensionSource: 'tag',
+      hasComments: false,
+      canExport: false,
+      canRawComments: false,
+      canRespondents: false,
+      canQuestionRespondents: false,
+      delivery: { sent: 0, delivered: 0 },
+    });
+    expect(b.waves).toEqual([
+      { id: expect.any(String), name: 'Rapor', selectable: false },
+    ]);
+  });
+
+  it('kapsamı A olan izleyici: eşik altı → kilitli, sonuç ve sayı yok', async () => {
+    expect(await ozet(IZLEYICI)).toMatchObject({
+      locked: true,
+      participation: null,
+      snapshot: null,
+      kpis: null,
+      daily: [],
+      dimensions: [],
+    });
+  });
+
+  it('kapanan ankette anlık görüntü yok (rapor canlı, K3)', async () => {
+    await pool.query(`UPDATE survey.surveys SET state='closed' WHERE id=$1`, [
+      anketId,
+    ]);
+    const b = await ozet(SAHIP);
+    expect(b.status).toBe('finished');
+    expect(b.snapshot).toBeNull();
+  });
+
+  it('olmayan ya da sayısal olmayan kimlik 404; izinsiz 403', async () => {
+    expect((await ozet(SAHIP, 999999999, 404)).code).toBe('REPORT_NOT_FOUND');
+    expect((await ozet(SAHIP, 'abc', 404)).code).toBe('REPORT_NOT_FOUND');
+    await ozet(YETKISIZ, anketId, 403);
+  });
+
+  it('geçersiz gönderim parametresi 400', async () => {
+    const oturum = await giris(SAHIP);
+    await sunucu
+      .get(`/api/reports/${anketId}?wave=x;drop`)
+      .set('Cookie', oturum)
+      .expect(400);
+  });
+
+  it('"rapor görüntülendi" kısa sürede bir kez yazılır', async () => {
+    const say = async () =>
+      (
+        await pool.query(
+          `SELECT count(*)::int AS n FROM audit.log WHERE tenant_id=$1 AND actor_id=$2
+             AND action='report.viewed' AND subject_id=$3 AND created_at > now() - interval '10 minutes'`,
+          [tenantId, sahipId, String(anketId)],
+        )
+      ).rows[0].n as number;
+    await ozet(SAHIP);
+    const once = await say();
+    await ozet(SAHIP);
+    expect(once).toBe(1);
+    expect(await say()).toBe(1);
   });
 });

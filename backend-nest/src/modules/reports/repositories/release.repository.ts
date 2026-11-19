@@ -55,29 +55,7 @@ export class ReleaseRepository {
            AND r.privacy_mode = 'named' AND r.release_no IS NULL
       `.execute(trx);
 
-      // Eşik: başlamış gönderimlerin en büyüğü (K4). Adım: son yayınlanmış sürümün ayarı.
-      const ayar = await sql<{ esikler: number[]; adim: number | null }>`
-        SELECT
-          COALESCE((SELECT array_agg(w.min_group::int) FROM dist.waves w
-                     WHERE w.survey_id = ${anketId}::bigint AND w.state NOT IN ('draft', 'scheduled')),
-                   '{}') AS esikler,
-          (SELECT CASE WHEN jsonb_typeof(v.definition->'settings'->'refreshEvery') = 'number'
-                       THEN (v.definition->'settings'->>'refreshEvery')::numeric::int END
-             FROM survey.versions v
-            WHERE v.survey_id = ${anketId}::bigint AND v.definition IS NOT NULL
-            ORDER BY v.no DESC LIMIT 1) AS adim
-      `.execute(trx);
-      const esik = raporEsigi(ayar.rows[0]!.esikler);
-      const adim = ayar.rows[0]!.adim ?? esik;
-
-      const sayim = await sql<{ n: number; gorunur: number; son: number }>`
-        SELECT count(*)::int AS n, count(r.release_no)::int AS gorunur,
-               COALESCE(max(r.release_no), 0)::int AS son
-          FROM resp.responses r
-          JOIN dist.waves w ON w.id = r.wave_id
-         WHERE w.survey_id = ${anketId}::bigint AND r.privacy_mode = 'anonymous' AND NOT r.is_test
-      `.execute(trx);
-      const { n, gorunur, son } = sayim.rows[0]!;
+      const { n, gorunur, son, esik, adim } = await this.durum(trx, anketId);
 
       const k = acilacakSayi({ n, gorunur, esik, adim, kapali });
       if (k === 0) return { acilan: 0, parti: null };
@@ -96,5 +74,47 @@ export class ReleaseRepository {
       `.execute(trx);
       return { acilan: Number(acilan.numAffectedRows ?? 0), parti };
     });
+  }
+
+  /**
+   * Anketin parti durumu: anonim cevap sayısı, görünür, son parti, eşik (başlamış gönderimlerin
+   * en büyüğü, K4) ve adım (son yayınlanmış sürümün refreshEvery ayarı; yoksa eşik).
+   * Rapor özeti "kaç cevap sonra yenilenir" bilgisini buradan alır.
+   */
+  async durum(
+    db: Database,
+    anketId: string,
+  ): Promise<{
+    n: number;
+    gorunur: number;
+    son: number;
+    esik: number;
+    adim: number;
+  }> {
+    const ayar = await sql<{ esikler: number[]; adim: number | null }>`
+      SELECT
+        COALESCE((SELECT array_agg(w.min_group::int) FROM dist.waves w
+                   WHERE w.survey_id = ${anketId}::bigint AND w.state NOT IN ('draft', 'scheduled')),
+                 '{}') AS esikler,
+        (SELECT CASE WHEN jsonb_typeof(v.definition->'settings'->'refreshEvery') = 'number'
+                     THEN (v.definition->'settings'->>'refreshEvery')::numeric::int END
+           FROM survey.versions v
+          WHERE v.survey_id = ${anketId}::bigint AND v.definition IS NOT NULL
+          ORDER BY v.no DESC LIMIT 1) AS adim
+    `.execute(db);
+    const esik = raporEsigi(ayar.rows[0]!.esikler);
+    const sayim = await sql<{ n: number; gorunur: number; son: number }>`
+      SELECT count(*)::int AS n, count(r.release_no)::int AS gorunur,
+             COALESCE(max(r.release_no), 0)::int AS son
+        FROM resp.responses r
+        JOIN dist.waves w ON w.id = r.wave_id
+       WHERE w.survey_id = ${anketId}::bigint AND r.privacy_mode = 'anonymous' AND NOT r.is_test
+    `.execute(db);
+    return { ...sayim.rows[0]!, esik, adim: ayar.rows[0]!.adim ?? esik };
+  }
+
+  /** Okuma için (işlem dışı). */
+  durumOku(anketId: string) {
+    return this.durum(this.db, anketId);
   }
 }

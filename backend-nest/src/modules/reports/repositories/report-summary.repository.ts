@@ -1,0 +1,179 @@
+// Rapor özetinin SQL'i (Faz 4 / 4.3b). Erişim kuralı listeyle aynı (K8): sahip her şeyi,
+// report.view izni olan yalnız kapsamındaki davet ve cevapları görür.
+// `tumu`: sahip ya da süper yönetici → kapsam koşulu uygulanmaz.
+// Raporda yalnız GÖRÜNÜR cevaplar (release_no dolu) sayılır; bekleyenler yalnız "tamamlanan" sayısında.
+import { Inject, Injectable } from '@nestjs/common';
+import { sql, type RawBuilder } from 'kysely';
+import { DATABASE } from '../../../db/db.module.js';
+import type { Database } from '../../../db/kysely.js';
+import { AuditService } from '../../../audit/audit.service.js';
+import type { Scope } from '../../auth/lib/scope.js';
+import { kapsamSql, type YolKolonu } from '../../auth/lib/scope-sql.js';
+import type { DalgaSatiri } from '../lib/report-sources.js';
+import type { PuanSatiri, SoruBilgisi } from '../lib/report-summary.js';
+
+export interface AnketBasligi {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  state: string;
+  privacy: string | null;
+  sahip: boolean;
+}
+
+export interface KapsamKosulu {
+  tumu: boolean;
+  scope: Scope;
+}
+
+const BASLAMIS = sql`('draft', 'scheduled')`;
+/** Rapor açılışı aynı kişi + aynı rapor için bu süre içinde tekrar yazılmaz. */
+const GORUNTULEME_ARALIGI = sql`interval '10 minutes'`;
+
+const kosul = (k: KapsamKosulu, kolon: YolKolonu): RawBuilder<unknown> =>
+  k.tumu ? sql`TRUE` : kapsamSql(k.scope, kolon);
+
+@Injectable()
+export class ReportSummaryRepository {
+  constructor(
+    @Inject(DATABASE) private readonly db: Database,
+    private readonly audit: AuditService,
+  ) {}
+
+  /** Anket raporu bu kullanıcıya açık mı? Açıksa başlık bilgisi, değilse null (→ 404). */
+  async access(
+    tenantId: string,
+    anketId: string,
+    userId: string,
+    scope: Scope,
+  ): Promise<AnketBasligi | null> {
+    const { rows } = await sql<AnketBasligi>`
+      SELECT s.id::text AS id, s.title, s.state::text AS state, (s.owner_id = ${userId}::bigint) AS sahip,
+             d.definition->>'subtitle' AS subtitle, d.definition->'settings'->>'privacy' AS privacy
+        FROM survey.surveys s
+        LEFT JOIN LATERAL (
+          SELECT v.definition FROM survey.versions v
+           WHERE v.survey_id = s.id AND v.definition IS NOT NULL ORDER BY v.no DESC LIMIT 1
+        ) d ON true
+       WHERE s.tenant_id = ${tenantId}::bigint AND s.id = ${anketId}::bigint AND s.deleted_at IS NULL
+         AND s.state IN ('live', 'closed', 'archived')
+         AND (s.owner_id = ${userId}::bigint OR EXISTS (
+               SELECT 1 FROM dist.invitations i JOIN dist.waves x ON x.id = i.wave_id
+                WHERE x.survey_id = s.id AND x.state NOT IN ${BASLAMIS}
+                  AND ${kapsamSql(scope, 'i.unit_path_snap')}))
+    `.execute(this.db);
+    return rows[0] ?? null;
+  }
+
+  /** Başlamış gönderimler, başlangıç sırasıyla; sayılar kapsamla daraltılmış. */
+  async waves(anketId: string, k: KapsamKosulu): Promise<DalgaSatiri[]> {
+    const ki = kosul(k, 'i.unit_path_snap');
+    const kr = kosul(k, 'r.unit_path');
+    const { rows } = await sql<DalgaSatiri>`
+      SELECT x.id::text AS id, x.name, x.automation_rule_id::text AS rule_id, ar.name AS rule_name,
+             x.opens_at, x.min_group::int AS min_group,
+             (SELECT count(*) FROM dist.invitations i WHERE i.wave_id = x.id AND ${ki})::int AS invited,
+             (SELECT count(DISTINCT i.id) FROM dist.invitations i
+                JOIN dist.messages m ON m.invitation_id = i.id AND m.kind = 'invite'
+               WHERE i.wave_id = x.id AND m.state IN ('sent', 'delivered', 'read') AND ${ki})::int AS sent,
+             (SELECT count(DISTINCT i.id) FROM dist.invitations i
+                JOIN dist.messages m ON m.invitation_id = i.id AND m.kind = 'invite'
+               WHERE i.wave_id = x.id AND m.state IN ('delivered', 'read') AND ${ki})::int AS delivered,
+             (SELECT count(*) FROM resp.responses r
+               WHERE r.wave_id = x.id AND NOT r.is_test AND ${kr})::int AS n,
+             (SELECT count(*) FROM resp.responses r
+               WHERE r.wave_id = x.id AND NOT r.is_test AND r.release_no IS NOT NULL AND ${kr})::int AS gorunur
+        FROM dist.waves x
+        LEFT JOIN dist.automation_rules ar ON ar.id = x.automation_rule_id
+       WHERE x.survey_id = ${anketId}::bigint AND x.state NOT IN ${BASLAMIS}
+       ORDER BY x.opens_at NULLS LAST, x.id
+    `.execute(this.db);
+    return rows;
+  }
+
+  /** Seçili gönderimlerin sürümlerindeki sorular. */
+  async questions(dalgalar: string[]): Promise<SoruBilgisi[]> {
+    const { rows } = await sql<SoruBilgisi>`
+      SELECT q.id::text AS id, q.lineage_id::text AS lineage, q.type::text AS type, q.reverse,
+             CASE WHEN jsonb_typeof(q.settings->'points') = 'number'
+                  THEN (q.settings->>'points')::numeric::int END AS points,
+             q.dimension, sec.title AS section, (COALESCE(sec.sort, 0) * 1000 + q.sort)::int AS sort
+        FROM survey.questions q
+        LEFT JOIN survey.sections sec ON sec.id = q.section_id
+       WHERE q.version_id IN (SELECT DISTINCT version_id FROM dist.waves WHERE id = ANY(${dalgalar}::bigint[]))
+    `.execute(this.db);
+    return rows;
+  }
+
+  /** Görünür cevaplardaki sayısal değerler (ölçek, NPS, matris satırı). Sıralama ve seçenek hariç. */
+  async scores(dalgalar: string[], k: KapsamKosulu): Promise<PuanSatiri[]> {
+    const { rows } = await sql<PuanSatiri>`
+      SELECT a.question_id::text AS "questionId", a.value_num::float AS value
+        FROM resp.answers a JOIN resp.responses r ON r.id = a.response_id
+       WHERE r.wave_id = ANY(${dalgalar}::bigint[]) AND NOT r.is_test AND r.release_no IS NOT NULL
+         AND a.value_num IS NOT NULL AND a.option_id IS NULL AND ${kosul(k, 'r.unit_path')}
+    `.execute(this.db);
+    return rows;
+  }
+
+  /** Görünür cevapların günlere dağılımı, son günü / anı ve yorum olup olmadığı. */
+  async days(
+    dalgalar: string[],
+    k: KapsamKosulu,
+  ): Promise<{
+    gunler: { gun: string; n: number }[];
+    sonGun: string | null;
+    sonAn: Date | null;
+    yorumVar: boolean;
+  }> {
+    const kr = kosul(k, 'r.unit_path');
+    const gunler = await sql<{ gun: string; n: number }>`
+      SELECT r.submitted_on::text AS gun, count(*)::int AS n
+        FROM resp.responses r
+       WHERE r.wave_id = ANY(${dalgalar}::bigint[]) AND NOT r.is_test AND r.release_no IS NOT NULL AND ${kr}
+       GROUP BY 1 ORDER BY 1
+    `.execute(this.db);
+    const gorunurler = sql`
+      SELECT r.id, r.submitted_at FROM resp.responses r
+       WHERE r.wave_id = ANY(${dalgalar}::bigint[]) AND NOT r.is_test AND r.release_no IS NOT NULL AND ${kr}`;
+    const ek = await sql<{ son_an: Date | null; yorum: boolean }>`
+      WITH g AS (${gorunurler})
+      SELECT (SELECT max(submitted_at) FROM g) AS son_an,
+             EXISTS (SELECT 1 FROM resp.comments c WHERE c.response_id IN (SELECT id FROM g)) AS yorum
+    `.execute(this.db);
+    const g = gunler.rows;
+    return {
+      gunler: g,
+      sonGun: g.length ? g[g.length - 1]!.gun : null,
+      sonAn: ek.rows[0]?.son_an ?? null,
+      yorumVar: ek.rows[0]?.yorum ?? false,
+    };
+  }
+
+  /** "Rapor görüntülendi" kaydı; aynı kişi aynı raporu kısa sürede tekrar açarsa yazılmaz. */
+  async recordView(
+    tenantId: string,
+    userId: string,
+    anketId: string,
+    ip: string | null,
+  ): Promise<void> {
+    await this.db.transaction().execute(async (trx) => {
+      const yakin = await sql<{ x: number }>`
+        SELECT 1 AS x FROM audit.log
+         WHERE tenant_id = ${tenantId}::bigint AND actor_id = ${userId}::bigint
+           AND action = 'report.viewed' AND subject_type = 'survey' AND subject_id = ${anketId}
+           AND created_at > now() - ${GORUNTULEME_ARALIGI}
+         LIMIT 1
+      `.execute(trx);
+      if (yakin.rows.length) return;
+      await this.audit.append(trx, {
+        tenantId,
+        actorId: userId,
+        action: 'report.viewed',
+        subjectType: 'survey',
+        subjectId: anketId,
+        ip,
+      });
+    });
+  }
+}

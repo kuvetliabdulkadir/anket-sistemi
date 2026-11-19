@@ -18,6 +18,11 @@ export class ReleaseService {
     return this.repo.release(anketId);
   }
 
+  /** Anket düzeyinde parti durumu (rapor özetindeki "kaç cevap sonra yenilenir"). */
+  durum(anketId: string) {
+    return this.repo.durumOku(anketId);
+  }
+
   /**
    * Cevap gönderildikten sonra. Hata cevabı düşürmez: cevap zaten kaydedildi, dağıtımı
    * zamanlayıcı bir sonraki turda tamamlar.
