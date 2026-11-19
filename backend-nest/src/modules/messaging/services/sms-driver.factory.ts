@@ -11,9 +11,14 @@ import type { SmsDriver, SmsGonderim, SmsSonuc } from '../messaging.types.js';
 import { FakeSmsDriver } from './fake-sms.driver.js';
 import { IletiMerkeziDriver } from './iletimerkezi.driver.js';
 
-/** Gerçek sürücüyü izin listesiyle sarar. */
+/**
+ * Gerçek sürücüyü izin listesiyle sarar (yalnız üretim dışında kullanılır).
+ * LOG_SMS=true ise gerçek sağlayıcıya giden metin (link dahil) de günlüğe düşer: bakiye yokken ya
+ * da SMS gecikirken geliştirici linke yine ulaşabilsin. Sahte sürücü kendi satırını zaten yazar.
+ */
 export class IzinListesiDriver implements SmsDriver {
   readonly name: string;
+  private readonly log = new Logger('SMS');
   constructor(
     private readonly gercek: SmsDriver,
     private readonly sahte: SmsDriver,
@@ -23,7 +28,12 @@ export class IzinListesiDriver implements SmsDriver {
   }
 
   send(m: SmsGonderim): Promise<SmsSonuc> {
-    return this.liste.has(m.to) ? this.gercek.send(m) : this.sahte.send(m);
+    if (!this.liste.has(m.to)) return this.sahte.send(m);
+    if (process.env.LOG_SMS === 'true') {
+      // Numaranın yalnız son 4 hanesi yazılır.
+      this.log.log(`→ ${this.gercek.name} …${m.to.slice(-4)}: ${m.text}`);
+    }
+    return this.gercek.send(m);
   }
 }
 
