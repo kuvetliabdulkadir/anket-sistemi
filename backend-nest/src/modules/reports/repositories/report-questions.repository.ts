@@ -27,7 +27,7 @@ export class ReportQuestionsRepository {
   async sorular(dalgalar: string[]): Promise<SoruSatiri[]> {
     const { rows } = await sql<SoruSatiri>`
       SELECT ${SORU_KIMLIGI} AS id, q.lineage_id::text AS lineage, q.version_id::text AS "versionId",
-             q.type::text AS type, q.text, sec.title AS section,
+             q.type::text AS type, q.text, sec.title AS section, q.dimension,
              (COALESCE(sec.sort, 0) * 1000 + q.sort)::int AS sort, q.reverse, q.settings,
              COALESCE((SELECT json_agg(json_build_object('value', o.value, 'label', o.label, 'isOther', o.is_other)
                                 ORDER BY o.sort) FROM survey.question_options o WHERE o.question_id = q.id), '[]') AS options,

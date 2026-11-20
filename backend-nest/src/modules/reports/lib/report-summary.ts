@@ -30,7 +30,10 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
 const yuzde = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 
 /** Ölçek cevabının 1–5 karşılığı; ölçek değilse null. */
-export function olcekPuani(q: SoruBilgisi, v: number): number | null {
+export function olcekPuani(
+  q: Pick<SoruBilgisi, 'type' | 'points' | 'reverse'>,
+  v: number,
+): number | null {
   if (!OLCEK_TIPLERI.includes(q.type)) return null;
   const nokta = q.type === 'semantic_diff' ? (q.points ?? 5) : 5;
   const s = 1 + ((v - 1) * 4) / (nokta - 1);

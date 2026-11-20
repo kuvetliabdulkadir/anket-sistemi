@@ -11,9 +11,11 @@ import {
 import { SessionGuard } from '../../auth/guards/session.guard.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import {
+  BreakdownQueryDto,
   ReportListQueryDto,
   ReportWaveQueryDto,
 } from '../dto/report-query.dto.js';
+import { ReportBreakdownService } from '../services/report-breakdown.service.js';
 import { ReportQuestionsService } from '../services/report-questions.service.js';
 import { ReportsService } from '../services/reports.service.js';
 
@@ -24,6 +26,7 @@ export class ReportsController {
   constructor(
     private readonly service: ReportsService,
     private readonly sorular: ReportQuestionsService,
+    private readonly kirilim: ReportBreakdownService,
   ) {}
 
   @Get()
@@ -62,5 +65,15 @@ export class ReportsController {
     @Query() q: ReportWaveQueryDto,
   ) {
     return this.sorular.other(user, id, qid, q.wave ?? null);
+  }
+
+  @Get(':id/breakdown')
+  @RequirePermission('report.view')
+  breakdown(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Query() q: BreakdownQueryDto,
+  ) {
+    return this.kirilim.breakdown(user, id, q);
   }
 }

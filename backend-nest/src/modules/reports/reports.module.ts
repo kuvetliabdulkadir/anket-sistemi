@@ -14,6 +14,9 @@
 //   repositories/report-questions.repository.ts sorular sekmesi SQL'i + "Diğer" metinleri
 //   services/report-context.service.ts     her rapor ucunun ortak başı: erişim, dağıtım, seçim, eşik, kilit
 //   services/report-questions.service.ts   sorular sekmesi (questions, other)
+//   lib/breakdown.ts                       karşılaştırma: ölçütler, gruplar, eşik + tamamlayıcı gizleme — saf, testli
+//   repositories/report-breakdown.repository.ts karşılaştırma SQL'i (cevap yolları, puanlar, birimler, rol adları)
+//   services/report-breakdown.service.ts   karşılaştırma sekmesi (birim ağacı, bayi, kişi türü)
 //   services/reports.service.ts            liste ve özet
 //   controllers/reports.controller.ts      /reports …
 import { Module } from '@nestjs/common';
@@ -21,9 +24,11 @@ import { AuthModule } from '../auth/auth.module.js';
 import { ReportsController } from './controllers/reports.controller.js';
 import { ReleaseRepository } from './repositories/release.repository.js';
 import { ReportListRepository } from './repositories/report-list.repository.js';
+import { ReportBreakdownRepository } from './repositories/report-breakdown.repository.js';
 import { ReportQuestionsRepository } from './repositories/report-questions.repository.js';
 import { ReportSummaryRepository } from './repositories/report-summary.repository.js';
 import { ReleaseService } from './services/release.service.js';
+import { ReportBreakdownService } from './services/report-breakdown.service.js';
 import { ReportContextService } from './services/report-context.service.js';
 import { ReportQuestionsService } from './services/report-questions.service.js';
 import { ReportsService } from './services/reports.service.js';
@@ -39,6 +44,8 @@ import { ReportsService } from './services/reports.service.js';
     ReportQuestionsRepository,
     ReportContextService,
     ReportQuestionsService,
+    ReportBreakdownRepository,
+    ReportBreakdownService,
     ReportsService,
   ],
   exports: [ReleaseService],

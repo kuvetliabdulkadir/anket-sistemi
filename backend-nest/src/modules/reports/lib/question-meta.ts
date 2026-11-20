@@ -9,6 +9,8 @@ export interface SoruSatiri {
   type: string;
   text: string;
   section: string | null;
+  /** rapor etiketi */
+  dimension: string | null;
   sort: number;
   reverse: boolean;
   settings: Record<string, unknown>;

@@ -19,6 +19,7 @@ const satir = (u: Partial<SoruSatiri>): SoruSatiri => ({
   type: 'single',
   text: 'Soru',
   section: 'Bölüm',
+  dimension: null,
   sort: 1,
   reverse: false,
   settings: {},
