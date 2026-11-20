@@ -22,8 +22,9 @@ export function TemplatesTab() {
   const toast = useToast();
   const me = useMe().data;
   const q = useQuery({ queryKey: KEY, queryFn: messageTemplatesApi.list });
-  // WhatsApp kanalı açık mı (yalnız admin okuyabilir; şablon yöneticisi için kapalı sayılır)
-  const wa = useQuery({ queryKey: ['settings', 'whatsapp'], queryFn: settingsApi.whatsapp, enabled: !!me?.isAdmin }).data?.enabled ?? false;
+  // WhatsApp kanalı açık mı: yalnız süper admin okuyabilir; diğerlerinde bilinmiyor (null) — kanal yine seçilebilir
+  const waQ = useQuery({ queryKey: ['settings', 'whatsapp'], queryFn: settingsApi.whatsapp, enabled: !!me?.isAdmin });
+  const wa = me?.isAdmin ? (waQ.data?.enabled ?? null) : null;
   const [edit, setEdit] = useState<{ tpl: MessageTemplateFull | null } | null>(null);
   const [del, setDel] = useState<MessageTemplateFull | null>(null);
 
@@ -67,6 +68,7 @@ export function TemplatesTab() {
                   <span className="setlist__meta">
                     <Badge>{t(`set.tpl.kindName.${x.kind}`)}</Badge>
                     <span>{x.channel === 'sms' ? 'SMS' : 'WhatsApp'}</span>
+                    {x.channel === 'whatsapp' && <span className="muted small">· {t(`set.tpl.waState.${x.waApproval ?? 'pending'}`)}</span>}
                     <span>{t(x.corporate ? 'set.tpl.corporateShort' : 'set.tpl.personal')}</span>
                     <span>{t('set.tpl.updated', { when: formatRelative(x.updatedAt), by: x.updatedBy })}</span>
                   </span>

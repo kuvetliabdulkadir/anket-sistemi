@@ -1,13 +1,15 @@
 // Mesaj şablonu düzenleyici (çekmece, tasarım 7.9-4): ad, tür, kanal, kurumsal mı, metin + değişken çipleri (imlece eklenir),
 // canlı telefon önizlemesi (örnek değerlerle), karakter sayacı + SMS sayısı + Türkçe karakter bilgisi, "sadeleştir" önerisi.
 // Davet/hatırlatmada {link}, devralmada {kod} yoksa kaydedilemez. Kaydedilmemiş değişiklikle kapatırken onay sorulur.
+// WhatsApp (5.11c): Meta'daki şablon adı + dil girilir; onay durumu Meta'dan okunur ("Yenile"), elle seçilmez.
+// WhatsApp'ta metin önizleme içindir (asıl metin Meta'da); SMS sayacı ve sadeleştirme gösterilmez.
 import { Select } from '../../components/Select';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Plus, RefreshCw } from 'lucide-react';
 import { ApiError, messageTemplatesApi, type MessageTemplateBody, type MessageTemplateFull, type TemplateKind } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
-import { Button, Drawer, Field, Switch } from '@anket/ui';
+import { Badge, Button, Drawer, Field, Switch } from '@anket/ui';
 import { Note } from '../../components/formBits';
 import { smsInfo } from '../../lib/sms';
 import { ConfirmDialog } from '../../surveys/list/ActionDialogs';
@@ -15,12 +17,21 @@ import { useToast } from '../../toast';
 import { hasTurkish, required, sample, simplify, VARS } from './smsText';
 
 const KINDS: TemplateKind[] = ['invite', 'reminder', 'takeover'];
-const EMPTY: MessageTemplateBody = { name: '', kind: 'invite', channel: 'sms', text: '', corporate: true };
+const EMPTY: MessageTemplateBody = { name: '', kind: 'invite', channel: 'sms', text: '', corporate: true, waTemplateName: '', waLang: 'tr' };
+const ONAY_TONU = { approved: 'success', pending: 'warning', rejected: 'error' } as const;
+
+/** Gönderilecek gövde: SMS şablonunda WhatsApp alanları gitmez */
+const govde = (b: MessageTemplateBody): MessageTemplateBody => {
+  if (b.channel === 'whatsapp') return b;
+  const { waTemplateName: _n, waLang: _l, ...sms } = b;
+  return sms;
+};
 
 interface Props {
   open: boolean;
   tpl: MessageTemplateFull | null; // null = yeni
-  whatsapp: boolean;
+  /** Ayarlar'da WhatsApp açık mı; null = bilinmiyor (yalnız süper admin okuyabilir) */
+  whatsapp: boolean | null;
   onClose: () => void;
 }
 
@@ -32,13 +43,17 @@ export function TemplateDrawer({ open, tpl, whatsapp, onClose }: Props) {
   const [b, setB] = useState<MessageTemplateBody>(EMPTY);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [ask, setAsk] = useState(false);
-  const start = tpl ? { name: tpl.name, kind: tpl.kind, channel: tpl.channel, text: tpl.text, corporate: tpl.corporate } : EMPTY;
+  const start: MessageTemplateBody = tpl
+    ? { name: tpl.name, kind: tpl.kind, channel: tpl.channel, text: tpl.text, corporate: tpl.corporate, waTemplateName: tpl.waTemplateName ?? '', waLang: tpl.waLang ?? 'tr' }
+    : EMPTY;
+  // Onay durumu: kayıttaki ya da "Yenile" sonrası gelen
+  const [onay, setOnay] = useState<MessageTemplateFull['waApproval']>(null);
 
-  useEffect(() => { if (open) { setB(start); setErrors({}); } }, [open, tpl]);
+  useEffect(() => { if (open) { setB(start); setErrors({}); setOnay(tpl?.waApproval ?? null); } }, [open, tpl]);
   const dirty = JSON.stringify(b) !== JSON.stringify(start);
 
   const save = useMutation({
-    mutationFn: () => (tpl ? messageTemplatesApi.update(tpl.id, b) : messageTemplatesApi.create(b)),
+    mutationFn: () => (tpl ? messageTemplatesApi.update(tpl.id, govde(b)) : messageTemplatesApi.create(govde(b))),
     onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ['settings', 'templates'] });
       qc.invalidateQueries({ queryKey: ['wizard'] });
@@ -46,6 +61,11 @@ export function TemplateDrawer({ open, tpl, whatsapp, onClose }: Props) {
       onClose();
     },
     onError: (e) => setErrors(e instanceof ApiError && e.fields ? e.fields : e instanceof ApiError && e.code === 'TEMPLATE_DEFAULT' ? { kind: 'default' } : { form: 'save' }),
+  });
+
+  const yenile = useMutation({
+    mutationFn: () => messageTemplatesApi.waStatus(tpl!.id),
+    onSuccess: (r) => { setOnay(r.waApproval ?? null); qc.invalidateQueries({ queryKey: ['settings', 'templates'] }); },
   });
 
   const set = (p: Partial<MessageTemplateBody>) => { setB((x) => ({ ...x, ...p })); setErrors({}); };
@@ -63,13 +83,15 @@ export function TemplateDrawer({ open, tpl, whatsapp, onClose }: Props) {
   const missing = b.text.trim() !== '' && !b.text.includes(need);
   const filled = sample(b.text);
   const info = smsInfo(filled);
+  const wa = b.channel === 'whatsapp';
+  const waEksik = wa && !b.waTemplateName?.trim();
   const err = (k: string) => (errors[k] ? t(`set.tpl.err.${k}.${errors[k]}`) : undefined);
 
   return (
     <>
       <Drawer open={open} title={t(tpl ? 'set.tpl.editTitle' : 'set.tpl.newTitle')} onClose={close} closeLabel={t('set.cancel')} width={720}
         footer={<><Button variant="secondary" onClick={close} disabled={save.isPending}>{t('set.cancel')}</Button>
-          <Button loading={save.isPending} disabled={!dirty || !b.name.trim() || !b.text.trim() || missing} onClick={() => save.mutate()}>{t('set.save')}</Button></>}>
+          <Button loading={save.isPending} disabled={!dirty || !b.name.trim() || !b.text.trim() || missing || waEksik} onClick={() => save.mutate()}>{t('set.save')}</Button></>}>
         <div className="tpled">
           <div className="pform tpled__form">
             <Field label={t('set.tpl.name')} htmlFor="tp-name" error={err('name')}>
@@ -81,13 +103,36 @@ export function TemplateDrawer({ open, tpl, whatsapp, onClose }: Props) {
                   {KINDS.map((k) => <option key={k} value={k}>{t(`set.tpl.kindName.${k}`)}</option>)}
                 </Select>
               </Field>
-              <Field label={t('set.tpl.channel')} htmlFor="tp-ch" hint={whatsapp ? undefined : t('set.tpl.waOff')}>
+              {/* WhatsApp her zaman seçilebilir (kapalıyken gönderimde SMS'e düşülür); kapalı olduğu biliniyorsa not */}
+              <Field label={t('set.tpl.channel')} htmlFor="tp-ch" hint={wa && whatsapp === false ? t('set.tpl.waOff') : undefined}>
                 <Select id="tp-ch" className="ui-input" value={b.channel} onChange={(e) => set({ channel: e.target.value as 'sms' | 'whatsapp' })}>
                   <option value="sms">SMS</option>
-                  <option value="whatsapp" disabled={!whatsapp}>WhatsApp</option>
+                  <option value="whatsapp">WhatsApp</option>
                 </Select>
               </Field>
             </div>
+            {wa && (
+              <>
+                <div className="pform__row">
+                  <Field label={t('set.tpl.waName')} htmlFor="tp-wan" hint={t('set.tpl.waNameHint')} error={err('waTemplateName')}>
+                    <input id="tp-wan" className="ui-input table__num" value={b.waTemplateName ?? ''} maxLength={512} autoComplete="off"
+                      onChange={(e) => set({ waTemplateName: e.target.value.toLowerCase().replace(/\s+/g, '_') })} />
+                  </Field>
+                  <Field label={t('set.tpl.waLang')} htmlFor="tp-wal" hint={t('set.tpl.waLangHint')} error={err('waLang')}>
+                    <input id="tp-wal" className="ui-input table__num" value={b.waLang ?? ''} maxLength={10} placeholder="tr" autoComplete="off"
+                      onChange={(e) => set({ waLang: e.target.value.trim() })} />
+                  </Field>
+                </div>
+                {tpl && tpl.channel === 'whatsapp' && (
+                  <div className="tpled__wa" aria-live="polite">
+                    <span className="muted small">{t('set.tpl.waApproval')}:</span>
+                    <Badge tone={ONAY_TONU[onay ?? 'pending']}>{t(`set.tpl.waState.${onay ?? 'pending'}`)}</Badge>
+                    <Button variant="ghost" size="sm" icon={RefreshCw} loading={yenile.isPending} onClick={() => yenile.mutate()}>{t('set.tpl.waRefresh')}</Button>
+                  </div>
+                )}
+                <Note tone="info">{t('set.tpl.waNote')}</Note>
+              </>
+            )}
             <Switch checked={b.corporate} onChange={(v) => set({ corporate: v })} label={t('set.tpl.corporate')} hint={t('set.tpl.corporateHint')} />
             <Field label={t('set.tpl.text')} htmlFor="tp-text" error={err('text') ?? (missing ? t(`set.tpl.err.text.${b.kind === 'takeover' ? 'noCode' : 'noLink'}`) : undefined)}>
               <textarea id="tp-text" ref={area} className="ui-input tpled__text" rows={5} value={b.text} onChange={(e) => set({ text: e.target.value })} />
@@ -100,12 +145,12 @@ export function TemplateDrawer({ open, tpl, whatsapp, onClose }: Props) {
                 </button>
               ))}
             </div>
-            <p className="tpled__count" aria-live="polite">
+            {!wa && <p className="tpled__count" aria-live="polite">
               <span className="table__num">{t('set.tpl.count', { chars: info.chars, sms: info.segments })}</span>
               {/* Metinde Türkçe karakter yoksa bile ad/anket adı gibi değerler Türkçe karakter getirebilir */}
               {info.unicode && <span className="muted small">{t(hasTurkish(b.text) ? 'set.tpl.unicode' : 'set.tpl.unicodeVars')}</span>}
-            </p>
-            {hasTurkish(b.text) && (
+            </p>}
+            {!wa && hasTurkish(b.text) && (
               <Note tone="info">
                 {t('set.tpl.simplifyNote')} <button type="button" className="link-btn" onClick={() => set({ text: simplify(b.text) })}>{t('set.tpl.simplify')}</button>
               </Note>

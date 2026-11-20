@@ -785,7 +785,15 @@
       "name": "Şablon adı",
       "kind": "Tür",
       "channel": "Kanal",
-      "waOff": "WhatsApp kanalı Ayarlar'da kapalı.",
+      "waOff": "WhatsApp kanalı Ayarlar'da kapalı: bu şablonla gönderim SMS'e düşer.",
+      "waName": "Meta şablon adı",
+      "waNameHint": "Meta'da onaylanan şablonun adı: küçük harf, rakam ve alt çizgi.",
+      "waLang": "Şablon dili",
+      "waLangHint": "Meta'daki dil kodu: tr, en_US …",
+      "waApproval": "Meta onayı",
+      "waRefresh": "Yenile",
+      "waState": { "approved": "Onaylı", "pending": "Onay bekliyor", "rejected": "Reddedildi" },
+      "waNote": "WhatsApp metni Meta'da onaylanan şablondan gider; buradaki metin önizleme içindir. Meta'daki şablonda değişken sırası: 1. ad, 2. anket adı, 3. link. Yalnız onaylı şablonla WhatsApp gönderilir, değilse SMS'e düşülür.",
       "kindName": {
         "invite": "Davet",
         "reminder": "Hatırlatma",
@@ -828,6 +836,13 @@
         },
         "kind": {
           "default": "Varsayılan şablonun türü değiştirilemez."
+        },
+        "waTemplateName": {
+          "required": "Meta şablon adı gerekli.",
+          "format": "Yalnız küçük harf, rakam ve alt çizgi."
+        },
+        "waLang": {
+          "format": "Biçim: tr ya da en_US."
         },
         "isDefault": "Varsayılan şablon silinemez. Önce başka bir şablonu varsayılan yapın."
       },
