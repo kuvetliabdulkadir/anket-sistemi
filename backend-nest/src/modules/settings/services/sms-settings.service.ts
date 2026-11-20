@@ -9,9 +9,11 @@ import { normPhone } from '../../../common/text/phone.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { SmsSendError } from '../../messaging/messaging.types.js';
 import { ChannelAccountService } from '../../messaging/services/channel-account.service.js';
+import { SmsRouter } from '../../messaging/services/sms-router.service.js';
 import {
   SMS_SURUCULERI,
   SmsDriverBuilder,
+  smsAyarlari as ayarlar,
   type SmsAyarlari,
   type SmsHesabi,
 } from '../../messaging/services/sms-driver.builder.js';
@@ -40,20 +42,12 @@ const httpsMi = (s: string) => /^https:\/\/[^\s/]+\.[^\s]+$/.test(s.trim());
 const gecersiz = (f: Record<string, string>) =>
   new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', f);
 
-function ayarlar(v: Record<string, unknown>): SmsAyarlari {
-  return {
-    apiUrl: String(v.apiUrl ?? ''),
-    username: String(v.username ?? ''),
-    sender: String(v.sender ?? ''),
-    lowBalanceAt: Number(v.lowBalanceAt ?? 0),
-  };
-}
-
 @Injectable()
 export class SmsSettingsService {
   constructor(
     private readonly hesaplar: ChannelAccountService,
     private readonly builder: SmsDriverBuilder,
+    private readonly router: SmsRouter,
     private readonly repo: SettingsRepository,
     private readonly audit: AuditService,
   ) {}
@@ -121,6 +115,8 @@ export class SmsSettingsService {
       userId: user.userId,
       gizliSerbest: sahte,
     });
+    // Kuyruk, OTP ve test SMS'leri sonraki gönderimde yeni hesapla kurulur (5.3)
+    this.router.unut(user.tenantId);
     const yeni = await this.get(user);
     await this.repo.transaction((trx) =>
       this.audit.append(trx, {

@@ -4,11 +4,8 @@ import type { ConfigService } from '@nestjs/config';
 import { SmsSendError, type SmsGonderim } from '../messaging.types.js';
 import { FakeSmsDriver } from './fake-sms.driver.js';
 import { IletiMerkeziDriver, apiNumarasi } from './iletimerkezi.driver.js';
-import {
-  IzinListesiDriver,
-  izinListesi,
-  smsDriverFactory,
-} from './sms-driver.factory.js';
+import { SmsDriverBuilder } from './sms-driver.builder.js';
+import { IzinListesiDriver, izinListesi } from './sms-driver.factory.js';
 
 const AYAR = { key: 'K', hash: 'H', sender: 'OZBAG', iys: '0' as const };
 const MESAJ: SmsGonderim = { to: '+905551112233', text: 'Merhaba', ref: 'r1' };
@@ -110,14 +107,35 @@ describe('sürücü seçimi', () => {
     ]).toEqual(['+905551112233', '+905321234567', '+905441112233']);
   });
 
-  it('sağlayıcı yoksa sahte sürücü', () => {
-    expect(smsDriverFactory(cfg({})).name).toBe('fake');
+  it('.env yedeği: sağlayıcı yoksa sahte, İleti Merkezi seçiliyse anahtarlarıyla', () => {
+    expect(new SmsDriverBuilder(cfg({})).ortamHesabi().provider).toBe('log');
+    const h = new SmsDriverBuilder(
+      cfg({
+        SMS_PROVIDER: 'iletimerkezi',
+        ILETIMERKEZI_KEY: 'K',
+        ILETIMERKEZI_HASH: 'H',
+        ILETIMERKEZI_SENDER: 'OZBAG',
+      }),
+    ).ortamHesabi();
+    expect(h).toMatchObject({
+      provider: 'iletimerkezi',
+      secret: 'H',
+      settings: { username: 'K', sender: 'OZBAG' },
+    });
   });
 
-  it('İleti Merkezi seçilip anahtar eksikse açılışta hata', () => {
-    expect(() =>
-      smsDriverFactory(cfg({ SMS_PROVIDER: 'iletimerkezi' })),
-    ).toThrow(/ILETIMERKEZI_KEY/);
+  it('sahte hesapta bakiye yok; İleti Merkezi üretim dışında izin listesiyle sarılır', () => {
+    const b = new SmsDriverBuilder(cfg({}));
+    const sahte = b.kur(b.ortamHesabi());
+    expect(sahte.surucu.name).toBe('fake');
+    expect(sahte.bakiye).toBeNull();
+    const im = b.kur({
+      provider: 'iletimerkezi',
+      settings: { apiUrl: '', username: 'K', sender: 'OZBAG', lowBalanceAt: 0 },
+      secret: 'H',
+    });
+    expect(im.surucu.name).toBe('iletimerkezi+izin-listesi');
+    expect(im.bakiye).not.toBeNull();
   });
 
   it('üretim dışında yalnız izinli numaraya gerçek SMS gider', async () => {

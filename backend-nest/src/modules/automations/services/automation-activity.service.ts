@@ -167,7 +167,12 @@ export class AutomationActivityService {
     let providerMsgId: string | undefined;
     try {
       providerMsgId = (
-        await this.driver.send({ to: numara, text: metin, ref: idemKey })
+        await this.driver.send({
+          to: numara,
+          text: metin,
+          ref: idemKey,
+          tenantId: user.tenantId,
+        })
       ).providerMsgId;
     } catch (e) {
       hata = e instanceof SmsSendError ? e.reason : 'temporary';

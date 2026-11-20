@@ -10,11 +10,15 @@ export interface SmsGonderim {
   text: string;
   /** dist.messages.idem_key: sağlayıcı destekliyorsa çift gönderimi o tarafta da engeller. */
   ref: string;
+  /** Hangi kurumun hesabıyla gidecek (Faz 5 / 5.3, SmsRouter). Yoksa .env yedeği. */
+  tenantId?: string;
 }
 
 export interface SmsSonuc {
   providerMsgId: string;
   segments: number;
+  /** Gönderen kanal hesabı (dist.channel_accounts.id); sahte / .env yedeğinde null. */
+  accountId?: string | null;
 }
 
 /** Sözleşmedeki FailReason ile aynı adlar. */

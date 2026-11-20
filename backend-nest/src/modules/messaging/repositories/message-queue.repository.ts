@@ -104,12 +104,15 @@ export class MessageQueueRepository {
     davetId: string,
     providerMsgId: string,
     segments: number,
+    /** gönderen kanal hesabı (5.5 iletildi raporu bununla sorulur); sahte / .env'de null */
+    accountId: string | null = null,
   ): Promise<void> {
     await this.db.transaction().execute(async (trx) => {
       await sql`
         UPDATE dist.messages
            SET state = 'sent', sent_at = now(), provider_msg_id = ${providerMsgId},
-               segments = ${segments}, error_code = NULL
+               segments = ${segments}, error_code = NULL,
+               channel_account_id = ${accountId}::bigint
          WHERE id = ${id}::bigint
       `.execute(trx);
       // İletildi/okundu bilgisi geriye düşmesin: yalnız kuyrukta ya da başarısızsa güncellenir.

@@ -93,12 +93,14 @@ export class MessageWorkerService {
         to: telefon,
         text: metin,
         ref: m.idem_key,
+        tenantId: m.tenant_id,
       });
       await this.repo.markSent(
         m.id,
         m.invitation_id,
         sonuc.providerMsgId,
         sonuc.segments,
+        sonuc.accountId ?? null,
       );
       return 'sent';
     } catch (e) {

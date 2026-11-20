@@ -6,7 +6,8 @@
 //   lib/invite-link.ts, lib/sms-text.ts    saf yardımcılar (token, metin, deneme aralığı)
 //   services/fake-sms.driver.ts            sahte sürücü
 //   services/iletimerkezi.driver.ts        İleti Merkezi sürücüsü
-//   services/sms-driver.factory.ts         SMS_PROVIDER'a göre seçim + izin listesi (üretim dışı)
+//   services/sms-driver.factory.ts         izin listesi sarmalayıcısı (üretim dışı); eski .env seçimi
+//   services/sms-router.service.ts         SMS_DRIVER: kurumun hesabıyla gönderim, önbellek (5.3)
 //   services/invite-token.service.ts       link anahtarı + adres
 //   services/message-worker.service.ts     kuyruk işleyicisi
 //   repositories/message-queue.repository  kuyruk SQL'i
@@ -14,7 +15,6 @@
 //   repositories/channel-account.repository  kanal hesabı SQL'i (göç 045)
 //   services/sms-driver.builder.ts         hesaptan (ya da .env'den) sürücü kurma + bakiye (5.2)
 import { Module } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { PeopleModule } from '../people/people.module.js';
 import { SMS_DRIVER } from './messaging.types.js';
 import { ChannelAccountRepository } from './repositories/channel-account.repository.js';
@@ -23,7 +23,7 @@ import { ChannelAccountService } from './services/channel-account.service.js';
 import { SmsDriverBuilder } from './services/sms-driver.builder.js';
 import { InviteTokenService } from './services/invite-token.service.js';
 import { MessageWorkerService } from './services/message-worker.service.js';
-import { smsDriverFactory } from './services/sms-driver.factory.js';
+import { SmsRouter } from './services/sms-router.service.js';
 
 @Module({
   imports: [PeopleModule], // telefonu açmak için PeopleCryptoService
@@ -34,18 +34,16 @@ import { smsDriverFactory } from './services/sms-driver.factory.js';
     SmsDriverBuilder,
     InviteTokenService,
     MessageWorkerService,
-    // Sürücü ortamdan seçilir (SMS_PROVIDER): sahte ya da İleti Merkezi.
-    {
-      provide: SMS_DRIVER,
-      inject: [ConfigService],
-      useFactory: smsDriverFactory,
-    },
+    // Sürücü her gönderimde kurumun Ayarlar → SMS hesabından (yoksa .env yedeği), 5.3
+    SmsRouter,
+    { provide: SMS_DRIVER, useExisting: SmsRouter },
   ],
   exports: [
     InviteTokenService,
     MessageWorkerService,
     ChannelAccountService,
     SmsDriverBuilder,
+    SmsRouter,
     SMS_DRIVER,
   ],
 })

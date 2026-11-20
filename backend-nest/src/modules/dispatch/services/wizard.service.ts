@@ -331,7 +331,12 @@ export class WizardService {
     const idemKey = `test:${randomUUID()}`;
     let sonuc: { providerMsgId: string; segments: number } | { hata: string };
     try {
-      sonuc = await this.driver.send({ to: numara, text: metin, ref: idemKey });
+      sonuc = await this.driver.send({
+        to: numara,
+        text: metin,
+        ref: idemKey,
+        tenantId: user.tenantId,
+      });
     } catch (e) {
       sonuc = { hata: e instanceof SmsSendError ? e.reason : 'temporary' };
     }

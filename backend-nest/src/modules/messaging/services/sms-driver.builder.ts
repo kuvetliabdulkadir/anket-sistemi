@@ -30,6 +30,16 @@ export interface SmsAyarlari {
 }
 
 /** Sürücü kurmak için gereken her şey (hesaptan ya da .env'den). */
+/** jsonb ayarlarını güvenle okur. */
+export function smsAyarlari(v: Record<string, unknown>): SmsAyarlari {
+  return {
+    apiUrl: String(v.apiUrl ?? ''),
+    username: String(v.username ?? ''),
+    sender: String(v.sender ?? ''),
+    lowBalanceAt: Number(v.lowBalanceAt ?? 0),
+  };
+}
+
 export interface SmsHesabi {
   provider: string;
   settings: SmsAyarlari;

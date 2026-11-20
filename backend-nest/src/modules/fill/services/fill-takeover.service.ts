@@ -99,6 +99,7 @@ export class FillTakeoverService {
         to: this.crypto.decryptPhone(tel.phone_enc),
         text: kodMetni(kod),
         ref: idemKey,
+        tenantId: davet.tenant_id,
       });
     } catch (e) {
       sonuc = { hata: e instanceof SmsSendError ? e.reason : 'temporary' };
