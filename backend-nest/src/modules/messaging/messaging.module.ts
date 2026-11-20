@@ -7,6 +7,7 @@
 //   services/fake-sms.driver.ts            sahte sürücü
 //   services/iletimerkezi.driver.ts        İleti Merkezi sürücüsü
 //   services/sms-driver.factory.ts         izin listesi sarmalayıcısı (üretim dışı); eski .env seçimi
+//   services/sms-balance.service.ts        bakiye: kurum başına 5 dk önbellek, pano + Ayarlar (5.4)
 //   services/sms-router.service.ts         SMS_DRIVER: kurumun hesabıyla gönderim, önbellek (5.3)
 //   services/invite-token.service.ts       link anahtarı + adres
 //   services/message-worker.service.ts     kuyruk işleyicisi
@@ -23,6 +24,7 @@ import { ChannelAccountService } from './services/channel-account.service.js';
 import { SmsDriverBuilder } from './services/sms-driver.builder.js';
 import { InviteTokenService } from './services/invite-token.service.js';
 import { MessageWorkerService } from './services/message-worker.service.js';
+import { SmsBalanceService } from './services/sms-balance.service.js';
 import { SmsRouter } from './services/sms-router.service.js';
 
 @Module({
@@ -36,6 +38,7 @@ import { SmsRouter } from './services/sms-router.service.js';
     MessageWorkerService,
     // Sürücü her gönderimde kurumun Ayarlar → SMS hesabından (yoksa .env yedeği), 5.3
     SmsRouter,
+    SmsBalanceService,
     { provide: SMS_DRIVER, useExisting: SmsRouter },
   ],
   exports: [
@@ -44,6 +47,7 @@ import { SmsRouter } from './services/sms-router.service.js';
     ChannelAccountService,
     SmsDriverBuilder,
     SmsRouter,
+    SmsBalanceService,
     SMS_DRIVER,
   ],
 })

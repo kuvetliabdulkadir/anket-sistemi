@@ -9,6 +9,7 @@ import { normPhone } from '../../../common/text/phone.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { SmsSendError } from '../../messaging/messaging.types.js';
 import { ChannelAccountService } from '../../messaging/services/channel-account.service.js';
+import { SmsBalanceService } from '../../messaging/services/sms-balance.service.js';
 import { SmsRouter } from '../../messaging/services/sms-router.service.js';
 import {
   SMS_SURUCULERI,
@@ -48,6 +49,7 @@ export class SmsSettingsService {
     private readonly hesaplar: ChannelAccountService,
     private readonly builder: SmsDriverBuilder,
     private readonly router: SmsRouter,
+    private readonly bakiye: SmsBalanceService,
     private readonly repo: SettingsRepository,
     private readonly audit: AuditService,
   ) {}
@@ -117,6 +119,7 @@ export class SmsSettingsService {
     });
     // Kuyruk, OTP ve test SMS'leri sonraki gönderimde yeni hesapla kurulur (5.3)
     this.router.unut(user.tenantId);
+    this.bakiye.unut(user.tenantId);
     const yeni = await this.get(user);
     await this.repo.transaction((trx) =>
       this.audit.append(trx, {
@@ -159,28 +162,14 @@ export class SmsSettingsService {
 
   /** Bağlantı durumu: bakiye sorgusu bağlantı denemesidir (kredi harcamaz). */
   async status(user: SessionUser) {
-    const { id, h } = await this.hesap(user.tenantId);
-    const { bakiye } = this.builder.kur(h);
-    const kayit = await this.hesaplar.gorunumu(user.tenantId, 'sms');
-    if (!bakiye) {
-      return {
-        connected: true,
-        lastSuccessAt: kayit?.lastSuccessAt ?? null,
-        balance: null,
-        errorCode: null,
-      };
-    }
-    const s = await bakiye();
-    if (id) {
-      await this.hesaplar.durum(id, s.ok ? null : s.errorCode);
-      if (s.ok && s.sms !== null) await this.hesaplar.bakiye(id, s.sms);
-    }
+    // Ekranda "Yenile" her zaman sağlayıcıya sorar; pano 5 dk önbellekten okur (5.4)
+    const d = await this.bakiye.oku(user.tenantId, 0);
     const son = await this.hesaplar.gorunumu(user.tenantId, 'sms');
     return {
-      connected: s.ok,
+      connected: d.connected,
       lastSuccessAt: son?.lastSuccessAt ?? null,
-      balance: s.ok ? s.sms : null,
-      errorCode: s.ok ? null : s.errorCode,
+      balance: d.balance,
+      errorCode: d.errorCode,
     };
   }
 

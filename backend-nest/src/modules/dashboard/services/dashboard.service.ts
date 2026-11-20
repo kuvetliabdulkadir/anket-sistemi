@@ -1,6 +1,6 @@
 // Genel Bakış (Faz 4 / 4.10, K13). Her kart ayrı uç; sahte API'deki uydurmalar (sentetik otomasyon
 // serisi, sabit 84/58, SMS bakiyesi 1250) gerçeğe taşınmadı:
-//   - SMS bakiyesi sağlayıcı kesinleşene kadar null ("bilinmiyor")
+//   - SMS bakiyesi sağlayıcıdan, 5 dk önbellekle (Faz 5 / 5.4); bakiye vermeyen sürücüde null ("bilinmiyor")
 //   - takip bekleyen müşteri: kendi kurallarındaki "yeni" takip satırları (4.11)
 // Kapsam raporlarla aynı (K8): rapor görme izni yoksa yalnız kendi anketleri.
 import { HttpStatus, Injectable } from '@nestjs/common';
@@ -8,6 +8,7 @@ import { ApiError } from '../../../common/http/api-error.js';
 import type { Scope } from '../../auth/lib/scope.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
+import { SmsBalanceService } from '../../messaging/services/sms-balance.service.js';
 import { raporEsigi } from '../../reports/lib/privacy-rules.js';
 import { listeOgesi } from '../../reports/lib/report-view.js';
 import { ReportListRepository } from '../../reports/repositories/report-list.repository.js';
@@ -44,6 +45,7 @@ export class DashboardService {
     private readonly perms: PermissionsService,
     private readonly repo: DashboardRepository,
     private readonly raporlar: ReportListRepository,
+    private readonly bakiye: SmsBalanceService,
   ) {}
 
   private async bakan(user: SessionUser): Promise<Bakan> {
@@ -185,10 +187,14 @@ export class DashboardService {
   async system(user: SessionUser) {
     if (!user.isSuperAdmin)
       throw new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN');
+    const [b, pendingUsers] = await Promise.all([
+      this.bakiye.oku(user.tenantId),
+      this.repo.bekleyenKullanici(user.tenantId),
+    ]);
     return {
-      smsBalance: null, // sağlayıcı kesinleşene kadar bilinmiyor (K13)
-      smsLow: false,
-      pendingUsers: await this.repo.bekleyenKullanici(user.tenantId),
+      smsBalance: b.balance,
+      smsLow: SmsBalanceService.dusuk(b),
+      pendingUsers,
     };
   }
 }
