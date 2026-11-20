@@ -29,4 +29,12 @@ describe('SYSTEM_PACKAGES', () => {
       expect(p.permissions, p.name).toContain('channel.sms');
     }
   });
+
+  it('ham yorum, kişi/soru dökümü, kimlik çözme hiçbir pakette yok; İK dışa aktarır (Faz 4, K10)', () => {
+    const verilmez = ['report.rawComments', 'report.respondentList', 'report.questionRespondents', 'report.revealIdentity'];
+    for (const p of SYSTEM_PACKAGES) {
+      expect(p.permissions.filter((x) => verilmez.includes(x)), p.name).toEqual([]);
+    }
+    expect(SYSTEM_PACKAGES.find((p) => p.name === 'İK')?.permissions).toContain('report.export');
+  });
 });

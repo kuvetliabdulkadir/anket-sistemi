@@ -23,6 +23,7 @@ import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import {
   BreakdownQueryDto,
   CommentQueryDto,
+  ExportBodyDto,
   GerekceQueryDto,
   RawCommentDto,
   RespondentQueryDto,
@@ -32,6 +33,7 @@ import {
 } from '../dto/report-query.dto.js';
 import { ReportBreakdownService } from '../services/report-breakdown.service.js';
 import { ReportCommentsService } from '../services/report-comments.service.js';
+import { ReportExportsService } from '../services/report-exports.service.js';
 import { ReportQuestionsService } from '../services/report-questions.service.js';
 import { ReportRespondentsService } from '../services/report-respondents.service.js';
 import { ReportsService } from '../services/reports.service.js';
@@ -46,7 +48,15 @@ export class ReportsController {
     private readonly kirilim: ReportBreakdownService,
     private readonly yorumlar: ReportCommentsService,
     private readonly dokum: ReportRespondentsService,
+    private readonly ciktilar: ReportExportsService,
   ) {}
+
+  // Dışa aktarma işi; ":id" kalıbıyla çakışmaz (iki parça)
+  @Get('exports/:job')
+  @RequirePermission('report.export')
+  exportJob(@CurrentUser() user: SessionUser, @Param('job') job: string) {
+    return this.ciktilar.get(user, job);
+  }
 
   @Get()
   @RequirePermission('report.view')
@@ -167,5 +177,18 @@ export class ReportsController {
     @Req() req: Request,
   ) {
     return this.dokum.question(user, id, qid, q, istekIp(req));
+  }
+
+  /** Dışa aktarma kaydı; dosya tarayıcıda üretilir (K9). Hassas parçada K6 kapısı. */
+  @Post(':id/exports')
+  @HttpCode(202)
+  @RequirePermission('report.export')
+  createExport(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Body() body: ExportBodyDto,
+    @Req() req: Request,
+  ) {
+    return this.ciktilar.create(user, id, body, istekIp(req));
   }
 }

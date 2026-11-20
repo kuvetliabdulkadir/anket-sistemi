@@ -24,6 +24,8 @@
 //   lib/respondent-lines.ts                döküm: cevabı okunur satıra çevirme, soru grupları — saf, testli
 //   repositories/report-respondents.repository.ts isimli cevaplar + soru satırları
 //   services/report-respondents.service.ts kişi/soru dökümü (yalnız isimli, K6 kapısıyla)
+//   repositories/report-exports.repository.ts dışa aktarma kaydı + denetim satırı (tek işlem)
+//   services/report-exports.service.ts     dışa aktarma işi: izin, kilit, kişi/ham parça kapısı (K9)
 //   services/reports.service.ts            liste ve özet
 //   controllers/reports.controller.ts      /reports …
 import { Module } from '@nestjs/common';
@@ -31,6 +33,7 @@ import { AuthModule } from '../auth/auth.module.js';
 import { ReportsController } from './controllers/reports.controller.js';
 import { ReleaseRepository } from './repositories/release.repository.js';
 import { ReportListRepository } from './repositories/report-list.repository.js';
+import { ReportExportsRepository } from './repositories/report-exports.repository.js';
 import { ReportRespondentsRepository } from './repositories/report-respondents.repository.js';
 import { ReportCommentsRepository } from './repositories/report-comments.repository.js';
 import { ReportBreakdownRepository } from './repositories/report-breakdown.repository.js';
@@ -38,6 +41,7 @@ import { ReportQuestionsRepository } from './repositories/report-questions.repos
 import { ReportSummaryRepository } from './repositories/report-summary.repository.js';
 import { ReleaseService } from './services/release.service.js';
 import { RawGateService } from './services/raw-gate.service.js';
+import { ReportExportsService } from './services/report-exports.service.js';
 import { ReportRespondentsService } from './services/report-respondents.service.js';
 import { ReportCommentsService } from './services/report-comments.service.js';
 import { ReportBreakdownService } from './services/report-breakdown.service.js';
@@ -63,6 +67,8 @@ import { ReportsService } from './services/reports.service.js';
     ReportCommentsService,
     ReportRespondentsRepository,
     ReportRespondentsService,
+    ReportExportsRepository,
+    ReportExportsService,
     ReportsService,
   ],
   exports: [ReleaseService],

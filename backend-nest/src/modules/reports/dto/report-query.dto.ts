@@ -1,6 +1,10 @@
 // Rapor uçlarının sorgu parametreleri. Sözleşme: frontend/packages/api/src/reports.ts
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayNotEmpty,
+  IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -60,4 +64,25 @@ export class RespondentQueryDto extends GerekceQueryDto {
 
 export class RespondentTableQueryDto extends GerekceQueryDto {
   @IsOptional() @IsIn(['1']) raw?: string;
+}
+
+export const EXPORT_PARTS = [
+  'summary',
+  'questions',
+  'breakdowns',
+  'comments',
+  'respondents',
+] as const;
+
+/** POST /reports/:id/exports gövdesi. Hassas parça (kişiler, ham) varsa gerekçe zorunlu (serviste). */
+export class ExportBodyDto {
+  @IsIn(['xlsx', 'pdf']) format!: 'xlsx' | 'pdf';
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayMaxSize(EXPORT_PARTS.length)
+  @IsIn(EXPORT_PARTS, { each: true })
+  parts!: string[];
+  @IsOptional() @Matches(/^(\d{1,18}|kural-\d{1,18})$/) waveId?: string | null;
+  @IsOptional() @IsBoolean() raw?: boolean;
+  @IsOptional() @IsString() @MaxLength(GEREKCE_SINIRI) justification?: string;
 }

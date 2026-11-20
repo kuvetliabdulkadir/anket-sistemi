@@ -7,6 +7,9 @@
 //
 // channel.sms (Faz 3, plan K10): gönderen paketlerde SMS kanalı da açık; yoksa sihirbaz SMS'i
 // seçtirmez ve sunucu gönderimi 403 ile reddeder.
+//
+// Raporlar (Faz 4, K10): İK dışa aktarabilir. Hassas rapor izinleri (ham yorum, kişi/soru dökümü)
+// hiçbir pakete varsayılan değil; kişiye ek izin olarak bilinçli verilir.
 
 export interface SystemPackage {
   name: string;
@@ -17,8 +20,8 @@ export interface SystemPackage {
 export const SYSTEM_PACKAGES: readonly SystemPackage[] = [
   {
     name: 'İK',
-    description: 'Anket oluşturur, gönderir (isimli dahil), raporları görür. Önerilen kapsam: tüm kurum.',
-    permissions: ['survey.create', 'dispatch.send', 'dispatch.named', 'channel.sms', 'report.view'],
+    description: 'Anket oluşturur, gönderir (isimli dahil), raporları görür ve dışa aktarır. Önerilen kapsam: tüm kurum.',
+    permissions: ['survey.create', 'dispatch.send', 'dispatch.named', 'channel.sms', 'report.view', 'report.export'],
   },
   {
     name: 'Birim yöneticisi',
