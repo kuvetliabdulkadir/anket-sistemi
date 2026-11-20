@@ -16,6 +16,7 @@ import {
 } from '../../../common/http/idempotency.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
+import { politikaSec } from '../../messaging/lib/channel-choice.js';
 import { smsMetni } from '../../messaging/lib/sms-text.js';
 import {
   SMS_DRIVER,
@@ -23,6 +24,7 @@ import {
   type SmsDriver,
 } from '../../messaging/messaging.types.js';
 import { InviteTokenService } from '../../messaging/services/invite-token.service.js';
+import { WhatsappSwitchService } from '../../messaging/services/whatsapp-switch.service.js';
 import { PeopleCryptoService } from '../../people/services/people-crypto.service.js';
 import { SchedulerService } from '../../scheduler/services/scheduler.service.js';
 import { durumAdi } from '../../surveys/lib/survey-doc.js';
@@ -78,6 +80,7 @@ export class WizardService {
     private readonly tokens: InviteTokenService,
     private readonly crypto: PeopleCryptoService,
     @Inject(SMS_DRIVER) private readonly driver: SmsDriver,
+    private readonly waAnahtar: WhatsappSwitchService,
   ) {}
 
   private async yetki(user: SessionUser) {
@@ -88,18 +91,20 @@ export class WizardService {
       scope: y.scope,
       canNamed: var_('dispatch.named'),
       canSms: var_('channel.sms'),
+      canWa: var_('channel.whatsapp'),
     };
   }
 
   /* ---------- GET /waves/wizard ---------- */
 
   async meta(user: SessionUser) {
-    const [anketler, sablonlar, telefon, taban, y] = await Promise.all([
+    const [anketler, sablonlar, telefon, taban, y, waAcik] = await Promise.all([
       this.repo.ownSurveys(user.tenantId, user.userId),
       this.repo.templates(user.tenantId, user.userId),
       this.repo.userPhone(user.userId),
       this.repo.thresholdFloor(user.tenantId),
       this.yetki(user),
+      this.waAnahtar.acikMi(user.tenantId),
     ]);
     return {
       surveys: anketler.map((a) => ({
@@ -123,7 +128,8 @@ export class WizardService {
       })),
       // Geliştirmede sahte sürücü de "bağlı" sayılır (yoksa sihirbaz SMS kanalını kapatır).
       features: {
-        whatsapp: false,
+        // Ayarlar → WhatsApp açıksa (5.9c); kanal için ayrıca channel.whatsapp izni gerekir
+        whatsapp: waAcik,
         smsProvider:
           this.driver.name !== 'fake' || process.env.NODE_ENV !== 'production',
       },
@@ -159,10 +165,13 @@ export class WizardService {
     const y = await this.yetki(user);
     if (b.privacy === 'named' && !y.canNamed) throw hatalar.forbidden();
 
-    // Biçim kuralları (sahte API sırası). Tek desteklenen kanal SMS.
-    if (!b.channels.includes('sms'))
-      throw hatalar.validation({ channels: 'required' });
-    if (!y.canSms) throw hatalar.forbidden();
+    // Biçim kuralları (sahte API sırası). Kanal: SMS, WhatsApp ya da ikisi (önce WhatsApp, 5.9).
+    const sms = b.channels.includes('sms');
+    const wa = b.channels.includes('whatsapp');
+    if (!sms && !wa) throw hatalar.validation({ channels: 'required' });
+    if (wa && !(await this.waAnahtar.acikMi(user.tenantId)))
+      throw hatalar.validation({ channels: 'whatsapp_disabled' });
+    if ((sms && !y.canSms) || (wa && !y.canWa)) throw hatalar.forbidden();
     const zaman = zamanDenetle(
       { startAt: b.startAt ?? null, endAt: b.endAt },
       new Date(),
@@ -184,7 +193,8 @@ export class WizardService {
       }
       sablon = hatirlatma.templateId;
     }
-    const mHata = metinDenetle(b.smsText);
+    // SMS metni yalnız SMS kanalı varsa (WhatsApp onaylı şablonla gider)
+    const mHata = sms ? metinDenetle(b.smsText) : null;
     if (mHata) throw hatalar.validation({ smsText: mHata });
 
     // Kitle: önizlemeyle aynı hesap. Ulaşılamayanlara davet açılmaz (skipped).
@@ -218,7 +228,8 @@ export class WizardService {
         audience: b.audience,
         opens: zaman.opens,
         closes: zaman.closes,
-        smsText: b.smsText!.trim(),
+        smsText: sms ? b.smsText!.trim() : null,
+        channelPolicy: politikaSec(b.channels),
         singleDevice: b.singleDevice,
         takeover: b.takeover === 'sms' ? 'otp' : 'none',
         reminder: hatirlatma ? { ...hatirlatma, templateId: sablon } : null,

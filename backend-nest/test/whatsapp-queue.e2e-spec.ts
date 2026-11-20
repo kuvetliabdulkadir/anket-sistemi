@@ -1,0 +1,475 @@
+// WhatsApp kuyruğu uçtan uca (Faz 5 / 5.9b): kanal seçimi, SMS'e düşme, 90 günlük engel.
+// Gerçek veritabanı; SMS ve WhatsApp sürücüleri yerine gelenleri kaydeden test sürücüleri.
+process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
+
+import { Test } from '@nestjs/testing';
+import { Pool } from 'pg';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { AppModule } from '../src/app.module.js';
+import {
+  SMS_DRIVER,
+  WHATSAPP_DRIVER,
+  WaSendError,
+  type SmsGonderim,
+  type WaGonderim,
+} from '../src/modules/messaging/messaging.types.js';
+import { MessageWorkerService } from '../src/modules/messaging/services/message-worker.service.js';
+import { PeopleCryptoService } from '../src/modules/people/services/people-crypto.service.js';
+import { SchedulerRepository } from '../src/modules/scheduler/repositories/scheduler.repository.js';
+
+const sms = {
+  name: 'test',
+  giden: [] as SmsGonderim[],
+  async send(m: SmsGonderim) {
+    this.giden.push(m);
+    return { providerMsgId: `s-${this.giden.length}`, segments: 1 };
+  },
+};
+const wa = {
+  name: 'test-wa',
+  giden: [] as WaGonderim[],
+  hata: null as WaSendError | null,
+  async send(m: WaGonderim) {
+    if (this.hata) throw this.hata;
+    this.giden.push(m);
+    return { providerMsgId: `w-${this.giden.length}` };
+  },
+};
+
+let pool: Pool;
+let worker: MessageWorkerService;
+let zamanlayici: SchedulerRepository;
+let crypto: PeopleCryptoService;
+let tenantId: string;
+let birimId: string;
+let kullaniciId: string;
+let anketId: string;
+let surumId: string;
+let sayac = 0;
+
+const q = (s: string, p: unknown[] = []) =>
+  pool.query(s, p).then((r) => r.rows[0]);
+
+beforeAll(async () => {
+  const modul = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(SMS_DRIVER)
+    .useValue(sms)
+    .overrideProvider(WHATSAPP_DRIVER)
+    .useValue(wa)
+    .compile();
+  worker = modul.get(MessageWorkerService);
+  zamanlayici = modul.get(SchedulerRepository, { strict: false });
+  crypto = modul.get(PeopleCryptoService, { strict: false });
+  pool = new Pool({ connectionString: process.env.DATABASE_URL });
+
+  tenantId = (
+    await q(`INSERT INTO sys.tenants (name, slug) VALUES ('E2E WhatsApp','e2e-whatsapp')
+             ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name RETURNING id`)
+  ).id;
+  const tur = (
+    await q(
+      `INSERT INTO org.unit_types (tenant_id, code, name, icon) VALUES ($1,'e2e-wa','E2E','folder')
+       ON CONFLICT (tenant_id, code) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+      [tenantId],
+    )
+  ).id;
+  birimId = (
+    await q(
+      `INSERT INTO org.units (tenant_id, type_id, name, code, path, depth, parent_id)
+       VALUES ($1,$2,'E2E WA Kök','E2EWA','e2e_wa_kok'::ltree,0,NULL)
+       ON CONFLICT (tenant_id, code) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+      [tenantId, tur],
+    )
+  ).id;
+  kullaniciId =
+    (
+      await q(
+        `SELECT id FROM iam.users WHERE tenant_id=$1 AND email='wa@e2e.local'`,
+        [tenantId],
+      )
+    )?.id ??
+    (
+      await q(
+        `INSERT INTO iam.users (tenant_id, name, email, password) VALUES ($1,'WA','wa@e2e.local','x') RETURNING id`,
+        [tenantId],
+      )
+    ).id;
+  anketId =
+    (
+      await q(
+        `SELECT id FROM survey.surveys WHERE tenant_id=$1 AND title='E2E WA Anketi'`,
+        [tenantId],
+      )
+    )?.id ??
+    (
+      await q(
+        `INSERT INTO survey.surveys (tenant_id, title, owner_id) VALUES ($1,'E2E WA Anketi',$2) RETURNING id`,
+        [tenantId, kullaniciId],
+      )
+    ).id;
+  surumId =
+    (await q(`SELECT id FROM survey.versions WHERE survey_id=$1`, [anketId]))
+      ?.id ??
+    (
+      await q(
+        `INSERT INTO survey.versions (survey_id, no) VALUES ($1,1) RETURNING id`,
+        [anketId],
+      )
+    ).id;
+});
+
+afterAll(async () => {
+  await pool?.end();
+});
+
+beforeEach(async () => {
+  sms.giden = [];
+  wa.giden = [];
+  wa.hata = null;
+  const w = `SELECT id FROM dist.waves WHERE tenant_id = $1`;
+  // retry_of önce: SMS yedeği WhatsApp mesajına bağlı
+  await pool.query(
+    `DELETE FROM dist.messages WHERE retry_of IS NOT NULL AND invitation_id IN (SELECT id FROM dist.invitations WHERE wave_id IN (${w}))`,
+    [tenantId],
+  );
+  await pool.query(
+    `DELETE FROM dist.messages WHERE invitation_id IN (SELECT id FROM dist.invitations WHERE wave_id IN (${w}))`,
+    [tenantId],
+  );
+  await pool.query(`DELETE FROM dist.invitations WHERE wave_id IN (${w})`, [
+    tenantId,
+  ]);
+  await pool.query(`DELETE FROM dist.waves WHERE tenant_id = $1`, [tenantId]);
+  await pool.query(`DELETE FROM dist.suppressions WHERE tenant_id = $1`, [
+    tenantId,
+  ]);
+  await pool.query(`DELETE FROM dist.message_templates WHERE tenant_id = $1`, [
+    tenantId,
+  ]);
+  await pool.query(`DELETE FROM people.persons WHERE tenant_id = $1`, [
+    tenantId,
+  ]);
+  await waAyari(true);
+  // Kurumun onaylı varsayılan WhatsApp davet şablonu
+  await sablon({ ad: 'anket_davet', varsayilan: true });
+});
+
+async function waAyari(acik: boolean) {
+  await pool.query(
+    `INSERT INTO sys.settings (tenant_id, key, value) VALUES ($1,'whatsapp.enabled',$2::jsonb)
+     ON CONFLICT (tenant_id, key) DO UPDATE SET value = EXCLUDED.value`,
+    [tenantId, JSON.stringify(acik)],
+  );
+}
+
+async function sablon(o: {
+  ad: string;
+  varsayilan?: boolean;
+  onay?: string;
+  dil?: string;
+}): Promise<string> {
+  return (
+    await q(
+      `INSERT INTO dist.message_templates (tenant_id, channel, kind, name, body, is_default, wa_template_name, wa_approval, wa_lang)
+       VALUES ($1,'whatsapp','invite',$2,'-',$3,$2,$4,$5) RETURNING id`,
+      [
+        tenantId,
+        o.ad,
+        o.varsayilan ?? false,
+        o.onay ?? 'approved',
+        o.dil ?? 'tr',
+      ],
+    )
+  ).id;
+}
+
+/** Gönderim + kişi + davet; `kuyruk` false değilse kuyrukta bir mesaj (kanal politikadan). */
+async function kur(
+  o: {
+    politika?: string;
+    waOk?: boolean;
+    smsOk?: boolean;
+    telefon?: string;
+    sablonId?: string | null;
+    durum?: string;
+    kuyruk?: boolean;
+    /** aynı numarayla ikinci gönderim: kişi yeniden kullanılır (numara kurumda tekil) */
+    kisiId?: string;
+  } = {},
+) {
+  const telefon = o.telefon ?? '+905551112233';
+  const politika = o.politika ?? 'whatsapp_sms_fallback';
+  const dalga = (
+    await q(
+      `INSERT INTO dist.waves (tenant_id, survey_id, version_id, name, opens_at, closes_at, state, channel_policy, invite_template_id, created_by)
+       VALUES ($1,$2,$3,'E2E WA',now() - interval '1 minute','2026-12-01T09:00:00Z',$4,$5,$6,$7) RETURNING id`,
+      [
+        tenantId,
+        anketId,
+        surumId,
+        o.durum ?? 'sending',
+        politika,
+        o.sablonId ?? null,
+        kullaniciId,
+      ],
+    )
+  ).id;
+  const kisi =
+    o.kisiId ??
+    (
+      await q(
+        `INSERT INTO people.persons (tenant_id, first_name, last_name, unit_id, phone_enc, phone_bidx, phone_last4, sms_ok, wa_ok)
+       VALUES ($1,'Ayşe','Kaya',$2,$3,$4,$5,$6,$7) RETURNING id`,
+        [
+          tenantId,
+          birimId,
+          crypto.encryptPhone(telefon),
+          crypto.phoneIndex(telefon),
+          telefon.slice(-4),
+          o.smsOk ?? true,
+          o.waOk ?? true,
+        ],
+      )
+    ).id;
+  const davet = (
+    await q(
+      `INSERT INTO dist.invitations (wave_id, person_id, token_hash, unit_id_snap, unit_path_snap, person_type_snap)
+       VALUES ($1,$2,$3,$4,'e2e_wa_kok'::ltree,'employee') RETURNING id`,
+      [dalga, kisi, Buffer.from(`wa-yer-${++sayac}-${Date.now()}`), birimId],
+    )
+  ).id;
+  let mesaj: string | null = null;
+  if (o.kuyruk !== false) {
+    mesaj = (
+      await q(
+        `INSERT INTO dist.messages (invitation_id, kind, channel, to_bidx, idem_key)
+         VALUES ($1,'invite',$2,$3,$4) RETURNING id`,
+        [
+          davet,
+          politika === 'sms' ? 'sms' : 'whatsapp',
+          crypto.phoneIndex(telefon),
+          `invite:${davet}`,
+        ],
+      )
+    ).id;
+  }
+  return { dalga, davet, mesaj: mesaj!, telefon, kisi };
+}
+
+const mesajOku = (id: string) =>
+  q(`SELECT * FROM dist.messages WHERE id=$1`, [id]);
+
+describe('WhatsApp kuyruğu', () => {
+  it('her şey tamamsa WhatsApp gider: onaylı şablon, dil, sıralı değişkenler; parça sayısı yok', async () => {
+    const { mesaj, davet } = await kur();
+    expect(await worker.processBatch(50, tenantId)).toEqual({
+      sent: 1,
+      failed: 0,
+      retried: 0,
+      dropped: 0,
+    });
+    expect(sms.giden).toHaveLength(0);
+    const g = wa.giden[0]!;
+    expect(g.to).toBe('+905551112233');
+    expect(g.template).toEqual({ name: 'anket_davet', lang: 'tr' });
+    expect(g.params.slice(0, 2)).toEqual(['Ayşe', 'E2E WA Anketi']);
+    expect(g.params[2]).toMatch(/^http/);
+    const m = await mesajOku(mesaj);
+    expect(m).toMatchObject({
+      state: 'sent',
+      channel: 'whatsapp',
+      segments: null,
+    });
+    expect(
+      (
+        await q(`SELECT delivery_state FROM dist.invitations WHERE id=$1`, [
+          davet,
+        ])
+      ).delivery_state,
+    ).toBe('sent');
+  });
+
+  it('gönderimin kendi WhatsApp şablonu varsayılandan önce gelir', async () => {
+    const id = await sablon({ ad: 'ozel_davet', dil: 'en_US' });
+    await kur({ sablonId: id });
+    await worker.processBatch(50, tenantId);
+    expect(wa.giden[0]!.template).toEqual({
+      name: 'ozel_davet',
+      lang: 'en_US',
+    });
+  });
+
+  it.each([
+    ['WhatsApp ayarı kapalı', async () => waAyari(false), {}],
+    ['kişide WhatsApp izni yok', async () => {}, { waOk: false }],
+    [
+      'onaylı şablon yok',
+      async () => {
+        await pool.query(
+          `UPDATE dist.message_templates SET wa_approval='pending' WHERE tenant_id=$1`,
+          [tenantId],
+        );
+      },
+      {},
+    ],
+  ] as const)(
+    '%s: önce-WhatsApp kuralında aynı mesaj SMS’e çevrilir',
+    async (_ad, hazirla, kisi) => {
+      await hazirla();
+      const { mesaj } = await kur(kisi);
+      expect((await worker.processBatch(50, tenantId)).sent).toBe(1);
+      expect(wa.giden).toHaveLength(0);
+      expect(sms.giden).toHaveLength(1);
+      expect(await mesajOku(mesaj)).toMatchObject({
+        state: 'sent',
+        channel: 'sms',
+        segments: 1,
+      });
+    },
+  );
+
+  it('yalnız WhatsApp kuralında izin yoksa mesaj gitmez (no_consent), SMS denenmez', async () => {
+    const { mesaj } = await kur({ politika: 'whatsapp', waOk: false });
+    expect((await worker.processBatch(50, tenantId)).failed).toBe(1);
+    expect(sms.giden).toHaveLength(0);
+    expect(wa.giden).toHaveLength(0);
+    expect((await mesajOku(mesaj)).error_reason).toBe('no_consent');
+  });
+
+  it('WhatsApp’ta yok → 90 gün engel + SMS yedeği (retry_of); sonraki gönderim doğrudan SMS', async () => {
+    const ilk = await kur();
+    wa.hata = new WaSendError('not_on_whatsapp', false);
+    expect((await worker.processBatch(50, tenantId)).failed).toBe(1);
+    expect(await mesajOku(ilk.mesaj)).toMatchObject({
+      state: 'failed',
+      error_reason: 'not_on_whatsapp',
+    });
+    const engel = await q(
+      `SELECT reason, expires_at FROM dist.suppressions WHERE tenant_id=$1 AND channel='whatsapp'`,
+      [tenantId],
+    );
+    expect(engel.reason).toBe('not_on_whatsapp');
+    const gun =
+      (new Date(engel.expires_at).getTime() - Date.now()) / 86_400_000;
+    expect(gun).toBeGreaterThan(89.9);
+    expect(gun).toBeLessThan(90.1);
+
+    // Yedek SMS sıradaki turda gider; davet "gönderildi" olur
+    expect((await worker.processBatch(50, tenantId)).sent).toBe(1);
+    const yedek = await q(`SELECT * FROM dist.messages WHERE retry_of=$1`, [
+      ilk.mesaj,
+    ]);
+    expect(yedek).toMatchObject({ channel: 'sms', state: 'sent' });
+    expect(
+      (
+        await q(`SELECT delivery_state FROM dist.invitations WHERE id=$1`, [
+          ilk.davet,
+        ])
+      ).delivery_state,
+    ).toBe('sent');
+
+    // Aynı numaraya yeni gönderim: WhatsApp hiç denenmez
+    wa.hata = null;
+    sms.giden = [];
+    await kur({ telefon: ilk.telefon, kisiId: ilk.kisi });
+    await worker.processBatch(50, tenantId);
+    expect(wa.giden).toHaveLength(0);
+    expect(sms.giden).toHaveLength(1);
+  });
+
+  it('yalnız WhatsApp kuralında: WhatsApp’ta yok → başarısız, yedek yok; engelliyken sebep not_on_whatsapp', async () => {
+    const ilk = await kur({ politika: 'whatsapp' });
+    wa.hata = new WaSendError('not_on_whatsapp', false);
+    await worker.processBatch(50, tenantId);
+    expect(
+      (
+        await q(
+          `SELECT count(*)::int AS n FROM dist.messages WHERE retry_of=$1`,
+          [ilk.mesaj],
+        )
+      ).n,
+    ).toBe(0);
+
+    wa.hata = null;
+    const ikinci = await kur({
+      politika: 'whatsapp',
+      telefon: ilk.telefon,
+      kisiId: ilk.kisi,
+    });
+    await worker.processBatch(50, tenantId);
+    expect(wa.giden).toHaveLength(0);
+    expect((await mesajOku(ikinci.mesaj)).error_reason).toBe('not_on_whatsapp');
+  });
+
+  it('süresi dolan engel WhatsApp’ı yeniden açar', async () => {
+    const ilk = await kur();
+    await pool.query(
+      `INSERT INTO dist.suppressions (tenant_id, channel, to_bidx, reason, expires_at)
+       VALUES ($1,'whatsapp',$2,'not_on_whatsapp', now() - interval '1 day')`,
+      [tenantId, crypto.phoneIndex(ilk.telefon)],
+    );
+    await worker.processBatch(50, tenantId);
+    expect(wa.giden).toHaveLength(1);
+  });
+
+  it('şablon reddi önce-WhatsApp kuralında SMS’e düşer, engel yazılmaz', async () => {
+    const ilk = await kur();
+    wa.hata = new WaSendError('template_rejected', false);
+    await worker.processBatch(50, tenantId);
+    expect((await mesajOku(ilk.mesaj)).error_reason).toBe('template_rejected');
+    expect(
+      (
+        await q(
+          `SELECT count(*)::int AS n FROM dist.suppressions WHERE tenant_id=$1`,
+          [tenantId],
+        )
+      ).n,
+    ).toBe(0);
+    await worker.processBatch(50, tenantId);
+    expect(sms.giden).toHaveLength(1);
+  });
+
+  it('geçici WhatsApp hatası ertelenir (kanal değişmez)', async () => {
+    const { mesaj } = await kur();
+    wa.hata = new WaSendError('temporary', true);
+    expect((await worker.processBatch(50, tenantId)).retried).toBe(1);
+    expect(await mesajOku(mesaj)).toMatchObject({
+      state: 'queued',
+      channel: 'whatsapp',
+      error_code: 'temporary',
+    });
+  });
+});
+
+describe('zamanlayıcı kuyruğa ekleme kanalı', () => {
+  it('sms kuralı SMS, diğerleri WhatsApp olarak kuyruğa girer', async () => {
+    const a = await kur({
+      politika: 'sms',
+      durum: 'scheduled',
+      kuyruk: false,
+      telefon: '+905550000001',
+    });
+    const b = await kur({
+      politika: 'whatsapp_sms_fallback',
+      durum: 'scheduled',
+      kuyruk: false,
+      telefon: '+905550000002',
+    });
+    const c = await kur({
+      politika: 'whatsapp',
+      durum: 'scheduled',
+      kuyruk: false,
+      telefon: '+905550000003',
+    });
+    await zamanlayici.startDue(new Date(), tenantId);
+    const kanal = async (davet: string) =>
+      (
+        await q(`SELECT channel FROM dist.messages WHERE invitation_id=$1`, [
+          davet,
+        ])
+      ).channel;
+    expect(await kanal(a.davet)).toBe('sms');
+    expect(await kanal(b.davet)).toBe('whatsapp');
+    expect(await kanal(c.davet)).toBe('whatsapp');
+  });
+});

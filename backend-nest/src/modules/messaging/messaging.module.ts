@@ -5,6 +5,9 @@
 //   messaging.types.ts                     sürücü sözleşmesi, SMS_DRIVER anahtarı
 //   lib/invite-link.ts, lib/sms-text.ts    saf yardımcılar (token, metin, deneme aralığı)
 //   services/fake-sms.driver.ts            sahte sürücü
+//   services/fake-whatsapp.driver.ts       sahte WhatsApp sürücüsü (5.9; Meta 5.10)
+//   services/whatsapp-switch.service.ts    WhatsApp aç/kapa okuması (sys.settings, 5.9c)
+//   lib/channel-choice.ts                  kişi başına kanal seçimi, SMS yedeği kuralı (5.9)
 //   services/iletimerkezi.driver.ts        İleti Merkezi sürücüsü
 //   services/sms-driver.factory.ts         izin listesi sarmalayıcısı (üretim dışı); eski .env seçimi
 //   services/sms-balance.service.ts        bakiye: kurum başına 5 dk önbellek, pano + Ayarlar (5.4)
@@ -19,7 +22,9 @@
 //   services/sms-driver.builder.ts         hesaptan (ya da .env'den) sürücü kurma + bakiye (5.2)
 import { Module } from '@nestjs/common';
 import { PeopleModule } from '../people/people.module.js';
-import { SMS_DRIVER } from './messaging.types.js';
+import { SMS_DRIVER, WHATSAPP_DRIVER } from './messaging.types.js';
+import { FakeWhatsappDriver } from './services/fake-whatsapp.driver.js';
+import { WhatsappSwitchService } from './services/whatsapp-switch.service.js';
 import { MessageQueueRepository } from './repositories/message-queue.repository.js';
 import { ChannelAccountsModule } from './channel-accounts.module.js';
 import { SmsDriverBuilder } from './services/sms-driver.builder.js';
@@ -44,6 +49,9 @@ import { SmsRouter } from './services/sms-router.service.js';
     DeliveryReportRepository,
     DeliveryReportService,
     { provide: SMS_DRIVER, useExisting: SmsRouter },
+    // WhatsApp: şimdilik sahte (5.9); Meta sürücüsü 5.10'da kurum hesabından
+    { provide: WHATSAPP_DRIVER, useClass: FakeWhatsappDriver },
+    WhatsappSwitchService,
   ],
   exports: [
     InviteTokenService,
@@ -54,6 +62,8 @@ import { SmsRouter } from './services/sms-router.service.js';
     SmsBalanceService,
     DeliveryReportService,
     SMS_DRIVER,
+    WHATSAPP_DRIVER,
+    WhatsappSwitchService,
   ],
 })
 export class MessagingModule {}

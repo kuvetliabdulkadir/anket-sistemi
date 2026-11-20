@@ -1,6 +1,7 @@
 // PUT /api/settings/general ve /api/settings/retention gövdeleri.
 // Karşılığı: frontend/packages/api/src/settings.ts
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsNumber,
@@ -85,4 +86,9 @@ export class EmailDto {
 /** POST /api/settings/email/test */
 export class EmailTestDto {
   @IsString() @MaxLength(200) to!: string;
+}
+
+/** PUT /api/settings/whatsapp (5.9c) */
+export class WhatsappDto {
+  @IsBoolean() enabled!: boolean;
 }

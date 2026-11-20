@@ -33,7 +33,10 @@ export interface YeniGonderim {
   audience: unknown;
   opens: Date;
   closes: Date;
-  smsText: string;
+  /** yalnız WhatsApp seçildiyse null */
+  smsText: string | null;
+  /** sihirbaz kanallarından (politikaSec), 5.9 */
+  channelPolicy: string;
   singleDevice: boolean;
   takeover: 'otp' | 'none';
   reminder: {
@@ -136,7 +139,7 @@ export class WavesRepository {
                               sms_text, created_by)
       VALUES (${g.tenantId}::bigint, ${g.surveyId}::bigint, ${g.versionId}::bigint, ${g.name},
               ${g.privacy}::survey.privacy_mode, ${g.minGroup}, ${JSON.stringify(g.audience)}::jsonb,
-              ${g.personIds.length}, 'sms', ${g.reminder?.templateId ?? null}::bigint, ${g.opens}, ${g.closes},
+              ${g.personIds.length}, ${g.channelPolicy}, ${g.reminder?.templateId ?? null}::bigint, ${g.opens}, ${g.closes},
               ${g.reminder?.everyDays ?? null}, ${g.reminder?.maxCount ?? 0}, 'scheduled', ${g.takeover},
               ${g.singleDevice}, ${g.smsText}, ${g.userId}::bigint)
       RETURNING id::text AS id

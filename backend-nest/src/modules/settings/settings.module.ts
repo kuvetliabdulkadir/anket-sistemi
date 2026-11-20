@@ -1,5 +1,6 @@
 // Ayarlar modülü (Faz 1 kapanışı, madde 1.3.5).
 // Faz 1'de Genel, Saklama ve Mesaj şablonları sekmeleri; Faz 5'te SMS (5.2).
+// WhatsApp aç/kapa: controllers/whatsapp-settings.controller.ts (5.9c).
 // SMS: controllers/sms-settings.controller.ts + services/sms-settings.service.ts (hesap ve sürücü messaging'de).
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
@@ -7,6 +8,8 @@ import { MailModule } from '../mail/mail.module.js';
 import { MessagingModule } from '../messaging/messaging.module.js';
 import { EmailSettingsController } from './controllers/email-settings.controller.js';
 import { EmailSettingsService } from './services/email-settings.service.js';
+import { WhatsappSettingsController } from './controllers/whatsapp-settings.controller.js';
+import { WhatsappSettingsService } from './services/whatsapp-settings.service.js';
 import { SmsSettingsController } from './controllers/sms-settings.controller.js';
 import { SmsSettingsService } from './services/sms-settings.service.js';
 import { SettingsController } from './controllers/settings.controller.js';
@@ -23,6 +26,7 @@ import { TemplatesService } from './services/templates.service.js';
     TemplatesController,
     SmsSettingsController,
     EmailSettingsController,
+    WhatsappSettingsController,
   ],
   providers: [
     SettingsService,
@@ -31,6 +35,7 @@ import { TemplatesService } from './services/templates.service.js';
     TemplatesRepository,
     SmsSettingsService,
     EmailSettingsService,
+    WhatsappSettingsService,
   ],
 })
 export class SettingsModule {}

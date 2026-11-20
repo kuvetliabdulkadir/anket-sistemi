@@ -28,8 +28,19 @@ export interface KuyrukMesaji {
   sms_ok: boolean;
   person_active: boolean;
   survey_title: string;
-  body: string | null; // özel metin ya da şablon; yoksa varsayılan metin
-  suppression: string | null; // kara listedeyse sebebi
+  body: string | null; // SMS: özel metin ya da şablon; yoksa varsayılan metin
+  suppression: string | null; // SMS kara listesindeyse sebebi
+  // --- WhatsApp (5.9) ---
+  channel: 'sms' | 'whatsapp';
+  channel_policy: string;
+  wa_ok: boolean;
+  /** Ayarlar → WhatsApp açık mı (sys.settings 'whatsapp.enabled'). */
+  wa_enabled: boolean;
+  /** Onaylı WhatsApp şablonu: gönderimin kendi şablonu ya da kurumun varsayılanı. */
+  wa_template_name: string | null;
+  wa_lang: string | null;
+  /** Süresi dolmamış WhatsApp engeli varsa sebebi (not_on_whatsapp …). */
+  wa_suppression: string | null;
 }
 
 /** Kira süresi: alınıp sonucu yazılmayan mesaj bu kadar sonra yeniden denenir. */
@@ -65,8 +76,12 @@ export class MessageQueueRepository {
              p.first_name, p.phone_enc, p.sms_ok, (p.status = 'active') AS person_active,
              s.title AS survey_title,
              CASE WHEN a.kind = 'invite' AND w.sms_text IS NOT NULL THEN w.sms_text
-                  ELSE coalesce(t.body, d.body) END AS body,
-             sp.reason AS suppression
+                  ELSE coalesce(CASE WHEN t.channel = 'sms' THEN t.body END, d.body) END AS body,
+             sp.reason AS suppression,
+             a.channel::text AS channel, w.channel_policy, p.wa_ok,
+             coalesce(ws.value = 'true'::jsonb, false) AS wa_enabled,
+             wt.wa_template_name, wt.wa_lang,
+             spw.reason AS wa_suppression
         FROM alinan a
         JOIN dist.invitations i ON i.id = a.invitation_id
         JOIN dist.waves w ON w.id = i.wave_id
@@ -82,6 +97,19 @@ export class MessageQueueRepository {
                 LIMIT 1) d ON true
         LEFT JOIN dist.suppressions sp
                ON sp.tenant_id = w.tenant_id AND sp.channel = 'sms' AND sp.to_bidx = a.to_bidx
+              AND (sp.expires_at IS NULL OR sp.expires_at > now())
+        -- WhatsApp: açık mı, onaylı şablon (gönderiminki WhatsApp ise o, değilse kurum varsayılanı), engel
+        LEFT JOIN sys.settings ws ON ws.tenant_id = w.tenant_id AND ws.key = 'whatsapp.enabled'
+        LEFT JOIN LATERAL (
+               SELECT x.wa_template_name, x.wa_lang FROM dist.message_templates x
+                WHERE x.tenant_id = w.tenant_id AND x.channel = 'whatsapp' AND x.kind = a.kind
+                  AND x.status = 'active' AND x.wa_approval = 'approved' AND x.wa_template_name IS NOT NULL
+                  AND (x.id = t.id OR (x.is_default AND (t.id IS NULL OR t.channel <> 'whatsapp')))
+                ORDER BY (x.id = t.id) DESC
+                LIMIT 1) wt ON true
+        LEFT JOIN dist.suppressions spw
+               ON spw.tenant_id = w.tenant_id AND spw.channel = 'whatsapp' AND spw.to_bidx = a.to_bidx
+              AND (spw.expires_at IS NULL OR spw.expires_at > now())
        ORDER BY a.next_attempt_at, a.id
     `.execute(this.db);
     return rows;
@@ -103,7 +131,8 @@ export class MessageQueueRepository {
     id: string,
     davetId: string,
     providerMsgId: string,
-    segments: number,
+    /** SMS parça sayısı; WhatsApp'ta null */
+    segments: number | null,
     /** gönderen kanal hesabı (5.5 iletildi raporu bununla sorulur); sahte / .env'de null */
     accountId: string | null = null,
   ): Promise<void> {
@@ -146,11 +175,40 @@ export class MessageQueueRepository {
       if (sebep === 'invalid_number') {
         await sql`
           INSERT INTO dist.suppressions (tenant_id, channel, to_bidx, reason)
-          VALUES (${m.tenant_id}::bigint, 'sms', ${m.to_bidx}, 'invalid_number')
+          VALUES (${m.tenant_id}::bigint, ${m.channel}::dist.channel, ${m.to_bidx}, 'invalid_number')
           ON CONFLICT DO NOTHING
         `.execute(trx);
       }
     });
+  }
+
+  /** WhatsApp uygun değil (izin / şablon / ayar): mesaj aynı satırda SMS'e çevrilir. */
+  async switchToSms(id: string): Promise<void> {
+    await sql`
+      UPDATE dist.messages SET channel = 'sms' WHERE id = ${id}::bigint AND state = 'queued'
+    `.execute(this.db);
+  }
+
+  /** Numara WhatsApp'ta yok: `gun` gün boyunca WhatsApp denenmez (süre her seferinde yenilenir). */
+  async suppressWhatsapp(m: KuyrukMesaji, gun: number): Promise<void> {
+    await sql`
+      INSERT INTO dist.suppressions (tenant_id, channel, to_bidx, reason, expires_at)
+      VALUES (${m.tenant_id}::bigint, 'whatsapp', ${m.to_bidx}, 'not_on_whatsapp',
+              now() + make_interval(days => ${gun}))
+      ON CONFLICT (tenant_id, channel, to_bidx) DO UPDATE
+        SET reason = EXCLUDED.reason, expires_at = EXCLUDED.expires_at, created_at = now()
+        WHERE dist.suppressions.expires_at IS NOT NULL
+    `.execute(this.db);
+  }
+
+  /** WhatsApp başarısız → aynı davet için SMS mesajı (retry_of ile bağlı; idem_key tekil). */
+  async queueSmsFallback(m: KuyrukMesaji): Promise<void> {
+    await sql`
+      INSERT INTO dist.messages (invitation_id, kind, channel, to_bidx, idem_key, retry_of)
+      VALUES (${m.invitation_id}::bigint, ${m.kind}, 'sms', ${m.to_bidx},
+              ${`${m.idem_key}:sms`}, ${m.id}::bigint)
+      ON CONFLICT DO NOTHING
+    `.execute(this.db);
   }
 
   /** Artık gönderilmeyecek mesaj (gönderim durdu, anket dolduruldu) kuyruktan silinir. */

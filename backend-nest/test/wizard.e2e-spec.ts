@@ -21,8 +21,8 @@ import {
 import { PeopleCryptoService } from '../src/modules/people/services/people-crypto.service.js';
 import { cerez, kullaniciYaz, rolYaz } from './helpers/e2e.js';
 
-const GONDEREN = 'e2e-wiz-sender@ozbag.local'; // gönderim + SMS + isimli
-const KISITLI = 'e2e-wiz-limited@ozbag.local'; // gönderim + SMS, isimli YOK
+const GONDEREN = 'e2e-wiz-sender@ozbag.local'; // gönderim + SMS + WhatsApp + isimli
+const KISITLI = 'e2e-wiz-limited@ozbag.local'; // gönderim + SMS; isimli ve WhatsApp YOK
 const PAROLA = 'E2eParola123';
 const KOK = 'e2e_wiz_kok';
 
@@ -272,6 +272,7 @@ async function veriKur(): Promise<void> {
       await rolYaz(c, tenantId, 'E2E Sihirbaz Tam', [
         'dispatch.send',
         'channel.sms',
+        'channel.whatsapp',
         'dispatch.named',
       ]),
     );
@@ -664,5 +665,70 @@ describe('kendi telefonu (PUT /me/phone, K3)', () => {
     ).toEqual({
       phoneLast4: null,
     });
+  });
+});
+
+describe('WhatsApp kanalı (5.9c)', () => {
+  const waAyari = (acik: boolean) =>
+    pool.query(
+      `INSERT INTO sys.settings (tenant_id, key, value) VALUES ($1,'whatsapp.enabled',$2::jsonb)
+       ON CONFLICT (tenant_id, key) DO UPDATE SET value = EXCLUDED.value`,
+      [tenantId, JSON.stringify(acik)],
+    );
+
+  it('ayar kapalıyken seçilemez; açıkken channel.whatsapp izni gerekir; kanallar gönderim kuralına yazılır', async () => {
+    await waAyari(false);
+    try {
+      expect(
+        (await gonder(govde({ channels: ['whatsapp'] })).expect(422)).body
+          .fields,
+      ).toEqual({ channels: 'whatsapp_disabled' });
+
+      await waAyari(true);
+      const kisitli = await giris(KISITLI);
+      await gonder(
+        govde({ surveyId: baskasininAnketi, channels: ['whatsapp', 'sms'] }),
+        kisitli,
+      ).expect(403);
+
+      const ikisi = (
+        await gonder(govde({ channels: ['whatsapp', 'sms'] })).expect(201)
+      ).body.id;
+      // Yalnız WhatsApp: SMS metni gerekmez, saklanmaz
+      const yalniz = (
+        await gonder(
+          govde({ channels: ['whatsapp'], smsText: null, endAt: gelecek(8) }),
+        ).expect(201)
+      ).body.id;
+      const satir = async (id: string) =>
+        (
+          await pool.query(
+            `SELECT channel_policy, sms_text FROM dist.waves WHERE id=$1`,
+            [id],
+          )
+        ).rows[0];
+      expect((await satir(ikisi)).channel_policy).toBe('whatsapp_sms_fallback');
+      expect(await satir(yalniz)).toEqual({
+        channel_policy: 'whatsapp',
+        sms_text: null,
+      });
+      // Gönderim görünümü kanalları kuraldan okur; kuyruğa WhatsApp olarak girer
+      expect(
+        (
+          await sunucu
+            .get(`/api/waves/${ikisi}`)
+            .set('Cookie', oturum)
+            .expect(200)
+        ).body.channels,
+      ).toEqual(['whatsapp', 'sms']);
+      const { rows } = await pool.query(
+        `SELECT DISTINCT m.channel::text AS channel FROM dist.messages m
+           JOIN dist.invitations i ON i.id = m.invitation_id WHERE i.wave_id = $1 AND m.retry_of IS NULL`,
+        [yalniz],
+      );
+      expect(rows.map((r) => r.channel)).toEqual(['whatsapp']);
+    } finally {
+      await waAyari(false);
+    }
   });
 });

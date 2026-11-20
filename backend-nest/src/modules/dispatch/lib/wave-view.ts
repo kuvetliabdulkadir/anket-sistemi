@@ -3,6 +3,7 @@
 //
 // Gizlilik (K6/K16): anonim gönderimde tamamlanan sayısı gönderimin eşiğinin altındaysa "kilitli":
 // sayılar null döner. Sahte API kilide anketin toplamıyla bakıyordu; burada gönderimin kendisiyle.
+import { politikaKanallari } from '../../messaging/lib/channel-choice.js';
 
 export type WaveStatus =
   'draft' | 'scheduled' | 'sending' | 'completed' | 'stopped';
@@ -22,6 +23,8 @@ export interface DalgaSatiri {
   stopped_at: Date | null;
   updated_at: Date;
   sms_text: string | null;
+  /** sms / whatsapp / whatsapp_sms_fallback (5.9) */
+  channel_policy: string;
   reminder_every_days: number | null;
   reminder_max: number;
   queued: number;
@@ -47,7 +50,7 @@ export function ozet(d: DalgaSatiri) {
     surveyTitle: d.survey_title,
     status: d.state,
     privacy: d.privacy_mode,
-    channels: ['sms'] as const,
+    channels: politikaKanallari(d.channel_policy),
     recipients: d.recipient_ct,
     delivered: d.delivered,
     failed: d.failed,

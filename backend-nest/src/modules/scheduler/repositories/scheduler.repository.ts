@@ -8,13 +8,18 @@ import { sql } from 'kysely';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 
+/** Kuyruğa giriş kanalı: yalnız SMS kuralında SMS, diğerlerinde önce WhatsApp denenir (5.9). */
+const ILK_KANAL = (w: 'b' | 'w') =>
+  sql`(CASE WHEN ${sql.ref(`${w}.channel_policy`)} = 'sms' THEN 'sms' ELSE 'whatsapp' END)::dist.channel`;
+
 @Injectable()
 export class SchedulerRepository {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
   /**
    * Başlama saati gelen planlı gönderimleri başlatır: gönderim "gönderiliyor", anket "aktif"
-   * olur, telefonu olan her davet için davet SMS'i kuyruğa girer. Tek sorgu = tek işlem.
+   * olur, telefonu olan her davet için davet mesajı kuyruğa girer. Tek sorgu = tek işlem.
+   * Kanal: kural 'sms' ise SMS, değilse WhatsApp; uygun mu kararı gönderirken (5.9, kanalSec).
    */
   async startDue(
     simdi: Date,
@@ -25,14 +30,14 @@ export class SchedulerRepository {
         UPDATE dist.waves SET state = 'sending', updated_at = now()
          WHERE state = 'scheduled' AND opens_at <= ${simdi}
            AND (${kiraci}::bigint IS NULL OR tenant_id = ${kiraci}::bigint)
-        RETURNING id, survey_id),
+        RETURNING id, survey_id, channel_policy),
       anket AS (
         UPDATE survey.surveys s SET state = 'live'
           FROM basla b WHERE s.id = b.survey_id AND s.state = 'scheduled'
         RETURNING s.id),
       mesaj AS (
         INSERT INTO dist.messages (invitation_id, kind, channel, to_bidx, idem_key)
-        SELECT i.id, 'invite', 'sms', p.phone_bidx, 'invite:' || i.id
+        SELECT i.id, 'invite', ${ILK_KANAL('b')}, p.phone_bidx, 'invite:' || i.id
           FROM basla b
           JOIN dist.invitations i ON i.wave_id = b.id
           JOIN people.persons p ON p.id = i.person_id
@@ -141,8 +146,9 @@ export class SchedulerRepository {
 
       const mesaj = await sql<{ invitation_id: string }>`
         INSERT INTO dist.messages (invitation_id, kind, channel, to_bidx, idem_key)
-        SELECT i.id, 'reminder', 'sms', p.phone_bidx, 'reminder:' || i.id || ':' || ${tur}::int
+        SELECT i.id, 'reminder', ${ILK_KANAL('w')}, p.phone_bidx, 'reminder:' || i.id || ':' || ${tur}::int
           FROM dist.invitations i
+          JOIN dist.waves w ON w.id = i.wave_id
           JOIN people.persons p ON p.id = i.person_id
          WHERE i.wave_id = ${dalgaId}::bigint
            AND i.progress_state NOT IN ('completed', 'expired')

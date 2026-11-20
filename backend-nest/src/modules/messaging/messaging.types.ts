@@ -42,6 +42,47 @@ export interface SmsDriver {
   send(m: SmsGonderim): Promise<SmsSonuc>;
 }
 
+// --- WhatsApp (Faz 5 / 5.9) ---
+// WhatsApp serbest metin göndermez: Meta'da onaylı şablon + sıralı değişkenler.
+
+/** Nest enjeksiyon anahtarı: WhatsApp sürücüsü (5.9 sahte, 5.10 Meta). */
+export const WHATSAPP_DRIVER = Symbol('WHATSAPP_DRIVER');
+
+export interface WaGonderim {
+  /** Normalize numara (+905…). */
+  to: string;
+  /** Meta'daki şablon adı ve dili (message_templates.wa_template_name / wa_lang). */
+  template: { name: string; lang: string };
+  /** Şablonun {{1}}, {{2}} … değişkenleri sırasıyla (ad, link …). */
+  params: string[];
+  ref: string;
+  tenantId?: string;
+}
+
+export interface WaSonuc {
+  providerMsgId: string;
+  accountId?: string | null;
+}
+
+/** not_on_whatsapp: numara WhatsApp kullanmıyor → kural izin veriyorsa SMS'e düşülür. */
+export type WaHataNedeni =
+  'not_on_whatsapp' | 'invalid_number' | 'template_rejected' | 'temporary';
+
+export class WaSendError extends Error {
+  constructor(
+    readonly reason: WaHataNedeni,
+    readonly retryable: boolean,
+    readonly code?: string,
+  ) {
+    super(`WhatsApp gönderilemedi: ${reason}`);
+  }
+}
+
+export interface WhatsappDriver {
+  readonly name: string;
+  send(m: WaGonderim): Promise<WaSonuc>;
+}
+
 /** İşleyicinin bir turdaki sonucu. */
 export interface KuyrukTuru {
   sent: number;

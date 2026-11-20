@@ -143,7 +143,8 @@
         "sms": "SMS sağlayıcı ayarları değiştirildi",
         "smsTest": "Test SMS'i gönderildi",
         "email": "E-posta (SMTP) ayarları değiştirildi",
-        "emailTest": "Deneme e-postası gönderildi"
+        "emailTest": "Deneme e-postası gönderildi",
+        "whatsapp": "WhatsApp açıldı / kapatıldı"
       },
       "audit": {
         "export": "İşlem günlüğü dışa aktarıldı"

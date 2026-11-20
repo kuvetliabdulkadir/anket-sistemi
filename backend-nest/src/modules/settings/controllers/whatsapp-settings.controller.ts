@@ -1,0 +1,37 @@
+// Ayarlar → WhatsApp aç/kapa uçları (Faz 5 / 5.9c). Yalnız süper admin (tasarım 7.9).
+import { Body, Controller, Get, Put, Req, UseGuards } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import type { Request } from 'express';
+import { istekIp } from '../../../common/http/request-ip.js';
+import type { SessionUser } from '../../auth/repositories/auth.repository.js';
+import { CurrentUser } from '../../auth/guards/current-user.decorator.js';
+import {
+  PermissionGuard,
+  RequireSuperAdmin,
+} from '../../auth/guards/permission.guard.js';
+import { SessionGuard } from '../../auth/guards/session.guard.js';
+import { WhatsappDto } from '../dto/settings.dto.js';
+import { WhatsappSettingsService } from '../services/whatsapp-settings.service.js';
+
+@Controller('settings/whatsapp')
+@UseGuards(SessionGuard, PermissionGuard)
+@RequireSuperAdmin()
+@ApiTags('Ayarlar')
+export class WhatsappSettingsController {
+  constructor(private readonly wa: WhatsappSettingsService) {}
+
+  @Get()
+  get(@CurrentUser() user: SessionUser) {
+    return this.wa.get(user);
+  }
+
+  /** Kapatınca kuyruktaki WhatsApp mesajları gönderilirken SMS'e düşer (kural izin veriyorsa). */
+  @Put()
+  save(
+    @CurrentUser() user: SessionUser,
+    @Body() dto: WhatsappDto,
+    @Req() req: Request,
+  ) {
+    return this.wa.save(user, dto.enabled, istekIp(req));
+  }
+}

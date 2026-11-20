@@ -9,7 +9,7 @@ export type ActActionState = "blocked" | "done" | "in_progress" | "planned";
 
 export type ActPriority = "high" | "low" | "medium";
 
-export type DistChannel = "sms" | "whatsapp";
+export type DistChannel = "email" | "sms" | "whatsapp";
 
 export type DistDeliveryState = "delivered" | "failed" | "queued" | "read" | "sent";
 
@@ -254,12 +254,20 @@ export interface DistMessageTemplates {
   updated_at: Generated<Timestamp>;
   updated_by: Int8 | null;
   wa_approval: string | null;
+  /**
+   * WhatsApp şablon dili (Meta kodu), 047
+   */
+  wa_lang: Generated<string>;
   wa_template_name: string | null;
 }
 
 export interface DistSuppressions {
   channel: DistChannel;
   created_at: Generated<Timestamp>;
+  /**
+   * engelin bittiği an; NULL = kalıcı. not_on_whatsapp 90 gün tutulur (047)
+   */
+  expires_at: Timestamp | null;
   reason: string;
   tenant_id: Int8;
   to_bidx: Buffer;
