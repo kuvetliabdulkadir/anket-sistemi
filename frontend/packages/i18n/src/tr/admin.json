@@ -188,6 +188,11 @@
         "respondentTableExported": "Kişi bazlı cevaplar dışa aktarıldı",
         "questionRespondentsOpened": "Soru bazlı döküm açıldı"
       },
+      "action": {
+        "create": "Aksiyon açıldı",
+        "update": "Aksiyon düzenlendi",
+        "state": "Aksiyon durumu değişti"
+      },
       "followUp": {
         "opened": "Müşteri takip listesi açıldı",
         "updated": "Müşteri takibi güncellendi"

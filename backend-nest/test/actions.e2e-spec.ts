@@ -1,0 +1,497 @@
+// Aksiyon takibi uçtan uca (Faz 6 / 6.2): görme kuralı, sorumlu / takipçi adayı, durum akışı,
+// notlar, gecikme, değişiklik kaydı ve işlem logu (not metni logda yok).
+process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
+
+import { ValidationPipe } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import cookieParser from 'cookie-parser';
+import { Pool } from 'pg';
+import request from 'supertest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { AppModule } from '../src/app.module.js';
+import { ApiExceptionFilter } from '../src/common/http/api-exception.filter.js';
+import { LoginRateLimitGuard } from '../src/common/http/rate-limit.guard.js';
+import { hashPassword } from '../src/modules/auth/lib/password.js';
+import { cerez, kullaniciYaz, rolYaz } from './helpers/e2e.js';
+
+const PAROLA = 'E2eParola123';
+const YONETICI = 'e2e-act-manager@ozbag.local'; // action.manage + view, kapsam A
+const SORUMLU = 'e2e-act-owner@ozbag.local'; // action.view, kapsam A
+const DISARIDA = 'e2e-act-outside@ozbag.local'; // action.view, kapsam B
+const IZINSIZ = 'e2e-act-noperm@ozbag.local'; // izin yok, kapsam A
+const ADMIN = 'e2e-act-admin@ozbag.local'; // süper admin
+
+let app: NestExpressApplication;
+let pool: Pool;
+let sunucu: ReturnType<typeof request>;
+let hizSiniri: LoginRateLimitGuard;
+let tenantId: string;
+let birimA: string;
+let birimB: string;
+const id: Record<string, string> = {};
+const oturum: Record<string, string> = {};
+let ilkKayit: string;
+
+const giris = async (email: string) =>
+  cerez(
+    await sunucu
+      .post('/api/auth/login')
+      .send({ email, password: PAROLA })
+      .expect(200),
+  );
+
+beforeAll(async () => {
+  const modul = await Test.createTestingModule({
+    imports: [AppModule],
+  }).compile();
+  app = modul.createNestApplication<NestExpressApplication>({
+    logger: ['error'],
+  });
+  app.use(cookieParser());
+  app.setGlobalPrefix('api');
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
+  app.useGlobalFilters(new ApiExceptionFilter());
+  await app.init();
+  sunucu = request(app.getHttpServer());
+  hizSiniri = modul.get(LoginRateLimitGuard, { strict: false });
+  pool = new Pool({ connectionString: process.env.DATABASE_URL });
+
+  const ozet = await hashPassword(PAROLA);
+  const c = await pool.connect();
+  try {
+    tenantId = (
+      await c.query(
+        `INSERT INTO sys.tenants (name, slug) VALUES ('E2E Aksiyon','e2e-actions')
+         ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+      )
+    ).rows[0].id;
+    const tur = (
+      await c.query(
+        `INSERT INTO org.unit_types (tenant_id, code, name, icon) VALUES ($1,'e2e-act','E2E','folder')
+         ON CONFLICT (tenant_id, code) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+        [tenantId],
+      )
+    ).rows[0].id;
+    const birim = async (
+      ad: string,
+      kod: string,
+      yol: string,
+      ust: string | null,
+      derinlik: number,
+    ) =>
+      (
+        await c.query(
+          `INSERT INTO org.units (tenant_id, type_id, name, code, path, depth, parent_id)
+           VALUES ($1,$2,$3,$4,$5::ltree,$6,$7)
+           ON CONFLICT (tenant_id, code) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+          [tenantId, tur, ad, kod, yol, derinlik, ust],
+        )
+      ).rows[0].id as string;
+    const kok = await birim('Aksiyon Kök', 'E2EAKOK', 'e2e_act', null, 0);
+    birimA = await birim('Birim A', 'E2EAA', 'e2e_act.a', kok, 1);
+    birimB = await birim('Birim B', 'E2EAB', 'e2e_act.b', kok, 1);
+
+    id.yonetici = await kullaniciYaz(
+      c,
+      tenantId,
+      ozet,
+      YONETICI,
+      'Yönetici Ayşe',
+      false,
+    );
+    id.sorumlu = await kullaniciYaz(
+      c,
+      tenantId,
+      ozet,
+      SORUMLU,
+      'Sorumlu Ali',
+      false,
+    );
+    id.disarida = await kullaniciYaz(
+      c,
+      tenantId,
+      ozet,
+      DISARIDA,
+      'Dışarıda Can',
+      false,
+    );
+    id.izinsiz = await kullaniciYaz(
+      c,
+      tenantId,
+      ozet,
+      IZINSIZ,
+      'İzinsiz Ece',
+      false,
+    );
+    id.admin = await kullaniciYaz(c, tenantId, ozet, ADMIN, 'Admin', true);
+
+    const atama = async (
+      userId: string,
+      rolId: string,
+      yol: string,
+      birimId: string,
+    ) => {
+      await c.query('DELETE FROM iam.role_assignments WHERE user_id=$1', [
+        userId,
+      ]);
+      await c.query(
+        `INSERT INTO iam.role_assignments (user_id, role_id, unit_id, unit_path, include_descendants, granted_by)
+         VALUES ($1,$2,$3,$4::ltree,true,$1)`,
+        [userId, rolId, birimId, yol],
+      );
+    };
+    const yonet = await rolYaz(c, tenantId, 'E2E Aksiyon Yönet', [
+      'action.view',
+      'action.manage',
+    ]);
+    const gor = await rolYaz(c, tenantId, 'E2E Aksiyon Gör', ['action.view']);
+    const hic = await rolYaz(c, tenantId, 'E2E Aksiyon Yok', ['report.view']);
+    await atama(id.yonetici, yonet, 'e2e_act.a', birimA);
+    await atama(id.sorumlu, gor, 'e2e_act.a', birimA);
+    await atama(id.disarida, gor, 'e2e_act.b', birimB);
+    await atama(id.izinsiz, hic, 'e2e_act.a', birimA);
+  } finally {
+    c.release();
+  }
+  ilkKayit = (
+    await pool.query('SELECT coalesce(max(id),0)::text AS id FROM audit.log')
+  ).rows[0].id;
+  for (const [k, e] of [
+    ['yonetici', YONETICI],
+    ['sorumlu', SORUMLU],
+    ['disarida', DISARIDA],
+    ['izinsiz', IZINSIZ],
+    ['admin', ADMIN],
+  ] as const) {
+    hizSiniri.sifirla();
+    oturum[k] = await giris(e);
+  }
+});
+
+afterAll(async () => {
+  await pool?.end();
+  await app?.close();
+});
+
+beforeEach(async () => {
+  hizSiniri.sifirla();
+  await pool.query(`DELETE FROM act.actions WHERE tenant_id = $1`, [tenantId]);
+});
+
+const govde = (o: Record<string, unknown> = {}) => ({
+  title: 'Mola alanı iyileştirmesi',
+  description: 'Dinlenme alanı puanı düşük',
+  ownerId: id.sorumlu,
+  unitId: birimA,
+  priority: 'high',
+  dueOn: '2026-12-31',
+  ...o,
+});
+
+const ac = async (o: Record<string, unknown> = {}) =>
+  (
+    await sunucu
+      .post('/api/actions')
+      .set('Cookie', oturum.yonetici!)
+      .send(govde(o))
+      .expect(201)
+  ).body;
+
+describe('aksiyonlar', () => {
+  it('izin: action.view yoksa 403; görme izni açmaya yetmez', async () => {
+    await sunucu.get('/api/actions').expect(401);
+    await sunucu.get('/api/actions').set('Cookie', oturum.izinsiz!).expect(403);
+    await sunucu
+      .post('/api/actions')
+      .set('Cookie', oturum.sorumlu!)
+      .send(govde())
+      .expect(403);
+  });
+
+  it('açma: sorumlu adayı kuralı, birim kapsamı, birimsiz yalnız sınırsız kapsamda', async () => {
+    const yolla = (o: Record<string, unknown>, k = 'yonetici') =>
+      sunucu.post('/api/actions').set('Cookie', oturum[k]!).send(govde(o));
+    expect(
+      (await yolla({ ownerId: id.disarida }).expect(422)).body.fields,
+    ).toEqual({ ownerId: 'notAllowed' });
+    expect(
+      (await yolla({ ownerId: id.izinsiz }).expect(422)).body.fields,
+    ).toEqual({ ownerId: 'notAllowed' });
+    expect(
+      (await yolla({ unitId: birimB }).expect(422)).body.fields,
+    ).toMatchObject({ unitId: 'scope' });
+    expect(
+      (await yolla({ unitId: null }).expect(422)).body.fields,
+    ).toMatchObject({ unitId: 'required' });
+    expect(
+      (await yolla({ dueOn: '2026-02-30' }).expect(422)).body.fields,
+    ).toEqual({ dueOn: 'format' });
+    // Süper admin şirket geneli (birimsiz) açabilir
+    const genel = (
+      await yolla({ unitId: null, ownerId: id.yonetici }, 'admin').expect(201)
+    ).body;
+    expect(genel.unit).toBeNull();
+
+    const a = await ac();
+    expect(a).toMatchObject({
+      title: 'Mola alanı iyileştirmesi',
+      state: 'planned',
+      priority: 'high',
+      dueOn: '2026-12-31',
+      overdue: false,
+      owner: { id: id.sorumlu, name: 'Sorumlu Ali' },
+      unit: { id: birimA, name: 'Birim A' },
+      can: { edit: true, changeState: true, cancel: true, comment: true },
+    });
+  });
+
+  it('görme: kapsam dışı 404; takipçi olunca görür ve not yazar ama düzenleyemez', async () => {
+    const a = await ac();
+    await sunucu
+      .get(`/api/actions/${a.id}`)
+      .set('Cookie', oturum.disarida!)
+      .expect(404);
+    expect(
+      (await sunucu.get('/api/actions').set('Cookie', oturum.disarida!)).body
+        .total,
+    ).toBe(0);
+
+    // Dışarıdaki kişi birim A'yı göremediği için takipçi de olamaz (aday kuralı)
+    expect(
+      (
+        await sunucu
+          .put(`/api/actions/${a.id}/followers`)
+          .set('Cookie', oturum.yonetici!)
+          .send({ userIds: [id.disarida] })
+          .expect(422)
+      ).body.fields,
+    ).toEqual({ followerIds: 'notAllowed' });
+
+    // Birimsiz aksiyonda takipçi olabilir (aday kuralı birimsizde kapsam istemez)
+    const genel = (
+      await sunucu
+        .post('/api/actions')
+        .set('Cookie', oturum.admin!)
+        .send(
+          govde({
+            unitId: null,
+            ownerId: id.admin,
+            followerIds: [id.disarida],
+          }),
+        )
+        .expect(201)
+    ).body;
+    const d = (
+      await sunucu
+        .get(`/api/actions/${genel.id}`)
+        .set('Cookie', oturum.disarida!)
+        .expect(200)
+    ).body;
+    expect(d.can).toEqual({
+      edit: false,
+      changeState: false,
+      cancel: false,
+      comment: true,
+    });
+    await sunucu
+      .post(`/api/actions/${genel.id}/notes`)
+      .set('Cookie', oturum.disarida!)
+      .send({ note: 'Takipteyim' })
+      .expect(200);
+    await sunucu
+      .put(`/api/actions/${genel.id}`)
+      .set('Cookie', oturum.disarida!)
+      .send(govde({ unitId: null, ownerId: id.admin }))
+      .expect(403);
+    // Kapsamı sınırlı yönetici (sorumlu / takipçi değil) birimsiz aksiyonu görmez
+    await sunucu
+      .get(`/api/actions/${genel.id}`)
+      .set('Cookie', oturum.yonetici!)
+      .expect(404);
+  });
+
+  it('durum: sorumlu ilerletir ama iptal edemez; iptalde sebep zorunlu; iptal son durum', async () => {
+    const a = await ac();
+    const durum = (k: string, body: Record<string, unknown>) =>
+      sunucu
+        .post(`/api/actions/${a.id}/state`)
+        .set('Cookie', oturum[k]!)
+        .send(body);
+    expect(
+      (await durum('sorumlu', { state: 'in_progress' }).expect(200)).body.state,
+    ).toBe('in_progress');
+    await durum('sorumlu', { state: 'cancelled', note: 'gerek yok' }).expect(
+      403,
+    );
+    expect(
+      (await durum('sorumlu', { state: 'in_progress' }).expect(422)).body
+        .fields,
+    ).toEqual({ state: 'same' });
+
+    const bitti = (
+      await durum('sorumlu', {
+        state: 'done',
+        note: 'Yeni banklar kondu',
+      }).expect(200)
+    ).body;
+    expect(bitti.doneAt).not.toBeNull();
+    expect(
+      (await durum('yonetici', { state: 'planned' }).expect(422)).body.fields,
+    ).toEqual({ state: 'invalid' });
+    expect(
+      (await durum('yonetici', { state: 'in_progress' }).expect(200)).body
+        .doneAt,
+    ).toBeNull();
+
+    expect(
+      (await durum('yonetici', { state: 'cancelled' }).expect(422)).body.fields,
+    ).toEqual({ note: 'required' });
+    const iptal = (
+      await durum('yonetici', { state: 'cancelled', note: 'Bütçe yok' }).expect(
+        200,
+      )
+    ).body;
+    expect(iptal).toMatchObject({
+      state: 'cancelled',
+      cancelReason: 'Bütçe yok',
+      can: { edit: false, changeState: false },
+    });
+    expect(
+      (await durum('yonetici', { state: 'in_progress' }).expect(422)).body
+        .fields,
+    ).toEqual({ state: 'final' });
+
+    // Her geçiş gelişme kaydında; en yeni üstte
+    expect(iptal.updates[0]).toMatchObject({
+      author: 'Yönetici Ayşe',
+      note: 'Bütçe yok',
+      changes: { state: ['in_progress', 'cancelled'] },
+    });
+  });
+
+  it('düzenleme: yalnız yönetici; değişiklik kaydı adlarla; açıklama metni tekrar yazılmaz; logda not yok', async () => {
+    const a = await ac();
+    await sunucu
+      .put(`/api/actions/${a.id}`)
+      .set('Cookie', oturum.sorumlu!)
+      .send(govde())
+      .expect(403);
+    const d = (
+      await sunucu
+        .put(`/api/actions/${a.id}`)
+        .set('Cookie', oturum.yonetici!)
+        .send(
+          govde({
+            ownerId: id.yonetici,
+            description: 'Yeni gizli açıklama',
+            priority: 'low',
+          }),
+        )
+        .expect(200)
+    ).body;
+    expect(d.updates[0].changes).toEqual({
+      owner: ['Sorumlu Ali', 'Yönetici Ayşe'],
+      priority: ['high', 'low'],
+      description: [null, null],
+    });
+    // Aynı gövde: değişiklik yok, yeni kayıt yok
+    const ayni = (
+      await sunucu
+        .put(`/api/actions/${a.id}`)
+        .set('Cookie', oturum.yonetici!)
+        .send(
+          govde({
+            ownerId: id.yonetici,
+            description: 'Yeni gizli açıklama',
+            priority: 'low',
+          }),
+        )
+        .expect(200)
+    ).body;
+    expect(ayni.updates).toHaveLength(1);
+
+    await sunucu
+      .post(`/api/actions/${a.id}/notes`)
+      .set('Cookie', oturum.sorumlu!)
+      .send({ note: 'Gizli not metni' })
+      .expect(403); // artık sorumlu değil, takipçi de değil
+    const log = await pool.query(
+      `SELECT action, meta FROM audit.log WHERE tenant_id=$1 AND id > $2::bigint AND subject_type='action'`,
+      [tenantId, ilkKayit],
+    );
+    expect(log.rows.map((r) => r.action)).toEqual(
+      expect.arrayContaining(['action.create', 'action.update']),
+    );
+    expect(JSON.stringify(log.rows)).not.toContain('gizli açıklama');
+  });
+
+  it('gecikme: son tarihi geçmiş açık iş süzgeçte; tamamlanınca düşer; liste önce gecikmişi gösterir', async () => {
+    const eski = await ac({ title: 'Eski iş' });
+    const yeni = await ac({ title: 'Yeni iş', dueOn: '2027-01-15' });
+    await pool.query(
+      `UPDATE act.actions SET due_on = current_date - 3 WHERE id = $1`,
+      [eski.id],
+    );
+    const liste = (
+      await sunucu.get('/api/actions').set('Cookie', oturum.yonetici!)
+    ).body;
+    expect(liste.items.map((x: { id: string }) => x.id)).toEqual([
+      eski.id,
+      yeni.id,
+    ]);
+    expect(liste.items[0].overdue).toBe(true);
+    const gec = (
+      await sunucu.get('/api/actions?overdue=1').set('Cookie', oturum.sorumlu!)
+    ).body;
+    expect(gec.items.map((x: { id: string }) => x.id)).toEqual([eski.id]);
+
+    await sunucu
+      .post(`/api/actions/${eski.id}/state`)
+      .set('Cookie', oturum.sorumlu!)
+      .send({ state: 'done' })
+      .expect(200);
+    expect(
+      (
+        await sunucu
+          .get('/api/actions?overdue=1')
+          .set('Cookie', oturum.sorumlu!)
+      ).body.total,
+    ).toBe(0);
+    expect(
+      (
+        await sunucu
+          .get('/api/actions?owner=me&state=done')
+          .set('Cookie', oturum.sorumlu!)
+      ).body.total,
+    ).toBe(1);
+  });
+
+  it('atanabilir kişiler: birimi görebilen ve aksiyon izni olan etkin kullanıcılar', async () => {
+    const adlar = (
+      await sunucu
+        .get(`/api/actions/assignees?unit=${birimA}`)
+        .set('Cookie', oturum.yonetici!)
+        .expect(200)
+    ).body.map((x: { name: string }) => x.name);
+    expect(adlar).toEqual(
+      expect.arrayContaining(['Sorumlu Ali', 'Yönetici Ayşe', 'Admin']),
+    );
+    expect(adlar).not.toContain('Dışarıda Can');
+    expect(adlar).not.toContain('İzinsiz Ece');
+    await sunucu
+      .get('/api/actions/assignees')
+      .set('Cookie', oturum.sorumlu!)
+      .expect(403);
+    await sunucu
+      .get(`/api/actions/assignees?unit=${birimB}`)
+      .set('Cookie', oturum.yonetici!)
+      .expect(422);
+  });
+});

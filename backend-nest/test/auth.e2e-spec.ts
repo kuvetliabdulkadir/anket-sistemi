@@ -427,6 +427,7 @@ describe('izin kataloğu', () => {
       'survey',
       'dispatch',
       'report',
+      'action', // Faz 6
       'directory',
       'org',
       'settings',

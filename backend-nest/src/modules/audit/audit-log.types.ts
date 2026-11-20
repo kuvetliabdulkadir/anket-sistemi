@@ -42,6 +42,8 @@ const KATEGORI_KURALLARI: { onek: string; kategori: AuditCategory }[] = [
   { onek: 'wave.', kategori: 'dispatch' },
   { onek: 'dispatch.', kategori: 'dispatch' },
   { onek: 'automation.', kategori: 'dispatch' },
+  // Faz 6: aksiyonlar anket sonucunun devamı sayılır
+  { onek: 'action.', kategori: 'survey' },
   { onek: 'event.', kategori: 'dispatch' },
   // Rehber
   { onek: 'person.', kategori: 'people' },

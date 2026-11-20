@@ -118,6 +118,10 @@ export const AUDIT_ACTIONS = [
   'report.respondentListOpened',
   'report.respondentTableExported',
   'report.viewed',
+  // --- aksiyon takibi (Faz 6): not metni kayda yazılmaz
+  'action.create',
+  'action.state',
+  'action.update',
   // --- otomatik gönderim (Faz 3 / 3.11)
   'automation.create',
   'automation.pause',
