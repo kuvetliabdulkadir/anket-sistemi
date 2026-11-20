@@ -1,5 +1,15 @@
-// Ayarlar → WhatsApp aç/kapa uçları (Faz 5 / 5.9c). Yalnız süper admin (tasarım 7.9).
-import { Body, Controller, Get, Put, Req, UseGuards } from '@nestjs/common';
+// Ayarlar → WhatsApp uçları (Faz 5 / 5.9c aç/kapa, 5.10b Meta hesabı + bağlantı denemesi).
+// Yalnız süper admin (tasarım 7.9).
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Post,
+  Put,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { istekIp } from '../../../common/http/request-ip.js';
@@ -25,13 +35,20 @@ export class WhatsappSettingsController {
     return this.wa.get(user);
   }
 
-  /** Kapatınca kuyruktaki WhatsApp mesajları gönderilirken SMS'e düşer (kural izin veriyorsa). */
+  /** Aç/kapa ve isteğe bağlı Meta hesabı. Kapatınca kuyruktaki WhatsApp mesajları gönderilirken SMS'e düşer (kural izin veriyorsa). */
   @Put()
   save(
     @CurrentUser() user: SessionUser,
     @Body() dto: WhatsappDto,
     @Req() req: Request,
   ) {
-    return this.wa.save(user, dto.enabled, istekIp(req));
+    return this.wa.save(user, dto, istekIp(req));
+  }
+
+  /** Bağlantı denemesi: mesaj göndermez (Meta'dan numara bilgisi). */
+  @Post('test')
+  @HttpCode(200)
+  test(@CurrentUser() user: SessionUser, @Req() req: Request) {
+    return this.wa.test(user, istekIp(req));
   }
 }

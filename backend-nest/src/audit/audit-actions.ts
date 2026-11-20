@@ -81,7 +81,8 @@ export const AUDIT_ACTIONS = [
   'setting.retention',
   'setting.sms', // Faz 5 / 5.2: SMS sağlayıcı (gizli değer yazılmaz)
   'setting.smsTest', // test SMS'i (numaranın son 4 hanesi)
-  'setting.whatsapp', // Faz 5 / 5.9c: WhatsApp aç/kapa
+  'setting.whatsapp', // Faz 5 / 5.9c: WhatsApp aç/kapa + Meta hesabı (anahtar yazılmaz)
+  'setting.whatsappTest', // 5.10b: Meta bağlantı denemesi
   // --- anket (Faz 2)
   'survey.archive',
   'survey.cancelSchedule',

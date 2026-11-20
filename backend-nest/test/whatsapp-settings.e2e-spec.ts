@@ -1,4 +1,5 @@
-// Ayarlar → WhatsApp aç/kapa uçları (Faz 5 / 5.9c). Sözleşme: frontend/packages/api/src/settings.ts
+// Ayarlar → WhatsApp uçları (Faz 5 / 5.9c aç/kapa, 5.10b Meta hesabı). Sözleşme: frontend/packages/api/src/settings.ts
+// Gerçek Meta'ya gidilmez: WhatsappDriverBuilder yerine hangi hesapla kurulduğunu kaydeden test kurucusu.
 process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
 
 import { ValidationPipe } from '@nestjs/common';
@@ -12,11 +13,50 @@ import { AppModule } from '../src/app.module.js';
 import { ApiExceptionFilter } from '../src/common/http/api-exception.filter.js';
 import { LoginRateLimitGuard } from '../src/common/http/rate-limit.guard.js';
 import { hashPassword } from '../src/modules/auth/lib/password.js';
+import type { WaGonderim } from '../src/modules/messaging/messaging.types.js';
+import {
+  WhatsappDriverBuilder,
+  type WaHesabi,
+} from '../src/modules/messaging/services/whatsapp-driver.builder.js';
+import { WhatsappRouter } from '../src/modules/messaging/services/whatsapp-router.service.js';
 import { cerez, kullaniciYaz } from './helpers/e2e.js';
 
 const ADMIN = 'e2e-wa-admin@ozbag.local';
 const YONETICI = 'e2e-wa-user@ozbag.local';
 const PAROLA = 'E2eParola123';
+const META_ANAHTAR = 'EAAG-meta-anahtari-1234';
+
+type Bilgi =
+  | { ok: true; phone: string; name: string; quality: string | null }
+  | { ok: false; code: string };
+const IYI: Bilgi = {
+  ok: true,
+  phone: '+1 555 0100',
+  name: 'Özbağ',
+  quality: 'GREEN',
+};
+
+/** Test kurucusu: gönderimler hangi hesapla gitti; bağlantı denemesi sonucu ayarlanabilir. */
+const kurucu = {
+  giden: [] as { hesap: string; m: WaGonderim }[],
+  bilgi: IYI as Bilgi,
+  kur(h: WaHesabi | null) {
+    const hesap =
+      h?.provider === 'meta'
+        ? `meta:${h.settings.phoneNumberId}:${h.secret}`
+        : 'sahte';
+    return {
+      name: hesap,
+      send: async (m: WaGonderim) => {
+        this.giden.push({ hesap, m });
+        return { providerMsgId: 'wamid.t' };
+      },
+    };
+  },
+  meta(h: WaHesabi | null) {
+    return h?.provider === 'meta' ? { info: async () => this.bilgi } : null;
+  },
+};
 
 let app: NestExpressApplication;
 let pool: Pool;
@@ -24,6 +64,7 @@ let sunucu: ReturnType<typeof request>;
 let hizSiniri: LoginRateLimitGuard;
 let tenantId: string;
 let ilkKayit: string;
+let router: WhatsappRouter;
 
 const giris = async (email: string) =>
   cerez(
@@ -34,9 +75,10 @@ const giris = async (email: string) =>
   );
 
 beforeAll(async () => {
-  const modul = await Test.createTestingModule({
-    imports: [AppModule],
-  }).compile();
+  const modul = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(WhatsappDriverBuilder)
+    .useValue(kurucu)
+    .compile();
   app = modul.createNestApplication<NestExpressApplication>({
     logger: ['error'],
   });
@@ -53,6 +95,7 @@ beforeAll(async () => {
   await app.init();
   sunucu = request(app.getHttpServer());
   hizSiniri = modul.get(LoginRateLimitGuard, { strict: false });
+  router = modul.get(WhatsappRouter, { strict: false });
   pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
   const ozet = await hashPassword(PAROLA);
@@ -85,6 +128,13 @@ beforeEach(async () => {
     `DELETE FROM sys.settings WHERE tenant_id = $1 AND key = 'whatsapp.enabled'`,
     [tenantId],
   );
+  await pool.query(
+    `DELETE FROM dist.channel_accounts WHERE tenant_id = $1 AND channel = 'whatsapp'`,
+    [tenantId],
+  );
+  router.unut(tenantId);
+  kurucu.giden = [];
+  kurucu.bilgi = IYI;
 });
 
 describe('Ayarlar → WhatsApp', () => {
@@ -104,7 +154,7 @@ describe('Ayarlar → WhatsApp', () => {
     expect(
       (await sunucu.get('/api/settings/whatsapp').set('Cookie', o).expect(200))
         .body,
-    ).toEqual({ enabled: false });
+    ).toMatchObject({ enabled: false, connected: false, tokenSet: false });
     expect(
       (
         await sunucu
@@ -113,10 +163,10 @@ describe('Ayarlar → WhatsApp', () => {
           .send({ enabled: true })
           .expect(200)
       ).body,
-    ).toEqual({ enabled: true });
+    ).toMatchObject({ enabled: true });
     expect(
       (await sunucu.get('/api/settings/whatsapp').set('Cookie', o)).body,
-    ).toEqual({ enabled: true });
+    ).toMatchObject({ enabled: true });
     const meta = (
       await sunucu.get('/api/waves/wizard').set('Cookie', o).expect(200)
     ).body;
@@ -145,5 +195,112 @@ describe('Ayarlar → WhatsApp', () => {
       .set('Cookie', o)
       .send({ enabled: 'evet' })
       .expect(400);
+  });
+
+  it('Meta hesabı: ilk kayıtta anahtar zorunlu, geri okunmaz; denetimde anahtar yok', async () => {
+    const o = await giris(ADMIN);
+    const put = (b: Record<string, unknown>) =>
+      sunucu
+        .put('/api/settings/whatsapp')
+        .set('Cookie', o)
+        .send({ enabled: true, ...b });
+    expect(
+      (await put({ phoneNumberId: '12ab', apiVersion: 'v21' }).expect(422)).body
+        .fields,
+    ).toEqual({ phoneNumberId: 'format', apiVersion: 'format' });
+    expect(
+      (await put({ phoneNumberId: '1234567890' }).expect(422)).body.fields,
+    ).toEqual({ secret: 'required' });
+
+    const v = (
+      await put({ phoneNumberId: '1234567890', token: META_ANAHTAR }).expect(
+        200,
+      )
+    ).body;
+    expect(v).toEqual({
+      enabled: true,
+      connected: true,
+      phoneNumberId: '1234567890',
+      apiVersion: 'v21.0',
+      tokenSet: true,
+      tokenLast4: '1234',
+      lastSuccessAt: null,
+      lastErrorCode: null,
+    });
+    expect(JSON.stringify(v)).not.toContain(META_ANAHTAR);
+
+    // Anahtarsız güncelleme: eskisi korunur
+    await put({ phoneNumberId: '1234567890', apiVersion: 'v22.0' }).expect(200);
+    const { rows } = await pool.query(
+      `SELECT meta FROM audit.log WHERE tenant_id=$1 AND id > $2::bigint AND action='setting.whatsapp' ORDER BY id`,
+      [tenantId, ilkKayit],
+    );
+    expect(JSON.stringify(rows)).not.toContain(META_ANAHTAR);
+    expect(rows.at(-1).meta.diff).toEqual([
+      { field: 'apiVersion', before: 'v21.0', after: 'v22.0' },
+    ]);
+  });
+
+  it('kuyruk kurumun Meta hesabıyla gönderir; kaydedince yeni hesap hemen devreye girer', async () => {
+    const o = await giris(ADMIN);
+    const mesaj: WaGonderim = {
+      to: '+905551112233',
+      template: { name: 'anket_davet', lang: 'tr' },
+      params: [],
+      ref: 'r',
+      tenantId,
+    };
+    expect((await router.send(mesaj)).accountId).toBeNull();
+    expect(kurucu.giden.at(-1)!.hesap).toBe('sahte');
+
+    await sunucu
+      .put('/api/settings/whatsapp')
+      .set('Cookie', o)
+      .send({ enabled: true, phoneNumberId: '1234567890', token: META_ANAHTAR })
+      .expect(200);
+    const s = await router.send(mesaj);
+    expect(s.accountId).toMatch(/^\d+$/);
+    expect(kurucu.giden.at(-1)!.hesap).toBe(`meta:1234567890:${META_ANAHTAR}`);
+  });
+
+  it('bağlantı denemesi: hesap yoksa NOT_CONFIGURED; varsa numara bilgisi; hata kodu hesaba yazılır', async () => {
+    const o = await giris(ADMIN);
+    const dene = () =>
+      sunucu.post('/api/settings/whatsapp/test').set('Cookie', o).expect(200);
+    expect((await dene()).body).toEqual({
+      ok: false,
+      errorCode: 'NOT_CONFIGURED',
+    });
+
+    await sunucu
+      .put('/api/settings/whatsapp')
+      .set('Cookie', o)
+      .send({
+        enabled: false,
+        phoneNumberId: '1234567890',
+        token: META_ANAHTAR,
+      })
+      .expect(200);
+    expect((await dene()).body).toEqual({
+      ok: true,
+      phone: '+1 555 0100',
+      name: 'Özbağ',
+      quality: 'GREEN',
+      errorCode: null,
+    });
+    kurucu.bilgi = { ok: false, code: 'AUTH_FAILED' };
+    expect((await dene()).body).toEqual({
+      ok: false,
+      errorCode: 'AUTH_FAILED',
+    });
+    expect(
+      (await sunucu.get('/api/settings/whatsapp').set('Cookie', o)).body
+        .lastErrorCode,
+    ).toBe('AUTH_FAILED');
+    const yon = await giris(YONETICI);
+    await sunucu
+      .post('/api/settings/whatsapp/test')
+      .set('Cookie', yon)
+      .expect(403);
   });
 });

@@ -144,7 +144,8 @@
         "smsTest": "Test SMS'i gönderildi",
         "email": "E-posta (SMTP) ayarları değiştirildi",
         "emailTest": "Deneme e-postası gönderildi",
-        "whatsapp": "WhatsApp açıldı / kapatıldı"
+        "whatsapp": "WhatsApp ayarları değiştirildi",
+        "whatsappTest": "WhatsApp bağlantısı denendi"
       },
       "audit": {
         "export": "İşlem günlüğü dışa aktarıldı"

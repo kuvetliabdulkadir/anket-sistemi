@@ -28,6 +28,7 @@ export class DeliveryReportRepository {
            SELECT x.id FROM dist.messages x
              JOIN dist.channel_accounts xa ON xa.id = x.channel_account_id
             WHERE x.state = 'sent' AND x.channel_account_id IS NOT NULL
+              AND x.channel = 'sms' -- WhatsApp durumu Meta bildirimiyle gelir, SMS sağlayıcısına sorulmaz
               AND x.provider_msg_id IS NOT NULL AND x.provider_msg_id NOT LIKE 'dup-%'
               AND x.sent_at > now() - interval '48 hours'
               AND (x.report_checked_at IS NULL OR x.report_checked_at < now() - interval '5 minutes')

@@ -91,4 +91,9 @@ export class EmailTestDto {
 /** PUT /api/settings/whatsapp (5.9c) */
 export class WhatsappDto {
   @IsBoolean() enabled!: boolean;
+  /** Meta hesabı (5.10b); verilmezse yalnız aç/kapa. */
+  @IsOptional() @IsString() @MaxLength(20) phoneNumberId?: string;
+  @IsOptional() @IsString() @MaxLength(10) apiVersion?: string;
+  /** Boşsa mevcut anahtar korunur. */
+  @IsOptional() @IsString() @MaxLength(1000) token?: string;
 }
