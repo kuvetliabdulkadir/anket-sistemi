@@ -3,11 +3,13 @@
 // tamamlayıcı hücre gizlendiyse satırda "Gizlilik nedeniyle gizlendi" ipucu (tasarım 3.2).
 import { Select } from '../../../components/Select';
 import { useState } from 'react';
-import { ChevronRight, EyeOff } from 'lucide-react';
+import { ChevronRight, EyeOff, ListChecks } from 'lucide-react';
 import type { BreakdownDim, BreakdownRow, ReportSummary } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, ErrorState, Skeleton } from '@anket/ui';
-import { useBreakdown } from '../../queries';
+import { ActionForm, type ActionPrefill } from '../../../actions/ActionForm';
+import { can, useMe } from '../../../auth';
+import { useBreakdown, useQuestionResults } from '../../queries';
 
 const nf = new Intl.NumberFormat('tr-TR');
 const nf1 = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -18,6 +20,12 @@ export function BreakdownTab({ r }: { r: ReportSummary }) {
   const [measure, setMeasure] = useState('overall');
   const [parentId, setParentId] = useState<string | undefined>(undefined);
   const { data, isLoading, isError, refetch, isFetching } = useBreakdown(r.surveyId, { dim, measure, parentId }, r.waveId);
+  // Faz 6: birim satırından aksiyon; ölçüt bir soruysa soru kökü sorular sekmesinin sonucundan
+  const canAction = can(useMe().data, 'action.manage') && dim === 'unit';
+  const soruOlcusu = measure.startsWith('q:') ? measure.slice(2) : null;
+  const sorular = useQuestionResults(r.surveyId, r.waveId, canAction && !!soruOlcusu).data?.items ?? [];
+  const soru = soruOlcusu ? sorular.find((x) => x.id === soruOlcusu) : undefined;
+  const [prefill, setPrefill] = useState<ActionPrefill | null>(null);
 
   if (isLoading) return <Skeleton height={320} />;
   if (isError || !data) return <ErrorState title={t('reports.bd.loadError')} action={<Button variant="secondary" onClick={() => refetch()}>{t('error.retry')}</Button>} />;
@@ -73,6 +81,7 @@ export function BreakdownTab({ r }: { r: ReportSummary }) {
               <th scope="col">{t(`reports.bd.dims.${dim}`)}</th>
               <th scope="col" className="num">{t('reports.bd.n')}</th>
               <th scope="col">{nps ? t('reports.bd.nps') : t('reports.bd.avg')}</th>
+              {canAction && <th scope="col"><span className="sr-only">{t('act.fromReport.col')}</span></th>}
             </tr>
           </thead>
           <tbody>
@@ -87,6 +96,17 @@ export function BreakdownTab({ r }: { r: ReportSummary }) {
                 </th>
                 <td className="num table__num">{row.n === null ? '—' : nf.format(row.n)}</td>
                 <td>{cell(row)}</td>
+                {canAction && (
+                  <td className="num">
+                    {!row.hidden && (
+                      <Button variant="ghost" size="sm" icon={ListChecks} aria-label={t('act.fromReport.createFor', { name: row.label })} title={t('act.fromReport.create')}
+                        onClick={() => setPrefill({
+                          surveyId: r.surveyId, surveyTitle: r.title, waveId: r.waveId, unitId: row.id,
+                          questionLineageId: soru?.lineage ?? null, questionText: soru ? `${soru.no}. ${soru.text}` : null,
+                        })} />
+                    )}
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
@@ -95,11 +115,13 @@ export function BreakdownTab({ r }: { r: ReportSummary }) {
               <th scope="row">{t('reports.bd.total')}</th>
               <td className="num table__num">{data.total.n === null ? '—' : nf.format(data.total.n)}</td>
               <td>{data.total.value === null ? <span className="muted">{t('reports.bd.insufficient')}</span> : <span className="table__num">{fmt(data.total.value)}</span>}</td>
+              {canAction && <td />}
             </tr>
           </tfoot>
         </table>
       </div>
       <p className="muted small">{t('reports.bd.note', { count: r.threshold })}</p>
+      {canAction && <ActionForm open={!!prefill} prefill={prefill ?? undefined} onClose={() => setPrefill(null)} />}
     </div>
   );
 }

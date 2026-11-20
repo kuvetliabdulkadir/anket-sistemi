@@ -2717,6 +2717,12 @@
       "saved": "Aksiyon kaydedildi.",
       "state": "Durum: {state}",
       "cancelled": "Aksiyon iptal edildi."
+    },
+    "badge": "{count, plural, one {# gecikmiş aksiyonunuz var} other {# gecikmiş aksiyonunuz var}}",
+    "fromReport": {
+      "create": "Aksiyon oluştur",
+      "createFor": "{name} için aksiyon oluştur",
+      "col": "İşlem"
     }
   }
 }

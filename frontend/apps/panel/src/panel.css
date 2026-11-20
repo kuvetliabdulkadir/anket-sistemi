@@ -170,6 +170,28 @@ a { text-decoration: none; }
 .nav-item__label {
   flex: 1;
 }
+/* Faz 6: menüdeki sayı (gecikmiş aksiyon); dar menüde simgenin köşesinde */
+.nav-item__badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--warning);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.is-collapsed .nav-item__badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 16px;
+  height: 16px;
+  line-height: 16px;
+  font-size: 10px;
+}
 .is-collapsed .nav-item {
   justify-content: center;
   padding: 0;

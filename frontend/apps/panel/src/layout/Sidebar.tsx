@@ -1,9 +1,12 @@
 // Sol menü: yetkiye göre öğeler, grup başlıkları (Rehber, Yönetim), daraltma.
 // Telefonda çekmece olarak açılır.
 import { NavLink } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
 import { ChevronsLeft, ChevronsRight } from 'lucide-react';
-import type { Me } from '@anket/api';
+import { actionsApi, type Me } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
+import { aqk } from '../actions/queries';
+import { can } from '../auth';
 import { MENU } from '../menu';
 
 interface Props {
@@ -14,6 +17,14 @@ interface Props {
 }
 
 export function Sidebar({ me, collapsed, onToggle, onNavigate }: Props) {
+  // Faz 6: menüde bana atanan gecikmiş aksiyon sayısı (5 dakikada bir yenilenir)
+  const gecikmis = useQuery({
+    queryKey: aqk.badge,
+    queryFn: () => actionsApi.list({ owner: 'me', overdue: true }),
+    enabled: can(me, ['action.view', 'action.manage']),
+    refetchInterval: 300_000,
+    staleTime: 60_000,
+  }).data?.total ?? 0;
   const { t } = useTranslation('panel');
   const items = MENU.filter((m) => m.visible(me));
   let lastGroup: string | undefined;
@@ -39,6 +50,12 @@ export function Sidebar({ me, collapsed, onToggle, onNavigate }: Props) {
               >
                 <item.icon size={20} />
                 {!collapsed && <span className="nav-item__label">{t(`menu.${item.key}`)}</span>}
+                {item.key === 'actions' && gecikmis > 0 && (
+                  <span className="nav-item__badge" title={t('act.badge', { count: gecikmis })}>
+                    {gecikmis}
+                    <span className="sr-only"> {t('act.badge', { count: gecikmis })}</span>
+                  </span>
+                )}
               </NavLink>
             </div>
           );
