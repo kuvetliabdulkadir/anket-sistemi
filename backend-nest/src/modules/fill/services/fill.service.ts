@@ -15,6 +15,7 @@ import {
   linkDurumu,
   type FillStatus,
 } from '../lib/fill-view.js';
+import { takipAyari } from '../lib/follow-up.js';
 import { linkKarari } from '../lib/link-decision.js';
 import {
   FillRepository,
@@ -139,6 +140,7 @@ export class FillService {
         privacy: d.privacy_mode,
         minGroup: d.min_group,
         closesAt: d.closes_at,
+        contactConsent: !!d.rule_id && takipAyari(d.follow_cfg) !== null,
       }),
       ...(draft ? { draft } : {}),
     };

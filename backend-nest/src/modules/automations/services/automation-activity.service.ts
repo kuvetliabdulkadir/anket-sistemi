@@ -1,7 +1,8 @@
 // Kuralın olay kaydı, istatistiği, takip listesi ve test SMS'i (Faz 3 / 3.11d).
 //
-// Takip listesi (K17-a) Faz 4'te: "iletişime geçelim mi?" cevabı ve puan eşiği raporla birlikte
-// gelecek; şimdilik liste boş, yetki (customer.followup) yine istenir.
+// Takip listesi (Faz 4 / 4.11, K17-a): "İletişime geçelim mi?" sorusuna Evet diyen müşteriler
+// (satır doldurmada yazılır). Yetki: customer.followup (hassas → 2FA). Her açılış ve güncelleme
+// denetim kaydına yazılır; not metni kayda yazılmaz. Gerekçe kapısı yok (20 Kasım kullanıcı kararı).
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { AuditService } from '../../../audit/audit.service.js';
@@ -46,7 +47,7 @@ export class AutomationActivityService {
       dealer: r.dealer ?? '—',
       result: r.result,
       skipReason: r.skip_reason,
-      followUp: false, // takip listesi Faz 4
+      followUp: r.follow_up,
     }));
   }
 
@@ -55,18 +56,84 @@ export class AutomationActivityService {
     return this.repo.stats(id, period === 'month' ? 30 : 7);
   }
 
-  async followUps(user: SessionUser, id: string) {
+  async followUps(user: SessionUser, id: string, ip: string | null) {
     await this.rules.bul(user, id);
-    return [];
+    const satirlar = await this.repo.takipler(id);
+    const cevaplar = satirlar.map((s) => s.response_id);
+    const [puanlar, yorumlar] = await Promise.all([
+      this.repo.takipPuanlari(cevaplar),
+      this.repo.takipYorumlari(cevaplar),
+    ]);
+    await this.kaydet(
+      user,
+      id,
+      'followUp.opened',
+      { count: satirlar.length },
+      ip,
+    );
+    return satirlar.map((s) => ({
+      id: s.id,
+      customer: s.customer,
+      phoneMasked: s.last4 ? `•• ${s.last4}` : '—',
+      dealer: s.dealer ?? '—',
+      txDate: s.tx,
+      scores: puanlar
+        .filter((p) => p.response_id === s.response_id)
+        .map((p) => ({
+          label: p.text,
+          value: p.value,
+          max: p.type === 'nps' ? 10 : 5,
+        })),
+      comment: yorumlar.get(s.response_id) ?? null,
+      low: s.low,
+      status: s.status,
+      note: s.note,
+    }));
   }
 
   async updateFollowUp(
     user: SessionUser,
     id: string,
-    _rowId: string,
+    rowId: string,
+    patch: { status?: 'new' | 'called' | 'resolved'; note?: string },
+    ip: string | null,
   ): Promise<void> {
     await this.rules.bul(user, id);
-    throw new ApiError(HttpStatus.NOT_FOUND, 'FOLLOWUP_NOT_FOUND');
+    const ok =
+      /^\d{1,18}$/.test(rowId) &&
+      (await this.repo.takipGuncelle(id, rowId, user.userId, patch));
+    if (!ok) throw new ApiError(HttpStatus.NOT_FOUND, 'FOLLOWUP_NOT_FOUND');
+    await this.kaydet(
+      user,
+      id,
+      'followUp.updated',
+      {
+        followUp: rowId,
+        ...(patch.status ? { status: patch.status } : {}),
+        ...(patch.note !== undefined ? { noteChanged: true } : {}),
+      },
+      ip,
+    );
+  }
+
+  private async kaydet(
+    user: SessionUser,
+    ruleId: string,
+    action: 'followUp.opened' | 'followUp.updated',
+    meta: Record<string, unknown>,
+    ip: string | null,
+  ): Promise<void> {
+    await this.rulesRepo.transaction((trx) =>
+      this.audit.append(trx, {
+        tenantId: user.tenantId,
+        actorId: user.userId,
+        action,
+        subjectType: 'automation',
+        subjectId: ruleId,
+        meta,
+        ip,
+      }),
+    );
   }
 
   /** Kuralın SMS metniyle kendi numarasına tek SMS; link örnektir (çalışmaz). Saatte en çok 5. */

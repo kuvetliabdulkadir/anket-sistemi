@@ -1,7 +1,7 @@
 // Genel Bakış (Faz 4 / 4.10, K13). Her kart ayrı uç; sahte API'deki uydurmalar (sentetik otomasyon
 // serisi, sabit 84/58, SMS bakiyesi 1250) gerçeğe taşınmadı:
 //   - SMS bakiyesi sağlayıcı kesinleşene kadar null ("bilinmiyor")
-//   - takip bekleyen müşteri 4.11'e kadar 0 (takip listesi henüz yok)
+//   - takip bekleyen müşteri: kendi kurallarındaki "yeni" takip satırları (4.11)
 // Kapsam raporlarla aynı (K8): rapor görme izni yoksa yalnız kendi anketleri.
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { ApiError } from '../../../common/http/api-error.js';
@@ -165,21 +165,19 @@ export class DashboardService {
     const kural = await this.repo.etkinKural(b);
     if (!kural) return null;
     const simdi = Date.now();
-    const son7 = await this.repo.dalgalar(
-      b,
-      new Date(simdi - 7 * GUN),
-      new Date(simdi),
-      {
+    const [son7, takip] = await Promise.all([
+      this.repo.dalgalar(b, new Date(simdi - 7 * GUN), new Date(simdi), {
         automation: true,
-      },
-    );
+      }),
+      this.repo.takipBekleyen(b),
+    ]);
     const sent = son7.reduce((n, d) => n + d.sent, 0);
     const completed = son7.reduce((n, d) => n + d.completed, 0);
     return {
       ruleCount: kural,
       sentLast7: sent,
       rateLast7: oran(completed, sent) ?? 0,
-      followUps: 0, // takip listesi 4.11'de
+      followUps: takip,
     };
   }
 

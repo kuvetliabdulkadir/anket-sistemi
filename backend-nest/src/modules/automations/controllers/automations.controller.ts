@@ -14,7 +14,14 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { IsBoolean, IsIn, IsObject, IsOptional } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsObject,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 import type { Request } from 'express';
 import { istekIp } from '../../../common/http/request-ip.js';
 import { CurrentUser } from '../../auth/guards/current-user.decorator.js';
@@ -31,6 +38,13 @@ import { AutomationsService } from '../services/automations.service.js';
 class RuleBodyDto {
   @IsObject() config!: RuleConfig;
   @IsBoolean() activate!: boolean;
+}
+
+/** Takip satırı: durum ve/veya not (not en çok 500 karakter, göç 044). */
+class FollowUpPatchDto {
+  @IsOptional() @IsIn(['new', 'called', 'resolved']) status?:
+    'new' | 'called' | 'resolved';
+  @IsOptional() @IsString() @MaxLength(500) note?: string;
 }
 
 class StatsQueryDto {
@@ -145,11 +159,15 @@ export class AutomationsController {
     return this.activity.stats(user, id, q.period ?? 'week');
   }
 
-  /** Müşteri takip listesi — Faz 4'te (iletişim izni cevabı henüz saklanmıyor); yetki yine denetlenir. */
+  /** Müşteri takip listesi (Faz 4 / 4.11): "İletişime geçelim mi?" sorusuna Evet diyenler; açılış loglanır. */
   @Get(':id/follow-ups')
   @RequirePermission('automation.manage', 'customer.followup')
-  followUps(@CurrentUser() user: SessionUser, @Param('id') id: string) {
-    return this.activity.followUps(user, id);
+  followUps(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ) {
+    return this.activity.followUps(user, id, istekIp(req));
   }
 
   @Put(':id/follow-ups/:rowId')
@@ -159,8 +177,10 @@ export class AutomationsController {
     @CurrentUser() user: SessionUser,
     @Param('id') id: string,
     @Param('rowId') rowId: string,
+    @Body() body: FollowUpPatchDto,
+    @Req() req: Request,
   ): Promise<void> {
-    return this.activity.updateFollowUp(user, id, rowId);
+    return this.activity.updateFollowUp(user, id, rowId, body, istekIp(req));
   }
 
   /** Kendi numarasına test SMS'i (sonuçlara karışmaz). */

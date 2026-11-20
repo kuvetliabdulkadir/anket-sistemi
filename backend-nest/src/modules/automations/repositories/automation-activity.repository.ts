@@ -15,7 +15,25 @@ export interface OlaySatiri {
   dealer: string | null;
   result: 'planned' | 'sent' | 'completed' | 'skipped';
   skip_reason: string | null;
+  follow_up: boolean;
 }
+
+export interface TakipSatiri {
+  id: string;
+  response_id: string;
+  customer: string;
+  last4: string | null;
+  dealer: string | null;
+  tx: string;
+  low: boolean;
+  status: 'new' | 'called' | 'resolved';
+  note: string;
+}
+
+/** Takipte gösterilen puanlar: NPS 0–10, ölçek ve yıldız 1–5. */
+const PUAN_TIPLERI = ['nps', 'scale5', 'star'];
+/** Takipte gösterilen yorum: ilk açık uçlu metin (maskeli). */
+const YORUM_TIPLERI = ['long_text', 'short_text'];
 
 @Injectable()
 export class AutomationActivityRepository {
@@ -26,7 +44,9 @@ export class AutomationActivityRepository {
       SELECT r.id::text AS id, r.created_at AS at, e.event_type,
              coalesce(p.first_name || ' ' || p.last_name, e.name) AS customer,
              coalesce(p.phone_last4, e.phone_last4) AS last4, du.name AS dealer,
-             ${SONUC} AS result, r.skip_reason
+             ${SONUC} AS result, r.skip_reason,
+             EXISTS (SELECT 1 FROM dist.follow_ups f JOIN resp.responses rs ON rs.id = f.response_id
+                      WHERE f.rule_id = r.rule_id AND rs.wave_id = r.wave_id) AS follow_up
         ${CALISTIRMA_FROM}
         JOIN dist.automation_events e ON e.id = r.event_id
         LEFT JOIN people.persons p ON p.id = r.person_id
@@ -36,6 +56,81 @@ export class AutomationActivityRepository {
        LIMIT 200
     `.execute(this.db);
     return rows;
+  }
+
+  /**
+   * Takip listesi (Faz 4 / 4.11, K17-a): "İletişime geçelim mi?" sorusuna Evet diyenler.
+   * Müşteri bilgisi olaydan / kişiden; telefon yalnız son 4 hane.
+   */
+  async takipler(ruleId: string): Promise<TakipSatiri[]> {
+    const { rows } = await sql<TakipSatiri>`
+      SELECT f.id::text AS id, f.response_id::text AS response_id,
+             coalesce(p.first_name || ' ' || p.last_name, e.name) AS customer,
+             coalesce(p.phone_last4, e.phone_last4) AS last4, du.name AS dealer,
+             e.occurred_on::text AS tx, f.low, f.status, f.note
+        FROM dist.follow_ups f
+        JOIN resp.responses rs ON rs.id = f.response_id
+        JOIN dist.automation_runs r ON r.rule_id = f.rule_id AND r.wave_id = rs.wave_id
+        JOIN dist.automation_events e ON e.id = r.event_id
+        LEFT JOIN people.persons p ON p.id = rs.person_id
+        LEFT JOIN org.units du ON du.id = e.dealer_unit_id
+       WHERE f.rule_id = ${ruleId}::bigint
+       ORDER BY f.consented_at DESC, f.id DESC
+       LIMIT 500
+    `.execute(this.db);
+    return rows;
+  }
+
+  /** Takipteki cevapların puanları (soru sırasıyla). */
+  async takipPuanlari(
+    cevaplar: string[],
+  ): Promise<
+    { response_id: string; text: string; type: string; value: number }[]
+  > {
+    if (!cevaplar.length) return [];
+    const { rows } = await sql<{
+      response_id: string;
+      text: string;
+      type: string;
+      value: number;
+    }>`
+      SELECT a.response_id::text AS response_id, q.text, q.type::text AS type, a.value_num::float AS value
+        FROM resp.answers a JOIN survey.questions q ON q.id = a.question_id
+       WHERE a.response_id = ANY(${cevaplar}::uuid[]) AND a.value_num IS NOT NULL
+         AND q.type::text = ANY(${PUAN_TIPLERI}::text[])
+       ORDER BY q.sort
+    `.execute(this.db);
+    return rows;
+  }
+
+  /** Cevap başına ilk açık uçlu yorum (maskeli). */
+  async takipYorumlari(cevaplar: string[]): Promise<Map<string, string>> {
+    if (!cevaplar.length) return new Map();
+    const { rows } = await sql<{ response_id: string; text: string }>`
+      SELECT DISTINCT ON (c.response_id) c.response_id::text AS response_id, c.text_masked AS text
+        FROM resp.comments c JOIN survey.questions q ON q.id = c.question_id
+       WHERE c.response_id = ANY(${cevaplar}::uuid[]) AND q.type::text = ANY(${YORUM_TIPLERI}::text[])
+       ORDER BY c.response_id, q.sort, c.id
+    `.execute(this.db);
+    return new Map(rows.map((r) => [r.response_id, r.text]));
+  }
+
+  /** Durum / not günceller; satır bu kurala ait değilse false. */
+  async takipGuncelle(
+    ruleId: string,
+    rowId: string,
+    userId: string,
+    patch: { status?: string; note?: string },
+  ): Promise<boolean> {
+    const { rows } = await sql<{ id: string }>`
+      UPDATE dist.follow_ups
+         SET status = COALESCE(${patch.status ?? null}, status),
+             note = COALESCE(${patch.note ?? null}, note),
+             updated_by = ${userId}::bigint, updated_at = now()
+       WHERE id = ${rowId}::bigint AND rule_id = ${ruleId}::bigint
+      RETURNING id::text AS id
+    `.execute(this.db);
+    return rows.length > 0;
   }
 
   async stats(ruleId: string, gun: number) {

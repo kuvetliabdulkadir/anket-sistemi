@@ -31,6 +31,9 @@ export interface DavetSatiri {
   unit_path_snap: string;
   person_type_snap: string;
   started_at: Date | null;
+  /** otomatik gönderimde kural ve takip ayarı (Faz 4 / 4.11); elle gönderimde null */
+  rule_id: string | null;
+  follow_cfg: unknown;
 }
 
 const DAVET_SELECT = sql`
@@ -39,9 +42,11 @@ const DAVET_SELECT = sql`
          w.opens_at, w.closes_at, w.takeover_policy, w.single_device,
          s.title AS survey_title, v.definition, v.id::text AS version_id, p.phone_last4,
          w.tenant_id::text AS tenant_id, i.person_id::text AS person_id, i.unit_id_snap::text AS unit_id_snap,
-         i.unit_path_snap::text AS unit_path_snap, i.person_type_snap, i.started_at
+         i.unit_path_snap::text AS unit_path_snap, i.person_type_snap, i.started_at,
+         ar.id::text AS rule_id, ar.config->'followUp' AS follow_cfg
     FROM dist.invitations i
     JOIN dist.waves w ON w.id = i.wave_id
+    LEFT JOIN dist.automation_rules ar ON ar.id = w.automation_rule_id
     JOIN survey.surveys s ON s.id = w.survey_id
     LEFT JOIN survey.versions v ON v.id = w.version_id
     JOIN people.persons p ON p.id = i.person_id`;
@@ -246,9 +251,7 @@ export class FillRepository {
   /* ---------- gönder (3.9d) ---------- */
 
   /** Yayındaki sürümün soruları: editör kimliği, tip, seçenek ve satır kimlikleri. */
-  async questionMap(
-    versionId: string,
-  ): Promise<
+  async questionMap(versionId: string): Promise<
     {
       id: string;
       client_id: string;
@@ -315,6 +318,8 @@ export class FillRepository {
       valueDate?: string;
       yorum?: { ct: Buffer; masked: string; entities: unknown };
     }[];
+    /** "İletişime geçelim mi?" sorusuna Evet: aynı işlemde takip satırı (Faz 4 / 4.11) */
+    takip?: { ruleId: string; low: boolean } | null;
   }): Promise<boolean> {
     return this.db.transaction().execute(async (trx) => {
       const kilit = await sql<{ progress_state: string }>`
@@ -358,6 +363,13 @@ export class FillRepository {
           INSERT INTO resp.answers (response_id, question_id, row_id, option_id, value_num, value_date, comment_id)
           VALUES (${cevapId}::uuid, ${s.questionId}::bigint, ${s.rowId ?? null}::bigint, ${s.optionId ?? null}::bigint,
                   ${s.valueNum ?? null}, ${s.valueDate ?? null}::date, ${yorumId}::bigint)
+        `.execute(trx);
+      }
+
+      if (v.takip) {
+        await sql`
+          INSERT INTO dist.follow_ups (tenant_id, rule_id, response_id, low)
+          VALUES (${v.d.tenant_id}::bigint, ${v.takip.ruleId}::bigint, ${cevapId}::uuid, ${v.takip.low})
         `.execute(trx);
       }
 

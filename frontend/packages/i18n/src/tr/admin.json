@@ -177,6 +177,10 @@
         "respondentTableExported": "Kişi bazlı cevaplar dışa aktarıldı",
         "questionRespondentsOpened": "Soru bazlı döküm açıldı"
       },
+      "followUp": {
+        "opened": "Müşteri takip listesi açıldı",
+        "updated": "Müşteri takibi güncellendi"
+      },
       "template": {
         "create": "Anket şablonu kaydedildi",
         "update": "Anket şablonu değiştirildi",

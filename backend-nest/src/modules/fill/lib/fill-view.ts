@@ -51,7 +51,13 @@ interface AnketBelgesi {
 export function anketGorunumu(
   baslik: string,
   belge: AnketBelgesi,
-  dalga: { privacy: string; minGroup: number; closesAt: Date | null },
+  dalga: {
+    privacy: string;
+    minGroup: number;
+    closesAt: Date | null;
+    /** otomatik gönderimde kuralın takibi açıksa sonda "İletişime geçelim mi?" (K17-a) */
+    contactConsent?: boolean;
+  },
 ) {
   const a = belge.settings ?? {};
   const bool = (k: string, v: boolean) =>
@@ -73,6 +79,7 @@ export function anketGorunumu(
     autoAdvance: bool('autoAdvance', true),
     showReview: bool('showReview', false),
     thankYouText: belge.thankYouText || undefined,
+    ...(dalga.contactConsent ? { contactConsent: true } : {}),
     sections: belge.sections ?? [],
   };
 }

@@ -140,6 +140,16 @@ export class DashboardRepository {
     return rows[0]?.n ?? 0;
   }
 
+  /** Kişinin kurallarında takip bekleyen müşteri ("yeni" durumdaki takip satırı, göç 044). */
+  async takipBekleyen(b: Bakan): Promise<number> {
+    const { rows } = await sql<{ n: number }>`
+      SELECT count(*)::int AS n FROM dist.follow_ups f
+        JOIN dist.automation_rules ar ON ar.id = f.rule_id
+       WHERE ar.tenant_id = ${b.tenantId}::bigint AND ar.owner_id = ${b.userId}::bigint AND f.status = 'new'
+    `.execute(this.db);
+    return rows[0]?.n ?? 0;
+  }
+
   /** Davet edilmiş, bağlantıyı henüz kullanmamış kullanıcılar (yöneticiler ekranındaki "bekleyen"). */
   async bekleyenKullanici(tenantId: string): Promise<number> {
     const { rows } = await sql<{ n: number }>`

@@ -19,6 +19,7 @@ import {
   sureKovasi,
   type SoruEslemesi,
 } from '../lib/answer-rows.js';
+import { takipAyari, takipKarari } from '../lib/follow-up.js';
 import { katla, maskele, type MaskeSozlugu } from '../lib/mask.js';
 import { FillRepository } from '../repositories/fill.repository.js';
 import { FillAuthService, fillErrors } from './fill-auth.service.js';
@@ -105,8 +106,17 @@ export class FillSubmitService {
       },
     );
 
+    // Otomatik gönderimde "İletişime geçelim mi?" → Evet ise takip satırı (Faz 4 / 4.11)
+    const karar = davet.rule_id
+      ? takipKarari(takipAyari(davet.follow_cfg), body.answers, esleme)
+      : null;
+
     const ok = await this.repo.submit({
       d: davet,
+      takip:
+        karar && davet.rule_id
+          ? { ruleId: davet.rule_id, low: karar.low }
+          : null,
       idemKey: anahtar,
       durationBucket: sureKovasi(davet.started_at ?? null, new Date()),
       satirlar,
