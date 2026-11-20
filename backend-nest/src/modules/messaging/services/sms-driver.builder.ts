@@ -53,6 +53,9 @@ export interface KurulanSurucu {
   surucu: SmsDriver;
   /** Sağlayıcı destekliyorsa bakiye sorgusu (bağlantı denemesi de budur; kredi harcamaz). */
   bakiye: (() => Promise<BakiyeSonucu>) | null;
+  /** İletildi raporu (5.5): sağlayıcının mesaj kimliğiyle; sonuç belli değilse null. */
+  rapor:
+    ((providerMsgId: string) => Promise<'delivered' | 'failed' | null>) | null;
 }
 
 @Injectable()
@@ -85,7 +88,7 @@ export class SmsDriverBuilder {
 
   kur(h: SmsHesabi): KurulanSurucu {
     if (h.provider !== 'iletimerkezi') {
-      return { surucu: new FakeSmsDriver(), bakiye: null };
+      return { surucu: new FakeSmsDriver(), bakiye: null, rapor: null };
     }
     const gercek = new IletiMerkeziDriver({
       key: h.settings.username,
@@ -119,6 +122,13 @@ export class SmsDriverBuilder {
             new FakeSmsDriver(),
             izinListesi(this.cfg.get<string>('SMS_ALLOWLIST')),
           );
-    return { surucu, bakiye };
+    const rapor = async (id: string) => {
+      try {
+        return await gercek.report(id);
+      } catch {
+        return null; // ağ hatası: sonraki turda yeniden sorulur
+      }
+    };
+    return { surucu, bakiye, rapor };
   }
 }

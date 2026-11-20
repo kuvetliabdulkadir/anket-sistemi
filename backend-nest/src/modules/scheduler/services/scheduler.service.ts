@@ -18,6 +18,7 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from '@nestjs/common';
+import { DeliveryReportService } from '../../messaging/services/delivery-report.service.js';
 import { MessageWorkerService } from '../../messaging/services/message-worker.service.js';
 import { ReleaseService } from '../../reports/services/release.service.js';
 import { SchedulerRepository } from '../repositories/scheduler.repository.js';
@@ -33,6 +34,9 @@ export interface TurOzeti {
   reminders: number;
   sent: number;
   failed: number;
+  /** iletildi raporu (Faz 5 / 5.5) */
+  delivered: number;
+  undelivered: number;
 }
 
 @Injectable()
@@ -47,6 +51,7 @@ export class SchedulerService
     private readonly repo: SchedulerRepository,
     private readonly worker: MessageWorkerService,
     private readonly release: ReleaseService,
+    private readonly rapor: DeliveryReportService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -90,10 +95,12 @@ export class SchedulerService
         o.released ||
         o.reminders ||
         o.sent ||
-        o.failed
+        o.failed ||
+        o.delivered ||
+        o.undelivered
       ) {
         this.log.log(
-          `başlayan ${o.started}, biten ${o.closed}, rapora açılan ${o.released}, hatırlatma ${o.reminders}, SMS ${o.sent} (başarısız ${o.failed})`,
+          `başlayan ${o.started}, biten ${o.closed}, rapora açılan ${o.released}, hatırlatma ${o.reminders}, SMS ${o.sent} (başarısız ${o.failed}), iletildi ${o.delivered} (iletilemedi ${o.undelivered})`,
         );
       }
     } catch (e) {
@@ -127,7 +134,11 @@ export class SchedulerService
       failed += t.failed;
       if (t.sent + t.failed + t.retried + t.dropped === 0) break;
     }
+    // İletildi raporu: gönderilmiş mesajların sonucu sağlayıcıya sorulur (5.5)
+    const rapor = await this.rapor.tur(100, kiraci);
     return {
+      delivered: rapor.delivered,
+      undelivered: rapor.undelivered,
       started: basla.waves,
       closed: kapa.waves,
       released,

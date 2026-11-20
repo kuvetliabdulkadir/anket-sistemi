@@ -124,9 +124,12 @@ beforeEach(async () => {
     `DELETE FROM dist.messages WHERE invitation_id IN (SELECT id FROM dist.invitations WHERE wave_id IN (${w}))`,
     [tenantId],
   );
+  // Bu kurumun bütün kullanıcılarının test SMS'leri: saatlik sınır (5) kullanıcı başına sayılır,
+  // yalnız göndericininki silinirse diğer kullanıcılar art arda koşularda sınıra takılır
   await pool.query(
-    `DELETE FROM dist.messages WHERE kind = 'test' AND user_id = $1`,
-    [gonderenId],
+    `DELETE FROM dist.messages WHERE kind = 'test'
+        AND user_id IN (SELECT id FROM iam.users WHERE tenant_id = $1)`,
+    [tenantId],
   );
   await pool.query(`DELETE FROM dist.invitations WHERE wave_id IN (${w})`, [
     tenantId,

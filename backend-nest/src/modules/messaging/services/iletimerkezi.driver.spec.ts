@@ -97,6 +97,60 @@ describe('İleti Merkezi sürücüsü', () => {
   });
 });
 
+describe('İleti Merkezi iletildi raporu (5.5)', () => {
+  const rapor = (status: number | string, code = 200) => ({
+    response: {
+      status: { code },
+      order: { id: '9', message: [{ number: '905551112233', status }] },
+    },
+  });
+
+  it('sipariş kimliğiyle get-report sorulur; 111 iletildi, 112 iletilemedi, 110 belli değil', async () => {
+    const f = sahteFetch(rapor(111));
+    expect(await new IletiMerkeziDriver(AYAR, f.fn).report('9')).toBe(
+      'delivered',
+    );
+    expect(f.istekler[0]!.url).toBe(
+      'https://api.iletimerkezi.com/v1/get-report/json',
+    );
+    expect(f.istekler[0]!.body.request.order).toEqual({
+      id: '9',
+      page: 1,
+      rowCount: 10,
+    });
+    expect(
+      await new IletiMerkeziDriver(AYAR, sahteFetch(rapor(112)).fn).report('9'),
+    ).toBe('failed');
+    expect(
+      await new IletiMerkeziDriver(AYAR, sahteFetch(rapor('110')).fn).report(
+        '9',
+      ),
+    ).toBeNull();
+  });
+
+  it('hata yanıtı ya da boş mesaj listesi: belli değil', async () => {
+    expect(
+      await new IletiMerkeziDriver(AYAR, sahteFetch(rapor(111, 401)).fn).report(
+        '9',
+      ),
+    ).toBeNull();
+    expect(
+      await new IletiMerkeziDriver(AYAR, sahteFetch(durum(200)).fn).report('9'),
+    ).toBeNull();
+  });
+
+  it("API adresi Ayarlar'dan gelir (sondaki / atılır)", async () => {
+    const f = sahteFetch(rapor(111));
+    await new IletiMerkeziDriver(
+      { ...AYAR, taban: 'https://vekil.ornek.local/im/' },
+      f.fn,
+    ).report('9');
+    expect(f.istekler[0]!.url).toBe(
+      'https://vekil.ornek.local/im/get-report/json',
+    );
+  });
+});
+
 describe('sürücü seçimi', () => {
   const cfg = (o: Record<string, string>) =>
     ({ get: (k: string) => o[k] }) as unknown as ConfigService;

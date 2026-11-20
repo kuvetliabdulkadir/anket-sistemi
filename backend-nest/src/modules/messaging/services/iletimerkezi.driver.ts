@@ -34,7 +34,10 @@ export interface IletiMerkeziAyar {
 interface Yanit {
   response?: {
     status?: { code?: number | string; message?: string };
-    order?: { id?: string };
+    order?: {
+      id?: string;
+      message?: { number?: string; status?: number | string }[];
+    };
     balance?: { amount?: number; sms?: number };
   };
 }
@@ -118,6 +121,22 @@ export class IletiMerkeziDriver implements SmsDriver {
     if (GECICI.has(kod) || !kod)
       throw new SmsSendError('temporary', true, ILETIMERKEZI_HATA_KODU[kod]);
     throw new SmsSendError('operator_rejected', false);
+  }
+
+  /**
+   * İletildi raporu (Faz 5 / 5.5). Her siparişte tek numara olduğu için ilk mesajın durumu yeter.
+   * Mesaj durum kodları (API belgesi): 110 gönderiliyor, 111 iletildi, 112 iletilemedi.
+   * Gerçek hesapla 5.12'de teyit edilecek. Bilinmeyen kod / hata → null (sonra yeniden sorulur).
+   */
+  async report(orderId: string): Promise<'delivered' | 'failed' | null> {
+    const y = await this.istek('get-report', {
+      order: { id: orderId, page: 1, rowCount: 10 },
+    });
+    if (Number(y.response?.status?.code) !== 200) return null;
+    const durum = Number(y.response?.order?.message?.[0]?.status);
+    if (durum === 111) return 'delivered';
+    if (durum === 112) return 'failed';
+    return null;
   }
 
   /** Bakiye (kredi harcamaz) — bağlantıyı denemek için. */
