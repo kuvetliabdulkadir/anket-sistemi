@@ -6,6 +6,7 @@ import { DashCard } from '../../../dashboard/DashCard';
 import { HBars } from '../charts/HBars';
 import { DailyCard } from './DailyCard';
 import { KpiTiles } from './KpiTiles';
+import { PeriodsCard } from './PeriodsCard';
 
 const nf1 = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
@@ -24,6 +25,8 @@ export function SummaryTab({ r }: { r: ReportSummary }) {
       ) : (
         r.kpis && <p className="muted small">{t('reports.dims.none')}</p>
       )}
+      {/* Faz 6: dönem dönem puan (aynı anketin gönderimleri) */}
+      {r.periods && r.periods.length > 1 && <PeriodsCard r={r} />}
       {r.daily.length > 0 && <DailyCard r={r} />}
     </>
   );

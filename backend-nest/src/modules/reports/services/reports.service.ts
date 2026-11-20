@@ -121,6 +121,7 @@ export class ReportsService {
         participation: null,
         snapshot: null,
         kpis: null,
+        periods: null,
         daily: [],
         dimensions: [],
         dimensionSource: 'tag' as const,
@@ -136,6 +137,24 @@ export class ReportsService {
     const simdi = kpiSeti(sorular, puanlar);
     const onceki = oncekiKaynak(ks, waveId);
     const eski = onceki ? await this.kaynakKpi(onceki, k) : null;
+    // Dönem çizgisi (Faz 6 / 6.8): gönderim başına puan, son 12 dönem. Anonimde yalnız seçici açıkken
+    // (bütün gönderimler eşik üstü) — yoksa toplamdan farkla eşik altı dönemin puanı bulunabilirdi.
+    const periods =
+      ks.length >= 2 && (!anonim || acik)
+        ? await Promise.all(
+            ks.slice(-12).map(async (x) => {
+              const p = await this.kaynakKpi(x, k);
+              return {
+                id: x.id,
+                name: x.name,
+                startAt: x.start?.toISOString() ?? null,
+                n: p ? x.gorunur : null,
+                average: p?.average ?? null,
+                nps: p?.nps ?? null,
+              };
+            }),
+          )
+        : null;
     const gun = await this.repo.days(dalgalar, k);
     const invited = top((x) => x.invited);
     const completed = top((x) => x.n);
@@ -171,6 +190,7 @@ export class ReportsService {
         nps: kv(simdi.nps, eski?.nps),
         positive: kv(simdi.positive, eski?.positive),
       },
+      periods,
       daily: gunluk(gun.gunler, anonim, esik),
       ...boyutlar(sorular, puanlar),
       hasComments: gun.yorumVar,

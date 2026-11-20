@@ -70,6 +70,11 @@ export interface ReportSummary {
     nps: KpiValue | null; // NPS sorusu varsa
     positive: KpiValue | null; // 4–5 cevap oranı (%)
   } | null;
+  /**
+   * Dönem dönem puan (Faz 6): gönderim başına, son 12. Tek gönderimde, kilitliyken ya da anonimde bir
+   * dönem eşik altıyken null (toplamdan farkla bulunmasın). Eşik altı dönemde n / puan null.
+   */
+  periods?: { id: string; name: string; startAt: string | null; n: number | null; average: number | null; nps: number | null }[] | null;
   /** Günlük katılım; anonimde eşik altı günler birleşik gelir (from–to aralığı) */
   daily: { from: string; to: string; count: number }[];
   /** Rapor etiketlerine (yoksa bölümlere) göre ortalama puan (1–5) */

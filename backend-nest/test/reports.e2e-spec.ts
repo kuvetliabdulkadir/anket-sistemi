@@ -409,6 +409,72 @@ describe('GET /reports/:id (4.3b)', () => {
     ]);
   });
 
+  it('dönem çizgisi (Faz 6 / 6.8): tek gönderimde yok; hepsi eşik üstüyse dönem başına puan; biri eşik altıysa yok', async () => {
+    expect((await ozet(SAHIP)).periods).toBeNull();
+    const q1 = (sql: string, p: unknown[]) =>
+      pool.query(sql, p).then((r) => r.rows);
+    const [surum] = await q1(
+      `SELECT id FROM survey.versions WHERE survey_id=$1`,
+      [anketId],
+    );
+    const [soru] = await q1(
+      `SELECT id FROM survey.questions WHERE version_id=$1`,
+      [surum.id],
+    );
+    const [birim] = await q1(
+      `SELECT id FROM org.units WHERE tenant_id=$1 AND path = $2::ltree`,
+      [tenantId, `${KOK}.a`],
+    );
+    const [dalga] = await q1(
+      `INSERT INTO dist.waves (tenant_id, survey_id, version_id, name, privacy_mode, min_group, state, opens_at, closes_at, created_by)
+       VALUES ($1,$2,$3,'Rapor 2','anonymous',5,'sending', now() - interval '1 day', now() + interval '5 days', $4) RETURNING id`,
+      [tenantId, anketId, surum.id, sahipId],
+    );
+    const cevapla = async (adet: number, puan: number) => {
+      for (let i = 0; i < adet; i++) {
+        const [kisi] = await q1(
+          `INSERT INTO people.persons (tenant_id, first_name, last_name, unit_id) VALUES ($1,'D',$2,$3) RETURNING id`,
+          [tenantId, `D${Date.now()}${i}`, birim.id],
+        );
+        const [c] = await q1(
+          `INSERT INTO resp.responses (tenant_id, wave_id, version_id, privacy_mode, person_id, unit_id, unit_path,
+                                       person_type, submitted_on, release_no)
+           VALUES ($1,$2,$3,'anonymous',$4,$5,$6::ltree,'employee','2026-11-19',1) RETURNING id`,
+          [tenantId, dalga.id, surum.id, kisi.id, birim.id, `${KOK}.a`],
+        );
+        await q1(
+          `INSERT INTO resp.answers (response_id, question_id, value_num) VALUES ($1,$2,$3)`,
+          [c.id, soru.id, puan],
+        );
+      }
+    };
+    try {
+      // 2. gönderim 3 cevap: eşik altı → seçici kapalı → çizgi yok (farkla bulunmasın)
+      await cevapla(3, 4);
+      expect((await ozet(SAHIP)).periods).toBeNull();
+      // 6 cevap: ikisi de eşik üstü → dönem başına puan
+      await cevapla(3, 4);
+      const p = (await ozet(SAHIP)).periods;
+      expect(p).toHaveLength(2);
+      expect(p[0]).toMatchObject({ name: 'Rapor', n: 7, average: 3.7 });
+      expect(p[1]).toMatchObject({
+        id: String(dalga.id),
+        name: 'Rapor 2',
+        n: 6,
+        average: 4,
+      });
+    } finally {
+      await pool.query(
+        `DELETE FROM resp.answers WHERE response_id IN (SELECT id FROM resp.responses WHERE wave_id=$1)`,
+        [dalga.id],
+      );
+      await pool.query(`DELETE FROM resp.responses WHERE wave_id=$1`, [
+        dalga.id,
+      ]);
+      await pool.query(`DELETE FROM dist.waves WHERE id=$1`, [dalga.id]);
+    }
+  });
+
   it('kapsamı A olan izleyici: eşik altı → kilitli, sonuç ve sayı yok', async () => {
     expect(await ozet(IZLEYICI)).toMatchObject({
       locked: true,

@@ -1775,6 +1775,15 @@
         "raw": "Ham (maskesiz) metin"
       },
       "totp": "Bu işlem için iki adımlı doğrulamayı kurmanız gerekiyor. Profil sayfasından kurabilirsiniz."
+    },
+    "periods": {
+      "title": "Dönem dönem puan",
+      "avg": "Ortalama",
+      "nps": "NPS",
+      "n": "{count, plural, one {# cevap} other {# cevap}}",
+      "hidden": "gizlilik eşiğinin altında",
+      "note": "Ölçek sorularının ortalaması (1–5), gönderim sırasıyla. Kopukluk: o dönem gizlilik eşiğinin altında.",
+      "noteNps": "NPS (−100…100), gönderim sırasıyla. Kopukluk: o dönem gizlilik eşiğinin altında."
     }
   },
   "people": {
