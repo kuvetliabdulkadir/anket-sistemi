@@ -45,6 +45,8 @@ export interface YeniGonderim {
     templateId: string | null;
   } | null;
   personIds: string[];
+  /** tekrarlayan gönderimin dönemi (Faz 6 / 6.6) */
+  recurrence?: { id: string; periodNo: number };
 }
 
 @Injectable()
@@ -136,12 +138,13 @@ export class WavesRepository {
       INSERT INTO dist.waves (tenant_id, survey_id, version_id, name, privacy_mode, min_group, audience_def,
                               recipient_ct, channel_policy, reminder_template_id, opens_at, closes_at,
                               reminder_every_days, reminder_max, state, takeover_policy, single_device,
-                              sms_text, created_by)
+                              sms_text, created_by, recurrence_id, period_no)
       VALUES (${g.tenantId}::bigint, ${g.surveyId}::bigint, ${g.versionId}::bigint, ${g.name},
               ${g.privacy}::survey.privacy_mode, ${g.minGroup}, ${JSON.stringify(g.audience)}::jsonb,
               ${g.personIds.length}, ${g.channelPolicy}, ${g.reminder?.templateId ?? null}::bigint, ${g.opens}, ${g.closes},
               ${g.reminder?.everyDays ?? null}, ${g.reminder?.maxCount ?? 0}, 'scheduled', ${g.takeover},
-              ${g.singleDevice}, ${g.smsText}, ${g.userId}::bigint)
+              ${g.singleDevice}, ${g.smsText}, ${g.userId}::bigint,
+              ${g.recurrence?.id ?? null}::bigint, ${g.recurrence?.periodNo ?? null}::int)
       RETURNING id::text AS id
     `.execute(trx);
     const dalga = rows[0]!.id;

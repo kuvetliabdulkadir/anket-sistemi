@@ -188,6 +188,13 @@
         "respondentTableExported": "Kişi bazlı cevaplar dışa aktarıldı",
         "questionRespondentsOpened": "Soru bazlı döküm açıldı"
       },
+      "recurrence": {
+        "create": "Tekrarlayan gönderim tanımlandı",
+        "pause": "Tekrarlayan gönderim duraklatıldı",
+        "resume": "Tekrarlayan gönderim sürdürüldü",
+        "end": "Tekrarlayan gönderim bitirildi",
+        "update": "Tekrarlayan gönderimin bitiş koşulu değişti"
+      },
       "action": {
         "create": "Aksiyon açıldı",
         "update": "Aksiyon düzenlendi",

@@ -84,6 +84,10 @@ export class SchedulerRepository {
              SELECT 1 FROM dist.waves w
               WHERE w.survey_id = s.id AND w.state IN ('scheduled', 'sending')
                 AND w.id NOT IN (SELECT id FROM bitti))
+           -- Faz 6 (K12): etkin tekrarlaması olan anket kapanmaz; sonraki dönem başlayabilsin
+           AND NOT EXISTS (
+             SELECT 1 FROM dist.recurrences rc
+              WHERE rc.survey_id = s.id AND rc.status = 'active')
         RETURNING 1)
       SELECT (SELECT count(*) FROM bitti)::int AS waves,
              (SELECT count(*) FROM kapat)::int AS surveys,

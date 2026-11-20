@@ -42,6 +42,47 @@ import {
   type AnketSatiri,
 } from '../repositories/waves.repository.js';
 import { AudienceService } from './audience.service.js';
+import {
+  donemAdi,
+  sonrakiDonem,
+  takvimHatasi,
+  type Siklik,
+} from '../lib/recurrence-rules.js';
+import { RecurrencesRepository } from '../repositories/recurrences.repository.js';
+
+/** Gönderimi açan kimlik: oturum ya da (tekrarlamada) tanımlayan yönetici. */
+export interface Kimlik {
+  userId: string;
+  tenantId: string;
+  isSuperAdmin: boolean;
+}
+
+/** hazirla() sonucu: yazılmaya hazır gönderim. */
+export interface HazirGonderim {
+  anket: AnketSatiri;
+  esik: number;
+  ulasilan: string[];
+  toplam: number;
+  hatirlatma: {
+    everyDays: number;
+    maxCount: number;
+    templateId: string;
+  } | null;
+  sablon: string | null;
+  sms: boolean;
+}
+
+const istanbul = (d: Date, o: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Istanbul',
+    ...o,
+  }).format(d);
+/** YYYY-MM-DD (İstanbul) */
+const istanbulGunu = (d: Date) =>
+  istanbul(d, { year: 'numeric', month: '2-digit', day: '2-digit' });
+/** HH:MM (İstanbul) */
+const istanbulSaati = (d: Date) =>
+  istanbul(d, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 /** Bir saatte en çok test SMS'i (kötüye kullanım ve kredi israfına karşı). */
 const TEST_SAATLIK_SINIR = 5;
@@ -81,9 +122,10 @@ export class WizardService {
     private readonly crypto: PeopleCryptoService,
     @Inject(SMS_DRIVER) private readonly driver: SmsDriver,
     private readonly waAnahtar: WhatsappSwitchService,
+    private readonly tekrarlar: RecurrencesRepository,
   ) {}
 
-  private async yetki(user: SessionUser) {
+  private async yetki(user: Kimlik) {
     const y = await this.perms.forUser(user.userId, user.isSuperAdmin);
     const var_ = (kod: string) =>
       user.isSuperAdmin || y.permissions.includes(kod);
@@ -150,7 +192,16 @@ export class WizardService {
     return key ? this.idem.run(user.tenantId, key, requestHash(b), is) : is();
   }
 
-  private async olustur(user: SessionUser, b: WaveBodyDto, ip: string | null) {
+  /**
+   * Gönderimi doğrular ve hazırlar; KAYIT YAZMAZ. Sihirbaz (POST /waves) ve tekrarlamanın her
+   * dönemi (6.6) aynı kuralla: anket yayında mı, izinler, kanallar, hatırlatma, metin, kitle, eşik.
+   * `araDenetim`: sihirbazın tarih kuralı — sahte API'deki hata sırası korunsun diye kanaldan sonra.
+   */
+  async hazirla(
+    user: Kimlik,
+    b: WaveBodyDto,
+    araDenetim?: () => void,
+  ): Promise<HazirGonderim> {
     const [anket] = await this.repo.ownSurveys(
       user.tenantId,
       user.userId,
@@ -172,11 +223,7 @@ export class WizardService {
     if (wa && !(await this.waAnahtar.kullanilabilir(user.tenantId)))
       throw hatalar.validation({ channels: 'whatsapp_disabled' });
     if ((sms && !y.canSms) || (wa && !y.canWa)) throw hatalar.forbidden();
-    const zaman = zamanDenetle(
-      { startAt: b.startAt ?? null, endAt: b.endAt },
-      new Date(),
-    );
-    if ('hata' in zaman) throw hatalar.validation(zaman.hata);
+    araDenetim?.();
     const hatirlatma = b.privacy === 'named' ? (b.reminder ?? null) : null;
     const hHata = hatirlatmaDenetle(hatirlatma);
     if (hHata) throw hatalar.validation({ reminder: hHata });
@@ -213,28 +260,67 @@ export class WizardService {
       .filter((k) => ulasilamaz(k) === null)
       .map((k) => k.id);
     if (!ulasilan.length) throw hatalar.empty();
+    return {
+      anket,
+      esik,
+      ulasilan,
+      toplam: sonuc.ids.length,
+      hatirlatma,
+      sablon,
+      sms,
+    };
+  }
 
-    const ad = b.name.trim() || anket.title;
+  /** Hazırlanmış gönderimi yazar (planlı; başlatmayı zamanlayıcının startDue'su yapar). */
+  private gonderimYaz(
+    trx: Parameters<WavesRepository['insertWave']>[0],
+    user: Kimlik,
+    b: WaveBodyDto,
+    h: HazirGonderim,
+    v: {
+      ad: string;
+      opens: Date;
+      closes: Date;
+      recurrence?: { id: string; periodNo: number };
+    },
+  ): Promise<string> {
+    return this.repo.insertWave(trx, {
+      tenantId: user.tenantId,
+      userId: user.userId,
+      surveyId: h.anket.id,
+      versionId: h.anket.published_version_id!,
+      name: v.ad,
+      privacy: b.privacy,
+      minGroup: h.esik,
+      audience: b.audience,
+      opens: v.opens,
+      closes: v.closes,
+      smsText: h.sms ? b.smsText!.trim() : null,
+      channelPolicy: politikaSec(b.channels),
+      singleDevice: b.singleDevice,
+      takeover: b.takeover === 'sms' ? 'otp' : 'none',
+      reminder: h.hatirlatma ? { ...h.hatirlatma, templateId: h.sablon } : null,
+      personIds: h.ulasilan,
+      recurrence: v.recurrence,
+    });
+  }
+
+  private async olustur(user: SessionUser, b: WaveBodyDto, ip: string | null) {
+    let zaman!: { opens: Date; closes: Date };
+    const h = await this.hazirla(user, b, () => {
+      const z = zamanDenetle(
+        { startAt: b.startAt ?? null, endAt: b.endAt },
+        new Date(),
+      );
+      if ('hata' in z) throw hatalar.validation(z.hata);
+      zaman = z;
+    });
+    if (b.recurrence) return this.tekrarlamaAc(user, b, h, zaman, ip);
+
+    const ad = b.name.trim() || h.anket.title;
     const hemen = !b.startAt;
     const id = await this.repo.transaction(async (trx) => {
-      const dalga = await this.repo.insertWave(trx, {
-        tenantId: user.tenantId,
-        userId: user.userId,
-        surveyId: anket.id,
-        versionId: anket.published_version_id!,
-        name: ad,
-        privacy: b.privacy,
-        minGroup: esik,
-        audience: b.audience,
-        opens: zaman.opens,
-        closes: zaman.closes,
-        smsText: sms ? b.smsText!.trim() : null,
-        channelPolicy: politikaSec(b.channels),
-        singleDevice: b.singleDevice,
-        takeover: b.takeover === 'sms' ? 'otp' : 'none',
-        reminder: hatirlatma ? { ...hatirlatma, templateId: sablon } : null,
-        personIds: ulasilan,
-      });
+      const dalga = await this.gonderimYaz(trx, user, b, h, { ad, ...zaman });
       if (b.draftId)
         await this.repo.deleteDraft(trx, user.tenantId, user.userId, b.draftId);
       // Yalnız gönderim düzeyinde kayıt: anonimde kişi bazlı olay yazılmaz.
@@ -246,8 +332,8 @@ export class WizardService {
         subjectId: dalga,
         meta: {
           name: ad,
-          survey: anket.title,
-          recipients: ulasilan.length,
+          survey: h.anket.title,
+          recipients: h.ulasilan.length,
           privacy: b.privacy,
         },
         ip,
@@ -257,9 +343,135 @@ export class WizardService {
     if (hemen) await this.scheduler.startNow(user.tenantId);
     return {
       id,
-      created: ulasilan.length,
-      skipped: sonuc.ids.length - ulasilan.length,
+      created: h.ulasilan.length,
+      skipped: h.toplam - h.ulasilan.length,
     };
+  }
+
+  /**
+   * "Tekrarla" (6.6, G8): gönderim yerine tekrarlama kaydı. Takvim sihirbazın başlangıç / bitişinden:
+   * ilk dönem günü + saati, açık kalma süresi. İlk dönem "şimdi" ise aynı işlemde açılır (bugünkü
+   * "hemen başlat" gibi); değilse zamanlayıcı vaktinde açar.
+   */
+  private async tekrarlamaAc(
+    user: SessionUser,
+    b: WaveBodyDto,
+    h: HazirGonderim,
+    zaman: { opens: Date; closes: Date },
+    ip: string | null,
+  ) {
+    const r = b.recurrence!;
+    const openDays = Math.max(
+      1,
+      Math.ceil((zaman.closes.getTime() - zaman.opens.getTime()) / 86_400_000),
+    );
+    const takvim = {
+      cadence: r.cadence as Siklik,
+      everyWeeks: r.cadence === 'weeks' ? (r.everyWeeks ?? null) : null,
+      startOn: istanbulGunu(zaman.opens),
+      sendTime: istanbulSaati(zaman.opens),
+    };
+    const bitis = { endsOn: r.endsOn || null, maxRuns: r.maxRuns ?? null };
+    const f = takvimHatasi({ ...takvim, openDays, ...bitis });
+    if (Object.keys(f).length) throw hatalar.validation(f);
+
+    const ad = b.name.trim() || h.anket.title;
+    const hemen = !b.startAt;
+    // Şablon: zaman ve taslak alanları hariç sihirbaz gövdesi (her dönemde yeniden doğrulanır)
+    const {
+      startAt: _s,
+      endAt: _e,
+      draftId: _d,
+      recurrence: _r,
+      ...sablon
+    } = b;
+    const sonuc = await this.repo.transaction(async (trx) => {
+      const tekrar = await this.tekrarlar.insert(trx, {
+        tenantId: user.tenantId,
+        surveyId: h.anket.id,
+        userId: user.userId,
+        name: ad,
+        ...takvim,
+        openDays,
+        ...bitis,
+        template: { ...sablon, name: ad },
+        runsDone: hemen ? 1 : 0,
+        // hemen: ilk dönem şimdi açılır, sıradaki 2. dönem; değilse ilk dönem başlangıçta
+        nextRunAt: hemen
+          ? (sonrakiDonem(takvim, 1, bitis)?.at ?? null)
+          : zaman.opens,
+      });
+      let dalga: string | null = null;
+      if (hemen) {
+        dalga = await this.gonderimYaz(trx, user, b, h, {
+          ad: donemAdi(ad, 1),
+          ...zaman,
+          recurrence: { id: tekrar, periodNo: 1 },
+        });
+      }
+      if (b.draftId)
+        await this.repo.deleteDraft(trx, user.tenantId, user.userId, b.draftId);
+      await this.audit.append(trx, {
+        tenantId: user.tenantId,
+        actorId: user.userId,
+        action: 'recurrence.create',
+        subjectType: 'recurrence',
+        subjectId: tekrar,
+        meta: {
+          name: ad,
+          survey: h.anket.title,
+          cadence: takvim.cadence,
+          privacy: b.privacy,
+        },
+        ip,
+      });
+      return { tekrar, dalga };
+    });
+    if (hemen) await this.scheduler.startNow(user.tenantId);
+    return {
+      id: sonuc.dalga,
+      recurrenceId: sonuc.tekrar,
+      created: hemen ? h.ulasilan.length : 0,
+      skipped: hemen ? h.toplam - h.ulasilan.length : 0,
+    };
+  }
+
+  /**
+   * Tekrarlamanın bir dönemini açar (zamanlayıcı, 6.6): sihirbazla AYNI kurallar, tanımlayanın o
+   * anki izin ve kapsamıyla. Kural ihlali ApiError olarak döner; çağıran duraklatır ya da atlar.
+   */
+  async donemAc(
+    user: Kimlik,
+    b: WaveBodyDto,
+    v: {
+      ad: string;
+      opens: Date;
+      closes: Date;
+      recurrence: { id: string; periodNo: number };
+    },
+  ): Promise<{ id: string; created: number }> {
+    const h = await this.hazirla(user, b);
+    const id = await this.repo.transaction(async (trx) => {
+      const dalga = await this.gonderimYaz(trx, user, b, h, v);
+      await this.audit.append(trx, {
+        tenantId: user.tenantId,
+        actorId: user.userId,
+        action: 'wave.schedule',
+        subjectType: 'wave',
+        subjectId: dalga,
+        meta: {
+          name: v.ad,
+          survey: h.anket.title,
+          recipients: h.ulasilan.length,
+          privacy: b.privacy,
+          recurrence: v.recurrence.id,
+          period: v.recurrence.periodNo,
+        },
+        ip: null,
+      });
+      return dalga;
+    });
+    return { id, created: h.ulasilan.length };
   }
 
   /* ---------- taslak ---------- */

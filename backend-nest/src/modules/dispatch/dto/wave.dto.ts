@@ -24,6 +24,16 @@ export class ReminderDto {
   @IsString() @MaxLength(20) templateId!: string; // boş olabilir (şablon seçilmemiş)
 }
 
+/** Tekrarla (Faz 6 / 6.6): sıklık + bitiş; ilk dönem ve açık kalma süresi startAt / endAt'ten. */
+export class RecurrenceDto {
+  @IsIn(['monthly', 'quarterly', 'semiannual', 'yearly', 'weeks'])
+  cadence!: string;
+  @IsOptional() @IsInt() everyWeeks?: number | null;
+  /** YYYY-MM-DD; bu gün dahil */
+  @IsOptional() @IsString() @MaxLength(10) endsOn?: string | null;
+  @IsOptional() @IsInt() maxRuns?: number | null;
+}
+
 export class WaveBodyDto {
   @Matches(ID) surveyId!: string;
   @IsString() @MaxLength(200) name!: string;
@@ -43,6 +53,10 @@ export class WaveBodyDto {
   @IsBoolean() singleDevice!: boolean;
   @IsIn(['sms', 'none']) takeover!: 'sms' | 'none';
   @IsOptional() @Matches(ID) draftId?: string;
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => RecurrenceDto)
+  recurrence?: RecurrenceDto | null;
 }
 
 export class DraftBodyDto {

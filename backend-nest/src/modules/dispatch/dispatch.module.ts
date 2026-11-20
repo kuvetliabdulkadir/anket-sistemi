@@ -15,8 +15,15 @@
 //   repositories/wave-actions.repository.ts  durdur, uzat, hatırlat, tekrar dene, iptal, sil SQL'i
 //   services/waves.service.ts                Gönderimler ekranı kuralları
 //   survey-dispatch.* (3 dosya)              /surveys/:id/extend, /close, /cancel-schedule, /remind
+//   lib/recurrence-rules.ts                  tekrarlama takvimi (ay sonu, hafta, bitiş) — saf, testli
+//   repositories/recurrences.repository.ts   dist.recurrences SQL'i (göç 049)
+//   services/recurrence.service.ts           dönem üretimi (zamanlayıcı adımı) + yönetim
+//   controllers/recurrences.controller.ts    /recurrences …
 //   controllers/waves.controller.ts          GET /waves, /waves/:id/…  (WizardController'dan SONRA)
 import { Module } from '@nestjs/common';
+import { RecurrencesController } from './controllers/recurrences.controller.js';
+import { RecurrencesRepository } from './repositories/recurrences.repository.js';
+import { RecurrenceService } from './services/recurrence.service.js';
 import { IdempotencyService } from '../../common/http/idempotency.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { GroupsModule } from '../groups/groups.module.js';
@@ -51,6 +58,7 @@ import { SurveyDispatchService } from './services/survey-dispatch.service.js';
     WizardController,
     WavesController,
     SurveyDispatchController,
+    RecurrencesController,
   ],
   providers: [
     AudienceRepository,
@@ -63,6 +71,9 @@ import { SurveyDispatchService } from './services/survey-dispatch.service.js';
     WavesService,
     SurveyDispatchRepository,
     SurveyDispatchService,
+    // Faz 6 / 6.6: tekrarlayan gönderim (zamanlayıcıya açılışta kaydolur)
+    RecurrencesRepository,
+    RecurrenceService,
   ],
   exports: [AudienceService],
 })

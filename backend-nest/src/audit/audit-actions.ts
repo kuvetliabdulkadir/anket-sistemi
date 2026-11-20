@@ -132,6 +132,12 @@ export const AUDIT_ACTIONS = [
   // --- müşteri takibi (Faz 4 / 4.11): kişi bilgisi gösterir; not metni kayda yazılmaz
   'followUp.opened',
   'followUp.updated',
+  // --- tekrarlayan gönderim (Faz 6 / 6.6)
+  'recurrence.create',
+  'recurrence.end',
+  'recurrence.pause',
+  'recurrence.resume',
+  'recurrence.update',
   // --- gönderim (Faz 3)
   'wave.cancel',
   'wave.delete',

@@ -265,6 +265,30 @@ export interface DistMessageTemplates {
   wa_template_name: string | null;
 }
 
+export interface DistRecurrences {
+  cadence: string;
+  created_at: Generated<Timestamp>;
+  created_by: Int8;
+  ends_on: Timestamp | null;
+  every_weeks: number | null;
+  id: Generated<Int8>;
+  last_error: string | null;
+  last_run_at: Timestamp | null;
+  max_runs: number | null;
+  name: string;
+  next_run_at: Timestamp | null;
+  open_days: number;
+  pause_reason: string | null;
+  runs_done: Generated<number>;
+  send_time: string;
+  start_on: Timestamp;
+  status: Generated<string>;
+  survey_id: Int8;
+  template: Json;
+  tenant_id: Int8;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface DistSuppressions {
   channel: DistChannel;
   created_at: Generated<Timestamp>;
@@ -308,8 +332,10 @@ export interface DistWaves {
   min_group: Generated<number>;
   name: string;
   opens_at: Timestamp | null;
+  period_no: number | null;
   privacy_mode: Generated<SurveyPrivacyMode>;
   recipient_ct: Generated<number>;
+  recurrence_id: Int8 | null;
   reminder_every_days: Generated<number | null>;
   reminder_max: Generated<number>;
   reminder_template_id: Int8 | null;
@@ -1019,6 +1045,7 @@ export interface DB {
   "dist.message_events": DistMessageEvents;
   "dist.message_templates": DistMessageTemplates;
   "dist.messages": DistMessages;
+  "dist.recurrences": DistRecurrences;
   "dist.suppressions": DistSuppressions;
   "dist.takeover_codes": DistTakeoverCodes;
   "dist.wave_reminders": DistWaveReminders;

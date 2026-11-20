@@ -40,6 +40,8 @@ export interface TurOzeti {
   undelivered: number;
   /** aksiyon gecikme postası (Faz 6 / 6.4) */
   actionMails: number;
+  /** tekrarlayan gönderimde açılan / atlanan dönem (Faz 6 / 6.6) */
+  periods: number;
 }
 
 @Injectable()
@@ -78,6 +80,17 @@ export class SchedulerService
   }
 
   /** "Hemen gönder": kurumun başlama saati gelmiş gönderimlerini şimdi başlatır, SMS'i hızlandırır. */
+  /** Turun başında çalışan dış adımlar (ör. tekrarlayan gönderim, 6.6). Modül döngüsü olmasın diye
+   *  zamanlayıcı onları tanımaz; kendileri açılışta buraya kaydolur. */
+  private readonly onAdimlar: ((
+    simdi: Date,
+    kiraci: string | null,
+  ) => Promise<number>)[] = [];
+
+  adimEkle(is: (simdi: Date, kiraci: string | null) => Promise<number>): void {
+    this.onAdimlar.push(is);
+  }
+
   async startNow(tenantId: string): Promise<void> {
     await this.repo.startDue(new Date(), tenantId);
     this.kick();
@@ -102,10 +115,11 @@ export class SchedulerService
         o.failed ||
         o.delivered ||
         o.undelivered ||
-        o.actionMails
+        o.actionMails ||
+        o.periods
       ) {
         this.log.log(
-          `başlayan ${o.started}, biten ${o.closed}, rapora açılan ${o.released}, hatırlatma ${o.reminders}, SMS ${o.sent} (başarısız ${o.failed}), iletildi ${o.delivered} (iletilemedi ${o.undelivered}), aksiyon postası ${o.actionMails}`,
+          `başlayan ${o.started}, biten ${o.closed}, rapora açılan ${o.released}, hatırlatma ${o.reminders}, SMS ${o.sent} (başarısız ${o.failed}), iletildi ${o.delivered} (iletilemedi ${o.undelivered}), aksiyon postası ${o.actionMails}, tekrarlama dönemi ${o.periods}`,
         );
       }
     } catch (e) {
@@ -120,6 +134,9 @@ export class SchedulerService
     simdi = new Date(),
     kiraci: string | null = null,
   ): Promise<TurOzeti> {
+    // Önce dış adımlar: tekrarlamanın açtığı dönem gönderimi aynı turda başlasın
+    let periods = 0;
+    for (const adim of this.onAdimlar) periods += await adim(simdi, kiraci);
     const basla = await this.repo.startDue(simdi, kiraci);
     const kapa = await this.repo.closeExpired(simdi, kiraci);
     // Kapanan ankette adım kuralı kalkar; bekleyen anonim cevaplar raporda görünür olur (Faz 4, K3)
@@ -145,6 +162,7 @@ export class SchedulerService
     const actionMails = await this.aksiyon.gecikmeTuru(simdi, kiraci);
     return {
       actionMails,
+      periods,
       delivered: rapor.delivered,
       undelivered: rapor.undelivered,
       started: basla.waves,
