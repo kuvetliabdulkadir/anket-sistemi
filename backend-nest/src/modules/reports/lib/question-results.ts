@@ -195,6 +195,8 @@ export function soruSonuclari(
     const insufficient = answered > 0 && answered < esik;
     return {
       id: q.id,
+      /** soru kökü (sürümden bağımsız): aksiyon bu kimlikle açılır (Faz 6) */
+      lineage: q.lineage,
       no: i + 1,
       text: q.text,
       type: q.type,

@@ -38,6 +38,8 @@ export interface AksiyonDetayi extends AksiyonSatiri {
   question_lineage_id: string | null;
   follow_up_wave_id: string | null;
   follow_up_wave_name: string | null;
+  /** takip gönderimi bitti mi: sonuç puanı o zaman sabitlenir (G6) */
+  follow_up_done: boolean;
   baseline: Record<string, unknown> | null;
   outcome: Record<string, unknown> | null;
   cancel_reason: string | null;
@@ -166,6 +168,7 @@ export class ActionsRepository {
              a.description, a.wave_id::text AS wave_id, w.name AS wave_name,
              a.question_lineage_id::text AS question_lineage_id,
              a.follow_up_wave_id::text AS follow_up_wave_id, fw.name AS follow_up_wave_name,
+             coalesce(fw.state IN ('completed', 'stopped'), false) AS follow_up_done,
              a.baseline, a.outcome, a.cancel_reason, u.path::text AS unit_path,
              cu.name AS created_by_name, a.created_at, a.done_at
         FROM act.actions a
@@ -190,9 +193,7 @@ export class ActionsRepository {
     return rows;
   }
 
-  async updates(
-    actionId: string,
-  ): Promise<
+  async updates(actionId: string): Promise<
     {
       id: string;
       author_name: string;
@@ -291,6 +292,17 @@ export class ActionsRepository {
       SELECT ${actionId}::bigint, x FROM unnest(${[...userIds]}::bigint[]) x
       ON CONFLICT DO NOTHING
     `.execute(trx);
+  }
+
+  /** Sonuç puanını sabitler (yalnız boşsa: iki okuyucu yarışsa da ilk yazılan kalır). */
+  async setOutcome(
+    id: string,
+    outcome: Record<string, unknown>,
+  ): Promise<void> {
+    await sql`
+      UPDATE act.actions SET outcome = ${JSON.stringify(outcome)}::jsonb
+       WHERE id = ${id}::bigint AND outcome IS NULL
+    `.execute(this.db);
   }
 
   async isFollower(actionId: string, userId: string): Promise<boolean> {

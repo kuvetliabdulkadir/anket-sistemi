@@ -27,6 +27,8 @@ let sunucu: ReturnType<typeof request>;
 let hizSiniri: LoginRateLimitGuard;
 let tenantId: string;
 let anketId: string;
+let dalgaId: string;
+let soruKoku: string;
 const birim: Record<string, string> = {};
 
 beforeAll(async () => {
@@ -124,6 +126,8 @@ async function veriKur(): Promise<void> {
     await birimYaz(c, normal, 'C', `${KOK}.c`, kok);
     await birimYaz(c, bayi, 'D', `${KOK}.d`, kok);
 
+    // Faz 6: aksiyonlar gönderime bağlı, önce onlar
+    await c.query(`DELETE FROM act.actions WHERE tenant_id=$1`, [tenantId]);
     const w = `SELECT id FROM dist.waves WHERE tenant_id=$1`;
     await c.query(`DELETE FROM resp.responses WHERE wave_id IN (${w})`, [
       tenantId,
@@ -155,7 +159,12 @@ async function veriKur(): Promise<void> {
       'Kırılım İzleyici',
       false,
     );
-    const rol = await rolYaz(c, tenantId, 'E2E Kırılım', ['report.view']);
+    // Faz 6: aksiyon puanı testleri için aksiyon izinleri de
+    const rol = await rolYaz(c, tenantId, 'E2E Kırılım', [
+      'report.view',
+      'action.view',
+      'action.manage',
+    ]);
     for (const [u, b, yol] of [
       [sahip, kok, KOK],
       [izleyici, a, `${KOK}.a`],
@@ -180,13 +189,15 @@ async function veriKur(): Promise<void> {
         [anketId],
       )
     ).rows[0].id;
-    const soru = (
+    const soruSatiri = (
       await c.query(
         `INSERT INTO survey.questions (version_id, key, type, text, settings, dimension, sort)
-         VALUES ($1,'Q1','scale5','Memnuniyet','{"id":"memnun"}','Genel',1) RETURNING id`,
+         VALUES ($1,'Q1','scale5','Memnuniyet','{"id":"memnun"}','Genel',1) RETURNING id, lineage_id::text AS lineage`,
         [surum],
       )
-    ).rows[0].id;
+    ).rows[0];
+    const soru = soruSatiri.id;
+    soruKoku = soruSatiri.lineage;
     await c.query(
       `UPDATE survey.versions SET state='published', definition=$2, published_at=now() WHERE id=$1`,
       [
@@ -206,6 +217,7 @@ async function veriKur(): Promise<void> {
         [tenantId, anketId, surum, sahip],
       )
     ).rows[0].id;
+    dalgaId = dalga;
 
     // [birim adı, yol, adet, puan, kişi türü, bayi]
     const plan = [
@@ -340,5 +352,111 @@ describe('GET /reports/:id/breakdown (4.5)', () => {
     }
     await kirilim(SAHIP, '?dim=sehir', 400);
     expect((await kirilim(SAHIP, '?measure=q:yok')).total.value).toBe(3.6);
+  });
+});
+
+describe('aksiyon puanı (Faz 6 / 6.3): rapor hesabı ve gizliliğiyle', () => {
+  const oturumAc = async () =>
+    cerez(
+      await sunucu
+        .post('/api/auth/login')
+        .send({ email: SAHIP, password: PAROLA })
+        .expect(200),
+    );
+  const sahipId = async () =>
+    (
+      await pool.query(
+        `SELECT id::text AS id FROM iam.users WHERE tenant_id=$1 AND email=$2`,
+        [tenantId, SAHIP],
+      )
+    ).rows[0].id as string;
+  const ac = async (o: Record<string, unknown>) => {
+    const oturum = await oturumAc();
+    const ownerId = await sahipId();
+    return (
+      await sunucu
+        .post('/api/actions')
+        .set('Cookie', oturum)
+        .send({
+          title: 'Puan denemesi',
+          ownerId,
+          priority: 'medium',
+          surveyId: anketId,
+          waveId: dalgaId,
+          questionLineageId: soruKoku,
+          ...o,
+        })
+        .expect(201)
+    ).body;
+  };
+
+  it('soru kartı soru kökünü taşır (rapordan aksiyon açmak için)', async () => {
+    const oturum = await oturumAc();
+    const q = (
+      await sunucu
+        .get(`/api/reports/${anketId}/questions`)
+        .set('Cookie', oturum)
+        .expect(200)
+    ).body;
+    expect(q.items[0].lineage).toBe(soruKoku);
+  });
+
+  it('başlangıç puanı: birim toplamı; eşik altı birimde boş; kilitliyken boş ama aksiyon açılır', async () => {
+    const a = await ac({ unitId: birim.A });
+    expect(a.baseline).toMatchObject({
+      metric: 'avg',
+      score: 5,
+      n: 8,
+      waveId: dalgaId,
+    });
+    const kok = await ac({ unitId: birim['Kök'] });
+    expect(kok.baseline).toMatchObject({ score: 3.6, n: 17 });
+    // C: 3 cevap < eşik 5
+    expect((await ac({ unitId: birim.C })).baseline).toBeNull();
+
+    await pool.query(`UPDATE dist.waves SET min_group=20 WHERE tenant_id=$1`, [
+      tenantId,
+    ]);
+    try {
+      expect((await ac({ unitId: birim.A })).baseline).toBeNull();
+    } finally {
+      await pool.query(`UPDATE dist.waves SET min_group=5 WHERE tenant_id=$1`, [
+        tenantId,
+      ]);
+    }
+  });
+
+  it('sonuç puanı: takip gönderimi sürerken ara sonuç; bitince sabitlenir ve saklanır', async () => {
+    const a = await ac({ unitId: birim.A, followUpWaveId: dalgaId });
+    expect(a).toMatchObject({
+      outcome: { score: 5, n: 8 },
+      outcomeFinal: false,
+    });
+    const kayit = async () =>
+      (await pool.query(`SELECT outcome FROM act.actions WHERE id=$1`, [a.id]))
+        .rows[0].outcome;
+    expect(await kayit()).toBeNull();
+
+    await pool.query(`UPDATE dist.waves SET state='completed' WHERE id=$1`, [
+      dalgaId,
+    ]);
+    try {
+      const oturum = await oturumAc();
+      const d = (
+        await sunucu
+          .get(`/api/actions/${a.id}`)
+          .set('Cookie', oturum)
+          .expect(200)
+      ).body;
+      expect(d).toMatchObject({
+        outcome: { score: 5, n: 8 },
+        outcomeFinal: true,
+      });
+      expect(await kayit()).toMatchObject({ score: 5, n: 8 });
+    } finally {
+      await pool.query(`UPDATE dist.waves SET state='sending' WHERE id=$1`, [
+        dalgaId,
+      ]);
+    }
   });
 });

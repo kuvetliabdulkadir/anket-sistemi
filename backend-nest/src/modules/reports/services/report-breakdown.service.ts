@@ -1,6 +1,7 @@
 // Karşılaştırma sekmesi (Faz 4 / 4.5): birim ağacı, bayi, kişi türü. Kilitliyken 409.
 // Gizleme eşiği özetteki "threshold" ile aynı (isimlide kişi dökümü izniyle 0, K5).
 import { Injectable } from '@nestjs/common';
+import { ApiError } from '../../../common/http/api-error.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import type { BreakdownQueryDto } from '../dto/report-query.dto.js';
 import {
@@ -123,5 +124,58 @@ export class ReportBreakdownService {
         value: azMi ? null : deger(tum),
       },
     };
+  }
+
+  /**
+   * Aksiyon puanı (Faz 6 / 6.3, plan K5–K7): bir sorunun (soru kökü) bir birimdeki puanı.
+   * Karşılaştırma sekmesinin "toplam" satırıyla AYNI hesap — eşik, kilit, kapsam aynen geçerli.
+   * Puan yok (null): rapora erişim yok, kilitli, soru sayısal değil, eşik altı ya da istenen
+   * gönderim tek başına seçilemiyor (anonimde seçici kapalıyken karışık sonuç verilmez).
+   */
+  async questionScore(
+    user: SessionUser,
+    anketId: string,
+    waveId: string | null,
+    lineage: string,
+    unitId: string | null,
+  ): Promise<{
+    metric: 'avg' | 'nps';
+    score: number;
+    n: number;
+    waveId: string | null;
+  } | null> {
+    try {
+      const b = await this.ctx.acikBaglam(user, anketId, waveId);
+      // İstenen gönderim tek başına seçili olmalı (tek gönderimli raporda seçici kapalıdır ama
+      // seçili küme zaten yalnız odur); karışık küme puanı verilmez
+      const tekBasina =
+        b.waveId === waveId ||
+        (b.secili.length === 1 && b.secili[0]!.id === waveId);
+      if (waveId && !tekBasina) return null;
+      const sorular = soruBirlestir(
+        await this.sorularRepo.sorular(b.secili.flatMap((x) => x.dalgalar)),
+      );
+      const soru = sorular.find((q) => q.lineage === lineage);
+      if (!soru) return null;
+      const olcu = olculer(sorular).find((m) => m.id === `q:${soru.id}`);
+      if (!olcu) return null;
+      const r = await this.breakdown(user, anketId, {
+        wave: waveId ?? undefined,
+        dim: 'unit',
+        measure: olcu.id,
+        parentId: unitId ?? undefined,
+      });
+      if (r.total.n === null || r.total.value === null) return null;
+      return {
+        metric: olcu.kind,
+        score: r.total.value,
+        n: r.total.n,
+        waveId,
+      };
+    } catch (e) {
+      // Erişim yok (404) ya da kilitli (409): puan gösterilmez, aksiyon yine açılır
+      if (e instanceof ApiError) return null;
+      throw e;
+    }
   }
 }

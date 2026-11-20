@@ -15,6 +15,7 @@ import { squash } from '../../../common/text/text.js';
 import { scopeCovers, type Scope } from '../../auth/lib/scope.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
+import { ReportBreakdownService } from '../../reports/services/report-breakdown.service.js';
 import type {
   ActionBodyDto,
   ActionFollowersDto,
@@ -55,6 +56,7 @@ export class ActionsService {
     private readonly repo: ActionsRepository,
     private readonly perms: PermissionsService,
     private readonly audit: AuditService,
+    private readonly raporlar: ReportBreakdownService,
   ) {}
 
   private async kim(user: SessionUser): Promise<Kim> {
@@ -208,6 +210,19 @@ export class ActionsService {
     );
     if (Object.keys(f).length) throw hata.validation(f);
 
+    // Başlangıç puanı (K5–K6): açanın raporda gördüğü hesapla; eşik altı / sayısal değil → boş
+    const puan =
+      surveyId && lineage
+        ? await this.raporlar.questionScore(
+            user,
+            surveyId,
+            waveId,
+            lineage,
+            v.unitId,
+          )
+        : null;
+    const baseline = puan ? { ...puan, at: new Date().toISOString() } : null;
+
     const id = await this.repo.transaction(async (trx) => {
       const yeni = await this.repo.insert(trx, {
         tenantId: user.tenantId,
@@ -222,7 +237,7 @@ export class ActionsService {
         priority: v.priority,
         dueOn: v.dueOn,
         followUpWaveId: v.followUpWaveId,
-        baseline: null, // 6.3: rapordan açılınca gizlilik kuralıyla
+        baseline,
       });
       await this.repo.setFollowers(
         trx,
@@ -500,10 +515,39 @@ export class ActionsService {
     };
   }
 
+  /**
+   * Sonuç puanı (K7, G6): sabitlenmişse o; değilse takip gönderiminden okuyanın raporda gördüğü
+   * hesapla. Takip gönderimi bittiyse ve okuyan birimi tam görüyorsa sabitlenir (sonra veri
+   * saklama süresiyle silinse de sonuç kalır).
+   */
+  private async sonuc(
+    k: Kim,
+    d: AksiyonDetayi,
+  ): Promise<{ outcome: Record<string, unknown> | null; final: boolean }> {
+    if (d.outcome) return { outcome: d.outcome, final: true };
+    if (!d.follow_up_wave_id || !d.survey_id || !d.question_lineage_id)
+      return { outcome: null, final: false };
+    const puan = await this.raporlar.questionScore(
+      k.user,
+      d.survey_id,
+      d.follow_up_wave_id,
+      d.question_lineage_id,
+      d.unit_id,
+    );
+    if (!puan) return { outcome: null, final: false };
+    const outcome = { ...puan, at: new Date().toISOString() };
+    if (d.follow_up_done && this.kapsamda(k.scope, d.unit_path)) {
+      await this.repo.setOutcome(d.id, outcome);
+      return { outcome, final: true };
+    }
+    return { outcome, final: false };
+  }
+
   private async detay(k: Kim, d: AksiyonDetayi) {
-    const [takipci, notlar] = await Promise.all([
+    const [takipci, notlar, son] = await Promise.all([
       this.repo.followers(d.id),
       this.repo.updates(d.id),
+      this.sonuc(k, d),
     ]);
     const yonetici = k.manage && this.kapsamda(k.scope, d.unit_path);
     const sorumlu = d.owner_id === k.user.userId;
@@ -517,7 +561,9 @@ export class ActionsService {
         ? { id: d.follow_up_wave_id, name: d.follow_up_wave_name ?? '' }
         : null,
       baseline: d.baseline,
-      outcome: d.outcome,
+      outcome: son.outcome,
+      /** true: takip gönderimi bitti, sonuç sabit; false: ara sonuç */
+      outcomeFinal: son.final,
       cancelReason: d.cancel_reason,
       createdBy: d.created_by_name,
       createdAt: d.created_at.toISOString(),

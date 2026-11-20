@@ -106,6 +106,8 @@ export type QuestionData =
 
 export interface QuestionResult {
   id: string;
+  /** soru kökü (sürümden bağımsız); "Aksiyon oluştur" bununla açılır (Faz 6) */
+  lineage?: string;
   no: number;
   text: string;
   type: QuestionType;

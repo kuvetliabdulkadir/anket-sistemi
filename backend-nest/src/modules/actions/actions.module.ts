@@ -8,12 +8,14 @@
 //   controllers/actions.controller.ts      /actions …
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
+import { ReportsModule } from '../reports/reports.module.js';
 import { ActionsController } from './controllers/actions.controller.js';
 import { ActionsRepository } from './repositories/actions.repository.js';
 import { ActionsService } from './services/actions.service.js';
 
 @Module({
-  imports: [AuthModule],
+  // ReportsModule: başlangıç / sonuç puanı rapor hesabından (gizlilik aynı, 6.3)
+  imports: [AuthModule, ReportsModule],
   controllers: [ActionsController],
   providers: [ActionsRepository, ActionsService],
   exports: [ActionsService],
