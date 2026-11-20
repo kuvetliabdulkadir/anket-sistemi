@@ -15,6 +15,7 @@ export const CATALOG: PermissionCatalog = {
       ],
     },
     { id: 'report', perms: [{ code: 'report.view', sensitive: false }, { code: 'report.export', sensitive: false }, { code: 'report.rawComments', sensitive: true }, { code: 'report.respondentList', sensitive: true }, { code: 'report.questionRespondents', sensitive: true }] },
+    { id: 'action', perms: [{ code: 'action.view', sensitive: false }, { code: 'action.manage', sensitive: false }] },
     {
       id: 'directory',
       perms: [{ code: 'people.manage', sensitive: false }, { code: 'people.import', sensitive: false }, { code: 'people.revealPhone', sensitive: true }, { code: 'groups.manage', sensitive: false }],

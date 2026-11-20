@@ -20,17 +20,17 @@ export interface SystemPackage {
 export const SYSTEM_PACKAGES: readonly SystemPackage[] = [
   {
     name: 'İK',
-    description: 'Anket oluşturur, gönderir (isimli dahil), raporları görür ve dışa aktarır. Önerilen kapsam: tüm kurum.',
-    permissions: ['survey.create', 'dispatch.send', 'dispatch.named', 'channel.sms', 'report.view', 'report.export'],
+    description: 'Anket oluşturur, gönderir (isimli dahil), raporları görür ve dışa aktarır, aksiyon açar. Önerilen kapsam: tüm kurum.',
+    permissions: ['survey.create', 'dispatch.send', 'dispatch.named', 'channel.sms', 'report.view', 'report.export', 'action.view', 'action.manage'],
   },
   {
     name: 'Birim yöneticisi',
-    description: 'Kendi birimine anket oluşturur, gönderir (isimli dahil), raporları görür. Önerilen kapsam: kendi birimi ve altı.',
-    permissions: ['survey.create', 'dispatch.send', 'dispatch.named', 'channel.sms', 'report.view'],
+    description: 'Kendi birimine anket oluşturur, gönderir (isimli dahil), raporları görür, aksiyon açar. Önerilen kapsam: kendi birimi ve altı.',
+    permissions: ['survey.create', 'dispatch.send', 'dispatch.named', 'channel.sms', 'report.view', 'action.view', 'action.manage'],
   },
   {
     name: 'Rapor izleyici',
-    description: 'Yalnız raporları görür.',
-    permissions: ['report.view'],
+    description: 'Raporları ve aksiyonları görür; kendisine verilen aksiyonu günceller.',
+    permissions: ['report.view', 'action.view'],
   },
 ] as const;

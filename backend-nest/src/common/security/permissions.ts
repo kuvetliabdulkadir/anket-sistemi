@@ -7,7 +7,7 @@
 //   2. İzni kullanan uçlarda step-up doğrulaması istenir (Adım 9).
 
 /** Katalog grupları — frontend'deki PermGroup tipiyle aynı. */
-export type PermGroup = 'survey' | 'dispatch' | 'report' | 'directory' | 'org' | 'settings';
+export type PermGroup = 'survey' | 'dispatch' | 'report' | 'action' | 'directory' | 'org' | 'settings';
 
 export interface PermissionDef {
   code: string;
@@ -42,6 +42,11 @@ export const PERMISSION_CATALOG: readonly PermissionDef[] = [
   { code: 'report.questionRespondents', group: 'report', sensitive: true, note: 'Soru bazlı döküm: bu cevabı kimler verdi' },
   { code: 'report.revealIdentity', group: 'report', sensitive: true, note: 'Anonim ankette token → kişi çözer' },
 
+  // --- Aksiyon (Faz 6, plan K1) ---
+  // view: kapsamındakini görür, kendine verileni günceller · manage: açar, atar, düzenler, iptal eder
+  { code: 'action.view', group: 'action', sensitive: false, note: 'Aksiyonları görür' },
+  { code: 'action.manage', group: 'action', sensitive: false, note: 'Aksiyon açar ve yönetir' },
+
   // --- Rehber ---
   { code: 'people.manage', group: 'directory', sensitive: false, note: 'Kişileri yönetir' },
   { code: 'people.import', group: 'directory', sensitive: false, note: 'Excel ile kişi aktarır' },
@@ -69,7 +74,7 @@ export function isSensitive(code: string): boolean {
 }
 
 /** Grup sırası: katalog ekranında bu sırayla gösterilir. */
-const GRUP_SIRASI: readonly PermGroup[] = ['survey', 'dispatch', 'report', 'directory', 'org', 'settings'];
+const GRUP_SIRASI: readonly PermGroup[] = ['survey', 'dispatch', 'report', 'action', 'directory', 'org', 'settings'];
 
 /** GET /api/permissions/catalog yanıtı (sözleşme: PermissionCatalog). */
 export function catalogResponse(): {

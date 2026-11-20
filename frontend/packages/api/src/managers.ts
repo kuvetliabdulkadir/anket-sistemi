@@ -5,7 +5,7 @@
 import { apiFetch } from './client';
 import type { Permission } from './panel';
 
-export type PermGroup = 'survey' | 'dispatch' | 'report' | 'directory' | 'org' | 'settings';
+export type PermGroup = 'survey' | 'dispatch' | 'report' | 'action' | 'directory' | 'org' | 'settings';
 
 export interface PermissionCatalog {
   groups: { id: PermGroup; perms: { code: Permission; sensitive: boolean }[] }[];

@@ -19,9 +19,15 @@ describe('SYSTEM_PACKAGES', () => {
     for (const p of SYSTEM_PACKAGES) expect(p.permissions.length).toBeGreaterThan(0);
   });
 
-  it('rapor izleyici gönderemez, oluşturamaz', () => {
+  it('rapor izleyici gönderemez, oluşturamaz; aksiyonu yalnız görür (Faz 6, K1)', () => {
     const rapor = SYSTEM_PACKAGES.find((p) => p.name === 'Rapor izleyici');
-    expect(rapor?.permissions).toEqual(['report.view']);
+    expect(rapor?.permissions).toEqual(['report.view', 'action.view']);
+  });
+
+  it('aksiyon yöneten pakette görme izni de var (Faz 6, K1)', () => {
+    for (const p of SYSTEM_PACKAGES.filter((x) => x.permissions.includes('action.manage'))) {
+      expect(p.permissions, p.name).toContain('action.view');
+    }
   });
 
   it('gönderen her pakette SMS kanalı da açık (K10)', () => {

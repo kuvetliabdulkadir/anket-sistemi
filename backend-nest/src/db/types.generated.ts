@@ -5,7 +5,7 @@
 
 import type { ColumnType } from "kysely";
 
-export type ActActionState = "blocked" | "done" | "in_progress" | "planned";
+export type ActActionState = "blocked" | "cancelled" | "done" | "in_progress" | "planned";
 
 export type ActPriority = "high" | "low" | "medium";
 
@@ -55,6 +55,7 @@ export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
 export interface ActActions {
   baseline: Json | null;
+  cancel_reason: string | null;
   created_at: Generated<Timestamp>;
   created_by: Int8;
   description: string | null;
@@ -63,13 +64,16 @@ export interface ActActions {
   follow_up_wave_id: Int8 | null;
   id: Generated<Int8>;
   outcome: Json | null;
+  overdue_notified_on: Timestamp | null;
   owner_id: Int8;
   priority: Generated<ActPriority>;
   question_lineage_id: string | null;
   state: Generated<ActActionState>;
+  survey_id: Int8 | null;
   tenant_id: Int8;
   title: string;
   unit_id: Int8 | null;
+  updated_at: Generated<Timestamp>;
   wave_id: Int8 | null;
 }
 

@@ -12,6 +12,8 @@ export type Permission =
   | 'report.view' | 'report.export' | 'report.rawComments'
   // Faz 5 için sunucu kataloğunda tanımlı hassas izinler (uçları sonra gelecek)
   | 'report.respondentList' | 'report.questionRespondents' | 'report.revealIdentity'
+  // Faz 6: aksiyon takibi
+  | 'action.view' | 'action.manage'
   | 'people.manage' | 'people.import' | 'people.revealPhone' | 'groups.manage'
   | 'units.manage'
   | 'units.import'

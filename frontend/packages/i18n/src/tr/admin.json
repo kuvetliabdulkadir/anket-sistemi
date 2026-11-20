@@ -29,6 +29,10 @@
       "questionRespondents": "Soru bazlı döküm (bu cevabı kimler verdi)",
       "revealIdentity": "Anonim cevabın kimden geldiğini çözme"
     },
+    "action": {
+      "view": "Aksiyonları görüntüle",
+      "manage": "Aksiyon aç ve yönet"
+    },
     "people": {
       "manage": "Kişileri yönet",
       "import": "Excel ile kişi içe aktar / pasife al",
@@ -49,6 +53,7 @@
     "survey": "Anket",
     "dispatch": "Gönderim",
     "report": "Rapor",
+    "action": "Aksiyon",
     "directory": "Rehber",
     "org": "Organizasyon",
     "settings": "Ayarlar"
