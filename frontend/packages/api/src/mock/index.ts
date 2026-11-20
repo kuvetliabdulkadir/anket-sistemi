@@ -2,6 +2,7 @@
 // Uçlar gruplara ayrıldı: bir grup "canlı" işaretlenirse o grubun sahte cevapları
 // hiç kurulmaz, istek gerçek backend'e gider. Böylece faz 2-6 boyunca her uç grubu
 // tek tek gerçeğe geçirilip sınanabilir, geri kalan ekranlar tanıtımda çalışmaya devam eder.
+import { actionHandlers } from './handlers/actions';
 import { setupWorker } from 'msw/browser';
 import type { RequestHandler } from 'msw';
 import { dashboardHandlers } from './handlers/dashboard';
@@ -43,6 +44,7 @@ const GROUPS: Array<[string, RequestHandler[]]> = [
   ['dashboard', dashboardHandlers],
   ['waves', [...wizardHandlers, ...waveHandlers]], // gönderim sihirbazı + dalgalar
   ['automations', automationHandlers],
+  ['actions', actionHandlers], // Faz 6: aksiyon takibi (sunucuda gerçek)
   ['reports', [...reportExportHandlers, ...reportRespondentHandlers, ...reportHandlers]],
   ['people', peopleHandlers],
   ['units', unitHandlers],

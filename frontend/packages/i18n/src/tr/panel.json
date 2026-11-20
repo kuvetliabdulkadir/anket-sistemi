@@ -18,7 +18,8 @@
     "groupAdmin": "Yönetim",
     "collapse": "Menüyü daralt",
     "expand": "Menüyü genişlet",
-    "open": "Menüyü aç"
+    "open": "Menüyü aç",
+    "actions": "Aksiyonlar"
   },
   "topbar": {
     "notifications": "Bildirimler",
@@ -2565,6 +2566,157 @@
       "sentText": "E-posta adresiniz kayıtlıysa parola belirleme bağlantısı gönderildi.",
       "checkTitle": "Posta kutunuzu kontrol edin",
       "checkText": "Bağlantı 24 saat geçerlidir ve bir kez kullanılabilir. E-posta birkaç dakika içinde gelmezse istenmeyen (spam) klasörüne bakın; yine yoksa yöneticinize başvurun."
+    }
+  },
+  "act": {
+    "new": "Yeni aksiyon",
+    "newTitle": "Yeni aksiyon",
+    "editTitle": "Aksiyonu düzenle",
+    "detailTitle": "Aksiyon",
+    "create": "Aksiyon aç",
+    "edit": "Düzenle",
+    "open": "Aç",
+    "count": "{count, plural, one {# aksiyon} other {# aksiyon}}",
+    "pager": "Sayfalar",
+    "empty": "Henüz aksiyon yok",
+    "emptyText": "Anket sonucuna göre iyileştirme işi açın: Raporlar'da soru ya da birim satırından \"Aksiyon oluştur\", ya da buradan elle.",
+    "emptyTextView": "Size ya da kapsamınızdaki birimlere açılmış aksiyon yok.",
+    "filteredEmpty": "Süzgece uyan aksiyon yok",
+    "loadError": "Aksiyonlar yüklenemedi",
+    "notFound": "Aksiyon bulunamadı ya da görme yetkiniz yok.",
+    "companyWide": "Şirket geneli",
+    "overdue": "Gecikmiş",
+    "context": "Anket: {survey}",
+    "col": {
+      "title": "Aksiyon",
+      "state": "Durum",
+      "owner": "Sorumlu",
+      "due": "Son tarih",
+      "priority": "Öncelik",
+      "unit": "Birim"
+    },
+    "state": {
+      "planned": "Planlandı",
+      "in_progress": "Sürüyor",
+      "blocked": "Engellendi",
+      "done": "Tamamlandı",
+      "cancelled": "İptal edildi"
+    },
+    "priority": {
+      "low": "Düşük",
+      "medium": "Orta",
+      "high": "Yüksek"
+    },
+    "filter": {
+      "label": "Aksiyon süzgeci",
+      "search": "Ara",
+      "searchPh": "Başlıkta ara",
+      "state": "Durum",
+      "s": {
+        "acik": "Açık işler",
+        "planli": "Planlandı",
+        "devam": "Sürüyor",
+        "engel": "Engellendi",
+        "bitti": "Tamamlandı",
+        "iptal": "İptal edildi",
+        "hepsi": "Tümü"
+      },
+      "owner": "Sorumlu",
+      "ownerAll": "Tüm sorumlular",
+      "ownerMe": "Bana atanan",
+      "unit": "Birim",
+      "unitAll": "Tüm birimler",
+      "overdue": "Yalnız gecikmiş"
+    },
+    "f": {
+      "title": "Başlık",
+      "description": "Açıklama",
+      "descriptionHint": "Kişisel veri (ad, telefon) yazmayın; anonim ankette kimliği ele verebilir.",
+      "unit": "Birim",
+      "unitHint": "Boş bırakılırsa şirket geneli (yalnız tüm şirketi gören yönetici açabilir).",
+      "owner": "Sorumlu",
+      "ownerPick": "Sorumlu seçin",
+      "noMatch": "Eşleşen kişi yok",
+      "priority": "Öncelik",
+      "due": "Son tarih",
+      "followUp": "Takip gönderimi",
+      "followUpHint": "Etki bu gönderimin sonucuyla ölçülür.",
+      "followUpNone": "Seçilmedi",
+      "followers": "Takipçiler",
+      "followersHint": "Takipçiler aksiyonu görür ve not yazabilir; düzenleyemez.",
+      "addFollower": "Takipçi ekle",
+      "removeFollower": "{name} takipçilerden çıkar",
+      "survey": "Anket",
+      "created": "Açan",
+      "doneAt": "Tamamlandı"
+    },
+    "err": {
+      "generic": "Geçersiz değer.",
+      "save": "Kaydedilemedi. Tekrar deneyin.",
+      "forbidden": "Bu işlem için yetkiniz yok.",
+      "title": {
+        "required": "Başlık gerekli."
+      },
+      "ownerId": {
+        "notAllowed": "Bu kişi sorumlu olamaz: birimi göremiyor ya da aksiyon izni yok."
+      },
+      "unitId": {
+        "required": "Kapsamınız sınırlı: bir birim seçin.",
+        "scope": "Bu birim kapsamınızda değil.",
+        "notFound": "Birim bulunamadı."
+      },
+      "dueOn": {
+        "format": "Geçerli bir tarih girin."
+      },
+      "followerIds": {
+        "notAllowed": "Seçilen takipçilerden biri bu birimi göremiyor."
+      },
+      "followUpWaveId": {
+        "notFound": "Takip gönderimi bu ankete ait değil."
+      },
+      "surveyId": {
+        "notFound": "Anket bulunamadı."
+      }
+    },
+    "scores": "Puanlar",
+    "baseline": "Başlangıç",
+    "outcome": "Sonuç",
+    "outcomeLive": "Sonuç (ara)",
+    "delta": "Fark",
+    "noScore": "Başlangıç puanı yok: soru sayısal değil ya da cevap sayısı gizlilik eşiğinin altında.",
+    "noFollowUp": "Etkiyi ölçmek için düzenleyip takip gönderimi seçin.",
+    "do": {
+      "start": "Başlat",
+      "block": "Engellendi",
+      "resume": "Devam et",
+      "complete": "Tamamla",
+      "reopen": "Yeniden aç",
+      "cancel": "İptal et"
+    },
+    "cancelTitle": "Aksiyon iptal edilsin mi?",
+    "cancelText": "İptal edilen aksiyon yeniden açılamaz; geçmişi ve notları kalır.",
+    "cancelReason": "İptal sebebi",
+    "cancelledNote": "İptal sebebi: {reason}",
+    "log": "Gelişmeler",
+    "logEmpty": "Henüz kayıt yok.",
+    "addNote": "Not ekle",
+    "saveNote": "Notu kaydet",
+    "change": {
+      "state": "Durum",
+      "title": "Başlık",
+      "owner": "Sorumlu",
+      "unit": "Birim",
+      "priority": "Öncelik",
+      "dueOn": "Son tarih",
+      "followUpWave": "Takip gönderimi",
+      "followers": "Takipçiler",
+      "descriptionChanged": "Açıklama değişti"
+    },
+    "toast": {
+      "created": "Aksiyon açıldı.",
+      "saved": "Aksiyon kaydedildi.",
+      "state": "Durum: {state}",
+      "cancelled": "Aksiyon iptal edildi."
     }
   }
 }

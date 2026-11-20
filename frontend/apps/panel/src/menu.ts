@@ -1,7 +1,7 @@
 // Sol menü tanımı (tasarım 6.2). Yetkisi olmayan öğe soluk gösterilmez, hiç görünmez.
 import type { ComponentType } from 'react';
 import {
-  BarChart3, Building2, ClipboardList, FileText, LayoutDashboard, ScrollText, Send, Settings, ShieldCheck, Users,
+  BarChart3, Building2, ClipboardList, FileText, LayoutDashboard, ListChecks, ScrollText, Send, Settings, ShieldCheck, Users,
 } from 'lucide-react';
 import type { Me } from '@anket/api';
 import { can, hasManagement } from './auth';
@@ -21,6 +21,8 @@ export const MENU: MenuItem[] = [
   { key: 'templates', to: '/sablonlar', icon: FileText, group: 'groupWork', visible: (m) => can(m, 'survey.create') },
   { key: 'dispatches', to: '/gonderimler', icon: Send, group: 'groupWork', visible: (m) => can(m, ['dispatch.send', 'automation.manage']) },
   { key: 'reports', to: '/raporlar', icon: BarChart3, group: 'groupWork', visible: (m) => can(m, 'report.view') },
+  // Faz 6: aksiyon takibi (görme ya da yönetme izni)
+  { key: 'actions', to: '/aksiyonlar', icon: ListChecks, group: 'groupWork', visible: (m) => can(m, ['action.view', 'action.manage']) },
   // Yalnız grup yetkisi olan yönetici de rehbere girer; /kisiler onu Gruplar sekmesine yönlendirir
   { key: 'people', to: '/kisiler', icon: Users, group: 'groupDirectory', visible: (m) => can(m, ['people.manage', 'groups.manage']) },
   { key: 'units', to: '/birimler', icon: Building2, group: 'groupDirectory', visible: (m) => can(m, ['units.manage', 'people.manage']) },

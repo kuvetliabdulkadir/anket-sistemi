@@ -22,6 +22,7 @@ import { AutoListPage } from './dispatches/auto/AutoListPage';
 import { canAutomate } from './dispatches/auto/DispatchTabs';
 import { RuleDetailPage } from './dispatches/auto/detail/RuleDetailPage';
 import { RuleWizard } from './dispatches/auto/wizard/RuleWizard';
+import { ActionsPage } from './actions/ActionsPage';
 import { ReportsPage } from './reports/list/ReportsPage';
 import { ReportPage } from './reports/report/ReportPage';
 import { PrintReport } from './reports/report/export/PrintReport';
@@ -115,10 +116,11 @@ export function App() {
   }
 
   // Menüdeki yönetim sayfaları (henüz yapılmayanlar yer tutucu)
-  const managed = MENU.filter((m) => !['/', '/anketler', '/sablonlar', '/gonderimler', '/raporlar', '/kisiler', '/birimler', '/yoneticiler', '/ayarlar', '/loglar'].includes(m.to));
+  const managed = MENU.filter((m) => !['/', '/anketler', '/sablonlar', '/gonderimler', '/raporlar', '/aksiyonlar', '/kisiler', '/birimler', '/yoneticiler', '/ayarlar', '/loglar'].includes(m.to));
   const surveysItem = MENU.find((m) => m.to === '/anketler')!;
   const dispatchItem = MENU.find((m) => m.to === '/gonderimler')!;
   const reportItem = MENU.find((m) => m.to === '/raporlar')!;
+  const actionItem = MENU.find((m) => m.to === '/aksiyonlar')!;
   const peopleItem = MENU.find((m) => m.to === '/kisiler')!;
   const directory = (el: ReactNode) => <Guard me={me} allow={peopleItem.visible}>{el}</Guard>;
   const guarded = (el: ReactNode) => <Guard me={me} allow={surveysItem.visible}>{el}</Guard>;
@@ -151,6 +153,9 @@ export function App() {
         {/* Raporlar (Adım 6) */}
         <Route path="raporlar" element={<Guard me={me} allow={reportItem.visible}><ReportsPage /></Guard>} />
         <Route path="raporlar/:id" element={<Guard me={me} allow={reportItem.visible}><ReportPage /></Guard>} />
+        {/* Aksiyonlar (Faz 6): aynı sayfa, :id detay çekmecesini açar (e-posta bağlantısı) */}
+        <Route path="aksiyonlar" element={<Guard me={me} allow={actionItem.visible}><ActionsPage me={me} /></Guard>} />
+        <Route path="aksiyonlar/:id" element={<Guard me={me} allow={actionItem.visible}><ActionsPage me={me} /></Guard>} />
         {/* Kişiler ve Gruplar (Adım 7) */}
         {/* Kişi listesi people.manage ister; yalnız grup yetkisi olan kullanıcı Gruplar sekmesine düşer */}
         <Route path="kisiler" element={can(me, 'people.manage')

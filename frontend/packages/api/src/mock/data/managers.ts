@@ -31,12 +31,12 @@ export const SENSITIVE = new Set<Permission>(CATALOG.groups.flatMap((g) => g.per
 export type StoredPackage = Omit<RolePackage, 'userCount'>;
 
 const IK: Permission[] = ['survey.create', 'template.save', 'survey.import', 'dispatch.send', 'automation.manage', 'channel.sms',
-  'dispatch.named', 'customer.followup', 'report.view', 'report.export', 'report.rawComments', 'report.respondentList', 'report.questionRespondents', 'people.manage', 'people.import', 'groups.manage'];
+  'dispatch.named', 'customer.followup', 'report.view', 'report.export', 'report.rawComments', 'report.respondentList', 'report.questionRespondents', 'action.view', 'action.manage', 'people.manage', 'people.import', 'groups.manage'];
 
 export const packages: StoredPackage[] = [
   { id: 'pkg-full', name: 'Tam yönetici', description: 'Anket, gönderim, rapor ve rehberin tamamı. Hassas izinler dahil değil.', builtIn: true,
     permissions: ALL_PERMS.filter((p) => !SENSITIVE.has(p)) },
-  { id: 'pkg-report', name: 'Yalnız rapor', description: 'Kendisiyle paylaşılan raporları görür ve Excel alır.', builtIn: true, permissions: ['report.view', 'report.export'] },
+  { id: 'pkg-report', name: 'Yalnız rapor', description: 'Kendisiyle paylaşılan raporları görür ve Excel alır; aksiyonları görür.', builtIn: true, permissions: ['report.view', 'report.export', 'action.view'] },
   { id: 'pkg-dealer', name: 'Bayi sorumlusu', description: 'Bölgesindeki bayilere SMS ile gönderim yapar, rehberini yönetir.', builtIn: true,
     permissions: ['survey.create', 'dispatch.send', 'channel.sms', 'report.view', 'people.manage', 'groups.manage'] },
   { id: 'pkg-ik', name: 'Anket yöneticisi (İK)', description: 'İK ekibi için: anket, gönderim, otomatik gönderim ve rapor.', builtIn: false, permissions: IK },
