@@ -119,7 +119,8 @@ export const wavesApi = {
   deliveries: (id: string) => apiFetch<DeliveryRow[]>(`/waves/${id}/deliveries`),
   /** Gönderilmemiş mesajlar iptal edilir */
   stop: (id: string) => apiFetch<void>(`/waves/${id}/stop`, { method: 'POST' }),
-  extend: (id: string, endAt: string) => apiFetch<void>(`/waves/${id}/extend`, { method: 'POST', body: { endAt } }),
+  /** notify: doldurmayanlara SMS (yalnız isimli; hatırlatma hakkından sayılmaz — Faz 5 / 5.8) */
+  extend: (id: string, endAt: string, notify = false) => apiFetch<void>(`/waves/${id}/extend`, { method: 'POST', body: { endAt, notify } }),
   /** Yalnız isimli: doldurmayanlara ek hatırlatma */
   remindNow: (id: string) => apiFetch<{ sent: number }>(`/waves/${id}/remind`, { method: 'POST' }),
   retryFailed: (id: string, personIds: string[]) =>

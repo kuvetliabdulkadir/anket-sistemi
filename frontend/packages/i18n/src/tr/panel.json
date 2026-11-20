@@ -198,7 +198,9 @@
       "current": "Şu anki son gün: {date}",
       "label": "Yeni son gün",
       "error": "Yeni tarih şu anki son günden sonra olmalı.",
-      "ok": "Uzat"
+      "ok": "Uzat",
+      "notify": "Henüz doldurmayanlara SMS ile bildir",
+      "notifyHint": "Yeni son tarihle tek bir hatırlatma gider; hatırlatma hakkından sayılmaz."
     },
     "toast": {
       "duplicated": "Kopya oluşturuldu: {title}",

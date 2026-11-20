@@ -62,7 +62,8 @@ export const surveyListApi = {
   /** Taslağı siler: kalıcı değil, pasife alınır (saklama süresi dolunca silinir) */
   remove: (id: string) => apiFetch<void>(`/surveys/${id}`, { method: 'DELETE' }),
   /** Aktif gönderimin son gününü uzatır */
-  extend: (id: string, deadline: string) => apiFetch<void>(`/surveys/${id}/extend`, { method: 'POST', body: { deadline } }),
+  /** notify: isimli gönderimlerde doldurmayanlara SMS (hatırlatma hakkından sayılmaz — Faz 5 / 5.8) */
+  extend: (id: string, deadline: string, notify = false) => apiFetch<void>(`/surveys/${id}/extend`, { method: 'POST', body: { deadline, notify } }),
   /** Aktif anketi erken bitirir (yeni cevap alınmaz) */
   close: (id: string) => apiFetch<void>(`/surveys/${id}/close`, { method: 'POST' }),
   /** Planlı gönderimleri iptal eder (taslağa döner); anket YAYINDA kalır (Faz 3, K4) */

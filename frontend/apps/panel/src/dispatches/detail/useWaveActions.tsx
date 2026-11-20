@@ -32,7 +32,7 @@ export function useWaveActions(w: WaveDetail | undefined) {
   };
 
   const stop = useMutation({ mutationFn: () => wavesApi.stop(w!.id), onSuccess: () => done(t('wave.toast.stopped')), onError: fail });
-  const extend = useMutation({ mutationFn: (endAt: string) => wavesApi.extend(w!.id, endAt), onSuccess: () => done(t('wave.toast.extended')), onError: fail });
+  const extend = useMutation({ mutationFn: ({ endAt, notify }: { endAt: string; notify: boolean }) => wavesApi.extend(w!.id, endAt, notify), onSuccess: () => done(t('wave.toast.extended')), onError: fail });
   const remind = useMutation({ mutationFn: () => wavesApi.remindNow(w!.id), onSuccess: ({ sent }) => done(t('wave.toast.reminded', { count: sent })), onError: fail });
   const cancel = useMutation({
     mutationFn: () => wavesApi.cancel(w!.id),
@@ -60,7 +60,7 @@ export function useWaveActions(w: WaveDetail | undefined) {
         busy={remind.isPending} onOk={() => remind.mutate()} onClose={() => setDialog(null)} />
       <ConfirmDialog open={dialog === 'cancel'} title={t('wave.confirm.cancelTitle')} text={t('wave.confirm.cancelText')} okLabel={t('wave.actions.cancel')}
         danger busy={cancel.isPending} onOk={() => cancel.mutate()} onClose={() => setDialog(null)} />
-      <ExtendDialog open={dialog === 'extend'} current={w.endAt} busy={extend.isPending} onOk={(iso) => extend.mutate(iso)} onClose={() => setDialog(null)} />
+      <ExtendDialog open={dialog === 'extend'} current={w.endAt} busy={extend.isPending} canNotify={w.privacy === 'named'} onOk={(iso, notify) => extend.mutate({ endAt: iso, notify })} onClose={() => setDialog(null)} />
     </>
   );
 

@@ -1,4 +1,5 @@
 // Satır eylemlerinin pencereleri: onay (sil, erken bitir, iptal, hatırlat) ve süre uzatma.
+// Uzatmada isimli gönderimde "doldurmayanlara SMS ile bildir" kutusu (Faz 5 / 5.8, varsayılan işaretli).
 import { useState } from 'react';
 import { formatDate, useTranslation } from '@anket/i18n';
 import { Button, Field, Modal } from '@anket/ui';
@@ -43,17 +44,20 @@ interface ExtendProps {
   open: boolean;
   current: string | null; // şu anki son gün
   busy: boolean;
-  onOk: (deadlineIso: string) => void;
+  /** İsimli gönderim: doldurmayanlara bildirim sorulur (anonimde hatırlatma yok) */
+  canNotify?: boolean;
+  onOk: (deadlineIso: string, notify: boolean) => void;
   onClose: () => void;
 }
 
-export function ExtendDialog({ open, current, busy, onOk, onClose }: ExtendProps) {
+export function ExtendDialog({ open, current, busy, canNotify, onOk, onClose }: ExtendProps) {
   const { t } = useTranslation('panel');
   const base = current ? new Date(current) : new Date();
   const min = new Date(Math.max(base.getTime(), Date.now()) + 86400000);
   const [value, setValue] = useState('');
   const [wasOpen, setWasOpen] = useState(false);
   const [error, setError] = useState(false);
+  const [notify, setNotify] = useState(true);
 
   // Her açılışta önerilen değer: şu anki son günden 7 gün sonrası
   if (open !== wasOpen) {
@@ -61,13 +65,14 @@ export function ExtendDialog({ open, current, busy, onOk, onClose }: ExtendProps
     if (open) {
       setValue(toDateInput(new Date(base.getTime() + 7 * 86400000)));
       setError(false);
+      setNotify(true);
     }
   }
 
   function submit() {
     const picked = new Date(`${value}T23:59:00`);
     if (!value || Number.isNaN(picked.getTime()) || picked <= base) return setError(true);
-    onOk(picked.toISOString());
+    onOk(picked.toISOString(), !!canNotify && notify);
   }
 
   return (
@@ -98,6 +103,12 @@ export function ExtendDialog({ open, current, busy, onOk, onClose }: ExtendProps
           }}
         />
       </Field>
+      {canNotify && (
+        <label className="wz-check">
+          <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
+          <span>{t('surveys.extend.notify')}<br /><small className="muted">{t('surveys.extend.notifyHint')}</small></span>
+        </label>
+      )}
     </Modal>
   );
 }

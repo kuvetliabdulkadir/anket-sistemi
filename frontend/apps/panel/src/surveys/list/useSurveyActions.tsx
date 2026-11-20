@@ -156,7 +156,8 @@ export function useSurveyActions() {
         open={d?.kind === 'extend'}
         current={d?.s.deadline ?? null}
         busy={run.isPending}
-        onOk={(deadline) => d && act(async () => (await surveyListApi.extend(d.s.id, deadline), t('surveys.toast.extended')))}
+        canNotify={d?.s.privacy === 'named'}
+        onOk={(deadline, notify) => d && act(async () => (await surveyListApi.extend(d.s.id, deadline, notify), t('surveys.toast.extended')))}
         onClose={close}
       />
       <SaveTemplateModal
