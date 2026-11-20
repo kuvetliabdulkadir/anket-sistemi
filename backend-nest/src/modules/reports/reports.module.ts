@@ -9,15 +9,23 @@
 //   repositories/report-list.repository.ts rapor listesi SQL'i: sahiplik + kapsam (K8)
 //   repositories/report-summary.repository.ts özet SQL'i + "rapor görüntülendi" kaydı
 //   services/release.service.ts            dağıtımın çağrıldığı üç yer (doldurma, zamanlayıcı, rapor)
-//   services/reports.service.ts            rapor uçlarının iş kuralları
+//   lib/question-meta.ts                   soru kartı üst bilgisi: sürümler arası birleştirme, ölçek etiketleri — saf, testli
+//   lib/question-results.ts                soru tipine göre toplu sonuç, eşik, sayıda uç kırpma — saf, testli
+//   repositories/report-questions.repository.ts sorular sekmesi SQL'i + "Diğer" metinleri
+//   services/report-context.service.ts     her rapor ucunun ortak başı: erişim, dağıtım, seçim, eşik, kilit
+//   services/report-questions.service.ts   sorular sekmesi (questions, other)
+//   services/reports.service.ts            liste ve özet
 //   controllers/reports.controller.ts      /reports …
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
 import { ReportsController } from './controllers/reports.controller.js';
 import { ReleaseRepository } from './repositories/release.repository.js';
 import { ReportListRepository } from './repositories/report-list.repository.js';
+import { ReportQuestionsRepository } from './repositories/report-questions.repository.js';
 import { ReportSummaryRepository } from './repositories/report-summary.repository.js';
 import { ReleaseService } from './services/release.service.js';
+import { ReportContextService } from './services/report-context.service.js';
+import { ReportQuestionsService } from './services/report-questions.service.js';
 import { ReportsService } from './services/reports.service.js';
 
 @Module({
@@ -28,6 +36,9 @@ import { ReportsService } from './services/reports.service.js';
     ReleaseService,
     ReportListRepository,
     ReportSummaryRepository,
+    ReportQuestionsRepository,
+    ReportContextService,
+    ReportQuestionsService,
     ReportsService,
   ],
   exports: [ReleaseService],

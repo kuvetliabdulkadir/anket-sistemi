@@ -1,0 +1,101 @@
+// Sorular sekmesinin SQL'i (Faz 4 / 4.4). Kapsam ve görünürlük özetle aynı: yalnız görünür
+// (release_no dolu), test olmayan ve kapsamdaki cevaplar.
+import { Inject, Injectable } from '@nestjs/common';
+import { sql, type RawBuilder } from 'kysely';
+import { DATABASE } from '../../../db/db.module.js';
+import type { Database } from '../../../db/kysely.js';
+import { kapsamSql } from '../../auth/lib/scope-sql.js';
+import type { SoruSatiri } from '../lib/question-meta.js';
+import type { CevapParcasi } from '../lib/question-results.js';
+import type { KapsamKosulu } from './report-summary.repository.js';
+
+const gorunurler = (
+  dalgalar: string[],
+  k: KapsamKosulu,
+): RawBuilder<unknown> => sql`
+  r.wave_id = ANY(${dalgalar}::bigint[]) AND NOT r.is_test AND r.release_no IS NOT NULL
+  AND ${k.tumu ? sql`TRUE` : kapsamSql(k.scope, 'r.unit_path')}`;
+
+/** Editör kimliği; elle yazılmış eski sorularda yoksa soy kimliği. */
+const SORU_KIMLIGI = sql`COALESCE(q.settings->>'id', q.lineage_id::text)`;
+
+@Injectable()
+export class ReportQuestionsRepository {
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  /** Seçili gönderimlerin sürümlerindeki sorular; seçenek ve matris satırlarıyla. */
+  async sorular(dalgalar: string[]): Promise<SoruSatiri[]> {
+    const { rows } = await sql<SoruSatiri>`
+      SELECT ${SORU_KIMLIGI} AS id, q.lineage_id::text AS lineage, q.version_id::text AS "versionId",
+             q.type::text AS type, q.text, sec.title AS section,
+             (COALESCE(sec.sort, 0) * 1000 + q.sort)::int AS sort, q.reverse, q.settings,
+             COALESCE((SELECT json_agg(json_build_object('value', o.value, 'label', o.label, 'isOther', o.is_other)
+                                ORDER BY o.sort) FROM survey.question_options o WHERE o.question_id = q.id), '[]') AS options,
+             COALESCE((SELECT json_agg(json_build_object('key', m.row_key, 'label', m.label) ORDER BY m.sort)
+                         FROM survey.matrix_rows m WHERE m.question_id = q.id), '[]') AS rows,
+             EXISTS (SELECT 1 FROM survey.logic_rules l WHERE l.target_question_id = q.id) AS conditional
+        FROM survey.questions q
+        LEFT JOIN survey.sections sec ON sec.id = q.section_id
+       WHERE q.version_id IN (SELECT DISTINCT version_id FROM dist.waves WHERE id = ANY(${dalgalar}::bigint[]))
+    `.execute(this.db);
+    return rows;
+  }
+
+  /** Sürüm başına görünür cevap sayısı (atlanan hesabı). */
+  async surumSayilari(
+    dalgalar: string[],
+    k: KapsamKosulu,
+  ): Promise<Map<string, number>> {
+    const { rows } = await sql<{ v: string; n: number }>`
+      SELECT r.version_id::text AS v, count(*)::int AS n FROM resp.responses r
+       WHERE ${gorunurler(dalgalar, k)} GROUP BY 1
+    `.execute(this.db);
+    return new Map(rows.map((x) => [x.v, x.n]));
+  }
+
+  /** Görünür cevapların soru satırları; seçenek ve matris satırı editör kimliğine çevrilmiş. */
+  async parcalar(dalgalar: string[], k: KapsamKosulu): Promise<CevapParcasi[]> {
+    const { rows } = await sql<CevapParcasi>`
+      SELECT q.lineage_id::text AS lineage, a.response_id::text AS "responseId", o.value AS option,
+             m.row_key AS row, a.value_num::float AS num, a.value_date::text AS date
+        FROM resp.answers a
+        JOIN resp.responses r ON r.id = a.response_id
+        JOIN survey.questions q ON q.id = a.question_id
+        LEFT JOIN survey.question_options o ON o.id = a.option_id
+        LEFT JOIN survey.matrix_rows m ON m.id = a.row_id
+       WHERE ${gorunurler(dalgalar, k)}
+    `.execute(this.db);
+    return rows;
+  }
+
+  /**
+   * Bir sorunun cevaplayan sayısı ve "Diğer" metinleri (maskeli). Sıra veritabanından gelmez;
+   * servis alfabetik dizer (cevap zamanı belli olmasın).
+   */
+  async diger(
+    dalgalar: string[],
+    k: KapsamKosulu,
+    soruId: string,
+  ): Promise<{ cevaplayan: number; metinler: string[] }> {
+    const soru = sql`q.version_id IN (SELECT DISTINCT version_id FROM dist.waves WHERE id = ANY(${dalgalar}::bigint[]))
+                     AND ${SORU_KIMLIGI} = ${soruId}`;
+    const sayi = await sql<{ n: number }>`
+      SELECT count(DISTINCT a.response_id)::int AS n
+        FROM resp.answers a JOIN resp.responses r ON r.id = a.response_id
+        JOIN survey.questions q ON q.id = a.question_id
+       WHERE ${soru} AND ${gorunurler(dalgalar, k)}
+    `.execute(this.db);
+    const metin = await sql<{ t: string }>`
+      SELECT c.text_masked AS t
+        FROM resp.answers a JOIN resp.responses r ON r.id = a.response_id
+        JOIN survey.questions q ON q.id = a.question_id
+        JOIN survey.question_options o ON o.id = a.option_id AND o.is_other
+        JOIN resp.comments c ON c.id = a.comment_id
+       WHERE ${soru} AND ${gorunurler(dalgalar, k)}
+    `.execute(this.db);
+    return {
+      cevaplayan: sayi.rows[0]?.n ?? 0,
+      metinler: metin.rows.map((x) => x.t),
+    };
+  }
+}

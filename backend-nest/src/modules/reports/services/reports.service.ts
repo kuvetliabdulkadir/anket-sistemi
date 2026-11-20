@@ -1,22 +1,10 @@
-// Rapor uçlarının iş kuralları (Faz 4). 4.3a: liste; 4.3b: özet.
-import { HttpStatus, Injectable } from '@nestjs/common';
-import { ApiError } from '../../../common/http/api-error.js';
+// Rapor uçlarının iş kuralları (Faz 4). 4.3a: liste; 4.3b: özet. Sorular: report-questions.service.
+import { Injectable } from '@nestjs/common';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
 import type { ReportListQueryDto } from '../dto/report-query.dto.js';
-import {
-  esikUygulanir,
-  raporEsigi,
-  raporKilitli,
-  sonrakiPartiyeKalan,
-} from '../lib/privacy-rules.js';
-import {
-  kaynaklar,
-  oncekiKaynak,
-  seciciAcik,
-  secim,
-  type Kaynak,
-} from '../lib/report-sources.js';
+import { raporEsigi, sonrakiPartiyeKalan } from '../lib/privacy-rules.js';
+import { oncekiKaynak, type Kaynak } from '../lib/report-sources.js';
 import {
   boyutlar,
   gunluk,
@@ -37,12 +25,9 @@ import {
   type KapsamKosulu,
 } from '../repositories/report-summary.repository.js';
 import { ReleaseService } from './release.service.js';
+import { ReportContextService } from './report-context.service.js';
 
 const DONEM_GUN: Record<string, number> = { '30d': 30, '90d': 90, year: 365 };
-
-export const reportErrors = {
-  notFound: () => new ApiError(HttpStatus.NOT_FOUND, 'REPORT_NOT_FOUND'),
-};
 
 /** KPI değeri + önceki gönderimdeki karşılığı. */
 const kv = (deger: number | null, onceki: number | null | undefined) =>
@@ -55,6 +40,7 @@ export class ReportsService {
     private readonly listRepo: ReportListRepository,
     private readonly repo: ReportSummaryRepository,
     private readonly release: ReleaseService,
+    private readonly ctx: ReportContextService,
   ) {}
 
   /** Durum verilmezse arşiv gizli (sözleşme). */
@@ -81,44 +67,28 @@ export class ReportsService {
     return { items: satirlar.map((r) => listeOgesi(r, simdi)) };
   }
 
-  /**
-   * Rapor özeti. Sıra: erişim (yoksa 404) → bekleyen partiler dağıtılır (elle kapatılan anket
-   * zamanlayıcıyı beklemesin) → kaynaklar → seçim → eşik ve kilit → hesaplar → görüntüleme kaydı.
-   */
+  /** Rapor özeti. Bağlam (erişim, dağıtım, seçim, kilit) ortak servisten. */
   async summary(
     user: SessionUser,
     anketId: string,
     istenen: string | null,
     ip: string | null,
   ) {
-    if (!/^\d{1,18}$/.test(anketId)) throw reportErrors.notFound();
-    const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
-    const anket = await this.repo.access(
-      user.tenantId,
-      anketId,
-      user.userId,
-      yetki.scope,
-    );
-    if (!anket) throw reportErrors.notFound();
-    await this.release.release(anketId);
-
-    const k: KapsamKosulu = {
-      tumu: anket.sahip || yetki.scope.unlimited,
-      scope: yetki.scope,
-    };
-    const ks = kaynaklar(await this.repo.waves(anketId, k));
-    if (!ks.length) throw reportErrors.notFound();
-
-    const izin = (p: string) => yetki.permissions.includes(p);
-    const anonim = anket.privacy !== 'named';
-    const acik = seciciAcik(ks, anonim);
-    const { secili, waveId } = secim(ks, istenen, acik);
-    const top = (f: (x: Kaynak) => number) =>
-      secili.reduce((n, x) => n + f(x), 0);
-
-    const esik = raporEsigi(secili.flatMap((x) => x.minGroups));
-    const gorunur = top((x) => x.gorunur);
-    const locked = raporKilitli({ anonim, gorunur, esik });
+    const b = await this.ctx.baglam(user, anketId, istenen);
+    const {
+      anket,
+      k,
+      ks,
+      secili,
+      waveId,
+      acik,
+      anonim,
+      esik,
+      gorunur,
+      locked,
+      izin,
+      top,
+    } = b;
     const kapali = ['closed', 'archived'].includes(anket.state);
 
     const govde = {
@@ -128,12 +98,7 @@ export class ReportsService {
       privacy: anonim ? ('anonymous' as const) : ('named' as const),
       status: DURUM[anket.state] ?? 'active',
       // İsimlide eşik bakan kişinin iznine bağlı (K5); 0 = gizleme yok
-      threshold: esikUygulanir({
-        anonim,
-        kisiDokumuIzni: izin('report.respondentList'),
-      })
-        ? esik
-        : 0,
+      threshold: b.gosterimEsigi,
       waves: ks.map((x) => ({ id: x.id, name: x.name, selectable: acik })),
       waveId,
       locked,

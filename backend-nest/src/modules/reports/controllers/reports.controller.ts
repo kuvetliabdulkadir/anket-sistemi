@@ -14,13 +14,17 @@ import {
   ReportListQueryDto,
   ReportWaveQueryDto,
 } from '../dto/report-query.dto.js';
+import { ReportQuestionsService } from '../services/report-questions.service.js';
 import { ReportsService } from '../services/reports.service.js';
 
 @Controller('reports')
 @UseGuards(SessionGuard, PermissionGuard)
 @ApiTags('Raporlar')
 export class ReportsController {
-  constructor(private readonly service: ReportsService) {}
+  constructor(
+    private readonly service: ReportsService,
+    private readonly sorular: ReportQuestionsService,
+  ) {}
 
   @Get()
   @RequirePermission('report.view')
@@ -37,5 +41,26 @@ export class ReportsController {
     @Req() req: Request,
   ) {
     return this.service.summary(user, id, q.wave ?? null, istekIp(req));
+  }
+
+  @Get(':id/questions')
+  @RequirePermission('report.view')
+  questions(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Query() q: ReportWaveQueryDto,
+  ) {
+    return this.sorular.questions(user, id, q.wave ?? null);
+  }
+
+  @Get(':id/questions/:qid/other')
+  @RequirePermission('report.view')
+  other(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Param('qid') qid: string,
+    @Query() q: ReportWaveQueryDto,
+  ) {
+    return this.sorular.other(user, id, qid, q.wave ?? null);
   }
 }
