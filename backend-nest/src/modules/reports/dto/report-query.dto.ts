@@ -47,3 +47,17 @@ export class CommentQueryDto extends ReportWaveQueryDto {
 export class RawCommentDto {
   @IsOptional() @IsString() @MaxLength(GEREKCE_SINIRI) justification?: string;
 }
+
+/** Kişi/soru dökümü: gerekçe her istekte (K6). */
+export class GerekceQueryDto extends ReportWaveQueryDto {
+  @IsOptional() @IsString() @MaxLength(GEREKCE_SINIRI) justification?: string;
+}
+
+export class RespondentQueryDto extends GerekceQueryDto {
+  @IsOptional() @IsString() @MaxLength(100) q?: string;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
+}
+
+export class RespondentTableQueryDto extends GerekceQueryDto {
+  @IsOptional() @IsIn(['1']) raw?: string;
+}

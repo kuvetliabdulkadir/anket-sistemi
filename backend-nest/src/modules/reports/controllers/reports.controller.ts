@@ -23,13 +23,17 @@ import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import {
   BreakdownQueryDto,
   CommentQueryDto,
+  GerekceQueryDto,
   RawCommentDto,
+  RespondentQueryDto,
+  RespondentTableQueryDto,
   ReportListQueryDto,
   ReportWaveQueryDto,
 } from '../dto/report-query.dto.js';
 import { ReportBreakdownService } from '../services/report-breakdown.service.js';
 import { ReportCommentsService } from '../services/report-comments.service.js';
 import { ReportQuestionsService } from '../services/report-questions.service.js';
+import { ReportRespondentsService } from '../services/report-respondents.service.js';
 import { ReportsService } from '../services/reports.service.js';
 
 @Controller('reports')
@@ -41,6 +45,7 @@ export class ReportsController {
     private readonly sorular: ReportQuestionsService,
     private readonly kirilim: ReportBreakdownService,
     private readonly yorumlar: ReportCommentsService,
+    private readonly dokum: ReportRespondentsService,
   ) {}
 
   @Get()
@@ -115,5 +120,52 @@ export class ReportsController {
     @Req() req: Request,
   ) {
     return this.yorumlar.raw(user, id, cid, dto.justification, istekIp(req));
+  }
+
+  // Kişi ve soru dökümü (yalnız isimli): izin + 2FA + gerekçe + kod kapısı serviste (K6)
+  @Get(':id/respondents')
+  @RequirePermission('report.view')
+  respondents(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Query() q: RespondentQueryDto,
+    @Req() req: Request,
+  ) {
+    return this.dokum.list(user, id, q, istekIp(req));
+  }
+
+  @Get(':id/respondent-table')
+  @RequirePermission('report.view')
+  respondentTable(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Query() q: RespondentTableQueryDto,
+    @Req() req: Request,
+  ) {
+    return this.dokum.table(user, id, q, istekIp(req));
+  }
+
+  @Get(':id/respondents/:rid')
+  @RequirePermission('report.view')
+  respondent(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Param('rid') rid: string,
+    @Query() q: GerekceQueryDto,
+    @Req() req: Request,
+  ) {
+    return this.dokum.detail(user, id, rid, q.justification, istekIp(req));
+  }
+
+  @Get(':id/questions/:qid/respondents')
+  @RequirePermission('report.view')
+  questionRespondents(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Param('qid') qid: string,
+    @Query() q: GerekceQueryDto,
+    @Req() req: Request,
+  ) {
+    return this.dokum.question(user, id, qid, q, istekIp(req));
   }
 }

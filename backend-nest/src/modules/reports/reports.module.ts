@@ -21,6 +21,9 @@
 //   repositories/report-comments.repository.ts yorum SQL'i (maskeli liste, şifreli asıllar)
 //   services/raw-gate.service.ts           ham içerik kapısı: izin → 2FA → gerekçe → kod → kayıt (K6)
 //   services/report-comments.service.ts    yorumlar sekmesi (liste, ham liste, tek ham yorum)
+//   lib/respondent-lines.ts                döküm: cevabı okunur satıra çevirme, soru grupları — saf, testli
+//   repositories/report-respondents.repository.ts isimli cevaplar + soru satırları
+//   services/report-respondents.service.ts kişi/soru dökümü (yalnız isimli, K6 kapısıyla)
 //   services/reports.service.ts            liste ve özet
 //   controllers/reports.controller.ts      /reports …
 import { Module } from '@nestjs/common';
@@ -28,12 +31,14 @@ import { AuthModule } from '../auth/auth.module.js';
 import { ReportsController } from './controllers/reports.controller.js';
 import { ReleaseRepository } from './repositories/release.repository.js';
 import { ReportListRepository } from './repositories/report-list.repository.js';
+import { ReportRespondentsRepository } from './repositories/report-respondents.repository.js';
 import { ReportCommentsRepository } from './repositories/report-comments.repository.js';
 import { ReportBreakdownRepository } from './repositories/report-breakdown.repository.js';
 import { ReportQuestionsRepository } from './repositories/report-questions.repository.js';
 import { ReportSummaryRepository } from './repositories/report-summary.repository.js';
 import { ReleaseService } from './services/release.service.js';
 import { RawGateService } from './services/raw-gate.service.js';
+import { ReportRespondentsService } from './services/report-respondents.service.js';
 import { ReportCommentsService } from './services/report-comments.service.js';
 import { ReportBreakdownService } from './services/report-breakdown.service.js';
 import { ReportContextService } from './services/report-context.service.js';
@@ -56,6 +61,8 @@ import { ReportsService } from './services/reports.service.js';
     ReportCommentsRepository,
     RawGateService,
     ReportCommentsService,
+    ReportRespondentsRepository,
+    ReportRespondentsService,
     ReportsService,
   ],
   exports: [ReleaseService],

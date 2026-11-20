@@ -25,6 +25,20 @@ export interface SoruMeta extends Omit<SoruSatiri, 'versionId' | 'settings'> {
   points: number;
   unit: string;
   labels: string[];
+  /** yalnız açıkça yazılmış değer etiketleri (döküm satırında "4 — İyi") */
+  valueLabels: string[] | null;
+  /** çoklu metin alanları */
+  fields: { id: string; label: string }[];
+}
+
+/** settings.fields → {id, label}; biçimi bozuk alanlar atlanır. */
+function alanlar(v: unknown): { id: string; label: string }[] {
+  if (!Array.isArray(v)) return [];
+  return v.flatMap((f: { id?: unknown; label?: unknown }) =>
+    typeof f?.id === 'string' && typeof f?.label === 'string'
+      ? [{ id: f.id, label: f.label }]
+      : [],
+  );
 }
 
 const metinDizisi = (v: unknown): string[] | null =>
@@ -81,6 +95,8 @@ export function soruBirlestir(satirlar: SoruSatiri[]): SoruMeta[] {
         points: nokta,
         unit: typeof settings.unit === 'string' ? settings.unit : '',
         labels: etiketler(settings, nokta),
+        valueLabels: metinDizisi(settings.valueLabels),
+        fields: alanlar(settings.fields),
       } satisfies SoruMeta,
       surum: BigInt(enYeni.versionId),
     };

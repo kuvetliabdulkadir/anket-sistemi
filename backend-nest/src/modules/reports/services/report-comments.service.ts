@@ -48,7 +48,7 @@ export class ReportCommentsService {
   }
 
   /** Şifreli metni açar; açılamazsa (anahtar değişmiş) maskeli metin kalır. */
-  private async hamlar(ids: string[]): Promise<Map<string, string>> {
+  async hamlar(ids: string[]): Promise<Map<string, string>> {
     const ct = await this.repo.sifreliler(ids);
     const out = new Map<string, string>();
     for (const [id, paket] of ct) {
