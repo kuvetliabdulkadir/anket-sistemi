@@ -96,9 +96,26 @@ export class ChannelAccountService {
     settings: Record<string, unknown>;
     secret: string;
     userId: string;
+    /** Gizli değeri olmayan sürücü (sahte): boş değer şifreli boş metin olarak yazılır. */
+    gizliSerbest?: boolean;
   }): Promise<HesapGorunumu> {
     const gizli = v.secret.trim();
     const mevcut = await this.repo.bul(v.tenantId, v.kanal);
+    if (
+      v.gizliSerbest &&
+      !gizli &&
+      (!mevcut || mevcut.provider !== v.provider)
+    ) {
+      await this.repo.yaz({
+        tenantId: v.tenantId,
+        kanal: v.kanal,
+        provider: v.provider,
+        settings: v.settings,
+        sifreli: { enc: encrypt('', this.key()), last4: null },
+        userId: v.userId,
+      });
+      return (await this.gorunumu(v.tenantId, v.kanal))!;
+    }
     if (!gizli && (!mevcut || mevcut.provider !== v.provider)) {
       throw new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', {
         secret: 'required',

@@ -26,6 +26,8 @@ export class SmsSendError extends Error {
   constructor(
     readonly reason: SmsHataNedeni,
     readonly retryable: boolean,
+    /** Ayarlar ekranına gösterilecek ayrıntı (AUTH_FAILED, NO_BALANCE …); yoksa sebepten türetilir. */
+    readonly code?: string,
   ) {
     super(`SMS gönderilemedi: ${reason}`);
   }

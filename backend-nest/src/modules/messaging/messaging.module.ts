@@ -12,6 +12,7 @@
 //   repositories/message-queue.repository  kuyruk SQL'i
 //   services/channel-account.service.ts    kanal hesapları: şifreli sağlayıcı bilgileri (Faz 5, K2)
 //   repositories/channel-account.repository  kanal hesabı SQL'i (göç 045)
+//   services/sms-driver.builder.ts         hesaptan (ya da .env'den) sürücü kurma + bakiye (5.2)
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PeopleModule } from '../people/people.module.js';
@@ -19,6 +20,7 @@ import { SMS_DRIVER } from './messaging.types.js';
 import { ChannelAccountRepository } from './repositories/channel-account.repository.js';
 import { MessageQueueRepository } from './repositories/message-queue.repository.js';
 import { ChannelAccountService } from './services/channel-account.service.js';
+import { SmsDriverBuilder } from './services/sms-driver.builder.js';
 import { InviteTokenService } from './services/invite-token.service.js';
 import { MessageWorkerService } from './services/message-worker.service.js';
 import { smsDriverFactory } from './services/sms-driver.factory.js';
@@ -29,6 +31,7 @@ import { smsDriverFactory } from './services/sms-driver.factory.js';
     MessageQueueRepository,
     ChannelAccountRepository,
     ChannelAccountService,
+    SmsDriverBuilder,
     InviteTokenService,
     MessageWorkerService,
     // Sürücü ortamdan seçilir (SMS_PROVIDER): sahte ya da İleti Merkezi.
@@ -42,6 +45,7 @@ import { smsDriverFactory } from './services/sms-driver.factory.js';
     InviteTokenService,
     MessageWorkerService,
     ChannelAccountService,
+    SmsDriverBuilder,
     SMS_DRIVER,
   ],
 })

@@ -1,7 +1,19 @@
 // PUT /api/settings/general ve /api/settings/retention gövdeleri.
 // Karşılığı: frontend/packages/api/src/settings.ts
-import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
-import { ESIK_EN_AZ, ESIK_TAVANI } from '../../../common/security/privacy-limits.js';
+import {
+  IsIn,
+  IsInt,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import {
+  ESIK_EN_AZ,
+  ESIK_TAVANI,
+} from '../../../common/security/privacy-limits.js';
 
 export class GeneralDto {
   @IsString()
@@ -39,4 +51,20 @@ export class RetentionDto {
   @IsInt() @Min(1) @Max(10) surveys!: number;
   @IsInt() @Min(1) @Max(10) responses!: number;
   @IsInt() @Min(1) @Max(10) audit!: number;
+}
+
+/** PUT /api/settings/sms (Faz 5 / 5.2). Alan kuralları serviste (sözleşmedeki 422 alan kodları). */
+export class SmsDto {
+  @IsString() @MaxLength(40) driver!: string;
+  @IsString() @MaxLength(300) apiUrl!: string;
+  @IsString() @MaxLength(200) username!: string;
+  @IsString() @MaxLength(20) sender!: string;
+  @IsNumber() lowBalanceAt!: number;
+  /** Boşsa mevcut değer korunur. */
+  @IsString() @MaxLength(500) secret!: string;
+}
+
+/** POST /api/settings/sms/test */
+export class SmsTestDto {
+  @IsString() @MaxLength(30) phone!: string;
 }

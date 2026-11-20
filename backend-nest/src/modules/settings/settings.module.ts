@@ -1,7 +1,11 @@
 // Ayarlar modülü (Faz 1 kapanışı, madde 1.3.5).
-// Faz 1'de Genel, Saklama ve Mesaj şablonları sekmeleri; diğerleri kendi fazlarını bekliyor.
+// Faz 1'de Genel, Saklama ve Mesaj şablonları sekmeleri; Faz 5'te SMS (5.2).
+// SMS: controllers/sms-settings.controller.ts + services/sms-settings.service.ts (hesap ve sürücü messaging'de).
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
+import { MessagingModule } from '../messaging/messaging.module.js';
+import { SmsSettingsController } from './controllers/sms-settings.controller.js';
+import { SmsSettingsService } from './services/sms-settings.service.js';
 import { SettingsController } from './controllers/settings.controller.js';
 import { SettingsRepository } from './repositories/settings.repository.js';
 import { SettingsService } from './services/settings.service.js';
@@ -10,8 +14,14 @@ import { TemplatesRepository } from './repositories/templates.repository.js';
 import { TemplatesService } from './services/templates.service.js';
 
 @Module({
-  imports: [AuthModule],
-  controllers: [SettingsController, TemplatesController],
-  providers: [SettingsService, SettingsRepository, TemplatesService, TemplatesRepository],
+  imports: [AuthModule, MessagingModule],
+  controllers: [SettingsController, TemplatesController, SmsSettingsController],
+  providers: [
+    SettingsService,
+    SettingsRepository,
+    TemplatesService,
+    TemplatesRepository,
+    SmsSettingsService,
+  ],
 })
 export class SettingsModule {}

@@ -18,7 +18,7 @@ import {
   type SmsSonuc,
 } from '../messaging.types.js';
 
-const TABAN = 'https://api.iletimerkezi.com/v1';
+export const ILETIMERKEZI_TABAN = 'https://api.iletimerkezi.com/v1';
 const ZAMAN_ASIMI_MS = 10_000;
 
 export interface IletiMerkeziAyar {
@@ -27,6 +27,8 @@ export interface IletiMerkeziAyar {
   sender: string;
   iys: '0' | '1';
   iysList?: 'BIREYSEL' | 'TACIR';
+  /** API adresi (Ayarlar'dan; boşsa varsayılan). */
+  taban?: string;
 }
 
 interface Yanit {
@@ -39,6 +41,12 @@ interface Yanit {
 
 const GECICI = new Set([401, 402, 503]);
 const HATALI_NUMARA = new Set([452, 466]);
+/** Ayarlar ekranında gösterilen ayrıntı (tekrar denenir ama yönetici bilmeli). */
+export const ILETIMERKEZI_HATA_KODU: Record<number, string> = {
+  401: 'AUTH_FAILED',
+  402: 'NO_BALANCE',
+  503: 'PROVIDER_DOWN',
+};
 
 /** "+905551112233" → "905551112233" (API'nin beklediği biçim). */
 export function apiNumarasi(normalize: string): string {
@@ -60,7 +68,8 @@ export class IletiMerkeziDriver implements SmsDriver {
   ): Promise<Yanit> {
     let res: Response;
     try {
-      res = await this.fetchFn(`${TABAN}/${yol}/json`, {
+      const taban = (this.ayar.taban || ILETIMERKEZI_TABAN).replace(/\/+$/, '');
+      res = await this.fetchFn(`${taban}/${yol}/json`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -106,7 +115,8 @@ export class IletiMerkeziDriver implements SmsDriver {
       `Gönderilemedi (${kod}): ${y.response?.status?.message ?? 'yanıt yok'}`,
     );
     if (HATALI_NUMARA.has(kod)) throw new SmsSendError('invalid_number', false);
-    if (GECICI.has(kod) || !kod) throw new SmsSendError('temporary', true);
+    if (GECICI.has(kod) || !kod)
+      throw new SmsSendError('temporary', true, ILETIMERKEZI_HATA_KODU[kod]);
     throw new SmsSendError('operator_rejected', false);
   }
 
