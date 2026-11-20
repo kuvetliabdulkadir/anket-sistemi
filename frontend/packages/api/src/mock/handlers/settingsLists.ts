@@ -7,7 +7,7 @@ import type { CategoryAdmin, MessageTemplateBody } from '../../settings';
 import type { Category } from '../../surveys';
 import { record } from '../data/audit';
 import { fold, squash } from '../data/normalize';
-import { categories, messageTemplates, reportTags } from '../data/settings';
+import { categories, messageTemplates, reportTags, whatsapp } from '../data/settings';
 import { currentUser } from './panel';
 import { surveys } from './surveyStore';
 import { templates } from './templates';
@@ -29,8 +29,21 @@ function checkTemplate(b: MessageTemplateBody, id?: string) {
   if (!b.text.trim()) f.text = 'required';
   else if (!b.text.includes(need)) f.text = b.kind === 'takeover' ? 'noCode' : 'noLink';
   else if (b.text.length > 600) f.text = 'tooLong';
+  // WhatsApp (sunucu templates.service.ts, 5.10c): Meta şablon adı zorunlu, dil biçimi
+  if (b.channel === 'whatsapp') {
+    const ad = (b.waTemplateName ?? '').trim();
+    if (!ad) f.waTemplateName = 'required';
+    else if (!/^[a-z0-9_]{1,512}$/.test(ad)) f.waTemplateName = 'format';
+    if (!/^[a-z]{2}(_[A-Z]{2})?$/.test((b.waLang ?? '').trim() || 'tr')) f.waLang = 'format';
+  }
   return Object.keys(f).length ? f : null;
 }
+
+/** WhatsApp alanları: SMS'te null. Sahte API Meta'ya soramaz → onay "bekliyor" (Yenile'de WABA varsa onaylı). */
+const waAlanlari = (b: MessageTemplateBody) =>
+  b.channel === 'whatsapp'
+    ? { waTemplateName: (b.waTemplateName ?? '').trim(), waLang: (b.waLang ?? '').trim() || 'tr', waApproval: 'pending' as const }
+    : { waTemplateName: null, waLang: null, waApproval: null };
 
 function categoryRow(c: (typeof categories)[number]): CategoryAdmin {
   return {
@@ -94,7 +107,7 @@ export const messageTemplateHandlers = [
     const bad = checkTemplate(b);
     if (bad) return invalid(bad);
     const first = !messageTemplates.some((t) => t.kind === b.kind && t.channel === b.channel);
-    const t = { ...b, name: squash(b.name), text: b.text.trim(), id: `mt-${Date.now().toString(36)}`, isDefault: first, updatedAt: new Date().toISOString(), updatedBy: currentUser().name, ownerId: currentUser().id };
+    const t = { ...b, ...waAlanlari(b), name: squash(b.name), text: b.text.trim(), id: `mt-${Date.now().toString(36)}`, isDefault: first, updatedAt: new Date().toISOString(), updatedBy: currentUser().name, ownerId: currentUser().id };
     messageTemplates.push(t);
     record({ ...me(), category: 'setting', action: 'templateCreated', target: t.name });
     const { ownerId: _o, ...out } = t;
@@ -111,8 +124,18 @@ export const messageTemplateHandlers = [
     // Varsayılan şablonun türü değiştirilemez (türsüz varsayılan kalmasın)
     if (t.isDefault && b.kind !== t.kind) return conflict('TEMPLATE_DEFAULT');
     const d = [['text', t.text, b.text.trim()], ['name', t.name, squash(b.name)]].filter(([, x, y]) => x !== y).map(([field, before, after]) => ({ field, before, after }));
-    Object.assign(t, { ...b, name: squash(b.name), text: b.text.trim(), updatedAt: new Date().toISOString(), updatedBy: currentUser().name });
+    Object.assign(t, { ...b, ...waAlanlari(b), name: squash(b.name), text: b.text.trim(), updatedAt: new Date().toISOString(), updatedBy: currentUser().name });
     record({ ...me(), category: 'setting', action: 'templateChanged', target: t.name, diff: d });
+    const { ownerId: _o, ...out } = t;
+    return HttpResponse.json(out);
+  }),
+  http.post('/api/message-templates/:id/wa-status', async ({ params }) => {
+    await delay(400);
+    if (!canTemplates()) return forbidden();
+    const t = messageTemplates.find((x) => x.id === params.id);
+    if (!t) return notFound();
+    if (t.channel !== 'whatsapp') return invalid({ channel: 'whatsapp' });
+    if (whatsapp.wabaId) t.waApproval = 'approved';
     const { ownerId: _o, ...out } = t;
     return HttpResponse.json(out);
   }),
