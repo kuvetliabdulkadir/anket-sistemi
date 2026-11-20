@@ -27,6 +27,8 @@ export interface WaveSummary {
   startAt: string | null; // taslakta null
   endAt: string | null; // son gün
   updatedAt: string;
+  /** tekrarlayan gönderimin dönemi (Faz 6); adı zaten "… — 3. dönem" */
+  recurrence?: { id: string; periodNo: number } | null;
 }
 
 /* ---------- Liste ---------- */

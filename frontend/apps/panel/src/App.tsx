@@ -22,6 +22,7 @@ import { AutoListPage } from './dispatches/auto/AutoListPage';
 import { canAutomate } from './dispatches/auto/DispatchTabs';
 import { RuleDetailPage } from './dispatches/auto/detail/RuleDetailPage';
 import { RuleWizard } from './dispatches/auto/wizard/RuleWizard';
+import { RecurringPage } from './dispatches/recurring/RecurringPage';
 import { ActionsPage } from './actions/ActionsPage';
 import { ReportsPage } from './reports/list/ReportsPage';
 import { ReportPage } from './reports/report/ReportPage';
@@ -145,6 +146,9 @@ export function App() {
         <Route path="gonderimler" element={sender(<DispatchesPage me={me} />)} />
         <Route path="gonderimler/yeni" element={<Guard me={me} allow={(m) => can(m, 'dispatch.send')}><WizardPage me={me} /></Guard>} />
         <Route path="gonderimler/:id" element={sender(<WaveDetailPage />)} />
+        {/* Faz 6: tekrarlayan gönderimler (aynı sayfa, :id detay çekmecesi) */}
+        <Route path="gonderimler/tekrarlayan" element={<Guard me={me} allow={(m) => can(m, 'dispatch.send')}><RecurringPage me={me} /></Guard>} />
+        <Route path="gonderimler/tekrarlayan/:id" element={<Guard me={me} allow={(m) => can(m, 'dispatch.send')}><RecurringPage me={me} /></Guard>} />
         {/* Otomatik gönderimler: yönet + isimli gönderim yetkisi (her zaman isimli, K15-a) */}
         <Route path="gonderimler/otomatik" element={<Guard me={me} allow={canAutomate}><AutoListPage me={me} /></Guard>} />
         <Route path="gonderimler/otomatik/yeni" element={<Guard me={me} allow={canAutomate}><RuleWizard /></Guard>} />

@@ -1,6 +1,6 @@
 // Gönderim sihirbazının durumu: tek nesne, adımlar bunu okur/değiştirir. Taslak olarak aynen saklanır.
 // Doğrulama adım adım yapılır; son adımdaki engeller (eşik, ulaşılamayan) sunucuda da tekrar kontrol edilir.
-import type { AudiencePreview, AudienceSpec, Channel, PrivacyMode, WaveBody, WizardMeta, WizardSurvey } from '@anket/api';
+import type { AudiencePreview, AudienceSpec, Cadence, Channel, PrivacyMode, WaveBody, WizardMeta, WizardSurvey } from '@anket/api';
 
 export const STEPS = ['survey', 'audience', 'channel', 'schedule', 'review'] as const;
 export type StepKey = (typeof STEPS)[number];
@@ -20,7 +20,29 @@ export interface WizardState {
   singleDevice: boolean;
   takeover: 'sms' | 'none';
   ack: boolean; // anonimde "mod değiştirilemez" onayı
+  /** Tekrarla (Faz 6): açıksa gönderim yerine tekrarlama tanımı açılır. Eski taslakta yok → repeatOf() */
+  repeat?: Repeat;
   names: Record<string, string>; // seçilen/hariç tutulan kişilerin adları (yalnız ekranda; sunucuya gitmez)
+}
+
+export interface Repeat {
+  on: boolean;
+  cadence: Cadence;
+  everyWeeks: number;
+  /** bitiş: yok / tarihe kadar / N dönem */
+  end: 'none' | 'date' | 'count';
+  endsOn: string; // YYYY-MM-DD
+  maxRuns: number;
+}
+
+export const defaultRepeat = (): Repeat => ({ on: false, cadence: 'quarterly', everyWeeks: 4, end: 'none', endsOn: '', maxRuns: 4 });
+/** Eski taslaklarda tekrar alanı yok: varsayılanla oku */
+export const repeatOf = (s: WizardState): Repeat => s.repeat ?? defaultRepeat();
+
+/** İki dönem arasındaki en kısa gün (sunucudaki enKisaAralik ile aynı): açık kalma süresi bundan kısa olmalı */
+export function minInterval(r: Pick<Repeat, 'cadence' | 'everyWeeks'>): number {
+  if (r.cadence === 'weeks') return 7 * r.everyWeeks;
+  return { monthly: 28, quarterly: 89, semiannual: 181, yearly: 365 }[r.cadence];
 }
 
 export const emptyAudience = (): AudienceSpec => ({
@@ -45,7 +67,7 @@ export function initialState(meta: WizardMeta): WizardState {
     smsTemplateId: invite?.id ?? '', smsText: invite?.text ?? '',
     startMode: 'now', startAt: toLocalInput(tomorrow), endAt: '',
     reminder: { enabled: false, everyDays: 3, maxCount: 2, templateId: meta.templates.find((x) => x.kind === 'reminder')?.id ?? '' },
-    privacy: 'anonymous', singleDevice: true, takeover: 'sms', ack: false, names: {},
+    privacy: 'anonymous', singleDevice: true, takeover: 'sms', ack: false, names: {}, repeat: defaultRepeat(),
   };
 }
 
@@ -85,6 +107,15 @@ export function stepErrors(step: StepKey, s: WizardState, meta: WizardMeta, pv?:
     const start = s.startMode === 'later' ? Date.parse(s.startAt) : Date.now();
     if (s.startMode === 'later' && !(start > Date.now())) e.startAt = 'startPast';
     if (!s.endAt || !(Date.parse(s.endAt) > start)) e.endAt = 'endAfterStart';
+    // Tekrar: açık kalma süresi sıklıktan kısa, bitiş başlangıçtan sonra, dönem sayısı 2–120 (sunucu da denetler)
+    const r = repeatOf(s);
+    if (r.on && !e.endAt) {
+      const openDays = Math.ceil((Date.parse(s.endAt) - start) / 86400000);
+      if (r.cadence === 'weeks' && !(r.everyWeeks >= 1 && r.everyWeeks <= 26)) e.repeat = 'repeatWeeks';
+      else if (openDays >= minInterval(r)) e.endAt = 'repeatOverlap';
+      if (r.end === 'date' && !(r.endsOn && r.endsOn > new Date(start).toISOString().slice(0, 10))) e.repeatEnd = 'repeatEndDate';
+      if (r.end === 'count' && !(r.maxRuns >= 2 && r.maxRuns <= 120)) e.repeatEnd = 'repeatCount';
+    }
     if (s.privacy === 'named' && s.reminder.enabled && !(s.reminder.everyDays >= 1 && s.reminder.everyDays <= 14 && s.reminder.maxCount >= 1 && s.reminder.maxCount <= 3)) e.reminder = 'reminderRange'; // en çok 3 hatırlatma (veritabanı sınırı)
   }
   return e;
@@ -109,5 +140,17 @@ export function toBody(s: WizardState, draftId?: string): WaveBody {
     endAt: fromLocalInput(s.endAt),
     reminder: s.privacy === 'named' && s.reminder.enabled ? { everyDays: s.reminder.everyDays, maxCount: s.reminder.maxCount, templateId: s.reminder.templateId } : null,
     privacy: s.privacy, singleDevice: s.singleDevice, takeover: s.takeover, draftId,
+    recurrence: recurrenceOf(s),
+  };
+}
+
+function recurrenceOf(s: WizardState): WaveBody['recurrence'] {
+  const r = repeatOf(s);
+  if (!r.on) return null;
+  return {
+    cadence: r.cadence,
+    everyWeeks: r.cadence === 'weeks' ? r.everyWeeks : null,
+    endsOn: r.end === 'date' ? r.endsOn : null,
+    maxRuns: r.end === 'count' ? r.maxRuns : null,
   };
 }

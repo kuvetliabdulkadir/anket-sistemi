@@ -11,7 +11,7 @@ import { Note } from '../../components/formBits';
 import { useToast } from '../../toast';
 import { qk } from '../../surveys/queries';
 import { wqk } from '../queries';
-import { fromLocalInput, toBody, type WizardState } from './state';
+import { fromLocalInput, repeatOf, toBody, type WizardState } from './state';
 
 interface Props {
   open: boolean;
@@ -35,9 +35,16 @@ export function LaunchDialog({ open, s, meta, preview, draftId, onClose }: Props
 
   const create = useMutation({
     mutationFn: () => wizardApi.create(toBody(s, draftId), key.current),
-    onSuccess: ({ id, skipped }) => {
+    onSuccess: ({ id, skipped, recurrenceId }) => {
       qc.invalidateQueries({ queryKey: wqk.all });
       qc.invalidateQueries({ queryKey: qk.surveys });
+      qc.invalidateQueries({ queryKey: ['recurrences'] });
+      if (recurrenceId) {
+        // Tekrarlama (Faz 6): tanım ekranına; ilk dönem hemen başladıysa o da kuyrukta
+        toast(t('wizard.toast.recurring'));
+        navigate(`/gonderimler/tekrarlayan/${recurrenceId}`, { replace: true });
+        return;
+      }
       toast(later ? t('wizard.toast.scheduled') : t('wizard.toast.queued'));
       if (skipped > 0) toast(t('wizard.toast.partial', { count: skipped }));
       navigate(`/gonderimler/${id}`, { replace: true });
@@ -73,6 +80,10 @@ export function LaunchDialog({ open, s, meta, preview, draftId, onClose }: Props
           ? t('wizard.confirm.textLater', { count: reach, channels, date: formatDateTime(fromLocalInput(s.startAt)) })
           : t('wizard.confirm.text', { count: reach, channels })}
       </p>
+      {/* Faz 6: tekrar açıksa her dönemde kitle yeniden belirlenir */}
+      {repeatOf(s).on && (
+        <Note>{t('wizard.confirm.repeat', { cadence: t(`rec.cadence.${repeatOf(s).cadence}`, { count: repeatOf(s).everyWeeks }) })}</Note>
+      )}
       {preview.unreachable > 0 && <p className="muted small">{t('wizard.confirm.skipped', { count: preview.unreachable })}</p>}
       {s.privacy === 'anonymous' && <p className="muted small">{t('wizard.sch.privacyLock')}</p>}
       {create.isError && (

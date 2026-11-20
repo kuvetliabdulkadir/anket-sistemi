@@ -1,6 +1,7 @@
 // Gönderim sihirbazının sahte API'si: açılış bilgileri, kapsam, kişi arama, kitle önizleme, başlatma, taslak, test.
 // Sunucu kuralları: yalnız yayınlanmış kendi anketi; anonimde kitle eşikten az olamaz; isimli için yetki gerekir;
 // hatırlatma yalnız isimlide (anonimde sunucu yok sayar, K11).
+import { addRecurrence } from './recurrences';
 import { delay, http, HttpResponse } from 'msw';
 import type { AudienceScope, AudienceSpec, WaveBody, WizardMeta } from '../../dispatchWizard';
 import type { Channel } from '../../waves';
@@ -141,7 +142,15 @@ export const wizardHandlers = [
     // Yalnız gönderim düzeyinde toplu kayıt (anonimde kişi bazlı olay loga yazılmaz)
     record({ ...actor(), category: 'dispatch', action: later ? 'dispatchScheduled' : 'dispatchStarted', target: b.name.trim(),
       meta: { survey: s.title, recipients: String(reachable.length), channel: b.channels.map((c) => (c === 'sms' ? 'SMS' : 'WhatsApp')).join(', ') } });
-    const res = { id, created: reachable.length, skipped: final.length - reachable.length };
+    // Faz 6: tekrar açıksa tanım da açılır (sunucuda ileri tarihli ilk dönem gönderimi zamanlayıcı açar)
+    const recurrenceId = b.recurrence
+      ? addRecurrence({
+          name: b.name.trim(), survey: { id: s.id, title: s.title }, privacy: b.privacy, body: b.recurrence,
+          startAt: new Date(start).toISOString(), endAt: b.endAt,
+          firstWave: later ? null : { id, recipients: reachable.length },
+        })
+      : undefined;
+    const res = { id, created: reachable.length, skipped: final.length - reachable.length, recurrenceId };
     sent.set(key, res);
     return HttpResponse.json(res, { status: 201 });
   }),

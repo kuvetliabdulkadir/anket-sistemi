@@ -1,5 +1,6 @@
 // Gönderim sihirbazı API'si — tasarım 7.4.2. Kitle, kanal, zamanlama ve başlatma.
 // Kapsam (K2): yönetici yalnız gönderim kapsamındaki birim ve kişileri görür; kapsam dışı hiçbir şey listelenmez.
+import type { RecurrenceBody } from './recurrences';
 import { apiFetch } from './client';
 import type { PrivacyMode } from './types';
 import type { Channel } from './waves';
@@ -99,6 +100,8 @@ export interface WaveBody {
   singleDevice: boolean;
   takeover: 'sms' | 'none';
   draftId?: string; // taslaktan başlatılıyorsa taslak silinir
+  /** Tekrarla (Faz 6): gönderim yerine tekrarlama tanımı açılır */
+  recurrence?: RecurrenceBody | null;
 }
 
 export const wizardApi = {
@@ -110,7 +113,8 @@ export const wizardApi = {
     apiFetch<AudiencePreview>('/audience/preview', { method: 'POST', body: { spec, channels } }),
   /** Başlatır (hemen) veya planlar. Davet oluşturulamayan kişiler "skipped" olarak döner (kısmi sonuç). */
   create: (body: WaveBody, idempotencyKey: string) =>
-    apiFetch<{ id: string; created: number; skipped: number }>('/waves', { method: 'POST', body, idempotencyKey }),
+    // Tekrarlamada id = ilk dönem gönderimi (hemen başladıysa), yoksa null; recurrenceId dolu
+    apiFetch<{ id: string | null; created: number; skipped: number; recurrenceId?: string }>('/waves', { method: 'POST', body, idempotencyKey }),
   /** Sihirbazı taslak olarak saklar (Gönderimler listesinde "Taslak") */
   saveDraft: (state: unknown, id?: string) => apiFetch<{ id: string }>('/waves/drafts', { method: 'POST', body: { id, state } }),
   getDraft: (id: string) => apiFetch<{ id: string; state: unknown }>(`/waves/drafts/${id}`),

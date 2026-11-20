@@ -981,7 +981,11 @@
       "smsNoLink": "SMS metninde '{link}' değişkeni olmalı; yoksa kişi ankete ulaşamaz.",
       "startPast": "Başlangıç ileri bir tarih olmalı.",
       "endAfterStart": "Bitiş, başlangıçtan sonra olmalı.",
-      "reminderRange": "Hatırlatma aralığı 1–14 gün, sayısı 1–3 olmalı."
+      "reminderRange": "Hatırlatma aralığı 1–14 gün, sayısı 1–3 olmalı.",
+      "repeatOverlap": "Açık kalma süresi tekrar sıklığından kısa olmalı (dönemler üst üste binmesin).",
+      "repeatWeeks": "Hafta 1–26 arası olmalı.",
+      "repeatEndDate": "Son dönem günü başlangıçtan sonra olmalı.",
+      "repeatCount": "Dönem sayısı 2–120 arası olmalı."
     },
     "survey": {
       "pick": "Anket",
@@ -1108,7 +1112,19 @@
       "singleDevice": "Aynı anda tek cihaz",
       "takeover": "Başka cihazdan devam",
       "takeoverSms": "SMS koduyla devralınabilir",
-      "takeoverNone": "İzin verme"
+      "takeoverNone": "İzin verme",
+      "repeat": "Tekrar",
+      "repeatOn": "Bu gönderimi tekrarla",
+      "repeatHint": "Aynı anket aynı kitle tanımına takvime göre kendiliğinden gönderilir. Başlangıç ilk dönemin günü ve saati, bitiş her dönemin açık kalma süresidir.",
+      "cadence": "Sıklık",
+      "everyWeeks": "Kaç haftada bir",
+      "repeatEnd": "Tekrar ne zaman bitsin",
+      "repeatEndNone": "Ben bitirene kadar",
+      "repeatEndDate": "Belirli bir tarihte",
+      "repeatEndCount": "Belirli sayıda dönemden sonra",
+      "endsOn": "Son dönem günü",
+      "maxRuns": "Dönem sayısı",
+      "repeatNote": "Her dönemde kitle yeniden belirlenir (yeni gelenler dahil olur, ayrılanlar çıkar) ve anketin o anki yayın sürümü gönderilir. Kitle gizlilik eşiğinin altına düşerse o dönem atlanır. Gönderim yetkiniz kalkarsa tekrar duraklar."
     },
     "review": {
       "edit": "Düzenle",
@@ -1125,7 +1141,8 @@
       "noReminder": "Hatırlatma yok",
       "privacy": "Gizlilik",
       "unreachable": "Ulaşılamayacaklar",
-      "ack": "Gönderim başladıktan sonra gizlilik modunun değiştirilemeyeceğini anladım."
+      "ack": "Gönderim başladıktan sonra gizlilik modunun değiştirilemeyeceğini anladım.",
+      "repeat": "Tekrar: {cadence}"
     },
     "block": {
       "belowThreshold": "Anonim gönderim için en az {min} kişi gerekir (şu an {count}).",
@@ -1147,7 +1164,8 @@
       "titleLater": "Gönderimi planla",
       "text": "{count, plural, one {# kişiye} other {# kişiye}} davet gönderilecek ({channels}). Devam edilsin mi?",
       "textLater": "{count, plural, one {# kişiye} other {# kişiye}} davet {date} tarihinde gönderilecek ({channels}). Devam edilsin mi?",
-      "skipped": "{count, plural, one {# kişiye} other {# kişiye}} ulaşılamadığı için davet oluşturulmayacak."
+      "skipped": "{count, plural, one {# kişiye} other {# kişiye}} ulaşılamadığı için davet oluşturulmayacak.",
+      "repeat": "Tekrarlanır: {cadence}. Sonraki dönemleri sistem kendiliğinden açar; Gönderimler → Tekrarlayan sekmesinden duraklatabilir ya da bitirebilirsiniz."
     },
     "apiErr": {
       "AUDIENCE_BELOW_THRESHOLD": "Anonim gönderim için kitle en az {min} kişi olmalı.",
@@ -1162,7 +1180,8 @@
       "testSent": "Test mesajı sonu {last4} olan telefonunuza gönderildi. Sonuçlara karışmaz.",
       "queued": "Gönderim sıraya alındı.",
       "scheduled": "Gönderim planlandı.",
-      "partial": "{count, plural, one {# kişi} other {# kişi}} için davet oluşturulamadı."
+      "partial": "{count, plural, one {# kişi} other {# kişi}} için davet oluşturulamadı.",
+      "recurring": "Tekrarlayan gönderim tanımlandı."
     },
     "loadError": "Gönderim sihirbazı açılamadı.",
     "backToList": "Gönderimlere dön",
@@ -2723,6 +2742,78 @@
       "create": "Aksiyon oluştur",
       "createFor": "{name} için aksiyon oluştur",
       "col": "İşlem"
+    }
+  },
+  "rec": {
+    "tab": "Tekrarlayan",
+    "new": "Yeni gönderim",
+    "empty": "Tekrarlayan gönderim yok",
+    "emptyText": "Gönderim sihirbazının zamanlama adımında \"Bu gönderimi tekrarla\" seçin: anket takvime göre kendiliğinden gönderilir.",
+    "loadError": "Tekrarlayan gönderimler yüklenemedi",
+    "notFound": "Tanım bulunamadı.",
+    "detailTitle": "Tekrarlayan gönderim",
+    "cadence": {
+      "monthly": "Her ay",
+      "quarterly": "3 ayda bir",
+      "semiannual": "6 ayda bir",
+      "yearly": "Yılda bir",
+      "weeks": "{count, plural, one {Her hafta} other {# haftada bir}}"
+    },
+    "status": {
+      "active": "Etkin",
+      "ended": "Bitti"
+    },
+    "paused": {
+      "manual": "Duraklatıldı",
+      "permission": "Duraklatıldı: yetki",
+      "survey": "Duraklatıldı: anket"
+    },
+    "pausedNote": {
+      "permission": "Tanımlayan yöneticinin gönderim yetkisi ya da kapsamı artık yetmiyor (ya da hesabı pasif). Yetki düzelince sürdürün.",
+      "survey": "Anket silindi, arşivlendi ya da yayında değil. Anket yeniden yayına alınınca sürdürün."
+    },
+    "col": {
+      "name": "Tanım",
+      "survey": "Anket",
+      "cadence": "Sıklık",
+      "status": "Durum",
+      "next": "Sıradaki dönem",
+      "periods": "Dönem"
+    },
+    "openDays": "Her dönem açık",
+    "days": "{count, plural, one {# gün} other {# gün}}",
+    "owner": "Tanımlayan",
+    "lastSkipped": "son dönem atlandı",
+    "lastSkippedNote": "Son dönem açılmadı: {reason}",
+    "skip": {
+      "AUDIENCE_BELOW_THRESHOLD": "kitle gizlilik eşiğinin altındaydı",
+      "AUDIENCE_EMPTY": "ulaşılabilir kimse yoktu",
+      "VALIDATION": "gönderim ayarı geçersiz (ör. WhatsApp kapalı)",
+      "missed": "sunucu o sırada kapalıydı, dönem süresi geçti",
+      "other": "beklenmeyen sebep ({code})"
+    },
+    "pause": "Duraklat",
+    "resume": "Sürdür",
+    "end": "Bitir",
+    "endConfirmTitle": "Tekrar bitirilsin mi?",
+    "endConfirmText": "Yeni dönem açılmaz. Açılmış dönem gönderimleri sürer; geri alınamaz.",
+    "endTitle": "Bitiş",
+    "onlyEnd": "Tanımda yalnız bitiş değişir. Kitle ya da mesaj değişecekse tanımı bitirip yenisini açın (dönemler birbiriyle karşılaştırılabilir kalsın).",
+    "periodsTitle": "Dönemler",
+    "noPeriods": "Henüz dönem açılmadı.",
+    "period": "{no}. dönem",
+    "recipients": "{count, plural, one {# kişi} other {# kişi}}",
+    "err": {
+      "save": "Kaydedilemedi. Tekrar deneyin.",
+      "after_start": "Bitiş tarihi ilk dönemden sonra olmalı.",
+      "range": "Dönem sayısı 2–120 arası olmalı.",
+      "below_done": "Dönem sayısı açılmış dönemlerden az olamaz."
+    },
+    "toast": {
+      "paused": "Tekrar duraklatıldı.",
+      "resumed": "Tekrar sürdürüldü.",
+      "ended": "Tekrar bitirildi.",
+      "saved": "Bitiş kaydedildi."
     }
   }
 }

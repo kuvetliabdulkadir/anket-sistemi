@@ -25,6 +25,9 @@ export interface DalgaSatiri {
   sms_text: string | null;
   /** sms / whatsapp / whatsapp_sms_fallback (5.9) */
   channel_policy: string;
+  /** tekrarlayan gönderimin dönemi (6.6) */
+  recurrence_id: string | null;
+  period_no: number | null;
   reminder_every_days: number | null;
   reminder_max: number;
   queued: number;
@@ -51,6 +54,8 @@ export function ozet(d: DalgaSatiri) {
     status: d.state,
     privacy: d.privacy_mode,
     channels: politikaKanallari(d.channel_policy),
+    // Tekrarlayan gönderimin dönemi (Faz 6): listede "3. dönem"
+    recurrence: d.recurrence_id ? { id: d.recurrence_id, periodNo: d.period_no! } : null,
     recipients: d.recipient_ct,
     delivered: d.delivered,
     failed: d.failed,

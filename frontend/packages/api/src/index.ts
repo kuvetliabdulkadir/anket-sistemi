@@ -12,6 +12,7 @@ export * from './waves';
 export * from './dispatchWizard';
 export * from './automations';
 export * from './actions';
+export * from './recurrences';
 export * from './reports';
 export * from './people';
 export * from './personRoles';

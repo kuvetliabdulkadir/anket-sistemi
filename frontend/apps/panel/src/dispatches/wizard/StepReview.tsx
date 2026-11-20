@@ -5,7 +5,7 @@ import type { AudiencePreview, WizardMeta } from '@anket/api';
 import { formatDateTime, useTranslation } from '@anket/i18n';
 import { Note } from '../../components/formBits';
 import { sampleSms, smsInfo } from '../../lib/sms';
-import { blockers, fromLocalInput, type WizardState } from './state';
+import { blockers, fromLocalInput, repeatOf, type WizardState } from './state';
 import { UnreachableModal } from './UnreachableModal';
 
 interface Props {
@@ -61,6 +61,11 @@ export function StepReview({ s, meta, preview: pv, onEdit, onChange }: Props) {
         {card(t('wizard.review.time'), 3, <>
           <span>{s.startMode === 'now' ? t('wizard.review.startNow') : t('wizard.review.startAt', { date: formatDateTime(fromLocalInput(s.startAt)) })}</span>
           <span>{t('wizard.review.endAt', { date: s.endAt ? formatDateTime(fromLocalInput(s.endAt)) : '—' })}</span>
+          {repeatOf(s).on && (
+            <span>
+              {t('wizard.review.repeat', { cadence: t(`rec.cadence.${repeatOf(s).cadence}`, { count: repeatOf(s).everyWeeks }) })}
+            </span>
+          )}
           {!anon && <span className="muted">{s.reminder.enabled ? t('wizard.review.reminders', { every: s.reminder.everyDays, count: s.reminder.maxCount }) : t('wizard.review.noReminder')}</span>}
         </>)}
         {card(t('wizard.review.privacy'), 3, <>

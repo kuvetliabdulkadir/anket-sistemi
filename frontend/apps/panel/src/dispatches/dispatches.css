@@ -37,3 +37,6 @@
 }
 .wcard__facts dt { color: var(--text-3); font-size: 12px; }
 .wcard__facts dd { margin: 2px 0 0; }
+
+/* Tekrarlayan gönderim detayı: dönem listesi (Faz 6) */
+.recwaves { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }

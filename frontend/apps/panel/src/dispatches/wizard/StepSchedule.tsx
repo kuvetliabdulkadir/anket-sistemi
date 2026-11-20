@@ -7,7 +7,7 @@ import type { WizardMeta } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Field, Switch } from '@anket/ui';
 import { Note, RadioCard } from '../../components/formBits';
-import type { WizardState } from './state';
+import { repeatOf, type Repeat, type WizardState } from './state';
 
 interface Props {
   s: WizardState;
@@ -24,6 +24,9 @@ export function StepSchedule({ s, meta, errors, onChange }: Props) {
   const anon = s.privacy === 'anonymous';
   const r = s.reminder;
   const setR = (p: Partial<WizardState['reminder']>) => onChange({ ...s, reminder: { ...r, ...p } });
+  const rp = repeatOf(s);
+  const setRp = (p: Partial<Repeat>) => onChange({ ...s, repeat: { ...rp, ...p } });
+  const cadences: Repeat['cadence'][] = ['monthly', 'quarterly', 'semiannual', 'yearly', 'weeks'];
 
   function setPrivacy(p: WizardState['privacy']) {
     if (p === 'anonymous' && r.enabled) setReminderOff(true);
@@ -50,6 +53,46 @@ export function StepSchedule({ s, meta, errors, onChange }: Props) {
           <input id="wz-end" type="datetime-local" className="ui-input" value={s.endAt} onChange={(e) => onChange({ ...s, endAt: e.target.value })} />
         </Field>
       </div>
+
+      {/* Faz 6: tekrar. Açıkken gönderim yerine tanım açılır; her dönemi sunucu açar */}
+      <h3 className="wz-sub">{t('wizard.sch.repeat')}</h3>
+      <Switch checked={rp.on} onChange={(v) => setRp({ on: v })} label={t('wizard.sch.repeatOn')} hint={t('wizard.sch.repeatHint')} />
+      {rp.on && (
+        <div className="wz-repeat">
+          <div className="wz-row">
+            <Field label={t('wizard.sch.cadence')} htmlFor="wz-cad" error={err('repeat')}>
+              <Select id="wz-cad" className="ui-input" value={rp.cadence} onChange={(e) => setRp({ cadence: e.target.value as Repeat['cadence'] })}>
+                {cadences.map((c) => <option key={c} value={c}>{t(`rec.cadence.${c}`, { count: rp.everyWeeks })}</option>)}
+              </Select>
+            </Field>
+            {rp.cadence === 'weeks' && (
+              <Field label={t('wizard.sch.everyWeeks')} htmlFor="wz-weeks">
+                <input id="wz-weeks" type="number" min={1} max={26} className="ui-input ui-input--short" value={rp.everyWeeks}
+                  onChange={(e) => setRp({ everyWeeks: Number(e.target.value) })} />
+              </Field>
+            )}
+            <Field label={t('wizard.sch.repeatEnd')} htmlFor="wz-rend" error={err('repeatEnd')}>
+              <Select id="wz-rend" className="ui-input" value={rp.end} onChange={(e) => setRp({ end: e.target.value as Repeat['end'] })}>
+                <option value="none">{t('wizard.sch.repeatEndNone')}</option>
+                <option value="date">{t('wizard.sch.repeatEndDate')}</option>
+                <option value="count">{t('wizard.sch.repeatEndCount')}</option>
+              </Select>
+            </Field>
+            {rp.end === 'date' && (
+              <Field label={t('wizard.sch.endsOn')} htmlFor="wz-endson">
+                <input id="wz-endson" type="date" className="ui-input" value={rp.endsOn} onChange={(e) => setRp({ endsOn: e.target.value })} />
+              </Field>
+            )}
+            {rp.end === 'count' && (
+              <Field label={t('wizard.sch.maxRuns')} htmlFor="wz-maxruns">
+                <input id="wz-maxruns" type="number" min={2} max={120} className="ui-input ui-input--short" value={rp.maxRuns}
+                  onChange={(e) => setRp({ maxRuns: Number(e.target.value) })} />
+              </Field>
+            )}
+          </div>
+          <Note>{t('wizard.sch.repeatNote')}</Note>
+        </div>
+      )}
 
       <h3 className="wz-sub">{t('wizard.sch.privacy')}</h3>
       <div className="radio-cards" role="radiogroup" aria-label={t('wizard.sch.privacy')}>
