@@ -10,11 +10,15 @@
 //   services/invite-token.service.ts       link anahtarı + adres
 //   services/message-worker.service.ts     kuyruk işleyicisi
 //   repositories/message-queue.repository  kuyruk SQL'i
+//   services/channel-account.service.ts    kanal hesapları: şifreli sağlayıcı bilgileri (Faz 5, K2)
+//   repositories/channel-account.repository  kanal hesabı SQL'i (göç 045)
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PeopleModule } from '../people/people.module.js';
 import { SMS_DRIVER } from './messaging.types.js';
+import { ChannelAccountRepository } from './repositories/channel-account.repository.js';
 import { MessageQueueRepository } from './repositories/message-queue.repository.js';
+import { ChannelAccountService } from './services/channel-account.service.js';
 import { InviteTokenService } from './services/invite-token.service.js';
 import { MessageWorkerService } from './services/message-worker.service.js';
 import { smsDriverFactory } from './services/sms-driver.factory.js';
@@ -23,6 +27,8 @@ import { smsDriverFactory } from './services/sms-driver.factory.js';
   imports: [PeopleModule], // telefonu açmak için PeopleCryptoService
   providers: [
     MessageQueueRepository,
+    ChannelAccountRepository,
+    ChannelAccountService,
     InviteTokenService,
     MessageWorkerService,
     // Sürücü ortamdan seçilir (SMS_PROVIDER): sahte ya da İleti Merkezi.
@@ -32,6 +38,11 @@ import { smsDriverFactory } from './services/sms-driver.factory.js';
       useFactory: smsDriverFactory,
     },
   ],
-  exports: [InviteTokenService, MessageWorkerService, SMS_DRIVER],
+  exports: [
+    InviteTokenService,
+    MessageWorkerService,
+    ChannelAccountService,
+    SMS_DRIVER,
+  ],
 })
 export class MessagingModule {}
