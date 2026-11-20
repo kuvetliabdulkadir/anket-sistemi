@@ -155,7 +155,8 @@ export interface CommentQuery {
   q?: string;
   sort: CommentSort;
   page: number;
-  /** 1: metinler maskesiz (ham) gelir. Yalnız "Ham yorum görme" yetkisiyle, dışa aktarma içindir; loglanır. */
+  /** 1: metinler maskesiz (ham) gelir. Yalnız "Ham yorum görme" yetkisiyle, dışa aktarma içindir; loglanır.
+   *  Gerekçe ayrı parametre (reportsApi.comments → justification). */
   raw?: 1;
 }
 
@@ -188,7 +189,8 @@ export interface RespondentItem {
   id: string; // cevabın kimliği
   name: string;
   unit: string;
-  personType: 'employee' | 'customer' | 'stakeholder';
+  /** Rol kodu (people.roles.code): sistem rolleri employee/customer/stakeholder, kurum yenisini ekleyebilir */
+  personType: string;
   wave: string; // hangi gönderimde cevapladı
   completedAt: string; // ISO
 }
@@ -269,20 +271,28 @@ export const reportsApi = {
   otherTexts: (id: string, questionId: string, waveId?: string | null) =>
     apiFetch<{ items: string[] }>(`/reports/${id}/questions/${questionId}/other${qs({ wave: waveId })}`),
   breakdown: (id: string, q: BreakdownQuery, waveId?: string | null) => apiFetch<BreakdownResult>(`/reports/${id}/breakdown${qs({ ...q, wave: waveId })}`),
-  comments: (id: string, q: CommentQuery, waveId?: string | null) => apiFetch<CommentResult>(`/reports/${id}/comments${qs({ ...q, wave: waveId })}`),
-  /** Ham yorum: yalnız "Ham yorum görme" yetkisiyle; her açılış işlem loguna yazılır */
-  commentRaw: (id: string, commentId: string) => apiFetch<{ text: string }>(`/reports/${id}/comments/${commentId}/raw`, { method: 'POST' }),
-  /** Cevaplayanlar (yalnız isimli anket + "Kişi bazlı döküm" yetkisi); açılış işlem loguna yazılır */
-  respondents: (id: string, q: RespondentQuery, waveId?: string | null) => apiFetch<RespondentResult>(`/reports/${id}/respondents${qs({ ...q, wave: waveId })}`),
-  /** Bir kişinin tüm cevapları; her açılış işlem loguna yazılır */
-  respondent: (id: string, respondentId: string) => apiFetch<RespondentDetail>(`/reports/${id}/respondents/${respondentId}`),
+  /** Yorumlar; raw=1 (ham liste) gerekçe ister: `justification` (K6, sunucu ayrıca kod ister) */
+  comments: (id: string, q: CommentQuery, waveId?: string | null, justification?: string) =>
+    apiFetch<CommentResult>(`/reports/${id}/comments${qs({ ...q, wave: waveId, justification })}`),
+  /** Ham yorum: "Ham yorum görme" izni + gerekçe + taze kod; her açılış gerekçesiyle loglanır */
+  commentRaw: (id: string, commentId: string, justification: string) =>
+    apiFetch<{ text: string }>(`/reports/${id}/comments/${commentId}/raw`, { method: 'POST', body: { justification } }),
+  /** Cevaplayanlar (yalnız isimli anket + "Kişi bazlı döküm" izni + gerekçe + kod); açılış loglanır */
+  respondents: (id: string, q: RespondentQuery, waveId: string | null | undefined, justification: string) =>
+    apiFetch<RespondentResult>(`/reports/${id}/respondents${qs({ ...q, wave: waveId, justification })}`),
+  /** Bir kişinin tüm cevapları; her açılış gerekçesiyle loglanır */
+  respondent: (id: string, respondentId: string, justification: string) =>
+    apiFetch<RespondentDetail>(`/reports/${id}/respondents/${respondentId}${qs({ justification })}`),
   /** Kişi bazlı tablonun tamamı (Excel çıktısı için); tek açılış olarak loglanır */
-  respondentTable: (id: string, waveId?: string | null, raw?: boolean) =>
-    apiFetch<RespondentTable>(`/reports/${id}/respondent-table${qs({ wave: waveId, raw: raw ? 1 : undefined })}`),
-  /** Soru bazlı döküm (kapalı uçlu sorular; yalnız isimli anket + "Soru bazlı döküm" yetkisi); açılış loglanır */
-  questionRespondents: (id: string, questionId: string, waveId?: string | null) =>
-    apiFetch<QuestionRespondents>(`/reports/${id}/questions/${questionId}/respondents${qs({ wave: waveId })}`),
-  createExport: (id: string, body: { format: ExportFormat; parts: ExportPart[]; waveId: string | null; raw?: boolean }) =>
-    apiFetch<ExportJob>(`/reports/${id}/exports`, { method: 'POST', body }),
+  respondentTable: (id: string, waveId: string | null | undefined, raw: boolean | undefined, justification: string) =>
+    apiFetch<RespondentTable>(`/reports/${id}/respondent-table${qs({ wave: waveId, raw: raw ? 1 : undefined, justification })}`),
+  /** Soru bazlı döküm (kapalı uçlu sorular; yalnız isimli anket + "Soru bazlı döküm" izni + gerekçe + kod) */
+  questionRespondents: (id: string, questionId: string, waveId: string | null | undefined, justification: string) =>
+    apiFetch<QuestionRespondents>(`/reports/${id}/questions/${questionId}/respondents${qs({ wave: waveId, justification })}`),
+  /** Kişi sayfası ya da ham metin istenirse gerekçe zorunlu (sunucu ayrıca kod ister) */
+  createExport: (
+    id: string,
+    body: { format: ExportFormat; parts: ExportPart[]; waveId: string | null; raw?: boolean; justification?: string },
+  ) => apiFetch<ExportJob>(`/reports/${id}/exports`, { method: 'POST', body }),
   getExport: (jobId: string) => apiFetch<ExportJob>(`/reports/exports/${jobId}`),
 };

@@ -1,6 +1,7 @@
 // Kişiler sekmesi (yalnız İSİMLİ ankette ve "Kişi bazlı döküm" yetkisiyle görünür):
 // cevaplayanların listesi (arama, sayfalı); kişiye tıklanınca çekmecede o kişinin tüm cevapları.
 // Açılan kişi adres çubuğunda tutulur (?kisi=). Her açılış sunucuda işlem loguna yazılır.
+// Sekme gerekçe kapısının arkasında (K6): gerekçe 5 dk bellekte, kod istenirse pencere açılır.
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Search } from 'lucide-react';
@@ -9,13 +10,22 @@ import { formatDate, useTranslation } from '@anket/i18n';
 import { Button, Drawer, EmptyState, ErrorState, Skeleton } from '@anket/ui';
 import { useDebounced } from '../../../hooks/useDebounced';
 import { useRespondent, useRespondents } from '../../queries';
+import { SensitiveGate } from '../../sensitive/SensitiveGate';
+import {
+  hassasHataAnahtari,
+  kapiHatasi,
+  useSensitiveAccess,
+  useSensitiveQueryError,
+  type SensitiveAccess,
+} from '../../sensitive/useSensitiveAccess';
 
 /** Bir kişinin cevapları: bölüm başlıkları altında soru → cevap. */
-function Answers({ surveyId, respondentId }: { surveyId: string; respondentId: string }) {
+function Answers({ surveyId, respondentId, access }: { surveyId: string; respondentId: string; access: SensitiveAccess }) {
   const { t } = useTranslation('panel');
-  const { data, isLoading, isError, refetch } = useRespondent(surveyId, respondentId);
-  if (isLoading) return <Skeleton height={320} />;
-  if (isError || !data) return <ErrorState title={t('reports.pp.detailError')} action={<Button variant="secondary" onClick={() => refetch()}>{t('error.retry')}</Button>} />;
+  const { data, isLoading, isError, error, refetch } = useRespondent(surveyId, respondentId, access.justification);
+  const kapida = useSensitiveQueryError(access, error, refetch);
+  if (isLoading || kapida) return <Skeleton height={320} />;
+  if (isError || !data) return <ErrorState title={t(hassasHataAnahtari(error, 'reports.pp.detailError'))} action={<Button variant="secondary" onClick={() => refetch()}>{t('error.retry')}</Button>} />;
 
   const sections = [...new Set(data.answers.map((a) => a.section))];
   return (
@@ -43,15 +53,25 @@ function Answers({ surveyId, respondentId }: { surveyId: string; respondentId: s
 }
 
 export function PeopleTab({ r }: { r: ReportSummary }) {
+  const access = useSensitiveAccess(r.surveyId);
+  return (
+    <SensitiveGate access={access} what="people">
+      {() => <PeopleList r={r} access={access} />}
+    </SensitiveGate>
+  );
+}
+
+function PeopleList({ r, access }: { r: ReportSummary; access: SensitiveAccess }) {
   const { t } = useTranslation('panel');
   const [sp, setSp] = useSearchParams();
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
   const term = useDebounced(q, 300);
-  const { data, isLoading, isError, refetch } = useRespondents(r.surveyId, { q: term || undefined, page }, r.waveId);
+  const { data, isLoading, isError, error, refetch } = useRespondents(r.surveyId, { q: term || undefined, page }, r.waveId, access.justification);
+  const kapida = useSensitiveQueryError(access, error, refetch);
   const openId = sp.get('kisi');
   // Başlıktaki ad: kişi listenin başka sayfasında olabilir (soru penceresinden gelindiyse), kendi kaydından okunur
-  const detail = useRespondent(r.surveyId, openId ?? '');
+  const detail = useRespondent(r.surveyId, openId ?? '', access.justification);
   const open = (id: string | null) =>
     setSp((prev) => {
       const n = new URLSearchParams(prev);
@@ -60,8 +80,8 @@ export function PeopleTab({ r }: { r: ReportSummary }) {
       return n;
     }, { replace: true });
 
-  if (isLoading) return <Skeleton height={300} />;
-  if (isError || !data) return <ErrorState title={t('reports.pp.loadError')} action={<Button variant="secondary" onClick={() => refetch()}>{t('error.retry')}</Button>} />;
+  if (isLoading || (kapida && !data)) return <Skeleton height={300} />;
+  if ((isError && !kapiHatasi(error)) || !data) return <ErrorState title={t(hassasHataAnahtari(error, 'reports.pp.loadError'))} action={<Button variant="secondary" onClick={() => refetch()}>{t('error.retry')}</Button>} />;
   const pages = Math.max(1, Math.ceil(data.total / data.pageSize));
 
   return (
@@ -95,7 +115,7 @@ export function PeopleTab({ r }: { r: ReportSummary }) {
                 <tr key={x.id}>
                   <td><button type="button" className="table__link pp__name" onClick={() => open(x.id)}>{x.name}</button></td>
                   <td>{x.unit}</td>
-                  <td>{t(`reports.pp.type.${x.personType}`)}</td>
+                  <td>{t(`reports.pp.type.${x.personType}`, { defaultValue: x.personType })}</td>
                   <td>{x.wave}</td>
                   <td className="table__num">{formatDate(x.completedAt, { day: 'numeric', month: 'short', year: 'numeric' })}</td>
                 </tr>
@@ -114,7 +134,7 @@ export function PeopleTab({ r }: { r: ReportSummary }) {
       )}
 
       <Drawer open={!!openId} title={detail.data?.name ?? t('reports.pp.detailTitle')} onClose={() => open(null)} closeLabel={t('actions.close', { ns: 'common' })} width={560}>
-        {openId && <Answers surveyId={r.surveyId} respondentId={openId} />}
+        {openId && <Answers surveyId={r.surveyId} respondentId={openId} access={access} />}
       </Drawer>
     </div>
   );

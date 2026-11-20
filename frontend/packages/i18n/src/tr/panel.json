@@ -635,7 +635,7 @@
     "namedNoPermission": "Yetkiniz yok. İsimli gönderim ayrı bir yetkidir.",
     "privacyLockNote": "Mod gönderim sırasında son kez değiştirilebilir; gönderim başlayınca kilitlenir.",
     "threshold": "Sonuç eşiği",
-    "thresholdHint": "Bu sayıda kişi doldurana kadar sonuçlar gösterilmez. Kırılımlarda bu sayının altındaki gruplar gizlenir.",
+    "thresholdHint": "Bu sayıda kişi doldurana kadar sonuçlar gösterilmez. Karşılaştırmada bu sayının altındaki gruplar gizlenir.",
     "thresholdError": "En az {min}, en çok {max} olabilir.",
     "refreshEvery": "Sonuçlar kaç yeni cevapta bir güncellensin",
     "refreshHint": "Sonuçlar her cevapta değil, bu kadar yeni cevap birikince güncellenir; böylece tek bir kişinin cevabı farktan anlaşılamaz.",
@@ -1515,7 +1515,7 @@
       "part": {
         "summary": "Özet",
         "questions": "Soru bazlı tablolar",
-        "breakdowns": "Kırılımlar",
+        "breakdowns": "Karşılaştırma",
         "comments": "Yorumlar (maskeli)",
         "respondents": "Kişi bazlı cevaplar (isim isim)"
       },
@@ -1529,7 +1529,8 @@
       "failed": "Çıktı oluşturulamadı. Tekrar deneyin.",
       "namedNote": "Dosyaya kişi bazlı cevap sayfası eklenecek: her satır bir kişi ve verdiği cevaplar. Dosyayı yalnız yetkili kişilerle paylaşın. Bu çıktı işlem loguna ayrıca yazılır.",
       "raw": "Metinleri maskesiz (ham) aktar",
-      "rawNote": "Dosyadaki yorumlar ve açık uçlu cevaplar maskesiz olacak: isim, telefon ve e-posta görünür. Bu çıktı işlem loguna ayrıca yazılır."
+      "rawNote": "Dosyadaki yorumlar ve açık uçlu cevaplar maskesiz olacak: isim, telefon ve e-posta görünür. Bu çıktı işlem loguna ayrıca yazılır.",
+      "reasonExpired": "Gerekçe süresi doldu (5 dakika). Çıktıyı yeniden oluşturun."
     },
     "meta": {
       "participation": "{completed}/{invited} katılım",
@@ -1559,7 +1560,7 @@
       "answers": "Cevap",
       "sheetSummary": "Özet",
       "sheetQuestions": "Sorular",
-      "sheetBreakdowns": "Kırılımlar",
+      "sheetBreakdowns": "Karşılaştırma",
       "sheetComments": "Yorumlar",
       "bdNote": "Cevabı {count, plural, one {# kişinin} other {# kişinin}} altında kalan gruplar gizlidir.",
       "sheetRespondents": "Kişiler",
@@ -1576,7 +1577,7 @@
     "tab": {
       "summary": "Özet",
       "questions": "Sorular",
-      "breakdown": "Kırılımlar",
+      "breakdown": "Karşılaştırma",
       "comments": "Yorumlar",
       "people": "Kişiler",
       "ai": "Yapay zekâ özeti"
@@ -1658,8 +1659,8 @@
       }
     },
     "bd": {
-      "loadError": "Kırılım yüklenemedi.",
-      "dim": "Kırılım",
+      "loadError": "Karşılaştırma yüklenemedi.",
+      "dim": "Karşılaştır",
       "measure": "Soru / boyut",
       "path": "Birim ağacındaki konum",
       "dims": {
@@ -1733,6 +1734,24 @@
       "loadError": "Döküm yüklenemedi.",
       "count": "{count, plural, one {# kişi} other {# kişi}}",
       "skipped": "Boş geçenler"
+    },
+    "access": {
+      "title": "Gerekçe",
+      "text": "Bu bilgi kişisel veri içeriyor. Gerekçe bu rapor için 5 dakika geçerli; bu sürede her açılış gerekçesiyle işlem günlüğüne yazılır.",
+      "label": "Gerekçe",
+      "hint": "Neden açtığınızı kısaca yazın, örn. \"şikâyet incelemesi\".",
+      "submit": "Devam",
+      "cancel": "Vazgeç",
+      "close": "Kapat",
+      "gateTitle": "{what} gerekçeyle açılır",
+      "gateText": "Açılış, gerekçenizle birlikte işlem günlüğüne yazılır. Gerekçe 5 dakika geçerli; sonra yeniden sorulur.",
+      "gateButton": "Gerekçe girip aç",
+      "what": {
+        "people": "Kişi bazlı döküm",
+        "who": "Soru bazlı döküm",
+        "raw": "Ham (maskesiz) metin"
+      },
+      "totp": "Bu işlem için iki adımlı doğrulamayı kurmanız gerekiyor. Profil sayfasından kurabilirsiniz."
     }
   },
   "people": {

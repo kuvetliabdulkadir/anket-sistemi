@@ -1,9 +1,10 @@
-// Özet sekmesi: KPI kartları (katılım özeti burada) + boyut puanları (rapor etiketlerine, yoksa bölümlere göre ortalama).
-// Günlük katılım çizgisi ekrandan kaldırıldı (katılım özeti KPI kartında var); gün kırılımı Excel çıktısında kalır.
+// Özet sekmesi: KPI kartları (katılım özeti burada) + boyut puanları (rapor etiketlerine, yoksa bölümlere göre ortalama)
+// + küçük günlük katılım grafiği (K15). Ölçek sorusu yoksa boyut kartı yerine kısa açıklama (reports.dims.none).
 import type { ReportSummary } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { DashCard } from '../../../dashboard/DashCard';
 import { HBars } from '../charts/HBars';
+import { DailyCard } from './DailyCard';
 import { KpiTiles } from './KpiTiles';
 
 const nf1 = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -14,13 +15,16 @@ export function SummaryTab({ r }: { r: ReportSummary }) {
   return (
     <>
       <KpiTiles r={r} />
-      {dims.length > 0 && (
+      {dims.length > 0 ? (
         <DashCard title={t(r.dimensionSource === 'tag' ? 'reports.dims.titleTag' : 'reports.dims.titleSection')}>
           <HBars max={5} label={t('reports.dims.titleTag')}
             rows={dims.map((d) => ({ id: d.label, label: d.label, value: d.avg, text: nf1.format(d.avg), sub: t('reports.dims.questions', { count: d.questions }) }))} />
           <p className="muted small">{t('reports.dims.scale')}</p>
         </DashCard>
+      ) : (
+        r.kpis && <p className="muted small">{t('reports.dims.none')}</p>
       )}
+      {r.daily.length > 0 && <DailyCard r={r} />}
     </>
   );
 }

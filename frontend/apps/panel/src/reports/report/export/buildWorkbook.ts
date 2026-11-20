@@ -2,6 +2,7 @@
 // Varsayılan yalnız toplu tablolar (K17). İsimli ankette, yetki varsa ve seçilirse "Kişiler" sayfası eklenir:
 // her kişi bir satır, her soru bir sütun. Gizlilik kuralları ekrandakiyle aynı
 // (veri aynı uçlardan gelir: eşik altı grup "Yetersiz yanıt", anonimde anlık görüntü).
+// Ham metin ve Kişiler sayfası gerekçeyle çekilir (K6); gerekçe çıktı oluşturulurken alınmıştır.
 import { reportsApi, type BreakdownDim, type ExportJob } from '@anket/api';
 import { formatDate, formatDateTime, type TFunction } from '@anket/i18n';
 import { type Cell, type Sheet, buildXlsx } from '../../../lib/xlsx';
@@ -10,7 +11,7 @@ import { tableOf } from '../questions/tableOf';
 
 const DIMS: BreakdownDim[] = ['unit', 'dealer', 'personType'];
 
-export async function buildWorkbook(job: ExportJob, t: TFunction): Promise<Blob> {
+export async function buildWorkbook(job: ExportJob, t: TFunction, justification?: string): Promise<Blob> {
   const id = job.surveyId;
   const w = job.waveId;
   const r = await reportsApi.summary(id, w);
@@ -67,11 +68,12 @@ export async function buildWorkbook(job: ExportJob, t: TFunction): Promise<Blob>
     // job.raw: maskesiz (ham) metin; sunucu yetkiyi ayrıca denetler ve loglar
     const ham = job.raw ? { raw: 1 as const } : {};
     const rows: Cell[][] = [[job.raw ? x('rawNote') : t('reports.cm.maskNote')], []];
-    const head = await reportsApi.comments(id, { sort: 'random', page: 1, ...ham }, w);
+    const j = job.raw ? justification : undefined;
+    const head = await reportsApi.comments(id, { sort: 'random', page: 1, ...ham }, w, j);
     for (const q of head.questions) {
       rows.push([q.text]);
       for (let page = 1; ; page += 1) {
-        const res = await reportsApi.comments(id, { questionId: q.id, sort: 'random', page, ...ham }, w);
+        const res = await reportsApi.comments(id, { questionId: q.id, sort: 'random', page, ...ham }, w, j);
         res.items.forEach((c) => rows.push([c.field ? `${c.field}: ${c.text}` : c.text]));
         if (page * res.pageSize >= res.total) break;
       }
@@ -81,12 +83,12 @@ export async function buildWorkbook(job: ExportJob, t: TFunction): Promise<Blob>
   }
   // Kişiler: yalnız isimli ankette ve yetkiyle (sunucu da ayrıca denetler)
   if (job.parts.includes('respondents') && r.canRespondents) {
-    const tb = await reportsApi.respondentTable(id, w, job.raw);
+    const tb = await reportsApi.respondentTable(id, w, job.raw, justification ?? '');
     const c = (k: string) => t(`reports.pp.col.${k}`);
     const rows: Cell[][] = [
       [x('respondentsNote')], ...(job.raw ? [[x('rawNote')]] : []), [],
       [c('name'), c('unit'), c('type'), c('wave'), c('date'), ...tb.questions.map((q) => `${q.no}. ${q.text}`)],
-      ...tb.rows.map((p): Cell[] => [p.name, p.unit, t(`reports.pp.type.${p.personType}`), p.wave, formatDate(p.completedAt), ...p.answers]),
+      ...tb.rows.map((p): Cell[] => [p.name, p.unit, t(`reports.pp.type.${p.personType}`, { defaultValue: p.personType }), p.wave, formatDate(p.completedAt), ...p.answers]),
     ];
     sheets.push({ name: x('sheetRespondents'), rows, widths: [26, 22, 12, 34, 16, ...tb.questions.map(() => 30)] });
   }

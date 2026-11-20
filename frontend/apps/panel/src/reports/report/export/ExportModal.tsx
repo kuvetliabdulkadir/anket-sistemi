@@ -1,16 +1,18 @@
 // "Excel" ve "PDF" düğmeleri bu pencereyi açar (format seçili gelir): biçim, içerik seçimi, gönderim.
 // Dosyada da ekrandaki gizlilik kuralları geçerlidir; yorumlar maskelidir. Kişi bazlı cevap sayfası yalnız isimli
 // ankette, Excel'de ve yetki varsa seçilebilir; varsayılan olarak KAPALI gelir (bilerek işaretlenir).
+// Kişiler sayfası ya da maskesiz metin seçilirse gerekçe + kod istenir (K6).
 import { useState } from 'react';
 import { FileSpreadsheet, FileText } from 'lucide-react';
 import type { ExportFormat, ExportPart, ReportSummary } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, Modal } from '@anket/ui';
 import { RadioCard } from '../../../components/formBits';
+import { hassasHataAnahtari, useSensitiveAccess } from '../../sensitive/useSensitiveAccess';
 
 const PARTS: ExportPart[] = ['summary', 'questions', 'breakdowns', 'comments', 'respondents'];
 
-type Start = (surveyId: string, format: ExportFormat, parts: ExportPart[], waveId: string | null, raw?: boolean) => Promise<void>;
+type Start = (surveyId: string, format: ExportFormat, parts: ExportPart[], waveId: string | null, raw?: boolean, justification?: string) => Promise<void>;
 
 /** start: sayfadaki useExport'tan gelir (pencere kapansa da iş takibi sürsün diye) */
 export function ExportModal({ r, format, start, onClose }: { r: ReportSummary; format: ExportFormat; start: Start; onClose: () => void }) {
@@ -26,22 +28,25 @@ export function ExportModal({ r, format, start, onClose }: { r: ReportSummary; f
   const [rawOn, setRawOn] = useState(false);
   const raw = canRaw && rawOn;
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  const access = useSensitiveAccess(r.surveyId);
   const toggle = (p: ExportPart) => setParts(parts.includes(p) ? parts.filter((x) => x !== p) : PARTS.filter((x) => x === p || parts.includes(x)));
   const wave = r.waveId ? r.waves.find((w) => w.id === r.waveId)?.name : t('reports.wave.all', { count: r.waves.length });
 
-  async function create() {
+  async function yap(justification?: string) {
     setBusy(true);
-    setFailed(false);
+    setFailed(null);
     try {
-      await start(r.surveyId, fmt, chosen, r.waveId, raw);
+      await start(r.surveyId, fmt, chosen, r.waveId, raw, justification);
       onClose();
-    } catch {
-      setFailed(true);
+    } catch (e) {
+      // Kod ya da gerekçe isteniyorsa pencere açılır ve aynı istek yeniden denenir
+      if (!access.handleError(e, (j) => void yap(j))) setFailed(hassasHataAnahtari(e, 'reports.export.failed'));
     } finally {
       setBusy(false);
     }
   }
+  const create = () => (named || raw ? access.run((j) => void yap(j)) : void yap());
 
   return (
     <Modal open title={t('reports.export.title')} onClose={onClose} closeLabel={t('actions.close', { ns: 'common' })}
@@ -76,8 +81,9 @@ export function ExportModal({ r, format, start, onClose }: { r: ReportSummary; f
         ) : (
           <p className="muted small">{t(r.snapshot ? 'reports.export.snapshotNote' : 'reports.export.privacyNote')}</p>
         )}
-        {failed && <p className="ed-note is-error" role="alert">{t('reports.export.failed')}</p>}
+        {failed && <p className="ed-note is-error" role="alert">{t(failed)}</p>}
       </div>
+      {access.dialogs}
     </Modal>
   );
 }

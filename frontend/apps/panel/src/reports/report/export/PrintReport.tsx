@@ -2,6 +2,8 @@
 // Kapak (anket adı, dönem, gizlilik, katılım, son güncelleme) + seçilen bölümler; açık zemin (koyu tema baskıda kullanılmaz),
 // grafik renkleri aynı palet. Veri yüklenince tarayıcının yazdırma penceresi açılır: "PDF olarak kaydet".
 // Gerçek sürümde PDF sunucuda üretilir (tasarım 7.5.2).
+// ?ham=1 (maskesiz yorum): bu sekme ayrı açıldığı için gerekçe burada yeniden sorulur (bellekte, adres
+// satırına yazılmaz); kod oturumda 5 dk geçerli olduğundan genelde yeniden sorulmaz (K6).
 import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -15,11 +17,13 @@ import '../../../surveys/list/list.css';
 import '../../../dashboard/dashboard.css';
 import '../../reports.css';
 import './print.css';
+import { SensitiveGate } from '../../sensitive/SensitiveGate';
+import { useSensitiveAccess, useSensitiveQueryError } from '../../sensitive/useSensitiveAccess';
 
 const nf = new Intl.NumberFormat('tr-TR');
 const nf1 = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-async function loadAll(id: string, w: string | null, parts: ExportPart[], raw: boolean) {
+async function loadAll(id: string, w: string | null, parts: ExportPart[], raw: boolean, j?: string) {
   const ham = raw ? { raw: 1 as const } : {}; // ?ham=1: yorumlar maskesiz (sunucu yetkiyi denetler)
   const summary = await reportsApi.summary(id, w);
   const questions = parts.includes('questions') ? (await reportsApi.questions(id, w)).items : [];
@@ -30,8 +34,8 @@ async function loadAll(id: string, w: string | null, parts: ExportPart[], raw: b
   }
   const comments = [];
   if (parts.includes('comments') && summary.hasComments) {
-    const head = await reportsApi.comments(id, { sort: 'random', page: 1, ...ham }, w);
-    for (const q of head.questions) comments.push({ q, items: (await reportsApi.comments(id, { questionId: q.id, sort: 'random', page: 1, ...ham }, w)).items });
+    const head = await reportsApi.comments(id, { sort: 'random', page: 1, ...ham }, w, j);
+    for (const q of head.questions) comments.push({ q, items: (await reportsApi.comments(id, { questionId: q.id, sort: 'random', page: 1, ...ham }, w, j)).items });
   }
   return { summary, questions, breakdowns, comments };
 }
@@ -42,7 +46,16 @@ export function PrintReport() {
   const [sp] = useSearchParams();
   const w = sp.get('gonderim');
   const parts = (sp.get('parcalar') ?? 'summary,questions,breakdowns,comments').split(',') as ExportPart[];
-  const { data, isError } = useQuery({ queryKey: ['reports', 'print', id, w, parts, sp.get('ham')], queryFn: () => loadAll(id, w, parts, sp.get('ham') === '1'), retry: false });
+  const ham = sp.get('ham') === '1';
+  const access = useSensitiveAccess(id);
+  const { data, isError, error, refetch } = useQuery({
+    queryKey: ['reports', 'print', id, w, parts, ham],
+    queryFn: () => loadAll(id, w, parts, ham, access.justification ?? undefined),
+    enabled: !ham || !!access.justification,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const kapida = useSensitiveQueryError(access, error, refetch);
   const [printed, setPrinted] = useState(false);
 
   // Baskı görünümü açık temada çizilir (grafik renkleri de buradan okunur)
@@ -56,7 +69,8 @@ export function PrintReport() {
     return () => window.clearTimeout(tm);
   }, [data, printed]);
 
-  if (isError) return <ErrorState title={t('reports.loadReportError')} />;
+  if (ham && !access.justification) return <div className="print-root"><SensitiveGate access={access} what="raw">{() => null}</SensitiveGate></div>;
+  if (isError && !kapida) return <ErrorState title={t('reports.loadReportError')} />;
   if (!data) return <div className="print-root"><Skeleton height={400} /></div>;
   const r = data.summary;
   if (r.locked) return <ErrorState title={t('reports.export.lockedHint')} />;

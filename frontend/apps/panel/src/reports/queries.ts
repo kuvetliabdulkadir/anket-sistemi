@@ -34,12 +34,17 @@ export const useBreakdown = (id: string, q: BreakdownQuery, w: string | null) =>
 export const useComments = (id: string, q: CommentQuery, w: string | null) =>
   useQuery({ queryKey: rqk.comments(id, q, w), queryFn: () => reportsApi.comments(id, q, w), placeholderData: (prev) => prev });
 
-export const useRespondents = (id: string, q: RespondentQuery, w: string | null) =>
-  useQuery({ queryKey: rqk.respondents(id, q, w), queryFn: () => reportsApi.respondents(id, q, w), placeholderData: (prev) => prev });
+// Hassas sorgular (K6): gerekçe yoksa çalışmaz; anahtarda gerekçe yok (yalnız bellekte durur).
+// Her açılış sunucuda kayda yazıldığı için pencere odağında yeniden çekilmez ve kendiliğinden
+// yeniden denenmez (kod isteyen 403 hemen pencereyi açsın).
+const hassas = { retry: false, refetchOnWindowFocus: false } as const;
+
+export const useRespondents = (id: string, q: RespondentQuery, w: string | null, j: string | null) =>
+  useQuery({ queryKey: rqk.respondents(id, q, w), queryFn: () => reportsApi.respondents(id, q, w, j ?? ''), placeholderData: (prev) => prev, enabled: !!j, ...hassas });
 
 // Kişinin cevapları her açılışta loglandığı için sonuç 5 dakika taze sayılır: aynı kişiye geri dönmek yeni kayıt açmaz.
-export const useRespondent = (id: string, rid: string) =>
-  useQuery({ queryKey: rqk.respondent(id, rid), queryFn: () => reportsApi.respondent(id, rid), staleTime: 5 * 60 * 1000, enabled: !!rid });
+export const useRespondent = (id: string, rid: string, j: string | null) =>
+  useQuery({ queryKey: rqk.respondent(id, rid), queryFn: () => reportsApi.respondent(id, rid, j ?? ''), staleTime: 5 * 60 * 1000, enabled: !!rid && !!j, ...hassas });
 
-export const useQuestionRespondents = (id: string, qid: string, w: string | null) =>
-  useQuery({ queryKey: rqk.who(id, qid, w), queryFn: () => reportsApi.questionRespondents(id, qid, w), staleTime: 5 * 60 * 1000 });
+export const useQuestionRespondents = (id: string, qid: string, w: string | null, j: string | null) =>
+  useQuery({ queryKey: rqk.who(id, qid, w), queryFn: () => reportsApi.questionRespondents(id, qid, w, j ?? ''), staleTime: 5 * 60 * 1000, enabled: !!j, ...hassas });

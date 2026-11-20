@@ -1,11 +1,20 @@
 // "Kim ne cevap verdi" penceresi (soru bazlı döküm): sorunun her cevabı için o cevabı veren kişiler.
 // Yalnız İSİMLİ ankette ve "Soru bazlı döküm" yetkisiyle açılır; her açılış sunucuda işlem loguna yazılır.
 // "Kişi bazlı döküm" yetkisi de varsa isim tıklanır: Kişiler sekmesi o kişinin cevaplarıyla açılır.
+// İçerik gerekçe kapısının arkasında (K6).
 import { useSearchParams } from 'react-router';
 import type { QuestionResult } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, ErrorState, Modal, Skeleton } from '@anket/ui';
 import { useQuestionRespondents } from '../../queries';
+import { SensitiveGate } from '../../sensitive/SensitiveGate';
+import {
+  hassasHataAnahtari,
+  kapiHatasi,
+  useSensitiveAccess,
+  useSensitiveQueryError,
+  type SensitiveAccess,
+} from '../../sensitive/useSensitiveAccess';
 
 interface Props {
   q: QuestionResult;
@@ -16,7 +25,19 @@ interface Props {
   onClose: () => void;
 }
 
-export function WhoAnswered({ q, surveyId, waveId, canPerson, onClose }: Props) {
+export function WhoAnswered(props: Props) {
+  const { t } = useTranslation('panel');
+  const access = useSensitiveAccess(props.surveyId);
+  return (
+    <Modal open title={t('reports.who.title', { no: props.q.no })} onClose={props.onClose} closeLabel={t('actions.close', { ns: 'common' })} width={560}>
+      <SensitiveGate access={access} what="who">
+        {() => <Groups {...props} access={access} />}
+      </SensitiveGate>
+    </Modal>
+  );
+}
+
+function Groups({ q, surveyId, waveId, canPerson, access }: Props & { access: SensitiveAccess }) {
   const { t } = useTranslation('panel');
   const [, setSp] = useSearchParams();
   const toPerson = (id: string) =>
@@ -26,18 +47,18 @@ export function WhoAnswered({ q, surveyId, waveId, canPerson, onClose }: Props) 
       n.set('kisi', id);
       return n;
     });
-  const { data, isLoading, isError, refetch } = useQuestionRespondents(surveyId, q.id, waveId);
+  const { data, isLoading, isError, error, refetch } = useQuestionRespondents(surveyId, q.id, waveId, access.justification);
+  const kapida = useSensitiveQueryError(access, error, refetch);
   const groups = data ? [...data.groups, ...(data.skipped.length ? [{ label: t('reports.who.skipped'), people: data.skipped }] : [])] : [];
 
   return (
-    <Modal open title={t('reports.who.title', { no: q.no })} onClose={onClose} closeLabel={t('actions.close', { ns: 'common' })} width={560}>
       <div className="who">
         <p className="who__q">{q.text}</p>
         <p className="muted small">{t('reports.who.note')}</p>
-        {isLoading ? (
+        {isLoading || kapida ? (
           <Skeleton height={220} />
-        ) : isError || !data ? (
-          <ErrorState title={t('reports.who.loadError')} action={<Button variant="secondary" onClick={() => refetch()}>{t('error.retry')}</Button>} />
+        ) : (isError && !kapiHatasi(error)) || !data ? (
+          <ErrorState title={t(hassasHataAnahtari(error, 'reports.who.loadError'))} action={<Button variant="secondary" onClick={() => refetch()}>{t('error.retry')}</Button>} />
         ) : (
           groups.map((g) => (
             <section key={g.label} className="who__group">
@@ -54,6 +75,5 @@ export function WhoAnswered({ q, surveyId, waveId, canPerson, onClose }: Props) 
           ))
         )}
       </div>
-    </Modal>
   );
 }

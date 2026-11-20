@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { reportsApi, type ExportFormat, type ExportJob, type ExportPart } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { downloadBlob } from '../../../lib/xlsx';
+import { gecerliGerekce } from '../../sensitive/accessStore';
 import { useToast } from '../../../toast';
 import { buildWorkbook } from './buildWorkbook';
 
@@ -28,15 +29,22 @@ export function useExport() {
       window.open(printUrl(job), '_blank', 'noopener');
       return;
     }
+    // Kişiler sayfası ya da ham metin: oluştururken alınan gerekçe (5 dk) gerekir
+    const hassas = job.raw || job.parts.includes('respondents');
+    const j = gecerliGerekce(job.surveyId);
+    if (hassas && !j) {
+      toast(t('reports.export.reasonExpired'));
+      return;
+    }
     try {
-      downloadBlob(await buildWorkbook(job, t), job.fileName);
+      downloadBlob(await buildWorkbook(job, t, j ?? undefined), job.fileName);
     } catch {
       toast(t('reports.export.failed'));
     }
   }, [t, toast]);
 
-  const start = useCallback(async (surveyId: string, format: ExportFormat, parts: ExportPart[], waveId: string | null, raw = false) => {
-    const job = await reportsApi.createExport(surveyId, { format, parts, waveId, raw });
+  const start = useCallback(async (surveyId: string, format: ExportFormat, parts: ExportPart[], waveId: string | null, raw = false, justification?: string) => {
+    const job = await reportsApi.createExport(surveyId, { format, parts, waveId, raw, justification });
     toast(t('reports.export.preparing'));
     if (timer.current) window.clearInterval(timer.current);
     timer.current = window.setInterval(async () => {

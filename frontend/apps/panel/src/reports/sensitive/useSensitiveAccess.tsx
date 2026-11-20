@@ -1,0 +1,131 @@
+// Hassas rapor isteklerinin ortak akışı (Faz 4, K6):
+//   1. Bu rapor için geçerli gerekçe yoksa gerekçe penceresi açılır (5 dk bellekte tutulur).
+//   2. İstek gerekçeyle gider. Sunucu 403 STEPUP_REQUIRED derse kod penceresi açılır,
+//      kod doğrulanınca istek yeniden denenir.
+//   3. Sunucu gerekçeyi reddederse (422) gerekçe silinir, pencere yeniden sorar.
+//
+// Kullanım (tek seferlik işlem):
+//   const access = useSensitiveAccess(surveyId);
+//   access.run((j) => mutation.mutate(j));            // mutation.onError: access.handleError(err, tekrar)
+//   {access.dialogs}
+// Sorgularda gerekçe `access.justification`'dan okunur; hata useSensitiveQueryError ile yakalanır.
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { ApiError } from '@anket/api';
+import { StepUpDialog } from '../../components/StepUpDialog';
+import { AccessReasonDialog } from './AccessReasonDialog';
+import { abone, gecerliGerekce, gerekceKaydet, gerekceSil } from './accessStore';
+
+export interface SensitiveAccess {
+  /** Bu rapor için geçerli gerekçe; yoksa null. */
+  justification: string | null;
+  /** Gerekçe varsa hemen, yoksa pencereden sonra çalıştırır. */
+  run: (action: (justification: string) => void) => void;
+  /** Kod ya da gerekçe hatasını ele alır (true: ele alındı, kullanıcıya ayrıca hata gösterme).
+   *  `again` geçerli gerekçeyle yeniden dener. */
+  handleError: (err: unknown, again: (justification: string) => void) => boolean;
+  dialogs: React.ReactNode;
+}
+
+export function useSensitiveAccess(surveyId: string): SensitiveAccess {
+  const justification = useSyncExternalStore(abone, () => gecerliGerekce(surveyId));
+  const [asking, setAsking] = useState(false);
+  const [stepUp, setStepUp] = useState(false);
+  const bekleyen = useRef<((j: string) => void) | null>(null);
+  // Kod beklerken birden çok istek düşebilir (liste + çekmece): hepsi yeniden denenir
+  const tekrar = useRef<((j: string) => void)[]>([]);
+
+  const run = useCallback(
+    (action: (j: string) => void) => {
+      const j = gecerliGerekce(surveyId);
+      if (j) action(j);
+      else {
+        bekleyen.current = action;
+        setAsking(true);
+      }
+    },
+    [surveyId],
+  );
+
+  const handleError = useCallback(
+    (err: unknown, again: (j: string) => void) => {
+      if (!(err instanceof ApiError)) return false;
+      if (err.code === 'STEPUP_REQUIRED') {
+        tekrar.current.push(again);
+        setStepUp(true);
+        return true;
+      }
+      if (gerekceHatasi(err)) {
+        gerekceSil(surveyId);
+        bekleyen.current = again;
+        setAsking(true);
+        return true;
+      }
+      return false;
+    },
+    [surveyId],
+  );
+
+  const dialogs = (
+    <>
+      <AccessReasonDialog
+        open={asking}
+        onClose={() => {
+          setAsking(false);
+          bekleyen.current = null;
+        }}
+        onSubmit={(j) => {
+          gerekceKaydet(surveyId, j);
+          setAsking(false);
+          const p = bekleyen.current;
+          bekleyen.current = null;
+          p?.(j);
+        }}
+      />
+      {/* Gerekçe zaten alındı: kod penceresi yalnız kodu sorar */}
+      <StepUpDialog
+        open={stepUp}
+        askReason={false}
+        onClose={() => {
+          setStepUp(false);
+          tekrar.current = [];
+        }}
+        onDone={() => {
+          setStepUp(false);
+          const fs = tekrar.current;
+          tekrar.current = [];
+          // Kod girilirken gerekçe süresi dolduysa boş gider: sunucu 422 der, pencere yeniden sorar
+          const j = gecerliGerekce(surveyId) ?? '';
+          fs.forEach((f) => f(j));
+        }}
+      />
+    </>
+  );
+
+  return { justification, run, handleError, dialogs };
+}
+
+/** Sorgu hatası kod/gerekçe hatasıysa pencereyi açar; kod doğrulanınca sorgu yeniden çekilir. */
+export function useSensitiveQueryError(
+  access: SensitiveAccess,
+  error: unknown,
+  refetch: () => void,
+): boolean {
+  const { handleError } = access;
+  useEffect(() => {
+    // Yalnız yeni hata geldiğinde çalışır (bağımlılık bilerek yalnız error)
+    if (error) handleError(error, () => refetch());
+  }, [error]);
+  return kapiHatasi(error);
+}
+
+const gerekceHatasi = (err: ApiError) => err.status === 422 && !!err.fields?.justification;
+
+/** Kod ya da gerekçe hatası mı (pencere açılır; ekranda ayrıca hata gösterilmez)? */
+export function kapiHatasi(err: unknown): boolean {
+  return err instanceof ApiError && (err.code === 'STEPUP_REQUIRED' || gerekceHatasi(err));
+}
+
+/** Kapı dışı hatalar için metin anahtarı: 2FA kurulu değilse ayrı açıklama. */
+export function hassasHataAnahtari(err: unknown, varsayilan: string): string {
+  return err instanceof ApiError && err.code === 'TOTP_REQUIRED' ? 'reports.access.totp' : varsayilan;
+}
