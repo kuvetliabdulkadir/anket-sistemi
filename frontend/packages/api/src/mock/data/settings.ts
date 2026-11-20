@@ -2,7 +2,7 @@
 // rapor etiketleri ve anket kategorileri. Oluşturucu (eşik alt sınırı, etiketler, kategoriler) ve gönderim sihirbazı
 // (mesaj şablonları, WhatsApp) değerleri buradan okur; Ayarlar'da yapılan değişiklik o ekranlara yansır.
 import type {
-  FillScreenSettings, GeneralSettings, MessageTemplateFull, ReportTag, RetentionSettings, SmsDriver, SmsSettings,
+  EmailSettings, FillScreenSettings, GeneralSettings, MessageTemplateFull, ReportTag, RetentionSettings, SmsDriver, SmsSettings,
 } from '../../settings';
 import { CATEGORY_COLORS, type Category } from '../../surveys';
 import { seedCategories } from './surveys';
@@ -27,6 +27,12 @@ export const sms: SmsSettings & { secret: string } = {
   sender: 'OZBAG', lowBalanceAt: 2000,
 };
 export const smsState = { balance: 1250, lastSuccessAt: ago(2) };
+
+/** E-posta (sunucu sözleşmesi 5.7): parola görünümde yok */
+export const email: EmailSettings & { secret: string } = {
+  driver: 'log', host: '', port: 587, security: 'starttls', username: '', from: '', fromName: '',
+  secret: '', secretSet: false, secretLast4: null,
+};
 
 /** WhatsApp (sunucu sözleşmesi 5.10b): anahtar ayrı tutulur, görünümde yalnız son 4 hane */
 export const whatsapp = {

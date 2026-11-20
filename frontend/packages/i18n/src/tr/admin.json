@@ -609,6 +609,7 @@
       "genel": "Genel",
       "sms": "SMS sağlayıcı",
       "whatsapp": "WhatsApp",
+      "e-posta": "E-posta",
       "mesaj-sablonlari": "Mesaj şablonları",
       "doldurma": "Doldurma ekranı",
       "kisi-kaynagi": "Kişi kaynağı",
@@ -730,6 +731,48 @@
         "NUMBER_NOT_REGISTERED": "Numara Cloud API'ye kayıtlı değil",
         "RECIPIENT_NOT_ALLOWED": "Alıcı test hesabının izinli listesinde değil",
         "PROVIDER_DOWN": "Meta'ya ulaşılamadı"
+      }
+    },
+    "email": {
+      "provider": "E-posta sunucusu (SMTP)",
+      "providerDesc": "Parola kurma / sıfırlama bağlantıları ve yönetici davetleri bu hesapla gider. Anket daveti e-postayla gönderilmez.",
+      "driver": "Gönderim",
+      "driverSmtp": "SMTP ile gönder",
+      "driverLog": "Gönderme (yalnız günlüğe yaz)",
+      "logNote": "E-posta gönderilmez. Parola bağlantısını kullanıcıya başka yoldan iletmeniz gerekir.",
+      "host": "Sunucu",
+      "port": "Port",
+      "security": "Bağlantı güvenliği",
+      "securityHint": "587 için STARTTLS, 465 için TLS.",
+      "securityNone": "Şifresiz (önerilmez)",
+      "username": "Kullanıcı adı",
+      "usernameHint": "Kimliksiz sunucuda boş bırakın.",
+      "secret": "Parola",
+      "secretHint": "Boş bırakılırsa eskisi korunur.",
+      "secretChange": "Değiştir",
+      "from": "Gönderen adresi",
+      "fromName": "Gönderen adı",
+      "err": {
+        "driver": "Seçin.",
+        "host": "Sunucu adresi gerekli.",
+        "port": "1–65535 arası.",
+        "security": "Seçin.",
+        "from": "Geçerli bir e-posta adresi girin.",
+        "fromName": "En çok 60 karakter.",
+        "secret": "Kullanıcı adı varken ilk kayıtta parola zorunlu."
+      },
+      "test": "Deneme e-postası",
+      "testDesc": "Kayıtlı ayarla bir deneme e-postası gönderir. Geliştirme ortamında yalnız izinli adreslere gerçekten gider.",
+      "testTo": "Alıcı adresi",
+      "testSend": "Gönder",
+      "testInvalid": "Geçerli bir e-posta adresi girin.",
+      "testOk": "Gönderildi ({s} sn).",
+      "testFail": "Gönderilemedi: {reason}",
+      "code": {
+        "AUTH_FAILED": "Kullanıcı adı ya da parola hatalı",
+        "CONNECTION_FAILED": "Sunucuya bağlanılamadı",
+        "INVALID_ADDRESS": "Adres sunucu tarafından reddedildi",
+        "SEND_FAILED": "Gönderim başarısız"
       }
     },
     "tpl": {

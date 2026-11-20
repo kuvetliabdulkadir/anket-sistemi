@@ -2,12 +2,12 @@
 // Yalnız admin. Gizli değerler geri okunmaz. Her kaydetme denetim kaydına önce/sonra farkıyla yazılır.
 import { delay, http, HttpResponse } from 'msw';
 import type { EventLogRow } from '../../automations';
-import type { EventImportResult, EventImportRow, FillScreenSettings, GeneralSettings, RetentionKind, RetentionSettings, SmsBody, UpcomingPurge } from '../../settings';
+import type { EmailBody, EventImportResult, EventImportRow, FillScreenSettings, GeneralSettings, RetentionKind, RetentionSettings, SmsBody, UpcomingPurge } from '../../settings';
 import { record } from '../data/audit';
 import { EVENTS } from '../data/automations';
 import { fold, normPhone, normRef } from '../data/normalize';
 import { units } from '../data/org';
-import { fillScreen, general, retention, SMS_DRIVERS, sms, smsState, whatsapp } from '../data/settings';
+import { email, fillScreen, general, retention, SMS_DRIVERS, sms, smsState, whatsapp } from '../data/settings';
 import { rules } from './automations';
 import { currentUser } from './panel';
 
@@ -74,6 +74,45 @@ export const settingsHandlers = [
     if (phone.endsWith('0000000')) return HttpResponse.json({ ok: false, ms: 900, errorCode: 'OPERATOR_REJECTED' });
     smsState.lastSuccessAt = new Date().toISOString();
     return HttpResponse.json({ ok: true, ms: 1200, errorCode: null });
+  }),
+
+  /* ---------- E-posta (sunucu: email-settings.service.ts) ---------- */
+  http.get('/api/settings/email', () => {
+    if (!isAdmin()) return forbidden();
+    const { secret: _s, ...v } = email;
+    return HttpResponse.json(v);
+  }),
+  http.put('/api/settings/email', async ({ request }) => {
+    await delay(250);
+    if (!isAdmin()) return forbidden();
+    const b = (await request.json()) as EmailBody;
+    const smtp = b.driver === 'smtp';
+    const f: Record<string, string> = {};
+    if (!['smtp', 'log'].includes(b.driver)) f.driver = 'required';
+    if (smtp) {
+      if (!/^[A-Za-z0-9.-]{1,253}$/.test(b.host.trim())) f.host = 'required';
+      if (!Number.isInteger(b.port) || b.port < 1 || b.port > 65535) f.port = 'range';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.from.trim())) f.from = 'email';
+      if (b.username.trim() && !email.secretSet && !b.secret.trim()) f.secret = 'required';
+    }
+    if (b.fromName.length > 60) f.fromName = 'length';
+    if (Object.keys(f).length) return invalid(f);
+    const once = { ...email };
+    Object.assign(email, b, {
+      secret: b.secret.trim() || email.secret,
+      secretSet: smtp && !!b.username.trim(),
+      secretLast4: b.secret.trim().length >= 8 ? b.secret.trim().slice(-4) : email.secretLast4,
+    });
+    log('E-posta', diff(once, email, ['secret']));
+    const { secret: _s, ...v } = email;
+    return HttpResponse.json(v);
+  }),
+  http.post('/api/settings/email/test', async ({ request }) => {
+    await delay(600);
+    if (!isAdmin()) return forbidden();
+    const { to } = (await request.json()) as { to: string };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to.trim())) return invalid({ to: 'email' });
+    return HttpResponse.json({ ok: true, ms: 800, errorCode: null });
   }),
 
   /* ---------- WhatsApp ---------- */

@@ -1,11 +1,12 @@
 // Ayarlar sekmeleri (tasarım 7.9): adres, ikon, kim görür, bileşen. Sıra menüdeki sıradır.
 import type { ComponentType } from 'react';
 import {
-  Archive, Building2, FolderTree, MessageSquareText, MessagesSquare, MonitorSmartphone, Settings2, Smartphone, Tags, UsersRound, Zap,
+  Archive, Building2, FolderTree, Mail, MessageSquareText, MessagesSquare, MonitorSmartphone, Settings2, Smartphone, Tags, UsersRound, Zap,
 } from 'lucide-react';
 import type { Me } from '@anket/api';
 import { can } from '../auth';
 import { CategoriesTab } from './categories/CategoriesTab';
+import { EmailTab } from './email/EmailTab';
 import { FillTab } from './fill/FillTab';
 import { GeneralTab } from './general/GeneralTab';
 import { RetentionTab } from './retention/RetentionTab';
@@ -30,6 +31,7 @@ export const settingTabs: SettingTab[] = [
   { slug: 'genel', icon: Settings2, visible: admin, component: GeneralTab },
   { slug: 'sms', icon: Smartphone, visible: admin, component: SmsTab },
   { slug: 'whatsapp', icon: MessagesSquare, visible: admin, component: WhatsappTab },
+  { slug: 'e-posta', icon: Mail, visible: admin, component: EmailTab },
   { slug: 'mesaj-sablonlari', icon: MessageSquareText, visible: (m) => can(m, 'messageTemplates.manage'), component: TemplatesTab },
   { slug: 'doldurma', icon: MonitorSmartphone, visible: admin, component: FillTab },
   { slug: 'kisi-rolleri', icon: UsersRound, visible: admin, component: RolesTab },
