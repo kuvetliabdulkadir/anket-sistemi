@@ -4,8 +4,11 @@
 // Yönetici yalnız ad + e-posta girer, kullanıcıya tek kullanımlık bağlantı gider,
 // kullanıcı parolasını kendi kurar.
 //
-// SMTP geldiğinde değişecek tek yer: gönderme adımı. Bağlantıyı üreten ve doğrulayan
-// kod aynı kalır (şimdilik bağlantı çağırana döndürülüyor, panel gösteriyor).
+// Bağlantı e-postayla da gider (Faz 5 / 5.7): kurumun Ayarlar → E-posta hesabıyla; hesap yoksa
+// sahte sürücü (geliştirmede LOG_RESET_LINKS ile günlüğe). Davet uçları bağlantıyı panele de
+// döndürmeye devam eder (yönetici e-posta gelmezse elle iletebilsin).
+// Posta ARKA PLANDA gider: "parolamı unuttum" yanıt süresi kullanıcının var olup olmadığını
+// ele vermesin, SMTP yavaşlığı da ekranı bekletmesin. Hata yalnız günlüğe yazılır.
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AuditService } from '../../../audit/audit.service.js';
@@ -18,11 +21,14 @@ import {
   type TokenAmaci,
 } from '../lib/password-token.js';
 import { PasswordTokenRepository, type TokenKaydi } from '../repositories/password-token.repository.js';
+import { parolaPostasi } from '../../mail/lib/mail-text.js';
+import { maskeliAdres } from '../../mail/services/mail-drivers.js';
+import { MailService } from '../../mail/services/mail.service.js';
 
 /** Bağlantı üretildiğinde dönen bilgi. */
 export interface DavetSonucu {
   userId: string;
-  /** Kullanıcıya iletilecek bağlantı. SMTP gelince e-postayla da gönderilecek. */
+  /** Kullanıcıya iletilecek bağlantı (e-postayla da gider, 5.7). */
   link: string;
   expiresAt: Date;
 }
@@ -42,7 +48,27 @@ export class PasswordTokenService {
     private readonly repo: PasswordTokenRepository,
     private readonly audit: AuditService,
     private readonly cfg: ConfigService,
+    private readonly posta: MailService,
   ) {}
+
+  /** Son bağlantı e-postasının işi; beklenmez (bkz. dosya başı), testler bekleyebilsin diye tutulur. */
+  sonPosta: Promise<void> = Promise.resolve();
+
+  private postala(userId: string, tur: 'invite' | 'reset', link: string, son: Date): void {
+    this.sonPosta = (async () => {
+      const k = await this.repo.postaBilgisi(userId);
+      if (!k?.email) return;
+      try {
+        await this.posta.send({
+          to: k.email,
+          tenantId: k.tenantId,
+          ...parolaPostasi(tur, { ad: k.name.split(' ')[0] || k.name, kurum: k.kurum, link, son }),
+        });
+      } catch (e) {
+        this.log.warn(`Parola e-postası gitmedi (${maskeliAdres(k.email)}): ${(e as Error).message}`);
+      }
+    })().catch((e) => this.log.warn(`Parola e-postası: ${(e as Error).message}`));
+  }
 
   private panelUrl(): string {
     return this.cfg.get<string>('PANEL_URL') ?? 'http://localhost:5173';
@@ -77,11 +103,9 @@ export class PasswordTokenService {
       return id;
     });
 
-    return {
-      userId,
-      link: buildPasswordLink(this.panelUrl(), 'invite', uretilen.token),
-      expiresAt: uretilen.expiresAt,
-    };
+    const link = buildPasswordLink(this.panelUrl(), 'invite', uretilen.token);
+    this.postala(userId, 'invite', link, uretilen.expiresAt);
+    return { userId, link, expiresAt: uretilen.expiresAt };
   }
 
   /** Var olan kullanıcıya yeni davet bağlantısı (eskisi süresi dolduysa). */
@@ -111,11 +135,9 @@ export class PasswordTokenService {
       });
     });
 
-    return {
-      userId,
-      link: buildPasswordLink(this.panelUrl(), 'invite', uretilen.token),
-      expiresAt: uretilen.expiresAt,
-    };
+    const link = buildPasswordLink(this.panelUrl(), 'invite', uretilen.token);
+    this.postala(userId, 'invite', link, uretilen.expiresAt);
+    return { userId, link, expiresAt: uretilen.expiresAt };
   }
 
   /**
@@ -144,11 +166,9 @@ export class PasswordTokenService {
       });
     });
 
-    return {
-      userId: kullanici.id,
-      link: buildPasswordLink(this.panelUrl(), 'reset', uretilen.token),
-      expiresAt: uretilen.expiresAt,
-    };
+    const link = buildPasswordLink(this.panelUrl(), 'reset', uretilen.token);
+    this.postala(kullanici.id, 'reset', link, uretilen.expiresAt);
+    return { userId: kullanici.id, link, expiresAt: uretilen.expiresAt };
   }
 
   /** Ekran bağlantıyı açtığında: geçerli mi, kime ait. */

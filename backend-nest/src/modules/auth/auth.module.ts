@@ -2,6 +2,7 @@
 // Repository ve guard dışa açılır; /api/me ve Adım 7'deki izin kontrolü bunları kullanır.
 import { Module } from '@nestjs/common';
 import { LoginRateLimitGuard } from '../../common/http/rate-limit.guard.js';
+import { MailModule } from '../mail/mail.module.js';
 import { AuthController } from './controllers/auth.controller.js';
 import { AuthRepository } from './repositories/auth.repository.js';
 import { AuthService } from './services/auth.service.js';
@@ -17,6 +18,7 @@ import { TotpRepository } from './repositories/totp.repository.js';
 import { TotpService } from './services/totp.service.js';
 
 @Module({
+  imports: [MailModule], // parola bağlantısı e-postası (Faz 5 / 5.7)
   controllers: [AuthController, TotpController, PasswordTokenController],
   providers: [
     AuthService,

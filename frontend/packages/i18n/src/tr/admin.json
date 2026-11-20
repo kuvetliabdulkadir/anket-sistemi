@@ -141,7 +141,9 @@
         "general": "Genel ayarlar değiştirildi",
         "retention": "Saklama süreleri değiştirildi",
         "sms": "SMS sağlayıcı ayarları değiştirildi",
-        "smsTest": "Test SMS'i gönderildi"
+        "smsTest": "Test SMS'i gönderildi",
+        "email": "E-posta (SMTP) ayarları değiştirildi",
+        "emailTest": "Deneme e-postası gönderildi"
       },
       "audit": {
         "export": "İşlem günlüğü dışa aktarıldı"

@@ -43,6 +43,23 @@ export interface SmsStatus {
 /** Kaydetme gövdesi: secret boşsa mevcut değer korunur */
 export type SmsBody = Omit<SmsSettings, 'secretSet' | 'secretLast4'> & { secret: string };
 
+/* ---------- E-posta (SMTP) — Faz 5 / 5.7 ---------- */
+// Yalnız parola kurma / sıfırlama ve yönetici daveti e-postayla gider (anket daveti gitmez).
+// driver: 'smtp' gerçek gönderim · 'log' gönderme (geliştirmede günlüğe).
+export interface EmailSettings {
+  driver: 'smtp' | 'log';
+  host: string;
+  port: number;
+  security: 'tls' | 'starttls' | 'none';
+  username: string; // boşsa kimliksiz SMTP (parola da yok)
+  from: string; // gönderen adres
+  fromName: string;
+  secretSet: boolean;
+  secretLast4: string | null;
+}
+/** Kaydetme gövdesi: secret boşsa mevcut değer korunur */
+export type EmailBody = Omit<EmailSettings, 'secretSet' | 'secretLast4'> & { secret: string };
+
 /* ---------- Mesaj şablonları ---------- */
 export type TemplateKind = 'invite' | 'reminder' | 'takeover';
 export interface MessageTemplateFull {
@@ -115,6 +132,10 @@ export const settingsApi = {
   smsStatus: () => apiFetch<SmsStatus>('/settings/sms/status'),
   /** Test SMS'i: sonuç satırı ("İletildi, 1,2 sn") ya da hata kodu */
   smsTest: (phone: string) => apiFetch<{ ok: boolean; ms: number; errorCode: string | null }>('/settings/sms/test', { method: 'POST', body: { phone } }),
+  email: () => apiFetch<EmailSettings>('/settings/email'),
+  saveEmail: (body: EmailBody) => apiFetch<EmailSettings>('/settings/email', { method: 'PUT', body }),
+  /** Deneme e-postası: sonuç süresi ya da hata kodu (AUTH_FAILED, CONNECTION_FAILED …) */
+  emailTest: (to: string) => apiFetch<{ ok: boolean; ms: number; errorCode: string | null }>('/settings/email/test', { method: 'POST', body: { to } }),
 
   whatsapp: () => apiFetch<{ enabled: boolean }>('/settings/whatsapp'),
   saveWhatsapp: (enabled: boolean) => apiFetch<{ enabled: boolean }>('/settings/whatsapp', { method: 'PUT', body: { enabled } }),

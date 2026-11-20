@@ -8,7 +8,6 @@ import {
   Get,
   HttpCode,
   HttpStatus,
-  Logger,
   Param,
   Post,
   Req,
@@ -28,8 +27,6 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 @Controller()
 @ApiTags('Kimlik')
 export class PasswordTokenController {
-  private readonly log = new Logger('Davet');
-
   constructor(private readonly service: PasswordTokenService) {}
 
   // ---------- Bağlantıyla gelen (oturumsuz) uçlar ----------
@@ -65,19 +62,9 @@ export class PasswordTokenController {
   @HttpCode(204)
   @UseGuards(LoginRateLimitGuard)
   async forgot(@Body() dto: ForgotPasswordDto, @Req() req: Request): Promise<void> {
-    const sonuc = await this.service.requestReset(dto.email.trim(), istekIp(req));
-    // SMTP gelene kadar bağlantı sunucu kaydına YALNIZ açıkça istenirse düşer
-    // (LOG_RESET_LINKS=true, geliştirme için). Varsayılan kapalı: ayar unutulursa bağlantı
-    // yazılmaz, çünkü günlüğü okuyabilen herkes o hesabın parolasını belirleyebilirdi.
-    // Üretimde ayar açık olsa bile yazılmaz. SMTP bağlanana dek bağlantıyı yönetici
-    // üretir: POST /users/:id/invite.
-    if (
-      sonuc &&
-      process.env.LOG_RESET_LINKS === 'true' &&
-      process.env.NODE_ENV !== 'production'
-    ) {
-      this.log.log(`Sıfırlama bağlantısı: ${sonuc.link}`);
-    }
+    // Bağlantı e-postayla gider (Faz 5 / 5.7). SMTP hesabı yoksa sahte sürücü, geliştirmede
+    // LOG_RESET_LINKS=true ise metni günlüğe yazar (üretimde asla).
+    await this.service.requestReset(dto.email.trim(), istekIp(req));
   }
 
   // ---------- Yönetici uçları (oturum + admin) ----------

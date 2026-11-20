@@ -13,15 +13,15 @@
 //   services/invite-token.service.ts       link anahtarı + adres
 //   services/message-worker.service.ts     kuyruk işleyicisi
 //   repositories/message-queue.repository  kuyruk SQL'i
+//   channel-accounts.module.ts             kanal hesapları modülü (e-posta da kullanır, 5.7)
 //   services/channel-account.service.ts    kanal hesapları: şifreli sağlayıcı bilgileri (Faz 5, K2)
 //   repositories/channel-account.repository  kanal hesabı SQL'i (göç 045)
 //   services/sms-driver.builder.ts         hesaptan (ya da .env'den) sürücü kurma + bakiye (5.2)
 import { Module } from '@nestjs/common';
 import { PeopleModule } from '../people/people.module.js';
 import { SMS_DRIVER } from './messaging.types.js';
-import { ChannelAccountRepository } from './repositories/channel-account.repository.js';
 import { MessageQueueRepository } from './repositories/message-queue.repository.js';
-import { ChannelAccountService } from './services/channel-account.service.js';
+import { ChannelAccountsModule } from './channel-accounts.module.js';
 import { SmsDriverBuilder } from './services/sms-driver.builder.js';
 import { InviteTokenService } from './services/invite-token.service.js';
 import { MessageWorkerService } from './services/message-worker.service.js';
@@ -31,11 +31,10 @@ import { SmsBalanceService } from './services/sms-balance.service.js';
 import { SmsRouter } from './services/sms-router.service.js';
 
 @Module({
-  imports: [PeopleModule], // telefonu açmak için PeopleCryptoService
+  // PeopleModule: telefonu açmak için PeopleCryptoService; kanal hesapları ayrı modülde (5.7)
+  imports: [PeopleModule, ChannelAccountsModule],
   providers: [
     MessageQueueRepository,
-    ChannelAccountRepository,
-    ChannelAccountService,
     SmsDriverBuilder,
     InviteTokenService,
     MessageWorkerService,
@@ -49,7 +48,7 @@ import { SmsRouter } from './services/sms-router.service.js';
   exports: [
     InviteTokenService,
     MessageWorkerService,
-    ChannelAccountService,
+    ChannelAccountsModule,
     SmsDriverBuilder,
     SmsRouter,
     SmsBalanceService,

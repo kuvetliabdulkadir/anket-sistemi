@@ -68,3 +68,21 @@ export class SmsDto {
 export class SmsTestDto {
   @IsString() @MaxLength(30) phone!: string;
 }
+
+/** PUT /api/settings/email (Faz 5 / 5.7). Alan kuralları serviste (422 alan kodları). */
+export class EmailDto {
+  @IsString() @MaxLength(10) driver!: string;
+  @IsString() @MaxLength(253) host!: string;
+  @IsNumber() port!: number;
+  @IsIn(['tls', 'starttls', 'none']) security!: 'tls' | 'starttls' | 'none';
+  @IsString() @MaxLength(200) username!: string;
+  @IsString() @MaxLength(200) from!: string;
+  @IsString() @MaxLength(100) fromName!: string;
+  /** Boşsa mevcut değer korunur. */
+  @IsString() @MaxLength(500) secret!: string;
+}
+
+/** POST /api/settings/email/test */
+export class EmailTestDto {
+  @IsString() @MaxLength(200) to!: string;
+}

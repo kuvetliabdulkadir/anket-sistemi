@@ -3,7 +3,10 @@
 // SMS: controllers/sms-settings.controller.ts + services/sms-settings.service.ts (hesap ve sürücü messaging'de).
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
+import { MailModule } from '../mail/mail.module.js';
 import { MessagingModule } from '../messaging/messaging.module.js';
+import { EmailSettingsController } from './controllers/email-settings.controller.js';
+import { EmailSettingsService } from './services/email-settings.service.js';
 import { SmsSettingsController } from './controllers/sms-settings.controller.js';
 import { SmsSettingsService } from './services/sms-settings.service.js';
 import { SettingsController } from './controllers/settings.controller.js';
@@ -14,14 +17,20 @@ import { TemplatesRepository } from './repositories/templates.repository.js';
 import { TemplatesService } from './services/templates.service.js';
 
 @Module({
-  imports: [AuthModule, MessagingModule],
-  controllers: [SettingsController, TemplatesController, SmsSettingsController],
+  imports: [AuthModule, MessagingModule, MailModule],
+  controllers: [
+    SettingsController,
+    TemplatesController,
+    SmsSettingsController,
+    EmailSettingsController,
+  ],
   providers: [
     SettingsService,
     SettingsRepository,
     TemplatesService,
     TemplatesRepository,
     SmsSettingsService,
+    EmailSettingsService,
   ],
 })
 export class SettingsModule {}

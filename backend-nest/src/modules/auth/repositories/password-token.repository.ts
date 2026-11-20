@@ -1,6 +1,6 @@
 // Davet / sıfırlama bağlantılarının SQL'i.
 import { Inject, Injectable } from '@nestjs/common';
-import type { Kysely } from 'kysely';
+import { sql, type Kysely } from 'kysely';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import type { DB } from '../../../db/types.generated.js';
@@ -101,6 +101,21 @@ export class PasswordTokenRepository {
   }
 
   /** E-postadan kullanıcı (parolamı unuttum için). */
+  /** Parola e-postası için: ad, adres ve kurum adı (Genel ayarlardaki ad; yoksa kiracı adı). */
+  async postaBilgisi(
+    userId: string,
+  ): Promise<{ tenantId: string; name: string; email: string | null; kurum: string } | null> {
+    const { rows } = await sql<{ tenantId: string; name: string; email: string | null; kurum: string }>`
+      SELECT u.tenant_id::text AS "tenantId", u.name, u.email,
+             coalesce(nullif(s.value #>> '{}', ''), t.name) AS kurum
+        FROM iam.users u
+        JOIN sys.tenants t ON t.id = u.tenant_id
+        LEFT JOIN sys.settings s ON s.tenant_id = u.tenant_id AND s.key = 'general.company_name'
+       WHERE u.id = ${userId}::bigint
+    `.execute(this.db);
+    return rows[0] ?? null;
+  }
+
   async findUserByEmail(email: string): Promise<{ id: string; tenantId: string } | null> {
     const satirlar = await this.db
       .selectFrom('iam.users')
