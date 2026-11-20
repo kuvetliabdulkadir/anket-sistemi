@@ -29,6 +29,7 @@ import {
   gecisHatasi,
   type AksiyonDurumu,
 } from '../lib/action-rules.js';
+import { ActionNotifyService } from './action-notify.service.js';
 import {
   ActionsRepository,
   type AksiyonDetayi,
@@ -57,6 +58,7 @@ export class ActionsService {
     private readonly perms: PermissionsService,
     private readonly audit: AuditService,
     private readonly raporlar: ReportBreakdownService,
+    private readonly bildirim: ActionNotifyService,
   ) {}
 
   private async kim(user: SessionUser): Promise<Kim> {
@@ -255,6 +257,15 @@ export class ActionsService {
       });
       return yeni;
     });
+    if (v.ownerId !== user.userId) {
+      this.bildirim.atandi({
+        actionId: id,
+        ownerId: v.ownerId,
+        atayan: user.name,
+        baslik: v.title,
+        sonTarih: v.dueOn,
+      });
+    }
     return this.get(user, id);
   }
 
@@ -311,6 +322,16 @@ export class ActionsService {
         ip,
       });
     });
+    // Sorumlu değiştiyse yeni sorumluya posta (kendine atamada değil)
+    if (v.ownerId !== d.owner_id && v.ownerId !== user.userId) {
+      this.bildirim.atandi({
+        actionId: id,
+        ownerId: v.ownerId,
+        atayan: user.name,
+        baslik: v.title,
+        sonTarih: v.dueOn,
+      });
+    }
     return this.get(user, id);
   }
 

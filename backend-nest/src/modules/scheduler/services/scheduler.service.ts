@@ -12,6 +12,7 @@
 // her adım koşullu UPDATE / satır kilidiyle yapıldığı için aynı iş iki kez olmaz.
 // Testlerde (NODE_ENV=test) kendiliğinden BAŞLAMAZ; testler tick()'i doğrudan çağırır.
 // Kapatmak için: SCHEDULER_ENABLED=false.
+import { ActionNotifyService } from '../../actions/services/action-notify.service.js';
 import {
   Injectable,
   Logger,
@@ -37,6 +38,8 @@ export interface TurOzeti {
   /** iletildi raporu (Faz 5 / 5.5) */
   delivered: number;
   undelivered: number;
+  /** aksiyon gecikme postası (Faz 6 / 6.4) */
+  actionMails: number;
 }
 
 @Injectable()
@@ -52,6 +55,7 @@ export class SchedulerService
     private readonly worker: MessageWorkerService,
     private readonly release: ReleaseService,
     private readonly rapor: DeliveryReportService,
+    private readonly aksiyon: ActionNotifyService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -97,10 +101,11 @@ export class SchedulerService
         o.sent ||
         o.failed ||
         o.delivered ||
-        o.undelivered
+        o.undelivered ||
+        o.actionMails
       ) {
         this.log.log(
-          `başlayan ${o.started}, biten ${o.closed}, rapora açılan ${o.released}, hatırlatma ${o.reminders}, SMS ${o.sent} (başarısız ${o.failed}), iletildi ${o.delivered} (iletilemedi ${o.undelivered})`,
+          `başlayan ${o.started}, biten ${o.closed}, rapora açılan ${o.released}, hatırlatma ${o.reminders}, SMS ${o.sent} (başarısız ${o.failed}), iletildi ${o.delivered} (iletilemedi ${o.undelivered}), aksiyon postası ${o.actionMails}`,
         );
       }
     } catch (e) {
@@ -136,7 +141,10 @@ export class SchedulerService
     }
     // İletildi raporu: gönderilmiş mesajların sonucu sağlayıcıya sorulur (5.5)
     const rapor = await this.rapor.tur(100, kiraci);
+    // Aksiyon gecikme postaları: İstanbul 09:00'dan sonra, sorumlu başına günde bir (6.4)
+    const actionMails = await this.aksiyon.gecikmeTuru(simdi, kiraci);
     return {
+      actionMails,
       delivered: rapor.delivered,
       undelivered: rapor.undelivered,
       started: basla.waves,

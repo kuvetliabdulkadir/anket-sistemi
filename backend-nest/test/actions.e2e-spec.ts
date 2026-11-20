@@ -13,6 +13,9 @@ import { AppModule } from '../src/app.module.js';
 import { ApiExceptionFilter } from '../src/common/http/api-exception.filter.js';
 import { LoginRateLimitGuard } from '../src/common/http/rate-limit.guard.js';
 import { hashPassword } from '../src/modules/auth/lib/password.js';
+import { ActionNotifyService } from '../src/modules/actions/services/action-notify.service.js';
+import type { MailGonderim } from '../src/modules/mail/mail.types.js';
+import { MailDriverBuilder } from '../src/modules/mail/services/mail.service.js';
 import { cerez, kullaniciYaz, rolYaz } from './helpers/e2e.js';
 
 const PAROLA = 'E2eParola123';
@@ -32,6 +35,21 @@ let birimB: string;
 const id: Record<string, string> = {};
 const oturum: Record<string, string> = {};
 let ilkKayit: string;
+let bildirim: ActionNotifyService;
+
+/** Giden postaları kaydeden test kurucusu (gerçek SMTP'ye gidilmez). */
+const kurucu = {
+  giden: [] as MailGonderim[],
+  kur() {
+    return {
+      name: 'test',
+      send: async (m: MailGonderim) => {
+        kurucu.giden.push(m);
+        return { messageId: 'x' };
+      },
+    };
+  },
+};
 
 const giris = async (email: string) =>
   cerez(
@@ -42,9 +60,10 @@ const giris = async (email: string) =>
   );
 
 beforeAll(async () => {
-  const modul = await Test.createTestingModule({
-    imports: [AppModule],
-  }).compile();
+  const modul = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(MailDriverBuilder)
+    .useValue(kurucu)
+    .compile();
   app = modul.createNestApplication<NestExpressApplication>({
     logger: ['error'],
   });
@@ -61,6 +80,7 @@ beforeAll(async () => {
   await app.init();
   sunucu = request(app.getHttpServer());
   hizSiniri = modul.get(LoginRateLimitGuard, { strict: false });
+  bildirim = modul.get(ActionNotifyService, { strict: false });
   pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
   const ozet = await hashPassword(PAROLA);
@@ -493,5 +513,73 @@ describe('aksiyonlar', () => {
       .get(`/api/actions/assignees?unit=${birimB}`)
       .set('Cookie', oturum.yonetici!)
       .expect(422);
+  });
+});
+
+describe('aksiyon bildirimleri (6.4)', () => {
+  beforeEach(() => {
+    kurucu.giden = [];
+  });
+
+  /** Bugün İstanbul 10:00 (09:00 sonrası), istenirse gün kaydırılarak. */
+  const saat = (gun = 0, utcSaat = 7) => {
+    const d = new Date();
+    d.setUTCDate(d.getUTCDate() + gun);
+    d.setUTCHours(utcSaat, 0, 0, 0);
+    return d;
+  };
+
+  it('atama: sorumluya posta (bağlantılı); kendine atamada posta yok; sorumlu değişince yenisine', async () => {
+    const a = await ac();
+    await bildirim.sonPosta;
+    expect(kurucu.giden).toHaveLength(1);
+    expect(kurucu.giden[0]).toMatchObject({
+      to: SORUMLU,
+      subject: expect.stringContaining('size yeni bir aksiyon atandı'),
+    });
+    expect(kurucu.giden[0]!.text).toContain(`/aksiyonlar/${a.id}`);
+    expect(kurucu.giden[0]!.text).not.toContain('Dinlenme alanı'); // açıklama postaya girmez
+
+    kurucu.giden = [];
+    await ac({ ownerId: id.yonetici });
+    await bildirim.sonPosta;
+    expect(kurucu.giden).toHaveLength(0);
+
+    await sunucu
+      .put(`/api/actions/${a.id}`)
+      .set('Cookie', oturum.admin!)
+      .send(govde({ ownerId: id.yonetici }))
+      .expect(200);
+    await bildirim.sonPosta;
+    expect(kurucu.giden.map((m) => m.to)).toEqual([YONETICI]);
+  });
+
+  it('gecikme: 09:00 öncesi yok; sorumlu başına tek posta; aynı gün tekrar yok; ertesi gün yine', async () => {
+    const a = await ac({ title: 'Birinci iş' });
+    const b = await ac({ title: 'İkinci iş' });
+    const bitti = await ac({ title: 'Biten iş' });
+    await pool.query(
+      `UPDATE act.actions SET due_on = current_date - 3 WHERE id = ANY($1::bigint[])`,
+      [[a.id, b.id, bitti.id]],
+    );
+    await sunucu
+      .post(`/api/actions/${bitti.id}/state`)
+      .set('Cookie', oturum.sorumlu!)
+      .send({ state: 'done' })
+      .expect(200);
+    await bildirim.sonPosta;
+    kurucu.giden = [];
+
+    expect(await bildirim.gecikmeTuru(saat(0, 5), tenantId)).toBe(0); // 08:00
+    expect(await bildirim.gecikmeTuru(saat(0), tenantId)).toBe(1);
+    expect(kurucu.giden).toHaveLength(1);
+    expect(kurucu.giden[0]).toMatchObject({
+      to: SORUMLU,
+      subject: expect.stringContaining('2 gecikmiş aksiyon'),
+    });
+    expect(kurucu.giden[0]!.text).not.toContain('Biten iş');
+
+    expect(await bildirim.gecikmeTuru(saat(0, 12), tenantId)).toBe(0);
+    expect(await bildirim.gecikmeTuru(saat(1), tenantId)).toBe(1);
   });
 });

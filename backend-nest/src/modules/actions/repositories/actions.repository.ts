@@ -305,6 +305,62 @@ export class ActionsRepository {
     `.execute(this.db);
   }
 
+  /** Posta alıcısı: etkin kullanıcının adı, e-postası, kurum adı (Ayarlar'daki şirket adı). */
+  async postaAlicisi(userId: string): Promise<{
+    tenantId: string;
+    name: string;
+    email: string | null;
+    kurum: string;
+  } | null> {
+    const { rows } = await sql<{
+      tenantId: string;
+      name: string;
+      email: string | null;
+      kurum: string;
+    }>`
+      SELECT u.tenant_id::text AS "tenantId", u.name, u.email,
+             coalesce(nullif(s.value #>> '{}', ''), t.name) AS kurum
+        FROM iam.users u
+        JOIN sys.tenants t ON t.id = u.tenant_id
+        LEFT JOIN sys.settings s ON s.tenant_id = u.tenant_id AND s.key = 'general.company_name'
+       WHERE u.id = ${userId}::bigint AND u.status = 'active' AND u.purged_at IS NULL
+    `.execute(this.db);
+    return rows[0] ?? null;
+  }
+
+  /**
+   * Bugün postası gitmemiş gecikmiş işleri ALIR: günü önce yazar (SKIP LOCKED; iki zamanlayıcı
+   * aynı işi iki kez almaz). `bugun` YYYY-MM-DD (İstanbul). `kiraci` yalnız testlerde.
+   */
+  async gecikmeTalebi(
+    bugun: string,
+    kiraci: string | null,
+  ): Promise<
+    { id: string; title: string; due_on: string; owner_id: string }[]
+  > {
+    const { rows } = await sql<{
+      id: string;
+      title: string;
+      due_on: string;
+      owner_id: string;
+    }>`
+      WITH sec AS (
+        SELECT a.id FROM act.actions a
+          JOIN iam.users u ON u.id = a.owner_id
+         WHERE a.due_on < ${bugun}::date AND a.state NOT IN ('done', 'cancelled')
+           AND (a.overdue_notified_on IS NULL OR a.overdue_notified_on < ${bugun}::date)
+           AND u.status = 'active'
+           AND (${kiraci}::bigint IS NULL OR a.tenant_id = ${kiraci}::bigint)
+         ORDER BY a.owner_id, a.due_on
+         LIMIT 500
+           FOR UPDATE OF a SKIP LOCKED)
+      UPDATE act.actions a SET overdue_notified_on = ${bugun}::date
+        FROM sec WHERE a.id = sec.id
+      RETURNING a.id::text AS id, a.title, a.due_on::text AS due_on, a.owner_id::text AS owner_id
+    `.execute(this.db);
+    return rows.sort((x, y) => x.due_on.localeCompare(y.due_on));
+  }
+
   async isFollower(actionId: string, userId: string): Promise<boolean> {
     const { rows } = await sql`
       SELECT 1 FROM act.followers WHERE action_id = ${actionId}::bigint AND user_id = ${userId}::bigint
