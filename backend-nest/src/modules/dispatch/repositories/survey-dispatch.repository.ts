@@ -40,17 +40,18 @@ export class SurveyDispatchRepository {
     return rows;
   }
 
-  /** Süren gönderimlerin son günü ileri alınır (kısaltılmaz). */
+  /** Süren gönderimlerin son günü ileri alınır (kısaltılmaz). Döner: uzatılan gönderimler. */
   async extend(
     trx: Kysely<DB>,
     surveyId: string,
     deadline: Date,
-  ): Promise<number> {
-    const r = await sql`
+  ): Promise<string[]> {
+    const { rows } = await sql<{ id: string }>`
       UPDATE dist.waves SET closes_at = ${deadline}, updated_at = now()
        WHERE survey_id = ${surveyId}::bigint AND state = 'sending' AND closes_at < ${deadline}
+      RETURNING id::text AS id
     `.execute(trx);
-    return Number(r.numAffectedRows ?? 0);
+    return rows.map((r) => r.id);
   }
 
   /** Erken bitir: süren gönderimler biter (kuyruk silinir, doldurmayan "süresi doldu"), anket biter. */

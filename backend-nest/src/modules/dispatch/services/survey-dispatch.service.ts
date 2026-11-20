@@ -77,6 +77,8 @@ export class SurveyDispatchService {
     id: string,
     deadline: string,
     ip: string | null,
+    /** Doldurmayanlara SMS (yalnız isimli gönderimler, hak saymaz; Faz 5 / 5.8) */
+    notify = false,
   ): Promise<void> {
     const yeni = new Date(deadline);
     return this.eylem(
@@ -94,10 +96,17 @@ export class SurveyDispatchService {
         if (Number.isNaN(yeni.getTime()) || yeni.getTime() <= simdiki) {
           throw hatalar.validation({ deadline: 'after_current' });
         }
-        const n = await this.repo.extend(trx, id, yeni);
+        const uzayan = await this.repo.extend(trx, id, yeni);
+        const notified = notify
+          ? await this.actions.notifyExtension(trx, uzayan, yeni)
+          : 0;
         return {
           sonuc: undefined,
-          meta: { deadline: yeni.toISOString(), waves: n },
+          meta: {
+            deadline: yeni.toISOString(),
+            waves: uzayan.length,
+            ...(notify ? { notified } : {}),
+          },
         };
       },
       ip,

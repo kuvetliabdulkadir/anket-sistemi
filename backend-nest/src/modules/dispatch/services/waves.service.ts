@@ -212,6 +212,8 @@ export class WavesService {
     id: string,
     endAt: string,
     ip: string | null,
+    /** Doldurmayanlara SMS (yalnız isimli, hak saymaz; Faz 5 / 5.8) */
+    notify = false,
   ): Promise<void> {
     const yeni = new Date(endAt);
     return this.eylem(
@@ -224,7 +226,13 @@ export class WavesService {
         if (Number.isNaN(yeni.getTime()) || yeni.getTime() <= taban)
           throw hatalar.validation({ endAt: 'after_current' });
         await this.actions.extend(trx, id, w.survey_id, yeni);
-        return { sonuc: undefined, meta: { endAt: yeni.toISOString() } };
+        const notified = notify
+          ? await this.actions.notifyExtension(trx, [id], yeni)
+          : 0;
+        return {
+          sonuc: undefined,
+          meta: { endAt: yeni.toISOString(), ...(notify ? { notified } : {}) },
+        };
       },
       ip,
     );

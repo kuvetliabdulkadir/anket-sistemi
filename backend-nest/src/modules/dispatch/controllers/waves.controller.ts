@@ -88,7 +88,7 @@ export class WavesController {
     @Body() body: ExtendDto,
     @Req() req: Request,
   ): Promise<void> {
-    return this.service.extend(user, id, body.endAt, istekIp(req));
+    return this.service.extend(user, id, body.endAt, istekIp(req), body.notify);
   }
 
   @Post(':id/remind')

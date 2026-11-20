@@ -416,6 +416,49 @@ describe('eylemler', () => {
     expect(d.rows).toEqual([{ s: 'none' }]);
   });
 
+  it('uzatmada bildir (5.8): isimlide doldurmayanlara tek SMS, hak saymaz; anonimde gitmez', async () => {
+    const uzatmaMesaji = (w: string) =>
+      pool
+        .query(
+          `SELECT count(*)::int AS n FROM dist.messages m JOIN dist.invitations i ON i.id = m.invitation_id
+            WHERE i.wave_id = $1 AND m.idem_key LIKE 'extend:%'`,
+          [w],
+        )
+        .then((r) => r.rows[0].n as number);
+    const id = await ac({ privacy: 'named', endAt: gelecek(3) });
+    await pool.query(
+      `UPDATE dist.invitations SET progress_state='completed' WHERE wave_id=$1 AND person_id=$2`,
+      [id, kisiler[0]],
+    );
+    // Bildirimsiz uzatma: mesaj yok (eski davranış)
+    await yap(`/${id}/extend`, { endAt: gelecek(4) }).expect(204);
+    expect(await uzatmaMesaji(id)).toBe(0);
+
+    const tarih = gelecek(6);
+    await yap(`/${id}/extend`, { endAt: tarih, notify: true }).expect(204);
+    expect(await uzatmaMesaji(id)).toBe(5); // 6 davetli, biri doldurdu
+    const hak = await pool.query(
+      `SELECT (SELECT count(*)::int FROM dist.wave_reminders WHERE wave_id=$1) AS tur,
+              (SELECT max(reminders_sent)::int FROM dist.invitations WHERE wave_id=$1) AS kisi`,
+      [id],
+    );
+    expect(hak.rows[0]).toEqual({ tur: 0, kisi: 0 }); // hatırlatma hakkından sayılmadı
+    const k = await pool.query(
+      `SELECT meta FROM audit.log WHERE action='wave.extend' AND subject_id=$1 ORDER BY id DESC LIMIT 1`,
+      [id],
+    );
+    expect(k.rows[0].meta).toMatchObject({ notified: 5 });
+
+    // Anket ekranından uzatma da aynı kuralla (yalnız isimli gönderimler)
+    const anonim = await ac({ endAt: gelecek(3) });
+    await yap2(`/${anketId}/extend`, {
+      deadline: gelecek(12),
+      notify: true,
+    }).expect(204);
+    expect(await uzatmaMesaji(id)).toBe(10);
+    expect(await uzatmaMesaji(anonim)).toBe(0);
+  });
+
   it('şimdi hatırlat: anonimde 409; isimlide doldurmayanlara, en çok 3', async () => {
     const anonim = await ac();
     expect((await yap(`/${anonim}/remind`).expect(409)).body.code).toBe(

@@ -13,7 +13,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
-import { IsString } from 'class-validator';
+import { IsBoolean, IsOptional, IsString } from 'class-validator';
 import { istekIp } from '../../../common/http/request-ip.js';
 import { CurrentUser } from '../../auth/guards/current-user.decorator.js';
 import {
@@ -26,6 +26,8 @@ import { SurveyDispatchService } from '../services/survey-dispatch.service.js';
 
 class DeadlineDto {
   @IsString() deadline!: string;
+  /** Doldurmayanlara SMS ile bildir (Faz 5 / 5.8); yalnız isimli gönderimlerde işler */
+  @IsOptional() @IsBoolean() notify?: boolean;
 }
 
 @Controller('surveys')
@@ -44,7 +46,7 @@ export class SurveyDispatchController {
     @Body() b: DeadlineDto,
     @Req() req: Request,
   ) {
-    return this.service.extend(user, id, b.deadline, istekIp(req));
+    return this.service.extend(user, id, b.deadline, istekIp(req), b.notify);
   }
 
   /** Aktif anketi erken bitirir (yeni cevap alınmaz). */

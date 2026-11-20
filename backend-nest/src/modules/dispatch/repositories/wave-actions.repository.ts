@@ -87,6 +87,33 @@ export class WaveActionsRepository {
     );
   }
 
+  /**
+   * Uzatma bildirimi (Faz 5 / 5.8, Faz 3 K15): isimli gönderimde doldurmamış, telefonu olan
+   * davetlilere hatırlatma metniyle tek SMS ({son_tarih} yeni tarih). Hatırlatma HAKKINDAN SAYILMAZ:
+   * reminders_sent ve wave_reminders artmaz. Anahtar uzatmanın yeni tarihine bağlı: aynı uzatma
+   * iki kez kaydedilse de ikinci SMS gitmez. Döner: kuyruğa giren sayısı.
+   */
+  async notifyExtension(
+    trx: Kysely<DB>,
+    waveIds: readonly string[],
+    endAt: Date,
+  ): Promise<number> {
+    if (!waveIds.length) return 0;
+    const damga = Math.floor(endAt.getTime() / 1000);
+    const r = await sql`
+      INSERT INTO dist.messages (invitation_id, kind, channel, to_bidx, idem_key)
+      SELECT i.id, 'reminder', 'sms', p.phone_bidx, 'extend:' || i.id || ':' || ${damga}::bigint
+        FROM dist.invitations i
+        JOIN dist.waves w ON w.id = i.wave_id
+        JOIN people.persons p ON p.id = i.person_id
+       WHERE i.wave_id = ANY(${[...waveIds]}::bigint[]) AND w.privacy_mode = 'named'
+         AND i.progress_state NOT IN ('completed', 'expired')
+         AND i.delivery_state <> 'failed' AND p.phone_bidx IS NOT NULL
+      ON CONFLICT (idem_key) DO NOTHING
+    `.execute(trx);
+    return Number(r.numAffectedRows ?? 0);
+  }
+
   /** Şimdiye kadar giden hatırlatma sayısı (otomatik + elle). */
   async reminderCount(trx: Kysely<DB>, id: string): Promise<number> {
     const { rows } = await sql<{ n: number }>`
