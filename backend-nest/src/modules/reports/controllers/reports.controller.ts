@@ -1,5 +1,15 @@
 // Rapor uçları (Faz 4). İzin: report.view; hangi raporun görüneceği sahiplik + kapsamla (K8).
-import { Controller, Get, Param, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { istekIp } from '../../../common/http/request-ip.js';
@@ -12,10 +22,13 @@ import { SessionGuard } from '../../auth/guards/session.guard.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import {
   BreakdownQueryDto,
+  CommentQueryDto,
+  RawCommentDto,
   ReportListQueryDto,
   ReportWaveQueryDto,
 } from '../dto/report-query.dto.js';
 import { ReportBreakdownService } from '../services/report-breakdown.service.js';
+import { ReportCommentsService } from '../services/report-comments.service.js';
 import { ReportQuestionsService } from '../services/report-questions.service.js';
 import { ReportsService } from '../services/reports.service.js';
 
@@ -27,6 +40,7 @@ export class ReportsController {
     private readonly service: ReportsService,
     private readonly sorular: ReportQuestionsService,
     private readonly kirilim: ReportBreakdownService,
+    private readonly yorumlar: ReportCommentsService,
   ) {}
 
   @Get()
@@ -75,5 +89,31 @@ export class ReportsController {
     @Query() q: BreakdownQueryDto,
   ) {
     return this.kirilim.breakdown(user, id, q);
+  }
+
+  /** Yorumlar; raw=1 ham liste (izin + gerekçe + kod kapısı serviste, ret de kaydedilir). */
+  @Get(':id/comments')
+  @RequirePermission('report.view')
+  comments(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Query() q: CommentQueryDto,
+    @Req() req: Request,
+  ) {
+    return this.yorumlar.list(user, id, q, istekIp(req));
+  }
+
+  /** Tek yorumun ham hâli; her açılış denetim kaydına (gerekçeyle, metinsiz) yazılır. */
+  @Post(':id/comments/:cid/raw')
+  @HttpCode(200)
+  @RequirePermission('report.view')
+  commentRaw(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Param('cid') cid: string,
+    @Body() dto: RawCommentDto,
+    @Req() req: Request,
+  ) {
+    return this.yorumlar.raw(user, id, cid, dto.justification, istekIp(req));
   }
 }

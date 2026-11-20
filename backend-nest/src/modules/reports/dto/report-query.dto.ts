@@ -1,5 +1,14 @@
 // Rapor uçlarının sorgu parametreleri. Sözleşme: frontend/packages/api/src/reports.ts
-import { IsIn, IsOptional, Matches, MaxLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 export class ReportListQueryDto {
   @IsOptional()
@@ -19,4 +28,22 @@ export class BreakdownQueryDto extends ReportWaveQueryDto {
   @IsOptional() @IsIn(['unit', 'dealer', 'personType']) dim?: string;
   @IsOptional() @MaxLength(120) measure?: string;
   @IsOptional() @Matches(/^\d{1,18}$/) parentId?: string;
+}
+
+/** Ham açma gerekçesi; boşluk denetimi serviste (boş → 422, DTO'nun 400'ü değil). */
+const GEREKCE_SINIRI = 200;
+
+/** Yorumlar: soru, arama, sıra, sayfa; raw=1 ham liste (izin + gerekçe + kod, K6). */
+export class CommentQueryDto extends ReportWaveQueryDto {
+  @IsOptional() @Matches(/^[\w-]{1,64}$/) questionId?: string;
+  @IsOptional() @IsString() @MaxLength(100) q?: string;
+  @IsOptional() @IsIn(['random', 'newest']) sort?: string;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
+  @IsOptional() @IsIn(['1']) raw?: string;
+  @IsOptional() @IsString() @MaxLength(GEREKCE_SINIRI) justification?: string;
+}
+
+/** POST /reports/:id/comments/:cid/raw gövdesi. */
+export class RawCommentDto {
+  @IsOptional() @IsString() @MaxLength(GEREKCE_SINIRI) justification?: string;
 }
