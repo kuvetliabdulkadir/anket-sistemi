@@ -66,7 +66,11 @@ export interface WaSonuc {
 
 /** not_on_whatsapp: numara WhatsApp kullanmıyor → kural izin veriyorsa SMS'e düşülür. */
 export type WaHataNedeni =
-  'not_on_whatsapp' | 'invalid_number' | 'template_rejected' | 'temporary';
+  | 'not_on_whatsapp'
+  | 'invalid_number'
+  | 'template_rejected'
+  | 'operator_rejected'
+  | 'temporary';
 
 export class WaSendError extends Error {
   constructor(
