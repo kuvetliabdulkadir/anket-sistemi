@@ -71,6 +71,6 @@ import { ReportsService } from './services/reports.service.js';
     ReportExportsService,
     ReportsService,
   ],
-  exports: [ReleaseService],
+  exports: [ReleaseService, ReportListRepository], // pano: aynı anket kümesi ve kilit
 })
 export class ReportsModule {}

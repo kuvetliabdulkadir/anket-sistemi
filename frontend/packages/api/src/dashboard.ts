@@ -68,11 +68,12 @@ export interface AutomationStats {
   ruleCount: number;
   sentLast7: number;
   rateLast7: number; // yüzde
-  followUps: number; // "iletişime geçelim mi?" sorusuna Evet diyen ve takip bekleyen müşteri (K17-a)
+  followUps: number; // "iletişime geçelim mi?" sorusuna Evet diyen ve takip bekleyen müşteri (K17-a); gerçekte Faz 4 / 4.11'e kadar 0
 }
 
 export interface SystemStatus {
-  smsBalance: number;
+  /** null: SMS sağlayıcısı kesinleşene kadar bakiye bilinmiyor (Faz 4, K13) */
+  smsBalance: number | null;
   smsLow: boolean;
   pendingUsers: number;
 }

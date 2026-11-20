@@ -1,0 +1,196 @@
+// Genel Bakış (Faz 4 / 4.10, K13). Her kart ayrı uç; sahte API'deki uydurmalar (sentetik otomasyon
+// serisi, sabit 84/58, SMS bakiyesi 1250) gerçeğe taşınmadı:
+//   - SMS bakiyesi sağlayıcı kesinleşene kadar null ("bilinmiyor")
+//   - takip bekleyen müşteri 4.11'e kadar 0 (takip listesi henüz yok)
+// Kapsam raporlarla aynı (K8): rapor görme izni yoksa yalnız kendi anketleri.
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { ApiError } from '../../../common/http/api-error.js';
+import type { Scope } from '../../auth/lib/scope.js';
+import type { SessionUser } from '../../auth/repositories/auth.repository.js';
+import { PermissionsService } from '../../auth/services/permissions.service.js';
+import { raporEsigi } from '../../reports/lib/privacy-rules.js';
+import { listeOgesi } from '../../reports/lib/report-view.js';
+import { ReportListRepository } from '../../reports/repositories/report-list.repository.js';
+import type {
+  DashboardPeriodDto,
+  DashboardTrendDto,
+} from '../dto/dashboard-query.dto.js';
+import {
+  donem,
+  egilim,
+  oncekiDonem,
+  oran,
+  toplam,
+  type Birim,
+} from '../lib/period.js';
+import {
+  DashboardRepository,
+  type Bakan,
+} from '../repositories/dashboard.repository.js';
+
+const GUN = 86_400_000;
+const BOS_KAPSAM: Scope = {
+  unlimited: false,
+  subtreePaths: [],
+  exactPaths: [],
+};
+const RAPORLU = ['live', 'closed', 'archived'];
+
+const kpi = (value: number, previous: number | null) => ({ value, previous });
+
+@Injectable()
+export class DashboardService {
+  constructor(
+    private readonly perms: PermissionsService,
+    private readonly repo: DashboardRepository,
+    private readonly raporlar: ReportListRepository,
+  ) {}
+
+  private async bakan(user: SessionUser): Promise<Bakan> {
+    const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
+    return {
+      tenantId: user.tenantId,
+      userId: user.userId,
+      scope: yetki.permissions.includes('report.view')
+        ? yetki.scope
+        : BOS_KAPSAM,
+    };
+  }
+
+  /** Kümedeki başlamış anketler (rapor listesiyle aynı sorgu: kilit hesabı da aynı). */
+  private async anketler(b: Bakan, states: string[]) {
+    const satirlar = await this.raporlar.list(b.tenantId, b.userId, b.scope, {
+      states,
+      categoryId: null,
+      periodDays: null,
+    });
+    const simdi = new Date();
+    return satirlar.map((r) => ({ satir: r, oge: listeOgesi(r, simdi) }));
+  }
+
+  async summary(user: SessionUser, q: DashboardPeriodDto) {
+    const b = await this.bakan(user);
+    const simdi = Date.now();
+    const aralik = donem(q.period, q.from, q.to, simdi);
+    const once = oncekiDonem(aralik);
+    const [dalgalar, canli, raporlu, kendi, oncekiAktif] = await Promise.all([
+      this.repo.dalgalar(b, new Date(once[0]), new Date(aralik[1])),
+      this.anketler(b, ['live']),
+      this.anketler(b, RAPORLU),
+      this.repo.anketiVar(b),
+      this.repo.aktifAnda(b, new Date(aralik[0])),
+    ]);
+    const simdiki = toplam(dalgalar, aralik);
+    const onceki = toplam(dalgalar, once);
+    return {
+      activeSurveys: kpi(canli.length, oncekiAktif),
+      invitesSent: kpi(simdiki.sent, onceki.sent || null),
+      // Toplam olduğu için kilitli anketlerin katılımı da içindedir (sahte API ile aynı)
+      avgParticipation: kpi(simdiki.rate, onceki.sent ? onceki.rate : null),
+      lockedSurveys: canli.filter((x) => x.oge.locked).length,
+      hasAnySurvey: kendi || raporlu.length > 0,
+    };
+  }
+
+  async trend(user: SessionUser, q: DashboardTrendDto) {
+    const b = await this.bakan(user);
+    const aralik = donem(q.period, q.from, q.to, Date.now());
+    const birim: Birim = q.unit === 'month' ? 'month' : 'week';
+    const scope = q.scope ?? 'all';
+    let esik: number | null = null;
+    let yalniz: { surveyId?: string; automation?: boolean } = {};
+    if (scope === 'automations') yalniz = { automation: true };
+    else if (scope !== 'all') {
+      const x = (await this.anketler(b, RAPORLU)).find(
+        (a) => a.oge.surveyId === scope,
+      );
+      if (!x) throw new ApiError(HttpStatus.NOT_FOUND, 'SURVEY_NOT_FOUND');
+      // Kilitli anket tek başına seçilemez: haftalık tamamlanan sayısı eşik altı grubu ele verirdi
+      if (x.oge.locked)
+        throw new ApiError(HttpStatus.CONFLICT, 'SURVEY_LOCKED');
+      esik = x.satir.privacy === 'named' ? null : raporEsigi(x.satir.esikler);
+      yalniz = { surveyId: scope };
+    }
+    const dalgalar = await this.repo.dalgalar(
+      b,
+      new Date(aralik[0]),
+      new Date(aralik[1]),
+      yalniz,
+    );
+    return { points: egilim(dalgalar, aralik, birim), threshold: esik };
+  }
+
+  async trendOptions(user: SessionUser) {
+    const b = await this.bakan(user);
+    return (await this.anketler(b, RAPORLU)).map(({ oge }) => ({
+      id: oge.surveyId,
+      title: oge.title,
+      locked: oge.locked,
+    }));
+  }
+
+  async upcoming(user: SessionUser) {
+    const b = await this.bakan(user);
+    const simdi = new Date();
+    const satirlar = await this.repo.yaklasan(
+      b,
+      simdi,
+      new Date(simdi.getTime() + 14 * GUN),
+    );
+    return satirlar.map((x) => ({ ...x, at: new Date(x.at).toISOString() }));
+  }
+
+  async recentWaves(user: SessionUser, q: DashboardPeriodDto) {
+    const b = await this.bakan(user);
+    const aralik = donem(q.period, q.from, q.to, Date.now());
+    const dalgalar = await this.repo.dalgalar(
+      b,
+      new Date(aralik[0]),
+      new Date(aralik[1]),
+    );
+    return dalgalar.slice(0, 5).map((d) => ({
+      id: d.id,
+      surveyId: d.surveyId,
+      surveyTitle: d.surveyTitle,
+      sentAt: new Date(d.opensAt).toISOString(),
+      recipients: d.sent,
+      delivered: d.delivered,
+      failed: d.failed,
+    }));
+  }
+
+  /** Etkin kural yoksa null (kart görünmez). */
+  async automations(user: SessionUser) {
+    const b = await this.bakan(user);
+    const kural = await this.repo.etkinKural(b);
+    if (!kural) return null;
+    const simdi = Date.now();
+    const son7 = await this.repo.dalgalar(
+      b,
+      new Date(simdi - 7 * GUN),
+      new Date(simdi),
+      {
+        automation: true,
+      },
+    );
+    const sent = son7.reduce((n, d) => n + d.sent, 0);
+    const completed = son7.reduce((n, d) => n + d.completed, 0);
+    return {
+      ruleCount: kural,
+      sentLast7: sent,
+      rateLast7: oran(completed, sent) ?? 0,
+      followUps: 0, // takip listesi 4.11'de
+    };
+  }
+
+  /** Yalnız süper yönetici. */
+  async system(user: SessionUser) {
+    if (!user.isSuperAdmin)
+      throw new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN');
+    return {
+      smsBalance: null, // sağlayıcı kesinleşene kadar bilinmiyor (K13)
+      smsLow: false,
+      pendingUsers: await this.repo.bekleyenKullanici(user.tenantId),
+    };
+  }
+}

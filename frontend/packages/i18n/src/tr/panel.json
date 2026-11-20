@@ -894,6 +894,7 @@
       "title": "Sistem",
       "sms": "SMS bakiyesi",
       "smsValue": "{count} SMS",
+      "smsUnknown": "Bilinmiyor (sağlayıcı bağlı değil)",
       "smsLow": "Azaldı",
       "pending": "Yetki bekleyen kullanıcı",
       "open": "Yöneticiler"

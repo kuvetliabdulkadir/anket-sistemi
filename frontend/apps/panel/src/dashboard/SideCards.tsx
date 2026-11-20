@@ -79,7 +79,8 @@ export function SystemCard() {
           <div>
             <dt>{t('dash.system.sms')}</dt>
             <dd>
-              {t('dash.system.smsValue', { count: nf.format(data.smsBalance) })}
+              {/* Sağlayıcı kesinleşene kadar bakiye bilinmiyor (Faz 4, K13) */}
+              {data.smsBalance === null ? <span className="muted">{t('dash.system.smsUnknown')}</span> : t('dash.system.smsValue', { count: nf.format(data.smsBalance) })}
               {data.smsLow && <Badge tone="warning"><TriangleAlert size={12} aria-hidden="true" />{t('dash.system.smsLow')}</Badge>}
             </dd>
           </div>
