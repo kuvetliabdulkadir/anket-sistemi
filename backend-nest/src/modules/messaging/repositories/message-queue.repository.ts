@@ -36,6 +36,8 @@ export interface KuyrukMesaji {
   wa_ok: boolean;
   /** Ayarlar → WhatsApp açık mı (sys.settings 'whatsapp.enabled'). */
   wa_enabled: boolean;
+  /** Kurumun Meta hesabı kayıtlı mı (yoksa üretimde WhatsApp kullanılmaz, 5.11). */
+  wa_account: boolean;
   /** Onaylı WhatsApp şablonu: gönderimin kendi şablonu ya da kurumun varsayılanı. */
   wa_template_name: string | null;
   wa_lang: string | null;
@@ -80,6 +82,9 @@ export class MessageQueueRepository {
              sp.reason AS suppression,
              a.channel::text AS channel, w.channel_policy, p.wa_ok,
              coalesce(ws.value = 'true'::jsonb, false) AS wa_enabled,
+             EXISTS (SELECT 1 FROM dist.channel_accounts ca
+                      WHERE ca.tenant_id = w.tenant_id AND ca.channel = 'whatsapp' AND ca.provider = 'meta'
+                        AND ca.is_default AND ca.status = 'active') AS wa_account,
              wt.wa_template_name, wt.wa_lang,
              spw.reason AS wa_suppression
         FROM alinan a

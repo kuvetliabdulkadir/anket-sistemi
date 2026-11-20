@@ -28,7 +28,18 @@ export const sms: SmsSettings & { secret: string } = {
 };
 export const smsState = { balance: 1250, lastSuccessAt: ago(2) };
 
-export const whatsapp = { enabled: false };
+/** WhatsApp (sunucu sözleşmesi 5.10b): anahtar ayrı tutulur, görünümde yalnız son 4 hane */
+export const whatsapp = {
+  enabled: false,
+  connected: false,
+  phoneNumberId: '',
+  apiVersion: 'v21.0',
+  wabaId: '',
+  tokenSet: false,
+  tokenLast4: null as string | null,
+  lastSuccessAt: null as string | null,
+  lastErrorCode: null as string | null,
+};
 
 export const fillScreen: FillScreenSettings = {
   welcome: 'Görüşleriniz bizim için değerli. Anket birkaç dakika sürer.',

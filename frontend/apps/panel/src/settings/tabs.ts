@@ -29,7 +29,7 @@ const admin = (m: Me) => m.isAdmin;
 export const settingTabs: SettingTab[] = [
   { slug: 'genel', icon: Settings2, visible: admin, component: GeneralTab },
   { slug: 'sms', icon: Smartphone, visible: admin, component: SmsTab },
-  { slug: 'whatsapp', icon: MessagesSquare, visible: admin, component: WhatsappTab, soon: true },
+  { slug: 'whatsapp', icon: MessagesSquare, visible: admin, component: WhatsappTab },
   { slug: 'mesaj-sablonlari', icon: MessageSquareText, visible: (m) => can(m, 'messageTemplates.manage'), component: TemplatesTab },
   { slug: 'doldurma', icon: MonitorSmartphone, visible: admin, component: FillTab },
   { slug: 'kisi-rolleri', icon: UsersRound, visible: admin, component: RolesTab },

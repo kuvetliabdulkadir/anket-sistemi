@@ -82,18 +82,32 @@ export type MessageTemplateBody = Pick<MessageTemplateFull, 'name' | 'kind' | 'c
   waLang?: string;
 };
 
-/** Ayarlar → WhatsApp (sunucu 5.9c/5.10b). Anahtar geri okunmaz; panel ekranı 5.11. */
+/** Ayarlar → WhatsApp (sunucu 5.9c/5.10b). Erişim anahtarı geri okunmaz, yalnız son 4 hanesi. */
 export interface WhatsappSettings {
   enabled: boolean;
-  connected?: boolean;
+  /** Meta hesabı kayıtlı mı (yoksa canlıda WhatsApp kullanılmaz) */
+  connected: boolean;
+  phoneNumberId: string;
+  apiVersion: string;
+  /** WhatsApp Business hesap kimliği: şablon onayı Meta'dan bununla sorulur */
+  wabaId: string;
+  tokenSet: boolean;
+  tokenLast4: string | null;
+  lastSuccessAt: string | null;
+  lastErrorCode: string | null;
+}
+/** Kaydetme: phoneNumberId verilmezse yalnız aç/kapa; token boşsa eskisi korunur */
+export interface WhatsappBody {
+  enabled: boolean;
   phoneNumberId?: string;
   apiVersion?: string;
   wabaId?: string;
-  tokenSet?: boolean;
-  tokenLast4?: string | null;
-  lastSuccessAt?: string | null;
-  lastErrorCode?: string | null;
+  token?: string;
 }
+/** Bağlantı denemesi (mesaj göndermez) */
+export type WhatsappTestResult =
+  | { ok: true; phone: string; name: string; quality: string | null; errorCode: null }
+  | { ok: false; errorCode: string };
 
 /* ---------- Doldurma ekranı ---------- */
 export interface FillScreenSettings {
@@ -158,7 +172,8 @@ export const settingsApi = {
   emailTest: (to: string) => apiFetch<{ ok: boolean; ms: number; errorCode: string | null }>('/settings/email/test', { method: 'POST', body: { to } }),
 
   whatsapp: () => apiFetch<WhatsappSettings>('/settings/whatsapp'),
-  saveWhatsapp: (enabled: boolean) => apiFetch<{ enabled: boolean }>('/settings/whatsapp', { method: 'PUT', body: { enabled } }),
+  saveWhatsapp: (body: WhatsappBody) => apiFetch<WhatsappSettings>('/settings/whatsapp', { method: 'PUT', body }),
+  whatsappTest: () => apiFetch<WhatsappTestResult>('/settings/whatsapp/test', { method: 'POST' }),
 
   fill: () => apiFetch<FillScreenSettings>('/settings/fill'),
   saveFill: (body: FillScreenSettings) => apiFetch<FillScreenSettings>('/settings/fill', { method: 'PUT', body }),
@@ -181,6 +196,8 @@ export const messageTemplatesApi = {
   setDefault: (id: string) => apiFetch<void>(`/message-templates/${id}/default`, { method: 'POST' }),
   /** Varsayılanlığı kaldırır; şablon silinebilir hale gelir */
   clearDefault: (id: string) => apiFetch<void>(`/message-templates/${id}/default`, { method: 'DELETE' }),
+  /** WhatsApp şablonunun onay durumunu Meta'dan yeniden sorar */
+  waStatus: (id: string) => apiFetch<MessageTemplateFull>(`/message-templates/${id}/wa-status`, { method: 'POST' }),
 };
 
 export const reportTagsApi = {

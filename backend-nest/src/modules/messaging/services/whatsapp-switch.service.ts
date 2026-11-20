@@ -20,4 +20,19 @@ export class WhatsappSwitchService {
     `.execute(this.db);
     return rows[0]?.acik ?? false;
   }
+
+  /**
+   * Gönderimde kullanılabilir mi: açık VE (Meta hesabı kayıtlı YA DA üretim dışı → sahte sürücü).
+   * Sihirbaz bunu kullanır; kuyruk aynı kuralı claim + işleyicide uygular.
+   */
+  async kullanilabilir(tenantId: string): Promise<boolean> {
+    if (!(await this.acikMi(tenantId))) return false;
+    if (process.env.NODE_ENV !== 'production') return true;
+    const { rows } = await sql<{ var: boolean }>`
+      SELECT EXISTS (SELECT 1 FROM dist.channel_accounts
+                      WHERE tenant_id = ${tenantId}::bigint AND channel = 'whatsapp' AND provider = 'meta'
+                        AND is_default AND status = 'active') AS var
+    `.execute(this.db);
+    return rows[0]?.var ?? false;
+  }
 }

@@ -38,6 +38,8 @@ import {
 } from '../repositories/message-queue.repository.js';
 import { InviteTokenService } from './invite-token.service.js';
 
+const uretim = () => process.env.NODE_ENV === 'production';
+
 /** Kara liste sebebi sözleşmedeki başarısızlık sebebine çevrilir. */
 const KARA_LISTE_SEBEBI: Record<string, string> = {
   invalid_number: 'invalid_number',
@@ -83,7 +85,8 @@ export class MessageWorkerService {
     if (m.channel === 'whatsapp') {
       const secim = kanalSec({
         politika: m.channel_policy,
-        waAcik: m.wa_enabled,
+        // Üretimde Meta hesabı şart: yoksa mesaj sahte sürücüde "gönderildi" sayılıp kaybolurdu
+        waAcik: m.wa_enabled && (m.wa_account || !uretim()),
         waOk: m.wa_ok,
         waSablonHazir: m.wa_template_name !== null,
         waEngelli: m.wa_suppression !== null,

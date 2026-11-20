@@ -104,7 +104,7 @@ export class WizardService {
       this.repo.userPhone(user.userId),
       this.repo.thresholdFloor(user.tenantId),
       this.yetki(user),
-      this.waAnahtar.acikMi(user.tenantId),
+      this.waAnahtar.kullanilabilir(user.tenantId),
     ]);
     return {
       surveys: anketler.map((a) => ({
@@ -128,7 +128,7 @@ export class WizardService {
       })),
       // Geliştirmede sahte sürücü de "bağlı" sayılır (yoksa sihirbaz SMS kanalını kapatır).
       features: {
-        // Ayarlar → WhatsApp açıksa (5.9c); kanal için ayrıca channel.whatsapp izni gerekir
+        // Ayarlar → WhatsApp açık + (üretimde) Meta hesabı kayıtlı; kanal için ayrıca channel.whatsapp izni
         whatsapp: waAcik,
         smsProvider:
           this.driver.name !== 'fake' || process.env.NODE_ENV !== 'production',
@@ -169,7 +169,7 @@ export class WizardService {
     const sms = b.channels.includes('sms');
     const wa = b.channels.includes('whatsapp');
     if (!sms && !wa) throw hatalar.validation({ channels: 'required' });
-    if (wa && !(await this.waAnahtar.acikMi(user.tenantId)))
+    if (wa && !(await this.waAnahtar.kullanilabilir(user.tenantId)))
       throw hatalar.validation({ channels: 'whatsapp_disabled' });
     if ((sms && !y.canSms) || (wa && !y.canWa)) throw hatalar.forbidden();
     const zaman = zamanDenetle(

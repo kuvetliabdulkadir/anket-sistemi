@@ -4,7 +4,15 @@ process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
 
 import { Test } from '@nestjs/testing';
 import { Pool } from 'pg';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import {
   SMS_DRIVER,
@@ -287,6 +295,18 @@ describe('WhatsApp kuyruğu', () => {
         ])
       ).delivery_state,
     ).toBe('sent');
+  });
+
+  it('üretimde Meta hesabı yoksa WhatsApp kullanılmaz (sahte sürücüde kaybolmasın) → SMS', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    try {
+      const { mesaj } = await kur();
+      await worker.processBatch(50, tenantId);
+      expect(wa.giden).toHaveLength(0);
+      expect((await mesajOku(mesaj)).channel).toBe('sms');
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('gönderimin kendi WhatsApp şablonu varsayılandan önce gelir', async () => {

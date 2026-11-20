@@ -78,13 +78,39 @@ export const settingsHandlers = [
 
   /* ---------- WhatsApp ---------- */
   http.get('/api/settings/whatsapp', () => (isAdmin() ? HttpResponse.json(whatsapp) : forbidden())),
+  // Sunucu kuralları (whatsapp-settings.service.ts): phoneNumberId yoksa yalnız aç/kapa; ilk kayıtta anahtar zorunlu
   http.put('/api/settings/whatsapp', async ({ request }) => {
     await delay(250);
     if (!isAdmin()) return forbidden();
-    const { enabled } = (await request.json()) as { enabled: boolean };
-    log('WhatsApp', diff(whatsapp, { enabled }));
-    whatsapp.enabled = enabled;
+    const b = (await request.json()) as { enabled: boolean; phoneNumberId?: string; apiVersion?: string; wabaId?: string; token?: string };
+    const once = { ...whatsapp };
+    if (b.phoneNumberId !== undefined) {
+      const f: Record<string, string> = {};
+      if (!/^\d{5,20}$/.test(b.phoneNumberId.trim())) f.phoneNumberId = 'format';
+      if (b.apiVersion && !/^v\d{1,2}\.\d$/.test(b.apiVersion.trim())) f.apiVersion = 'format';
+      if (b.wabaId && !/^\d{5,20}$/.test(b.wabaId.trim())) f.wabaId = 'format';
+      if (!whatsapp.tokenSet && !b.token?.trim()) f.secret = 'required';
+      if (Object.keys(f).length) return invalid(f);
+      Object.assign(whatsapp, {
+        connected: true,
+        phoneNumberId: b.phoneNumberId.trim(),
+        apiVersion: b.apiVersion?.trim() || 'v21.0',
+        wabaId: b.wabaId?.trim() ?? '',
+        tokenSet: true,
+        tokenLast4: b.token?.trim() ? b.token.trim().slice(-4) : whatsapp.tokenLast4,
+      });
+    }
+    whatsapp.enabled = b.enabled;
+    log('WhatsApp', diff(once, whatsapp));
     return HttpResponse.json(whatsapp);
+  }),
+  http.post('/api/settings/whatsapp/test', async () => {
+    await delay(500);
+    if (!isAdmin()) return forbidden();
+    if (!whatsapp.connected) return HttpResponse.json({ ok: false, errorCode: 'NOT_CONFIGURED' });
+    whatsapp.lastSuccessAt = new Date().toISOString();
+    whatsapp.lastErrorCode = null;
+    return HttpResponse.json({ ok: true, phone: '+1 555 0100', name: 'Özbağ (tanıtım)', quality: 'GREEN', errorCode: null });
   }),
 
   /* ---------- Doldurma ekranı ---------- */
