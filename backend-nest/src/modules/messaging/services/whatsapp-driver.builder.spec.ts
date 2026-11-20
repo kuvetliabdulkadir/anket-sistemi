@@ -7,7 +7,7 @@ import {
 
 const META = {
   provider: 'meta',
-  settings: { phoneNumberId: '1234567890', apiVersion: 'v21.0' },
+  settings: { phoneNumberId: '1234567890', apiVersion: 'v21.0', wabaId: '' },
   secret: 'TOKEN',
 };
 
@@ -52,10 +52,15 @@ describe('WhatsappDriverBuilder', () => {
   });
 
   it('ayar okuma: sürüm boşsa varsayılan', () => {
-    expect(waAyarlari({ phoneNumberId: '1' })).toEqual({
+    expect(waAyarlari({ phoneNumberId: '1', wabaId: '9' })).toEqual({
       phoneNumberId: '1',
       apiVersion: 'v21.0',
+      wabaId: '9',
     });
-    expect(waAyarlari({})).toEqual({ phoneNumberId: '', apiVersion: 'v21.0' });
+    expect(waAyarlari({})).toEqual({
+      phoneNumberId: '',
+      apiVersion: 'v21.0',
+      wabaId: '',
+    });
   });
 });

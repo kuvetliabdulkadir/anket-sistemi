@@ -53,8 +53,18 @@ const kurucu = {
       },
     };
   },
+  /** Meta'daki şablon durumu (ad:dil → durum); sorgular kaydedilir. */
+  sablonlar: {} as Record<string, 'approved' | 'pending' | 'rejected'>,
+  sorulan: [] as string[],
   meta(h: WaHesabi | null) {
-    return h?.provider === 'meta' ? { info: async () => this.bilgi } : null;
+    if (h?.provider !== 'meta') return null;
+    return {
+      info: async () => this.bilgi,
+      templateStatus: async (waba: string, ad: string, dil: string) => {
+        this.sorulan.push(`${waba}/${ad}/${dil}`);
+        return this.sablonlar[`${ad}:${dil}`] ?? 'rejected';
+      },
+    };
   },
 };
 
@@ -135,6 +145,11 @@ beforeEach(async () => {
   router.unut(tenantId);
   kurucu.giden = [];
   kurucu.bilgi = IYI;
+  kurucu.sablonlar = {};
+  kurucu.sorulan = [];
+  await pool.query(`DELETE FROM dist.message_templates WHERE tenant_id = $1`, [
+    tenantId,
+  ]);
 });
 
 describe('Ayarlar → WhatsApp', () => {
@@ -222,6 +237,7 @@ describe('Ayarlar → WhatsApp', () => {
       connected: true,
       phoneNumberId: '1234567890',
       apiVersion: 'v21.0',
+      wabaId: '',
       tokenSet: true,
       tokenLast4: '1234',
       lastSuccessAt: null,
@@ -302,5 +318,58 @@ describe('Ayarlar → WhatsApp', () => {
       .post('/api/settings/whatsapp/test')
       .set('Cookie', yon)
       .expect(403);
+  });
+
+  it('şablon onayı Meta’dan okunur: WABA kimliği yoksa bekliyor; kaydederken ve Yenile’de sorulur', async () => {
+    const o = await giris(ADMIN);
+    const sablon = () =>
+      sunucu
+        .post('/api/message-templates')
+        .set('Cookie', o)
+        .send({
+          name: 'WA davet',
+          kind: 'invite',
+          channel: 'whatsapp',
+          text: 'Merhaba {ad}: {link}',
+          corporate: true,
+          waTemplateName: 'anket_davet',
+          waLang: 'tr',
+        })
+        .expect(201);
+    kurucu.sablonlar = { 'anket_davet:tr': 'approved' };
+
+    // Hesap var ama WABA kimliği yok: sorulamaz
+    await sunucu
+      .put('/api/settings/whatsapp')
+      .set('Cookie', o)
+      .send({ enabled: true, phoneNumberId: '1234567890', token: META_ANAHTAR })
+      .expect(200);
+    expect((await sablon()).body.waApproval).toBe('pending');
+    expect(kurucu.sorulan).toHaveLength(0);
+
+    await sunucu
+      .put('/api/settings/whatsapp')
+      .set('Cookie', o)
+      .send({ enabled: true, phoneNumberId: '1234567890', wabaId: '55555' })
+      .expect(200);
+    const t = (await sablon()).body;
+    expect(t.waApproval).toBe('approved');
+    expect(kurucu.sorulan).toEqual(['55555/anket_davet/tr']);
+
+    // Meta'da duraklatıldı → Yenile → reddedildi; kuyruk artık bu şablonla WhatsApp göndermez
+    kurucu.sablonlar = { 'anket_davet:tr': 'rejected' };
+    expect(
+      (
+        await sunucu
+          .post(`/api/message-templates/${t.id}/wa-status`)
+          .set('Cookie', o)
+          .expect(200)
+      ).body.waApproval,
+    ).toBe('rejected');
+    const { rows } = await pool.query(
+      `SELECT wa_approval FROM dist.message_templates WHERE id = $1`,
+      [t.id],
+    );
+    expect(rows[0].wa_approval).toBe('rejected');
   });
 });

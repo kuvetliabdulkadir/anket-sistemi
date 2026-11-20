@@ -144,6 +144,41 @@ describe('Meta WhatsApp sürücüsü', () => {
     );
   });
 
+  it('şablon onay durumu: ad + dil eşleşmesi; yoksa rejected; erişim hatasında null', async () => {
+    const f = sahteFetch(200, {
+      data: [
+        { name: 'anket_davet', language: 'en_US', status: 'REJECTED' },
+        { name: 'anket_davet', language: 'tr', status: 'APPROVED' },
+      ],
+    });
+    const d = new MetaWhatsappDriver(AYAR, f.fn);
+    expect(await d.templateStatus('999', 'anket_davet', 'tr')).toBe('approved');
+    expect(f.istekler[0]!.url).toBe(
+      'https://graph.facebook.com/v21.0/999/message_templates?name=anket_davet&fields=name,language,status&limit=100',
+    );
+    expect(await d.templateStatus('999', 'anket_davet', 'en_US')).toBe(
+      'rejected',
+    );
+    expect(await d.templateStatus('999', 'anket_davet', 'de')).toBe('rejected');
+    const bekliyor = sahteFetch(200, {
+      data: [{ name: 'x', language: 'tr', status: 'IN_APPEAL' }],
+    });
+    expect(
+      await new MetaWhatsappDriver(AYAR, bekliyor.fn).templateStatus(
+        '9',
+        'x',
+        'tr',
+      ),
+    ).toBe('pending');
+    expect(
+      await new MetaWhatsappDriver(AYAR, metaHata(100).fn).templateStatus(
+        '9',
+        'x',
+        'tr',
+      ),
+    ).toBeNull();
+  });
+
   it('numara biçimi', () => {
     expect(waNumarasi('+905551112233')).toBe('905551112233');
   });

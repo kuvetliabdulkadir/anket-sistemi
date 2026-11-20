@@ -1,6 +1,6 @@
 // Ayarlar → WhatsApp (Faz 5 / 5.9c aç/kapa, 5.10b Meta hesabı). Yalnız süper admin (denetleyicide).
 // Sözleşme: frontend/packages/api/src/settings.ts. Eski gövde {enabled} hâlâ geçerli; hesap alanları
-// (phoneNumberId, apiVersion, token) isteğe bağlı. Anahtar hiç geri okunmaz (yalnız son 4 hane).
+// (phoneNumberId, apiVersion, wabaId, token) isteğe bağlı. Anahtar hiç geri okunmaz (yalnız son 4 hane).
 // Hesap dist.channel_accounts'ta (kanal whatsapp, sağlayıcı meta, anahtar şifreli; 045).
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
@@ -25,6 +25,8 @@ export interface WhatsappView {
   connected: boolean;
   phoneNumberId: string;
   apiVersion: string;
+  /** WhatsApp Business hesap kimliği: şablon onayı Meta'dan bununla sorulur (5.10c). */
+  wabaId: string;
   tokenSet: boolean;
   tokenLast4: string | null;
   lastSuccessAt: string | null;
@@ -35,6 +37,7 @@ export interface WhatsappBody {
   enabled: boolean;
   phoneNumberId?: string;
   apiVersion?: string;
+  wabaId?: string;
   /** Boşsa mevcut anahtar korunur; ilk kayıtta zorunlu. */
   token?: string;
 }
@@ -67,6 +70,7 @@ export class WhatsappSettingsService {
       connected: meta,
       phoneNumberId: meta ? a.phoneNumberId : '',
       apiVersion: meta ? a.apiVersion : META_SURUM,
+      wabaId: meta ? a.wabaId : '',
       tokenSet: meta,
       tokenLast4: meta ? (h?.secretLast4 ?? null) : null,
       lastSuccessAt: h?.lastSuccessAt ?? null,
@@ -87,6 +91,8 @@ export class WhatsappSettingsService {
         f.phoneNumberId = 'format';
       if (b.apiVersion && !SURUM.test(b.apiVersion.trim()))
         f.apiVersion = 'format';
+      if (b.wabaId && !NUMARA_KIMLIGI.test(b.wabaId.trim()))
+        f.wabaId = 'format';
       if (Object.keys(f).length) throw gecersiz(f);
     }
 
@@ -99,6 +105,7 @@ export class WhatsappSettingsService {
         settings: {
           phoneNumberId: b.phoneNumberId!.trim(),
           apiVersion: b.apiVersion?.trim() || META_SURUM,
+          wabaId: b.wabaId?.trim() ?? '',
         },
         secret: b.token ?? '',
         userId: user.userId,
@@ -114,7 +121,12 @@ export class WhatsappSettingsService {
     const yeni = await this.get(user);
 
     const diff: { field: string; before: unknown; after: unknown }[] = [];
-    for (const k of ['enabled', 'phoneNumberId', 'apiVersion'] as const) {
+    for (const k of [
+      'enabled',
+      'phoneNumberId',
+      'apiVersion',
+      'wabaId',
+    ] as const) {
       if (eski[k] !== yeni[k])
         diff.push({ field: k, before: eski[k], after: yeni[k] });
     }

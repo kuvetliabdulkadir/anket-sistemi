@@ -17,6 +17,8 @@ import { izinListesi } from './sms-driver.factory.js';
 export interface WaAyarlari {
   phoneNumberId: string;
   apiVersion: string;
+  /** WhatsApp Business hesap kimliği: şablon onay durumu sorgusu için (5.10c); boş olabilir. */
+  wabaId: string;
 }
 
 export interface WaHesabi {
@@ -33,6 +35,7 @@ export function waAyarlari(s: Record<string, unknown>): WaAyarlari {
       typeof s.apiVersion === 'string' && s.apiVersion
         ? s.apiVersion
         : META_SURUM,
+    wabaId: typeof s.wabaId === 'string' ? s.wabaId : '',
   };
 }
 

@@ -94,6 +94,8 @@ export class WhatsappDto {
   /** Meta hesabı (5.10b); verilmezse yalnız aç/kapa. */
   @IsOptional() @IsString() @MaxLength(20) phoneNumberId?: string;
   @IsOptional() @IsString() @MaxLength(10) apiVersion?: string;
+  /** WhatsApp Business hesap kimliği (şablon onayı sorgusu), 5.10c */
+  @IsOptional() @IsString() @MaxLength(20) wabaId?: string;
   /** Boşsa mevcut anahtar korunur. */
   @IsOptional() @IsString() @MaxLength(1000) token?: string;
 }

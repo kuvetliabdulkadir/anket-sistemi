@@ -72,8 +72,28 @@ export interface MessageTemplateFull {
   isDefault: boolean; // türünün varsayılanı
   updatedAt: string;
   updatedBy: string;
+  /** WhatsApp şablonu (sunucu 5.10c): Meta'daki ad + dil; onay Meta'dan okunur. SMS'te null. Ekran 5.11. */
+  waTemplateName?: string | null;
+  waLang?: string | null;
+  waApproval?: 'approved' | 'pending' | 'rejected' | null;
 }
-export type MessageTemplateBody = Pick<MessageTemplateFull, 'name' | 'kind' | 'channel' | 'text' | 'corporate'>;
+export type MessageTemplateBody = Pick<MessageTemplateFull, 'name' | 'kind' | 'channel' | 'text' | 'corporate'> & {
+  waTemplateName?: string;
+  waLang?: string;
+};
+
+/** Ayarlar → WhatsApp (sunucu 5.9c/5.10b). Anahtar geri okunmaz; panel ekranı 5.11. */
+export interface WhatsappSettings {
+  enabled: boolean;
+  connected?: boolean;
+  phoneNumberId?: string;
+  apiVersion?: string;
+  wabaId?: string;
+  tokenSet?: boolean;
+  tokenLast4?: string | null;
+  lastSuccessAt?: string | null;
+  lastErrorCode?: string | null;
+}
 
 /* ---------- Doldurma ekranı ---------- */
 export interface FillScreenSettings {
@@ -137,7 +157,7 @@ export const settingsApi = {
   /** Deneme e-postası: sonuç süresi ya da hata kodu (AUTH_FAILED, CONNECTION_FAILED …) */
   emailTest: (to: string) => apiFetch<{ ok: boolean; ms: number; errorCode: string | null }>('/settings/email/test', { method: 'POST', body: { to } }),
 
-  whatsapp: () => apiFetch<{ enabled: boolean }>('/settings/whatsapp'),
+  whatsapp: () => apiFetch<WhatsappSettings>('/settings/whatsapp'),
   saveWhatsapp: (enabled: boolean) => apiFetch<{ enabled: boolean }>('/settings/whatsapp', { method: 'PUT', body: { enabled } }),
 
   fill: () => apiFetch<FillScreenSettings>('/settings/fill'),

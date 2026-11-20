@@ -77,4 +77,11 @@ export class TemplatesController {
   ): Promise<void> {
     return this.templates.clearDefault(user, id, istekIp(req));
   }
+
+  /** WhatsApp şablonunun onay durumunu Meta'dan yeniden sorar (5.10c). */
+  @Post(':id/wa-status')
+  @HttpCode(HttpStatus.OK)
+  refreshWaStatus(@CurrentUser() user: SessionUser, @Param('id') id: string) {
+    return this.templates.refreshWaStatus(user, id);
+  }
 }

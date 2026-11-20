@@ -47,7 +47,21 @@ interface Yanit {
   display_phone_number?: string;
   verified_name?: string;
   quality_rating?: string;
+  data?: { name?: string; language?: string; status?: string }[];
 }
+
+export type SablonOnayi = 'approved' | 'pending' | 'rejected';
+
+/** Meta şablon durumu → message_templates.wa_approval. */
+const ONAY: Record<string, SablonOnayi> = {
+  APPROVED: 'approved',
+  PENDING: 'pending',
+  IN_APPEAL: 'pending',
+  REJECTED: 'rejected',
+  PAUSED: 'rejected',
+  DISABLED: 'rejected',
+  LIMIT_EXCEEDED: 'rejected',
+};
 
 const NOT_ON_WHATSAPP = new Set([131026]);
 const GECICI = new Set([
@@ -161,6 +175,24 @@ export class MetaWhatsappDriver implements WhatsappDriver {
     if (!kod && (status >= 500 || status === 0 || status === 429))
       return new WaSendError('temporary', true, 'PROVIDER_DOWN');
     return new WaSendError('operator_rejected', false, META_HATA_KODU[kod]);
+  }
+
+  /**
+   * Şablonun Meta'daki onay durumu (5.10c): WhatsApp Business hesabının (WABA) şablonları
+   * arasında ad + dil eşleşmesi. Meta'da yoksa rejected (gönderilemez); erişim hatasında null.
+   */
+  async templateStatus(
+    wabaId: string,
+    name: string,
+    lang: string,
+  ): Promise<SablonOnayi | null> {
+    const { status, y } = await this.istek(
+      `${wabaId}/message_templates?name=${encodeURIComponent(name)}&fields=name,language,status&limit=100`,
+    );
+    if (status < 200 || status >= 300 || !Array.isArray(y.data)) return null;
+    const t = y.data.find((d) => d.name === name && d.language === lang);
+    if (!t) return 'rejected';
+    return ONAY[t.status ?? ''] ?? 'pending';
   }
 
   /** Bağlantı denemesi (mesaj göndermez): numaranın görünen adı ve kalite durumu. */

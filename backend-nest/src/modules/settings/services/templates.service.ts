@@ -12,11 +12,14 @@
 //      önce varsayılanlığı kaldırmak gerekir (tek şablonlu kurum kilitlenmesin).
 //   4. Kullanılmış şablon silinmez, pasife alınır: gönderim geçmişi hangi metnin
 //      gittiğini kaybetmemeli.
+//   5. WhatsApp şablonu Meta'daki adı + diliyle kaydedilir; onay durumu elle seçilmez, kaydederken
+//      ve "Yenile"de Meta'dan sorulur (5.10c). Sorulamazsa 'pending' (kuyruk onaysızla göndermez).
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
 import { ApiError } from '../../../common/http/api-error.js';
 import { squash } from '../../../common/text/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
+import { WhatsappTemplateStatusService } from '../../messaging/services/whatsapp-template-status.service.js';
 import type { TemplateDto } from '../dto/template.dto.js';
 import { TemplatesRepository, type TemplateRow } from '../repositories/templates.repository.js';
 
@@ -26,6 +29,10 @@ const YER_TUTUCULAR = ['ad', 'anket_adi', 'son_tarih', 'link'] as const;
 /** SMS tek parça sınırı 160 karakter; yer tutucular dolunca metin uzar, bu yüzden uyarı
  *  değil sınır koymuyoruz — yalnız üst sınır (veritabanını ve sağlayıcıyı korumak için). */
 const EN_FAZLA_UZUNLUK = 1000;
+
+/** Meta şablon adı: küçük harf, rakam, alt çizgi. Dil: tr, en_US … */
+const WA_AD = /^[a-z0-9_]{1,512}$/;
+const WA_DIL = /^[a-z]{2}(_[A-Z]{2})?$/;
 
 
 const templateErrors = {
@@ -47,6 +54,10 @@ export interface MessageTemplateFull {
   isDefault: boolean;
   updatedAt: string;
   updatedBy: string;
+  /** WhatsApp şablonunda dolu; SMS'te null. */
+  waTemplateName: string | null;
+  waLang: string | null;
+  waApproval: 'approved' | 'pending' | 'rejected' | null;
 }
 
 @Injectable()
@@ -54,6 +65,7 @@ export class TemplatesService {
   constructor(
     private readonly repo: TemplatesRepository,
     private readonly audit: AuditService,
+    private readonly waOnay: WhatsappTemplateStatusService,
   ) {}
 
   async list(user: SessionUser): Promise<MessageTemplateFull[]> {
@@ -66,7 +78,7 @@ export class TemplatesService {
     dto: TemplateDto,
     ip: string | null,
   ): Promise<MessageTemplateFull> {
-    const veri = this.dogrula(dto);
+    const veri = await this.onayli(user, this.dogrula(dto));
 
     const id = await this.repo.transaction(async (trx) => {
       const yeni = await this.repo.insert(trx, user.tenantId, { ...veri, userId: user.userId });
@@ -92,7 +104,7 @@ export class TemplatesService {
     ip: string | null,
   ): Promise<MessageTemplateFull> {
     const mevcut = await this.sahiplik(user, id);
-    const veri = this.dogrula(dto);
+    const veri = await this.onayli(user, this.dogrula(dto));
 
     await this.repo.transaction(async (trx) => {
       await this.repo.update(trx, id, { ...veri, userId: user.userId });
@@ -177,7 +189,30 @@ export class TemplatesService {
     });
   }
 
+  /** WhatsApp şablonunun onay durumunu Meta'dan yeniden sorar ("Yenile"). Sorulamazsa eskisi kalır. */
+  async refreshWaStatus(user: SessionUser, id: string): Promise<MessageTemplateFull> {
+    const mevcut = await this.sahiplik(user, id);
+    if (mevcut.channel !== 'whatsapp' || !mevcut.wa_template_name) {
+      throw templateErrors.validation({ channel: 'whatsapp' });
+    }
+    const onay = await this.waOnay.sor(user.tenantId, mevcut.wa_template_name, mevcut.wa_lang);
+    if (onay && onay !== mevcut.wa_approval) {
+      await this.repo.transaction((trx) => this.repo.setWaApproval(trx, id, onay));
+    }
+    return (await this.byId(user, id))!;
+  }
+
   // --- Yardımcılar ---
+
+  /** WhatsApp şablonuysa onay durumunu Meta'dan ekler; SMS'te null. */
+  private async onayli<T extends { channel: string; waTemplateName: string | null; waLang: string }>(
+    user: SessionUser,
+    veri: T,
+  ): Promise<T & { waApproval: string | null }> {
+    if (veri.channel !== 'whatsapp' || !veri.waTemplateName) return { ...veri, waApproval: null };
+    const onay = await this.waOnay.sor(user.tenantId, veri.waTemplateName, veri.waLang);
+    return { ...veri, waApproval: onay ?? 'pending' };
+  }
 
   private async byId(user: SessionUser, id: string): Promise<MessageTemplateFull | null> {
     const row = await this.repo.byId(user.tenantId, id);
@@ -204,6 +239,10 @@ export class TemplatesService {
       updatedAt: r.updated_at.toISOString(),
       // Eski kayıtlarda güncelleyen bilinmiyor olabilir.
       updatedBy: r.updated_by_name ?? 'Sistem',
+      waTemplateName: r.channel === 'whatsapp' ? r.wa_template_name : null,
+      waLang: r.channel === 'whatsapp' ? r.wa_lang : null,
+      waApproval:
+        r.channel === 'whatsapp' ? ((r.wa_approval as MessageTemplateFull['waApproval']) ?? 'pending') : null,
     };
   }
 
@@ -213,6 +252,8 @@ export class TemplatesService {
     channel: string;
     body: string;
     corporate: boolean;
+    waTemplateName: string | null;
+    waLang: string;
   } {
     const name = squash(dto.name);
     const body = dto.text.trim();
@@ -230,7 +271,28 @@ export class TemplatesService {
       throw templateErrors.validation({ text: 'linkRequired' });
     }
 
-    return { name, kind: dto.kind, channel: dto.channel, body, corporate: dto.corporate };
+    // WhatsApp: Meta'daki şablon adı zorunlu, dil biçimi denetlenir
+    let waTemplateName: string | null = null;
+    let waLang = 'tr';
+    if (dto.channel === 'whatsapp') {
+      waTemplateName = (dto.waTemplateName ?? '').trim();
+      waLang = (dto.waLang ?? '').trim() || 'tr';
+      const f: Record<string, string> = {};
+      if (!waTemplateName) f.waTemplateName = 'required';
+      else if (!WA_AD.test(waTemplateName)) f.waTemplateName = 'format';
+      if (!WA_DIL.test(waLang)) f.waLang = 'format';
+      if (Object.keys(f).length) throw templateErrors.validation(f);
+    }
+
+    return {
+      name,
+      kind: dto.kind,
+      channel: dto.channel,
+      body,
+      corporate: dto.corporate,
+      waTemplateName,
+      waLang,
+    };
   }
 
 }

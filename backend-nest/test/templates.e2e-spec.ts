@@ -234,12 +234,32 @@ describe('mesaj şablonları — varsayılan ve silme', () => {
     const wa = await sunucu
       .post('/api/message-templates')
       .set('Cookie', oturum)
-      .send(govde({ name: 'Davet WA', channel: 'whatsapp' }))
+      .send(govde({ name: 'Davet WA', channel: 'whatsapp', waTemplateName: 'anket_davet' }))
       .expect(201);
     await sunucu.post(`/api/message-templates/${wa.body.id}/default`).set('Cookie', oturum).expect(204);
 
     const sonra = await sunucu.get('/api/message-templates').set('Cookie', oturum).expect(200);
     expect(sonra.body.filter((t: { isDefault: boolean }) => t.isDefault)).toHaveLength(2);
+  });
+
+  it('WhatsApp şablonu: Meta adı zorunlu, biçim denetlenir; Meta hesabı yoksa onay "bekliyor"', async () => {
+    const oturum = await giris(ADMIN);
+    const yolla = (ustu: Record<string, unknown>) =>
+      sunucu.post('/api/message-templates').set('Cookie', oturum).send(govde({ channel: 'whatsapp', ...ustu }));
+    expect((await yolla({}).expect(422)).body.fields).toEqual({ waTemplateName: 'required' });
+    expect((await yolla({ waTemplateName: 'Anket Davet', waLang: 'turkce' }).expect(422)).body.fields).toEqual({
+      waTemplateName: 'format',
+      waLang: 'format',
+    });
+    const wa = (await yolla({ name: 'WA davet', waTemplateName: 'anket_davet', waLang: 'en_US' }).expect(201)).body;
+    expect(wa).toMatchObject({ waTemplateName: 'anket_davet', waLang: 'en_US', waApproval: 'pending' });
+    // Yenile: hesap yokken sorulamaz, durum korunur
+    const y = await sunucu.post(`/api/message-templates/${wa.id}/wa-status`).set('Cookie', oturum).expect(200);
+    expect(y.body.waApproval).toBe('pending');
+
+    const sms = (await sunucu.post('/api/message-templates').set('Cookie', oturum).send(govde({ name: 'SMS x' })).expect(201)).body;
+    expect(sms).toMatchObject({ waTemplateName: null, waLang: null, waApproval: null });
+    await sunucu.post(`/api/message-templates/${sms.id}/wa-status`).set('Cookie', oturum).expect(422);
   });
 
   it('kişisel şablon varsayılan yapılamaz', async () => {

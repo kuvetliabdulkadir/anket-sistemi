@@ -16,6 +16,10 @@ export interface TemplateRow {
   body: string;
   corporate: boolean;
   is_default: boolean;
+  /** WhatsApp (5.10c): Meta'daki ad, dil ve onay durumu; SMS'te null */
+  wa_template_name: string | null;
+  wa_lang: string;
+  wa_approval: string | null;
   created_by: string | null;
   updated_at: Date;
   updated_by_name: string | null;
@@ -37,6 +41,7 @@ export class TemplatesRepository {
     const { rows } = await sql<TemplateRow>`
       SELECT t.id::text AS id, t.name, t.kind, t.channel::text AS channel, t.body,
              t.corporate, t.is_default, t.created_by::text AS created_by,
+             t.wa_template_name, t.wa_lang, t.wa_approval,
              t.updated_at, u.name AS updated_by_name
         FROM dist.message_templates t
         LEFT JOIN iam.users u ON u.id = t.updated_by
@@ -54,6 +59,7 @@ export class TemplatesRepository {
     const { rows } = await sql<TemplateRow>`
       SELECT t.id::text AS id, t.name, t.kind, t.channel::text AS channel, t.body,
              t.corporate, t.is_default, t.created_by::text AS created_by,
+             t.wa_template_name, t.wa_lang, t.wa_approval,
              t.updated_at, u.name AS updated_by_name
         FROM dist.message_templates t
         LEFT JOIN iam.users u ON u.id = t.updated_by
@@ -73,14 +79,19 @@ export class TemplatesRepository {
       channel: string;
       body: string;
       corporate: boolean;
+      waTemplateName: string | null;
+      waLang: string;
+      waApproval: string | null;
       userId: string;
     },
   ): Promise<string> {
     const { rows } = await sql<{ id: string }>`
       INSERT INTO dist.message_templates
-        (tenant_id, channel, kind, name, body, corporate, created_by, updated_by, updated_at)
+        (tenant_id, channel, kind, name, body, corporate, wa_template_name, wa_lang, wa_approval,
+         created_by, updated_by, updated_at)
       VALUES (${tenantId}::bigint, ${veri.channel}::dist.channel, ${veri.kind}, ${veri.name},
-              ${veri.body}, ${veri.corporate}, ${veri.userId}::bigint, ${veri.userId}::bigint, now())
+              ${veri.body}, ${veri.corporate}, ${veri.waTemplateName}, ${veri.waLang}, ${veri.waApproval},
+              ${veri.userId}::bigint, ${veri.userId}::bigint, now())
       RETURNING id::text AS id
     `.execute(trx);
 
@@ -90,14 +101,25 @@ export class TemplatesRepository {
   async update(
     trx: Kysely<DB>,
     id: string,
-    veri: { name: string; kind: string; channel: string; body: string; corporate: boolean; userId: string },
+    veri: {
+      name: string; kind: string; channel: string; body: string; corporate: boolean;
+      waTemplateName: string | null; waLang: string; waApproval: string | null; userId: string;
+    },
   ): Promise<void> {
     await sql`
       UPDATE dist.message_templates
          SET name = ${veri.name}, kind = ${veri.kind}, channel = ${veri.channel}::dist.channel,
              body = ${veri.body}, corporate = ${veri.corporate},
+             wa_template_name = ${veri.waTemplateName}, wa_lang = ${veri.waLang}, wa_approval = ${veri.waApproval},
              updated_by = ${veri.userId}::bigint, updated_at = now()
        WHERE id = ${id}::bigint
+    `.execute(trx);
+  }
+
+  /** Meta'dan yeniden sorulan onay durumu (5.10c "Yenile"). */
+  async setWaApproval(trx: Kysely<DB>, id: string, onay: string): Promise<void> {
+    await sql`
+      UPDATE dist.message_templates SET wa_approval = ${onay} WHERE id = ${id}::bigint
     `.execute(trx);
   }
 
