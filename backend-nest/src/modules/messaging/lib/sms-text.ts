@@ -47,12 +47,34 @@ export function bekleme(deneme: number): number {
   return 60_000 * 5 ** Math.max(0, deneme - 1);
 }
 
-/** GSM tek parça 160, Türkçe karakter varsa (UCS-2) 70 karakter; çok parçada 153 / 67. */
+/**
+ * SMS uzunluğu ve parça sayısı (Faz 5 / 5.6, K7). Panel (frontend/apps/panel/src/lib/sms.ts, smsInfo)
+ * ile AYNI kural; test/sms-parity.spec.ts iki tarafı aynı metinlerle karşılaştırır.
+ *   - Yalnız GSM 7-bit karakterler: tek SMS 160, parça başı 153. Uzatma karakterleri
+ *     (^ { } \ [ ~ ] | €) 2 sayılır.
+ *   - Biri bile GSM dışıysa (ç, ğ, ı, ş, emoji …) UCS-2: tek SMS 70, parça başı 67; uzunluk
+ *     UTF-16 birimi (emoji 2 sayılır).
+ * Karakter değiştirme (ş → s) yapılmaz: metin kullanıcının yazdığı gibi gider.
+ */
+const GSM =
+  '@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !"#¤%&\'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà';
+const GSM_EXT = '^{}\\[~]|€';
+
+export function smsUzunlugu(metin: string): {
+  chars: number;
+  unicode: boolean;
+} {
+  const harfler = [...metin];
+  const unicode = harfler.some((c) => !GSM.includes(c) && !GSM_EXT.includes(c));
+  const chars = unicode
+    ? metin.length
+    : harfler.reduce((n, c) => n + (GSM_EXT.includes(c) ? 2 : 1), 0);
+  return { chars, unicode };
+}
+
 export function parcaSayisi(metin: string): number {
-  const gsm = /^[\x20-\x7E\n\r£¥èéùìòÇØøÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉÄÖÑÜ§¿äöñüà€]*$/.test(
-    metin,
-  );
-  const tek = gsm ? 160 : 70;
-  const cok = gsm ? 153 : 67;
-  return metin.length <= tek ? 1 : Math.ceil(metin.length / cok);
+  const { chars, unicode } = smsUzunlugu(metin);
+  const [tek, cok] = unicode ? [70, 67] : [160, 153];
+  if (chars === 0) return 0;
+  return chars <= tek ? 1 : Math.ceil(chars / cok);
 }

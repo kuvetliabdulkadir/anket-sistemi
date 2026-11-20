@@ -21,7 +21,8 @@ export interface SmsInfo {
 export function smsInfo(text: string): SmsInfo {
   const chars = [...text];
   const unicode = chars.some((c) => !GSM.includes(c) && !GSM_EXT.includes(c));
-  const len = unicode ? chars.length : chars.reduce((n, c) => n + (GSM_EXT.includes(c) ? 2 : 1), 0);
+  // UCS-2'de uzunluk UTF-16 birimidir: emoji 2 sayılır (sunucuyla aynı, test/sms-parity.spec.ts)
+  const len = unicode ? text.length : chars.reduce((n, c) => n + (GSM_EXT.includes(c) ? 2 : 1), 0);
   const [single, part] = unicode ? [70, 67] : [160, 153];
   return { chars: len, unicode, segments: len === 0 ? 0 : len <= single ? 1 : Math.ceil(len / part) };
 }

@@ -1,7 +1,7 @@
 // Mesajlaşma saf yardımcılarının birim testleri.
 import { describe, expect, it } from 'vitest';
 import { fillLink, inviteToken, tokenHash } from './invite-link.js';
-import { bekleme, parcaSayisi, smsMetni } from './sms-text.js';
+import { bekleme, parcaSayisi, smsMetni, smsUzunlugu } from './sms-text.js';
 
 const anahtar = Buffer.alloc(32, 7);
 
@@ -45,6 +45,21 @@ describe('SMS metni', () => {
     expect(parcaSayisi('a'.repeat(161))).toBe(2);
     expect(parcaSayisi('ş'.repeat(70))).toBe(1);
     expect(parcaSayisi('ş'.repeat(71))).toBe(2);
+  });
+
+  it('parça sayısı: uzatma karakteri 2 sayılır, emoji UCS-2 ve 2 birim, boş metin 0 (5.6)', () => {
+    expect(smsUzunlugu('a'.repeat(79) + '{}')).toEqual({
+      chars: 83,
+      unicode: false,
+    });
+    expect(parcaSayisi('a'.repeat(159) + '€')).toBe(2);
+    expect(smsUzunlugu('Merhaba 🙂')).toEqual({ chars: 10, unicode: true });
+    expect(parcaSayisi('a'.repeat(69) + '🙂')).toBe(2);
+    expect(parcaSayisi('ters tırnak ` GSM değil').valueOf()).toBe(1);
+    expect(smsUzunlugu('`').unicode).toBe(true);
+    expect(parcaSayisi('')).toBe(0);
+    expect(parcaSayisi('a'.repeat(153 * 3))).toBe(3);
+    expect(parcaSayisi('a'.repeat(153 * 3 + 1))).toBe(4);
   });
 
   it('yeniden deneme aralığı büyür', () => {
