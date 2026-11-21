@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Bell, ChevronDown, Menu, Monitor, Moon, Sun } from 'lucide-react';
 import { authApi, type Me } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
-import { useThemePref, type ThemePref } from '@anket/ui';
+import { BrandLogo, useThemePref, type ThemePref } from '@anket/ui';
 import { findMenuItem } from '../menu';
 import { NotificationsDrawer, useNotifications } from './NotificationsDrawer';
 
@@ -31,6 +31,8 @@ export function Topbar({ me, onOpenMenu }: Props) {
             <Menu size={20} />
           </button>
         )}
+        {/* Kurum logosu: her hesapta görünür (Ayarlar → Genel) */}
+        <BrandLogo className="topbar__logo" />
         <span className="topbar__crumb">{item ? t(`menu.${item.key}`) : location.pathname === '/etkinligim' ? t('topbar.myActivity') : ''}</span>
       </div>
 

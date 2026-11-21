@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { ImageUp, Trash2 } from 'lucide-react';
 import { settingsApi, type GeneralSettings } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
-import { Button, Field } from '@anket/ui';
+import { Button, Field, logoYenile } from '@anket/ui';
 import { Note } from '../../components/formBits';
 import { SettingsCard } from '../SettingsCard';
 import { useSettingForm } from '../useSettingForm';
@@ -13,7 +13,14 @@ const KEY = ['settings', 'general'] as const;
 const MAX_LOGO = 512 * 1024;
 
 function useGeneral(fields: (keyof GeneralSettings)[]) {
-  return useSettingForm<GeneralSettings>({ queryKey: KEY, load: settingsApi.general, save: settingsApi.saveGeneral, fields });
+  return useSettingForm<GeneralSettings>({ queryKey: KEY, load: settingsApi.general, save: kaydet, fields });
+}
+
+/** Kaydedince üst çubuktaki logo da hemen yenilensin. */
+async function kaydet(b: GeneralSettings) {
+  const r = await settingsApi.saveGeneral(b);
+  logoYenile();
+  return r;
 }
 
 function CompanyCard() {

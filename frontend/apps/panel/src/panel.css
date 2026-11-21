@@ -227,6 +227,12 @@ a { text-decoration: none; }
 .topbar__right {
   flex: none;
 }
+/* Kurum logosu: sayfa adının solunda, ince ayraçla */
+.topbar__logo { flex: none; padding-right: 12px; margin-right: 4px; border-right: 1px solid var(--border); }
+.topbar__logo svg, .topbar__logo img { height: 24px; max-width: 160px; }
+@media (max-width: 600px) {
+  .topbar__logo svg, .topbar__logo img { max-width: 96px; }
+}
 .topbar__crumb {
   color: var(--text-2);
   overflow: hidden;
