@@ -77,6 +77,7 @@ export const AUDIT_ACTIONS = [
   'messageTemplate.update',
   'setting.email', // Faz 5 / 5.7: SMTP ayarları (parola yazılmaz)
   'setting.emailTest', // deneme e-postası (maskeli adres)
+  'setting.fill', // Doldurma ekranı: varsayılan metinler + logo konumu
   'setting.general',
   'setting.retention',
   'setting.sms', // Faz 5 / 5.2: SMS sağlayıcı (gizli değer yazılmaz)

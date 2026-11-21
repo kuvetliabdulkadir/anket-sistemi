@@ -607,7 +607,13 @@ body {
 }
 
 /* Logo (SVG): tek renk currentColor (.fill-logo color'ından), yükseklikle ölçeklenir */
-.fill-logo svg { height: 28px; width: auto; display: block; }
+.fill-logo svg, .fill-logo img { height: 28px; width: auto; display: block; }
+
+/* Logo konumu (html[data-logo], FillFlow): ortada ya da gizli; düğmeler hep sağda */
+.fill-header { position: relative; }
+.fill-header__actions { margin-left: auto; }
+html[data-logo='center'] .fill-header .fill-logo { position: absolute; left: 50%; transform: translateX(-50%); }
+html[data-logo='hidden'] .fill-header .fill-logo { display: none; }
 
 /* Tanıtım modu şeridi (main.tsx): gerçek link bu modda açılmaz */
 .demo-band {

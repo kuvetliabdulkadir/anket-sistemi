@@ -69,9 +69,14 @@ export class SurveysService {
 
     let doc: SurveyDoc;
     switch (dto.source.kind) {
-      case 'blank':
+      case 'blank': {
+        // Karşılama/teşekkür metni Ayarlar → Doldurma ekranı'ndan; kaydedilmemişse sabit varsayılan.
         doc = bosBelge();
+        const m = await this.repo.varsayilanMetinler(user.tenantId);
+        if (m.welcome) doc.welcomeText = m.welcome;
+        if (m.thanks) doc.thankYouText = m.thanks;
         break;
+      }
       case 'copy': {
         // Yalnız kendi anketinden kopyalanır; açık sürümün içeriği alınır.
         const kaynak = await this.repo.acik(user.tenantId, user.userId, dto.source.surveyId ?? '');

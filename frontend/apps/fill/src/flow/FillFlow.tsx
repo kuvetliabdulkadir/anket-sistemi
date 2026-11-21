@@ -117,6 +117,8 @@ export function FillFlow({ token, backend, onAnswersChange }: Props) {
         sleep(10_000).then(() => { throw new ApiError(0, 'NETWORK_ERROR'); }),
       ]);
       setRes(r);
+      // Logo konumu (Ayarlar → Doldurma ekranı): sayfa köküne yazılır, fill.css uygular
+      document.documentElement.dataset.logo = r.logoPosition ?? 'left';
       if (r.status === 'ok' && r.survey) {
         if (r.draft) {
           setAnswers(r.draft.answers);

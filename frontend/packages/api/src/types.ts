@@ -131,6 +131,7 @@ export interface FillResolveResponse {
   opensAt?: string; // henüz başlamadıysa
   closedAt?: string; // süresi dolduysa
   phoneLast4?: string; // devralma kodunun gideceği numaranın son 4 hanesi
+  logoPosition?: 'left' | 'center' | 'hidden'; // Ayarlar → Doldurma ekranı; yoksa sol
 }
 
 /* ---------- Hata ---------- */

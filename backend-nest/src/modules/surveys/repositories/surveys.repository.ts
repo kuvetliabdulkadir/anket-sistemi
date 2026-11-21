@@ -50,6 +50,19 @@ export class SurveysRepository {
     return r.rows[0] ?? null;
   }
 
+  /** Ayarlar → Doldurma ekranı'ndaki varsayılan metinler (kaydedilmemişse alan gelmez). */
+  async varsayilanMetinler(tenantId: string): Promise<{ welcome?: string; thanks?: string }> {
+    const { rows } = await sql<{ key: string; value: unknown }>`
+      SELECT key, value FROM sys.settings
+       WHERE tenant_id = ${tenantId}::bigint AND key IN ('fill.welcome', 'fill.thanks')
+    `.execute(this.db);
+    const al = (k: string) => {
+      const v = rows.find((r) => r.key === k)?.value;
+      return typeof v === 'string' && v.trim() ? v : undefined;
+    };
+    return { welcome: al('fill.welcome'), thanks: al('fill.thanks') };
+  }
+
   /** Kurumun aktif kategorisi mi (anket yalnız aktif kategoriye bağlanır). */
   async aktifKategori(tenantId: string, id: string): Promise<boolean> {
     if (!/^\d+$/.test(id)) return false;

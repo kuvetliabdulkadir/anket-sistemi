@@ -204,6 +204,28 @@ describe('anket oluşturma', () => {
     expect(log.rows.map((r) => r.action)).toEqual(['survey.create']);
   });
 
+  it('boş anket karşılama/teşekkür metnini Ayarlar → Doldurma ekranı\'ndan alır', async () => {
+    const yaz = (k: string, v: string) =>
+      pool.query(
+        `INSERT INTO sys.settings (tenant_id, key, value) VALUES ($1, $2, $3::jsonb)
+         ON CONFLICT (tenant_id, key) DO UPDATE SET value = EXCLUDED.value`,
+        [tenantId, k, JSON.stringify(v)],
+      );
+    const oturum = await giris(ANKETCI);
+    try {
+      // Ayar yokken sabit varsayılan
+      const ilk = await sunucu.get(`/api/surveys/${await olustur(oturum)}`).set('Cookie', oturum).expect(200);
+      expect(ilk.body.welcomeText).toBe('Görüşleriniz bizim için önemli. Anket birkaç dakika sürer.');
+
+      await yaz('fill.welcome', 'Kurum karşılaması');
+      await yaz('fill.thanks', 'Kurum teşekkürü');
+      const res = await sunucu.get(`/api/surveys/${await olustur(oturum)}`).set('Cookie', oturum).expect(200);
+      expect(res.body).toMatchObject({ welcomeText: 'Kurum karşılaması', thankYouText: 'Kurum teşekkürü' });
+    } finally {
+      await pool.query(`DELETE FROM sys.settings WHERE tenant_id = $1 AND key IN ('fill.welcome','fill.thanks')`, [tenantId]);
+    }
+  });
+
   it('izinsiz 403; boş başlık ve geçersiz/pasif kategori 422', async () => {
     const okur = await giris(OKUR);
     await sunucu.post('/api/surveys').set('Cookie', okur).send({ title: 'X', categoryId: null, source: bos }).expect(403);

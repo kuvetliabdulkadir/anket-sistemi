@@ -11,9 +11,15 @@ import { ESIK_EN_AZ, ESIK_TAVANI } from '../../../common/security/privacy-limits
 import { ApiError } from '../../../common/http/api-error.js';
 import { squash } from '../../../common/text/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
-import type { GeneralDto, RetentionDto } from '../dto/settings.dto.js';
+import { VARSAYILAN_KARSILAMA, VARSAYILAN_TESEKKUR } from '../../surveys/lib/survey-doc.js';
+import type { FillScreenDto, GeneralDto, RetentionDto } from '../dto/settings.dto.js';
 import { SettingsRepository } from '../repositories/settings.repository.js';
 import {
+  DOLDURMA_ANAHTAR,
+  DOLDURMA_METNI_EN_UZUN,
+  LOGO_KONUMLARI,
+  type FillScreenSettings,
+  type LogoKonumu,
   SAKLAMA_ANAHTARLARI,
   SAKLAMA_EN_AZ_YIL,
   SAKLAMA_EN_FAZLA_YIL,
@@ -106,6 +112,45 @@ export class SettingsService {
     return yeni;
   }
 
+  // --- Doldurma ekranı ---
+
+  async fillScreen(user: SessionUser): Promise<FillScreenSettings> {
+    return this.doldurmaOku(user.tenantId);
+  }
+
+  async saveFillScreen(user: SessionUser, dto: FillScreenDto, ip: string | null): Promise<FillScreenSettings> {
+    const yeni: FillScreenSettings = {
+      welcome: dto.welcome.trim(),
+      thanks: dto.thanks.trim(),
+      logoPosition: dto.logoPosition,
+    };
+    // Boş metin olmaz: yeni anket karşılamasız/teşekkürsüz açılmasın.
+    const hatalar: Record<string, string> = {};
+    for (const k of ['welcome', 'thanks'] as const) {
+      if (!yeni[k] || yeni[k].length > DOLDURMA_METNI_EN_UZUN) hatalar[k] = 'length';
+    }
+    if (Object.keys(hatalar).length) throw settingsErrors.validation(hatalar);
+
+    const eski = await this.doldurmaOku(user.tenantId);
+    await this.repo.transaction(async (trx) => {
+      await this.repo.set(trx, user.tenantId, {
+        [DOLDURMA_ANAHTAR.welcome]: yeni.welcome,
+        [DOLDURMA_ANAHTAR.thanks]: yeni.thanks,
+        [DOLDURMA_ANAHTAR.logoPosition]: yeni.logoPosition,
+      });
+      await this.audit.append(trx, {
+        tenantId: user.tenantId,
+        actorId: user.userId,
+        action: 'setting.fill',
+        subjectType: 'setting',
+        subjectId: 'fill',
+        meta: { diff: this.fark(eski, yeni) },
+        ip,
+      });
+    });
+    return yeni;
+  }
+
   // --- Saklama ---
 
   async retention(user: SessionUser): Promise<RetentionSettings> {
@@ -188,6 +233,21 @@ export class SettingsService {
       timezone: al('timezone'),
       thresholdFloor: Number(al('thresholdFloor')) || GENEL_VARSAYILAN.thresholdFloor,
       supportContact: al('supportContact'),
+    };
+  }
+
+  /** Kaydedilmemiş alan varsayılana düşer (anket belgesinin varsayılan metinleri). */
+  private async doldurmaOku(tenantId: string): Promise<FillScreenSettings> {
+    const h = await this.repo.get(tenantId, Object.values(DOLDURMA_ANAHTAR));
+    const metin = (k: keyof FillScreenSettings, v: string) => {
+      const x = h.get(DOLDURMA_ANAHTAR[k]);
+      return typeof x === 'string' && x.trim() ? x : v;
+    };
+    const konum = h.get(DOLDURMA_ANAHTAR.logoPosition);
+    return {
+      welcome: metin('welcome', VARSAYILAN_KARSILAMA),
+      thanks: metin('thanks', VARSAYILAN_TESEKKUR),
+      logoPosition: LOGO_KONUMLARI.includes(konum as LogoKonumu) ? (konum as LogoKonumu) : 'left',
     };
   }
 

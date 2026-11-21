@@ -268,6 +268,20 @@ describe('ilk açılış ve aynı cihaz', () => {
     expect(inv.opened_at).not.toBeNull();
   });
 
+  it('logo konumu Ayarlar → Doldurma ekranı\'ndan gelir', async () => {
+    await pool.query(
+      `INSERT INTO sys.settings (tenant_id, key, value) VALUES ($1, 'fill.logo_position', '"center"')
+       ON CONFLICT (tenant_id, key) DO UPDATE SET value = EXCLUDED.value`,
+      [tenantId],
+    );
+    try {
+      const d = await davet();
+      expect((await ac(d.token).expect(200)).body.logoPosition).toBe('center');
+    } finally {
+      await pool.query(`DELETE FROM sys.settings WHERE tenant_id = $1 AND key = 'fill.logo_position'`, [tenantId]);
+    }
+  });
+
   it('aynı cihaz aynı linki yeniden açar: anket gelir, yeni çerez verilmez', async () => {
     const d = await davet();
     const cerez = cihazCerezi(await ac(d.token).expect(200))!;
@@ -284,6 +298,7 @@ describe('kopyalanan link ve ikinci cihaz', () => {
     expect((await ac(d.token).expect(200)).body).toEqual({
       status: 'locked_elsewhere',
       phoneLast4: '4567',
+      logoPosition: 'left', // ayar yok → sol
     });
     const yabanci = `anket_fill=${'x'.repeat(43)}`;
     expect((await ac(d.token, yabanci).expect(200)).body.status).toBe(
@@ -296,6 +311,7 @@ describe('kopyalanan link ve ikinci cihaz', () => {
     await ac(d.token).expect(200);
     expect((await ac(d.token).expect(200)).body).toEqual({
       status: 'locked_elsewhere',
+      logoPosition: 'left',
     });
   });
 
@@ -336,6 +352,7 @@ describe('durum ekranları', () => {
     );
     expect((await ac(tamam.token).expect(200)).body).toEqual({
       status: 'completed',
+      logoPosition: 'left',
     });
 
     const durmus = await davet();
@@ -345,6 +362,7 @@ describe('durum ekranları', () => {
     );
     expect((await ac(durmus.token).expect(200)).body).toEqual({
       status: 'closed',
+      logoPosition: 'left',
     });
 
     const planli = await davet({
@@ -696,6 +714,7 @@ describe('gönder (3.9d) ve yorumda isim gizleme (3.9e)', () => {
     expect(inv).toEqual({ s: 'completed', lease_holder: null });
     expect((await ac(d.token, cerez).expect(200)).body).toEqual({
       status: 'completed',
+      logoPosition: 'left',
     });
   });
 

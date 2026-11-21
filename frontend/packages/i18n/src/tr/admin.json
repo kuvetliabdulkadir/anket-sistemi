@@ -143,6 +143,7 @@
         "save": "Birim türleri kaydedildi"
       },
       "setting": {
+        "fill": "Doldurma ekranı ayarları değiştirildi",
         "general": "Genel ayarlar değiştirildi",
         "retention": "Saklama süreleri değiştirildi",
         "sms": "SMS sağlayıcı ayarları değiştirildi",

@@ -215,6 +215,34 @@ describe('ayarlar — genel', () => {
     await sunucu.put('/api/settings/general').set('Cookie', oturum).send(genel({ logo: fazla })).expect(400);
   });
 
+  it('Doldurma ekranı: varsayılanla okunur, kaydedilir, boş metin 422, denetime yazılır, yalnız süper admin', async () => {
+    const oturum = await giris(ADMIN);
+    const ilk = await sunucu.get('/api/settings/fill').set('Cookie', oturum).expect(200);
+    expect(ilk.body).toEqual({
+      welcome: 'Görüşleriniz bizim için önemli. Anket birkaç dakika sürer.',
+      thanks: 'Katılımınız için teşekkür ederiz.',
+      logoPosition: 'left',
+    });
+
+    const yeni = { welcome: '  Merhaba  ', thanks: 'Sağ olun', logoPosition: 'center' };
+    const r = await sunucu.put('/api/settings/fill').set('Cookie', oturum).send(yeni).expect(200);
+    expect(r.body).toEqual({ welcome: 'Merhaba', thanks: 'Sağ olun', logoPosition: 'center' });
+    expect(await ayar('fill.logo_position')).toBe('"center"');
+
+    const bos = await sunucu.put('/api/settings/fill').set('Cookie', oturum).send({ ...yeni, thanks: '   ' }).expect(422);
+    expect(bos.body).toEqual({ code: 'VALIDATION', fields: { thanks: 'length' } });
+    await sunucu.put('/api/settings/fill').set('Cookie', oturum).send({ ...yeni, logoPosition: 'top' }).expect(400);
+
+    const kayit = await pool.query<{ meta: { diff: { field: string }[] } }>(
+      `SELECT meta FROM audit.log WHERE tenant_id = $1 AND action = 'setting.fill' ORDER BY id DESC LIMIT 1`,
+      [tenantId],
+    );
+    expect(kayit.rows[0]!.meta.diff.map((d) => d.field).sort()).toEqual(['logoPosition', 'thanks', 'welcome']);
+
+    const yonetici = await giris(YONETICI);
+    await sunucu.get('/api/settings/fill').set('Cookie', yonetici).expect(403);
+  });
+
   it('PNG/SVG dışı logo sunucuda da reddedilir', async () => {
     const oturum = await giris(ADMIN);
     for (const logo of ['data:text/html;base64,PGI+', 'data:image/svg+xml,<svg onload=alert(1)>', 'https://x.com/a.png']) {

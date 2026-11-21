@@ -24,6 +24,25 @@ export interface GeneralSettings {
   supportContact: string;
 }
 
+/**
+ * Doldurma ekranı sekmesi. Metinler YENİ boş anketlere varsayılan olarak girer (anket sahibi
+ * kendi anketinde değiştirir); logo konumu doldurma ekranının üst barına uygulanır.
+ */
+export interface FillScreenSettings {
+  welcome: string;
+  thanks: string;
+  logoPosition: LogoKonumu;
+}
+export const LOGO_KONUMLARI = ['left', 'center', 'hidden'] as const;
+export type LogoKonumu = (typeof LOGO_KONUMLARI)[number];
+export const DOLDURMA_METNI_EN_UZUN = 400;
+
+export const DOLDURMA_ANAHTAR: Record<keyof FillScreenSettings, string> = {
+  welcome: 'fill.welcome',
+  thanks: 'fill.thanks',
+  logoPosition: 'fill.logo_position',
+};
+
 /** Saklama sekmesi: süreler YIL olarak gösterilir, şemada GÜN tutulur. */
 export type RetentionKind = 'people' | 'users' | 'surveys' | 'responses' | 'audit';
 export type RetentionSettings = Record<RetentionKind, number>;

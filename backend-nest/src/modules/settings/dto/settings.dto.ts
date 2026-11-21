@@ -13,6 +13,7 @@ import {
   Min,
 } from 'class-validator';
 import { LOGO_DESENI } from '../lib/logo-image.js';
+import { LOGO_KONUMLARI, type LogoKonumu } from '../settings.types.js';
 import {
   ESIK_EN_AZ,
   ESIK_TAVANI,
@@ -58,6 +59,13 @@ export class RetentionDto {
   @IsInt() @Min(1) @Max(10) surveys!: number;
   @IsInt() @Min(1) @Max(10) responses!: number;
   @IsInt() @Min(1) @Max(10) audit!: number;
+}
+
+/** PUT /api/settings/fill. Boş / 400 karakter üstü metin serviste 422 (alan: length). */
+export class FillScreenDto {
+  @IsString() @MaxLength(2000) welcome!: string;
+  @IsString() @MaxLength(2000) thanks!: string;
+  @IsIn(LOGO_KONUMLARI) logoPosition!: LogoKonumu;
 }
 
 /** PUT /api/settings/sms (Faz 5 / 5.2). Alan kuralları serviste (sözleşmedeki 422 alan kodları). */

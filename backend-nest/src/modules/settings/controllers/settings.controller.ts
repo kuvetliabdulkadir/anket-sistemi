@@ -10,9 +10,9 @@ import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { CurrentUser } from '../../auth/guards/current-user.decorator.js';
 import { PermissionGuard, RequireSuperAdmin } from '../../auth/guards/permission.guard.js';
 import { SessionGuard } from '../../auth/guards/session.guard.js';
-import { GeneralDto, RetentionDto } from '../dto/settings.dto.js';
+import { FillScreenDto, GeneralDto, RetentionDto } from '../dto/settings.dto.js';
 import { SettingsService } from '../services/settings.service.js';
-import type { GeneralSettings, RetentionSettings, UpcomingPurge } from '../settings.types.js';
+import type { FillScreenSettings, GeneralSettings, RetentionSettings, UpcomingPurge } from '../settings.types.js';
 
 @Controller('settings')
 @UseGuards(SessionGuard, PermissionGuard)
@@ -35,6 +35,21 @@ export class SettingsController {
     @Req() req: Request,
   ): Promise<GeneralSettings> {
     return this.settings.saveGeneral(user, dto, istekIp(req));
+  }
+
+  /** Doldurma ekranı: yeni anketlerin varsayılan karşılama/teşekkür metni + logo konumu. */
+  @Get('fill')
+  fillScreen(@CurrentUser() user: SessionUser): Promise<FillScreenSettings> {
+    return this.settings.fillScreen(user);
+  }
+
+  @Put('fill')
+  saveFillScreen(
+    @CurrentUser() user: SessionUser,
+    @Body() dto: FillScreenDto,
+    @Req() req: Request,
+  ): Promise<FillScreenSettings> {
+    return this.settings.saveFillScreen(user, dto, istekIp(req));
   }
 
   /** Saklama süreleri (yıl). Şemada gün olarak tutulur. */

@@ -34,6 +34,8 @@ export interface DavetSatiri {
   /** otomatik gönderimde kural ve takip ayarı (Faz 4 / 4.11); elle gönderimde null */
   rule_id: string | null;
   follow_cfg: unknown;
+  /** Ayarlar → Doldurma ekranı: logo konumu (left / center / hidden); kaydedilmemişse null */
+  logo_position: string | null;
 }
 
 const DAVET_SELECT = sql`
@@ -43,7 +45,9 @@ const DAVET_SELECT = sql`
          s.title AS survey_title, v.definition, v.id::text AS version_id, p.phone_last4,
          w.tenant_id::text AS tenant_id, i.person_id::text AS person_id, i.unit_id_snap::text AS unit_id_snap,
          i.unit_path_snap::text AS unit_path_snap, i.person_type_snap, i.started_at,
-         ar.id::text AS rule_id, ar.config->'followUp' AS follow_cfg
+         ar.id::text AS rule_id, ar.config->'followUp' AS follow_cfg,
+         (SELECT st.value #>> '{}' FROM sys.settings st
+           WHERE st.tenant_id = w.tenant_id AND st.key = 'fill.logo_position') AS logo_position
     FROM dist.invitations i
     JOIN dist.waves w ON w.id = i.wave_id
     LEFT JOIN dist.automation_rules ar ON ar.id = w.automation_rule_id
