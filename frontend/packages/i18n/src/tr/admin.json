@@ -886,7 +886,12 @@
       "perSurvey": "Anket sahipleri bu metinleri kendi anketlerinde değiştirebilir.",
       "preview": "Önizleme",
       "previewDesc": "Anketin giriş ve teşekkür ekranı kabaca böyle görünür.",
-      "fixed": "Gizlilik metni sabittir ve değiştirilemez; anonimlik vaadi anket sahibine bırakılmaz."
+      "privacyMode": "Önizlenecek anket türü",
+      "mode": {
+        "anonymous": "Anonim anket",
+        "named": "İsimli anket"
+      },
+      "fixed": "Gizlilik metni anketin türüne göre otomatik gelir ve değiştirilemez; bu vaat anket sahibine bırakılmaz."
     },
     "src": {
       "people": "Kişi kaynağı",

@@ -106,6 +106,8 @@
 .fillprev__welcome { font-size: 15px; }
 .fillprev__privacy { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 10px; background: #fff; font-size: 13px; }
 .fillprev__privacy strong { display: inline-flex; align-items: center; gap: 6px; color: #3d6b4f; }
+.fillprev__privacy.is-named strong { color: #8a5a1f; }
+.fillprev__mode { margin-bottom: 12px; }
 .fillprev__fixed { color: #6b625c !important; }
 .fillprev hr { width: 100%; margin: 4px 0; border: none; border-top: 1px dashed #d6cec6; }
 .fillprev__thanks { font-weight: 600; }
