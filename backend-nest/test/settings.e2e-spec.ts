@@ -67,6 +67,7 @@ beforeAll(async () => {
 
   app = modul.createNestApplication<NestExpressApplication>({ logger: ['error'] });
   app.use(cookieParser());
+  app.useBodyParser('json', { limit: '10mb' }); // main.ts ile aynı (büyük logo testi)
   app.setGlobalPrefix('api');
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
@@ -203,6 +204,50 @@ describe('ayarlar — genel', () => {
     );
     const logo = kayit.rows[0]!.meta.diff.find((d) => d.field === 'logo');
     expect(logo).toEqual({ field: 'logo', before: 'boş', after: 'dolu' });
+  });
+
+  it('512 KB logo (data: URL) kaydedilir, sınırı aşan reddedilir', async () => {
+    const oturum = await giris(ADMIN);
+    // Panelin kabul ettiği en büyük dosya: 512 KB → base64
+    const buyuk = 'data:image/png;base64,' + Buffer.alloc(512 * 1024, 1).toString('base64');
+    await sunucu.put('/api/settings/general').set('Cookie', oturum).send(genel({ logo: buyuk })).expect(200);
+    const fazla = 'data:image/png;base64,' + 'A'.repeat(700_000);
+    await sunucu.put('/api/settings/general').set('Cookie', oturum).send(genel({ logo: fazla })).expect(400);
+  });
+
+  it('PNG/SVG dışı logo sunucuda da reddedilir', async () => {
+    const oturum = await giris(ADMIN);
+    for (const logo of ['data:text/html;base64,PGI+', 'data:image/svg+xml,<svg onload=alert(1)>', 'https://x.com/a.png']) {
+      await sunucu.put('/api/settings/general').set('Cookie', oturum).send(genel({ logo })).expect(400);
+    }
+  });
+
+  it('GET /api/branding/logo: girişsiz, ilk kurumun logosu; yoksa 404', async () => {
+    // Uç ilk kurumu okur (tek kurumlu kurulum); o kurumun değeri saklanıp sonda geri yazılır.
+    const ilk = (await pool.query<{ id: string }>('SELECT id FROM sys.tenants ORDER BY id LIMIT 1')).rows[0]!.id;
+    const eski = await pool.query("SELECT value FROM sys.settings WHERE tenant_id = $1 AND key = 'general.logo'", [ilk]);
+    const yaz = (v: unknown) =>
+      pool.query(
+        `INSERT INTO sys.settings (tenant_id, key, value) VALUES ($1, 'general.logo', $2::jsonb)
+         ON CONFLICT (tenant_id, key) DO UPDATE SET value = EXCLUDED.value`,
+        [ilk, JSON.stringify(v)],
+      );
+    try {
+      await yaz(null);
+      await sunucu.get('/api/branding/logo').expect(404);
+
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg"/>';
+      await yaz('data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64'));
+      const r = await sunucu.get('/api/branding/logo').expect(200);
+      expect(r.headers['content-type']).toContain('image/svg+xml');
+      expect(r.headers['content-security-policy']).toContain('sandbox');
+      expect(r.headers['x-content-type-options']).toBe('nosniff');
+      // Değişmediyse 304
+      await sunucu.get('/api/branding/logo').set('If-None-Match', r.headers.etag!).expect(304);
+    } finally {
+      if (eski.rows[0]) await yaz(eski.rows[0].value);
+      else await pool.query("DELETE FROM sys.settings WHERE tenant_id = $1 AND key = 'general.logo'", [ilk]);
+    }
   });
 
   it('eşik alt sınırı 5 altında ya da teknik tavan (1000) üstünde reddedilir', async () => {

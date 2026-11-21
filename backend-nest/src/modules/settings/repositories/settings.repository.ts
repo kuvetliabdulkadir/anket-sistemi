@@ -26,6 +26,19 @@ export class SettingsRepository {
     return new Map(rows.map((r) => [r.key, r.value]));
   }
 
+  /**
+   * Girişsiz ekranların (giriş, doldurma) logosu. Kurulum tek kurumlu (on-prem): ilk kurumun
+   * logosu okunur. Çok kurumlu kullanımda bu uç kurumu alan adından bulmalı.
+   */
+  async publicLogo(): Promise<unknown> {
+    const { rows } = await sql<{ value: unknown }>`
+      SELECT s.value FROM sys.settings s
+       WHERE s.key = 'general.logo'
+         AND s.tenant_id = (SELECT id FROM sys.tenants ORDER BY id LIMIT 1)
+    `.execute(this.db);
+    return rows[0]?.value ?? null;
+  }
+
   /** Anahtarları yazar (varsa üstüne). Değer jsonb olarak saklanır. */
   async set(
     trx: Kysely<DB>,

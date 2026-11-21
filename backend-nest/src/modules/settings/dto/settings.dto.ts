@@ -7,24 +7,30 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Matches,
   Max,
   MaxLength,
   Min,
 } from 'class-validator';
+import { LOGO_DESENI } from '../lib/logo-image.js';
 import {
   ESIK_EN_AZ,
   ESIK_TAVANI,
 } from '../../../common/security/privacy-limits.js';
+
+/** 512 KB dosyanın data: URL hâli + önek payı. Panel sınırı: GeneralTab MAX_LOGO. */
+export const LOGO_EN_UZUN = 700_000;
 
 export class GeneralDto {
   @IsString()
   @MaxLength(120)
   companyName!: string;
 
-  /** data: URL. Dosya yükleme Faz 2'de; uzunluk sınırı veritabanını korumak için. */
+  /** data: URL. Panel en çok 512 KB dosya kabul eder; base64 ~%33 büyütür (~700 bin karakter). */
   @IsOptional()
   @IsString()
-  @MaxLength(500_000)
+  @MaxLength(LOGO_EN_UZUN)
+  @Matches(LOGO_DESENI) // yalnız PNG/SVG base64; tarayıcı denetimi atlanırsa da geçmez
   logo!: string | null;
 
   @IsIn(['tr']) // yalnız Türkçe

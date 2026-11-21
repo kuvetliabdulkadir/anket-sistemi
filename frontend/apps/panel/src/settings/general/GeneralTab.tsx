@@ -41,7 +41,7 @@ function CompanyCard() {
           <Field label={t('set.gen.companyName')} htmlFor="sg-name" error={f.errors.companyName ? t('set.err.required') : undefined}>
             <input id="sg-name" className="ui-input" value={d.companyName} maxLength={80} onChange={(e) => f.set({ companyName: e.target.value })} />
           </Field>
-          <Field label={t('set.gen.logo')} hint={logoErr ? undefined : t('set.gen.logoHint')} error={logoErr ?? (f.errors.logo ? t('set.gen.logoType') : undefined)}>
+          <Field label={t('set.gen.logo')} hint={logoErr ? undefined : t('set.gen.logoHint')} error={logoErr ?? (f.errors.logo ? t('set.gen.logoSize') : undefined)}>
             <div className="setlogo">
               <div className="setlogo__preview" aria-label={t('set.gen.logoPreview')}>
                 {d.logo ? <img src={d.logo} alt={t('set.gen.logoAlt', { name: d.companyName })} /> : <span>{d.companyName}</span>}

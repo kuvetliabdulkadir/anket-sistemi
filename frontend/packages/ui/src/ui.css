@@ -311,3 +311,5 @@ textarea.ui-input {
 /* Özbağ logosu: tek renk SVG, color (var(--primary)) ile boyanır, yükseklikle ölçeklenir */
 .logo { display: inline-flex; align-items: center; color: var(--primary); line-height: 0; }
 .logo svg { height: 1.75rem; width: auto; display: block; }
+/* Kurum logosu (yüklenen resim): Özbağ logosuyla aynı yükseklik, en çok 200px genişlik */
+.brand-logo img { height: 1.75rem; width: auto; max-width: 200px; object-fit: contain; display: block; }

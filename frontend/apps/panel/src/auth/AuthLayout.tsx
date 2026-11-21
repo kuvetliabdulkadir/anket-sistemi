@@ -2,7 +2,7 @@
 // Panel iskeleti (menü, üst çubuk) burada YOK: kullanıcı henüz içeride değil.
 import type { ReactNode } from 'react';
 import { useTranslation } from '@anket/i18n';
-import { Logo } from '@anket/ui';
+import { BrandLogo } from '@anket/ui';
 
 interface Props {
   title: string;
@@ -18,7 +18,7 @@ export function AuthLayout({ title, subtitle, children, footer }: Props) {
   return (
     <div className="authp">
       <main className="authp__box">
-        <Logo className="authp__logo" />
+        <BrandLogo className="authp__logo" />
         <h1 className="authp__title">{title}</h1>
         {subtitle && <p className="authp__subtitle">{subtitle}</p>}
         <div className="authp__card">{children}</div>

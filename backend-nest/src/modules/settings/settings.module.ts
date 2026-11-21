@@ -13,6 +13,7 @@ import { WhatsappSettingsService } from './services/whatsapp-settings.service.js
 import { SmsSettingsController } from './controllers/sms-settings.controller.js';
 import { SmsSettingsService } from './services/sms-settings.service.js';
 import { SettingsController } from './controllers/settings.controller.js';
+import { BrandingController } from './controllers/branding.controller.js';
 import { SettingsRepository } from './repositories/settings.repository.js';
 import { SettingsService } from './services/settings.service.js';
 import { TemplatesController } from './controllers/templates.controller.js';
@@ -23,6 +24,7 @@ import { TemplatesService } from './services/templates.service.js';
   imports: [AuthModule, MessagingModule, MailModule],
   controllers: [
     SettingsController,
+    BrandingController, // girişsiz: kurum logosu
     TemplatesController,
     SmsSettingsController,
     EmailSettingsController,

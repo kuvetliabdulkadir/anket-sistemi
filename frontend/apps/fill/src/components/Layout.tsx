@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { CircleHelp, Monitor, Moon, Sun } from 'lucide-react';
 import { useTranslation } from '@anket/i18n';
-import { Logo, useThemePref, type ThemePref } from '@anket/ui';
+import { BrandLogo, useThemePref, type ThemePref } from '@anket/ui';
 
 interface Props {
   children: ReactNode;
@@ -18,7 +18,7 @@ export function Layout({ children, top, footer, onHelp }: Props) {
   return (
     <div className="fill-page">
       <header className="fill-header">
-        <Logo className="fill-logo" />
+        <BrandLogo className="fill-logo" />
         <div className="fill-header__actions">
           <ThemeToggle />
           {onHelp && (
