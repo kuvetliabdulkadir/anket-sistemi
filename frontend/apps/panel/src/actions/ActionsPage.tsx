@@ -53,7 +53,7 @@ export function ActionsPage({ me }: { me: Me }) {
         {newBtn}
       </div>
 
-      <div className="fbar" role="search" aria-label={t('act.filter.label')}>
+      <div className="fbar actfbar" role="search" aria-label={t('act.filter.label')}>
         <label className="fbar__search">
           <Search size={16} aria-hidden="true" />
           <span className="sr-only">{t('act.filter.search')}</span>

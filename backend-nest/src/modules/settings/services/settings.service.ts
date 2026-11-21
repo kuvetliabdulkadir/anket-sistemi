@@ -184,7 +184,7 @@ export class SettingsService {
       companyName: al('companyName'),
       // Logo hiç kaydedilmemişse null; boş metin de null sayılır.
       logo: al('logo') || null,
-      language: al('language') === 'en' ? 'en' : 'tr',
+      language: 'tr', // yalnız Türkçe
       timezone: al('timezone'),
       thresholdFloor: Number(al('thresholdFloor')) || GENEL_VARSAYILAN.thresholdFloor,
       supportContact: al('supportContact'),

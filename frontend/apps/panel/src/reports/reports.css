@@ -11,7 +11,6 @@
 .rhead__wave .ui-input { width: auto; max-width: 280px; }
 .rhead__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 16px; color: var(--text-2); font-size: 13px; }
 .rhead__hint { margin: -8px 0 16px; }
-.stabs__tab.is-soon { display: inline-flex; align-items: center; gap: 6px; color: var(--text-3); cursor: default; }
 .rpanel { display: flex; flex-direction: column; gap: 16px; padding-top: 16px; }
 .rkpis-skel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 16px 0; }
 
@@ -138,7 +137,6 @@
 /* --- Yorumlar --- */
 .cm { display: flex; flex-direction: column; gap: 12px; }
 .cm__q { max-width: 420px; }
-.cm__ai { display: inline-flex; align-items: center; gap: 8px; margin: 0; color: var(--text-3); font-size: 14px; }
 .cm__list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .ccard { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); }
 .ccard__text { margin: 0; line-height: 1.5; }

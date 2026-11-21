@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { foldName, libraryApi, type LibraryItem, type Question, type QuestionType } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
-import { Badge, ComingSoon, Skeleton } from '@anket/ui';
+import { Badge, Skeleton } from '@anket/ui';
 import { qk } from '../queries';
 import { PALETTE_GROUPS, TYPE_META, TYPES } from './typeMeta';
 
@@ -56,10 +56,6 @@ export function Palette({ tab, onTab, onAddType, onAddLibrary, readOnly }: Props
       ) : (
         <BankList query={query} onAdd={onAddLibrary} />
       )}
-
-      <div className="ed-left__foot">
-        <ComingSoon title={t('editor.aiSuggest')} label={t('common:soon')} />
-      </div>
     </aside>
   );
 }

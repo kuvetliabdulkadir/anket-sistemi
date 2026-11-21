@@ -512,9 +512,6 @@ a { text-decoration: none; }
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px;
 }
-.source-grid__wide {
-  grid-column: 1 / -1;
-}
 .source-card {
   display: flex;
   flex-direction: column;

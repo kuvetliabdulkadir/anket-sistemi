@@ -649,8 +649,6 @@
       "logoRemove": "Kaldır",
       "logoType": "Yalnız PNG veya SVG yüklenebilir.",
       "logoSize": "Dosya 512 KB'tan büyük.",
-      "language": "Varsayılan dil",
-      "english": "İngilizce (yakında)",
       "timezone": "Saat dilimi",
       "timezoneHint": "Tüm tarih ve saatler bu dilime göre gösterilir.",
       "threshold": "Sonuç eşiği alt sınırı",

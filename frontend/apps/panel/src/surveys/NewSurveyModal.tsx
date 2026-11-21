@@ -8,7 +8,7 @@ import {
   type Category, type ImportPreview, type SurveySource,
 } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
-import { Badge, Button, ComingSoon, EmptyState, Field, Modal, Skeleton } from '@anket/ui';
+import { Badge, Button, EmptyState, Field, Modal, Skeleton } from '@anket/ui';
 import { parseCsv } from '../lib/sheetReader';
 import { buildXlsx, downloadBlob } from '../lib/xlsx';
 import { CategoryPicker } from './CategoryPicker';
@@ -154,9 +154,6 @@ function SourceStep({ onPick }: { onPick: (s: 'blank' | 'template' | 'copy' | 'i
           <span className="source-card__text">{t(`newSurvey.source.${key}Text`)}</span>
         </button>
       ))}
-      <div className="source-grid__wide">
-        <ComingSoon title={t('newSurvey.source.ai')} label={t('common:soon')} />
-      </div>
     </div>
   );
 }

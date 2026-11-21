@@ -92,7 +92,6 @@ function UserMenu({ me, open, setOpen }: { me: Me; open: boolean; setOpen: (v: b
             {me.packageName && <span className="muted">{me.packageName}</span>}
           </div>
           <button type="button" role="menuitem" className="popover__item" onClick={() => { setOpen(false); navigate('/etkinligim'); }}>{t('topbar.myActivity')}</button>
-          <span className="popover__item is-static">{t('topbar.language')}</span>
           <button
             type="button"
             role="menuitem"

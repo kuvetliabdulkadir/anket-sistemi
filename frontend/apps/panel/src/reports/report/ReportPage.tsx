@@ -7,7 +7,7 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { ArrowLeft, Inbox } from 'lucide-react';
 import { ApiError, type ExportFormat } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
-import { Badge, Button, EmptyState, ErrorState, ForbiddenState, Skeleton } from '@anket/ui';
+import { Button, EmptyState, ErrorState, ForbiddenState, Skeleton } from '@anket/ui';
 import { ThresholdBanner } from '../../components/ThresholdBanner';
 import { useReportSummary } from '../queries';
 import { ReportHead } from './ReportHead';
@@ -97,9 +97,6 @@ export function ReportPage() {
                 {t(`reports.tab.${k}`)}
               </button>
             ))}
-            <span className="stabs__tab is-soon" aria-disabled="true">
-              {t('reports.tab.ai')}<Badge>{t('reports.soon')}</Badge>
-            </span>
           </div>
           <section id="rt-panel" role="tabpanel" aria-labelledby={`rt-${tab}`} className="rpanel">
             {tab === 'summary' && <SummaryTab r={r} />}

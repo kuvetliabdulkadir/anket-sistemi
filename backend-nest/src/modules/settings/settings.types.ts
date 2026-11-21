@@ -13,7 +13,7 @@ export interface GeneralSettings {
   companyName: string;
   /** Logo: data: URL. Dosya yükleme Faz 2'de (sys.files); şimdilik metin olarak saklanır. */
   logo: string | null;
-  language: 'tr' | 'en';
+  language: 'tr'; // yalnız Türkçe
   timezone: string;
   /**
    * Rapor eşiğinin ALT SINIRI (tasarım K3): gönderimde seçilen eşik bunun altına

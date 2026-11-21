@@ -1,6 +1,6 @@
 // Yorumlar sekmesi: açık uçlu soru seçici, arama, sıralama, kart listesi (sayfalı).
 // Metinler maskeli gelir ([İSİM], [TELEFON]); maskeler vurgulanır. Anonimde tarih sırası yoktur, yalnız karışık sıra.
-// "Ham hali göster" yalnız "Ham yorum görme" yetkisiyle ve her açılış işlem loguna yazılır. Yapay zekâ özeti yakında.
+// "Ham hali göster" yalnız "Ham yorum görme" yetkisiyle ve her açılış işlem loguna yazılır.
 // Açılan ham metin "Yeniden maskele" ile kapatılır; aynı yorumu yeniden açmak sunucuya gitmez (yeni log düşmez).
 // Ham açma gerekçe + kod ister (K6): gerekçe rapor başına 5 dk bellekte, her açılış ayrı kayıt.
 // Maske vurgusu gerçek etiketleri de tanır: "[isim gizlendi]", "[telefon gizlendi]" … (K16).
@@ -11,7 +11,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Eye, EyeOff, Search } from 'lucide-react';
 import { reportsApi, type CommentItem, type CommentSort, type ReportSummary } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
-import { Badge, Button, EmptyState, ErrorState, Skeleton } from '@anket/ui';
+import { Button, EmptyState, ErrorState, Skeleton } from '@anket/ui';
 import { useDebounced } from '../../../hooks/useDebounced';
 import { useComments } from '../../queries';
 import {
@@ -96,7 +96,6 @@ export function CommentsTab({ r }: { r: ReportSummary }) {
         )}
       </div>
 
-      <p className="cm__ai">{t('reports.cm.ai')}<Badge>{t('reports.soon')}</Badge></p>
       <p className="muted small">{t('reports.cm.maskNote')}</p>
 
       {data.items.length === 0 ? (

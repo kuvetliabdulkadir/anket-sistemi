@@ -8,7 +8,7 @@ import type { Category } from './surveys';
 export interface GeneralSettings {
   companyName: string;
   logo: string | null; // data: URL (PNG/SVG); gerçekte files.upload ile dosya kimliği
-  language: 'tr' | 'en';
+  language: 'tr'; // yalnız Türkçe
   timezone: string;
   thresholdFloor: number; // eşik alt sınırı (K3): 3–10, varsayılan 5
   supportContact: string; // doldurma ekranının yardım çekmecesinde görünür

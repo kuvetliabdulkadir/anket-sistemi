@@ -8,8 +8,6 @@
 //   trend/               katılım eğilimi: TrendCard, TrendCharts (Recharts), TrendTable, format
 //   ActiveSurveysCard.tsx  RecentWavesCard.tsx  SideCards.tsx (Yaklaşan, Otomatik, Sistem)
 //   WelcomeEmpty.tsx     hiç anket yokken karşılama
-import { Link } from 'react-router';
-import { Plus } from 'lucide-react';
 import type { Me } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, ErrorState } from '@anket/ui';
@@ -38,12 +36,8 @@ export function DashboardPage({ me }: { me: Me }) {
         <p className="page-subtitle">{t('dash.welcome', { name: me.name })}</p>
       </div>
       <div className="dash-head__right">
+        {/* Yeni anket düğmesi kaldırıldı (kurum isteği): anket Anketler ekranından açılır */}
         <PeriodPicker value={period} onChange={setPeriod} />
-        {canCreate && (
-          <Link to="/anketler/yeni">
-            <Button icon={Plus}>{t('surveys.new')}</Button>
-          </Link>
-        )}
       </div>
     </div>
   );

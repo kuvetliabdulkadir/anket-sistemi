@@ -160,8 +160,6 @@
   gap: 4px;
 }
 .ed-left__note { margin: 4px 2px; flex: 1; }
-.ed-left__foot { flex-shrink: 0; }
-.ed-left__foot .ui-soon { padding: 10px 12px; font-size: 13px; }
 .pal-group { margin-bottom: 8px; }
 .pal-group__title {
   margin: 6px 4px 4px;

@@ -27,8 +27,8 @@ export class GeneralDto {
   @MaxLength(500_000)
   logo!: string | null;
 
-  @IsIn(['tr', 'en'])
-  language!: 'tr' | 'en';
+  @IsIn(['tr']) // yalnız Türkçe
+  language!: 'tr';
 
   @IsString()
   @MaxLength(60)

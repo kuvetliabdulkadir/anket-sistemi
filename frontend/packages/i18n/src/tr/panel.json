@@ -25,7 +25,6 @@
     "notifications": "Bildirimler",
     "userMenu": "Kullanıcı menüsü",
     "myActivity": "Etkinliğim",
-    "language": "Dil: Türkçe",
     "logout": "Çıkış",
     "theme": {
       "system": "Tema: sistem",
@@ -241,8 +240,7 @@
       "copy": "Önceki anketimden kopyala",
       "copyText": "Kendi anketlerinizden birinin sorularını alın.",
       "import": "Excel'den içe aktar",
-      "importText": "Soru listesini Excel dosyasından yükleyin.",
-      "ai": "Yapay zekâ ile taslak öner"
+      "importText": "Soru listesini Excel dosyasından yükleyin."
     },
     "tplMeta": "{count, plural, one {# soru} other {# soru}} · ~{minutes} dk",
     "mine": "Benim",
@@ -330,7 +328,6 @@
       "text": "Metin",
       "other": "Diğer"
     },
-    "aiSuggest": "Yapay zekâ ile soru öner",
     "readOnlyPalette": "Yayındaki sürüme soru eklenemez.",
     "bankEmpty": "Soru bankasında soru yok.",
     "bankNoResult": "Aramaya uyan soru yok.",
@@ -1602,10 +1599,8 @@
       "questions": "Sorular",
       "breakdown": "Karşılaştırma",
       "comments": "Yorumlar",
-      "people": "Kişiler",
-      "ai": "Yapay zekâ özeti"
+      "people": "Kişiler"
     },
-    "soon": "Yakında",
     "kpi": {
       "label": "Rapor özeti",
       "participation": "Katılım",
@@ -1713,7 +1708,6 @@
       },
       "anonSort": "Rastgele sıra",
       "anonSortHint": "Anonim ankette tarih sırası yoktur: yorumlar zamanla eşleştirilemesin diye.",
-      "ai": "Yapay zekâ konu özeti",
       "maskNote": "Ad, telefon ve e-posta otomatik maskelenir.",
       "raw": "Ham hali göster",
       "rawHint": "Ham metin açıldığında işlem loguna yazılır.",
