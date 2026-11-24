@@ -203,7 +203,19 @@ afterAll(async () => {
 beforeEach(async () => {
   hizSiniri.sifirla();
   await pool.query(`DELETE FROM act.actions WHERE tenant_id = $1`, [tenantId]);
+  await pool.query(`DELETE FROM sys.notifications WHERE tenant_id = $1`, [
+    tenantId,
+  ]);
 });
+
+/** Kişinin zili (GET /api/notifications). */
+const zil = async (kim: string) =>
+  (
+    await sunucu
+      .get('/api/notifications')
+      .set('Cookie', oturum[kim]!)
+      .expect(200)
+  ).body as { kind: string; text: string; href?: string; read: boolean }[];
 
 const govde = (o: Record<string, unknown> = {}) => ({
   title: 'Mola alanı iyileştirmesi',
@@ -552,6 +564,24 @@ describe('aksiyon bildirimleri (6.4)', () => {
       .expect(200);
     await bildirim.sonPosta;
     expect(kurucu.giden.map((m) => m.to)).toEqual([YONETICI]);
+
+    // Zil: sorumluya bir atama bildirimi; kendine atamada yok
+    const z = await zil('sorumlu');
+    expect(z).toHaveLength(1);
+    expect(z[0]).toMatchObject({
+      kind: 'action_assigned',
+      href: `/aksiyonlar/${a.id}`,
+      read: false,
+    });
+    expect((await zil('yonetici')).map((n) => n.kind)).toEqual([
+      'action_assigned',
+    ]);
+    // Hepsini okundu say
+    await sunucu
+      .post('/api/notifications/read-all')
+      .set('Cookie', oturum.sorumlu!)
+      .expect(204);
+    expect((await zil('sorumlu'))[0]!.read).toBe(true);
   });
 
   it('gecikme: 09:00 öncesi yok; sorumlu başına tek posta; aynı gün tekrar yok; ertesi gün yine', async () => {
@@ -580,6 +610,13 @@ describe('aksiyon bildirimleri (6.4)', () => {
     expect(kurucu.giden[0]!.text).not.toContain('Biten iş');
 
     expect(await bildirim.gecikmeTuru(saat(0, 12), tenantId)).toBe(0);
+    // Zil: gecikmiş her iş için günde bir bildirim (biten iş yok)
+    const gecikme = async () =>
+      (await zil('sorumlu')).filter((n) => n.kind === 'action_overdue');
+    expect((await gecikme()).map((n) => n.href).sort()).toEqual(
+      [`/aksiyonlar/${a.id}`, `/aksiyonlar/${b.id}`].sort(),
+    );
     expect(await bildirim.gecikmeTuru(saat(1), tenantId)).toBe(1);
+    expect(await gecikme()).toHaveLength(4);
   });
 });

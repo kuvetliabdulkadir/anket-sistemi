@@ -301,6 +301,35 @@ describe('zamanlayıcı', () => {
     ).toBe(0);
   });
 
+  it('zil: gönderim tamamlanınca ve sonuçlar hazır olunca gönderimi oluşturana bir kez', async () => {
+    const { dalga } = await dalgaKur({ kisi: 2, bitis: sonra(5) });
+    const zil = () =>
+      pool
+        .query(
+          `SELECT kind, text, href FROM sys.notifications WHERE dedupe_key LIKE $1 ORDER BY id`,
+          [`%:${dalga}`],
+        )
+        .then((r) => r.rows);
+    expect((await zaman.tick(T0, tenantId)).notifications).toBe(1);
+    expect(await zil()).toEqual([
+      {
+        kind: 'dispatch_done',
+        text: expect.stringMatching(
+          /^Gönderim tamamlandı: .+ — 2\/2 iletildi\.$/,
+        ),
+        href: `/gonderimler/${dalga}`,
+      },
+    ]);
+    // Aynı olay ikinci turda yeniden yazılmaz
+    expect((await zaman.tick(sonra(1), tenantId)).notifications).toBe(0);
+    await zaman.tick(sonra(5), tenantId);
+    expect((await zil()).map((n) => n.kind)).toEqual([
+      'dispatch_done',
+      'results_open',
+    ]);
+    expect((await zil())[1].href).toMatch(/^\/raporlar\/\d+$/);
+  });
+
   it('anketin açık başka gönderimi varsa anket bitmez', async () => {
     await dalgaKur({ kisi: 1, bitis: sonra(5) });
     await dalgaKur({ kisi: 1, bitis: sonra(10) });

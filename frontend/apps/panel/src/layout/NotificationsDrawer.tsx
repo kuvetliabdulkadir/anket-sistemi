@@ -8,7 +8,8 @@ import { formatDateTime, useTranslation } from '@anket/i18n';
 import { Button, EmptyState, Skeleton } from '@anket/ui';
 
 export function useNotifications() {
-  return useQuery({ queryKey: ['notifications'], queryFn: notificationsApi.list });
+  // 60 sn'de bir yenilenir: zamanlayıcının yazdığı bildirim sayfa açıkken de düşsün
+  return useQuery({ queryKey: ['notifications'], queryFn: notificationsApi.list, refetchInterval: 60_000 });
 }
 
 export function NotificationsDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {

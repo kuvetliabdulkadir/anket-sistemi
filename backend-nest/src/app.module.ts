@@ -14,6 +14,7 @@ import { GroupsModule } from './modules/groups/groups.module.js';
 import { ImportsModule } from './modules/imports/imports.module.js';
 import { ManagersModule } from './modules/managers/managers.module.js';
 import { MeModule } from './modules/me/me.module.js';
+import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { MessagingModule } from './modules/messaging/messaging.module.js';
 import { PeopleModule } from './modules/people/people.module.js';
 import { PermissionsModule } from './modules/permissions/permissions.module.js';
@@ -42,6 +43,7 @@ import { UnitsModule } from './modules/units/units.module.js';
     ImportsModule,
     ManagersModule,
     MeModule,
+    NotificationsModule,
     MessagingModule,
     PeopleModule,
     PermissionsModule,

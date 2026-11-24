@@ -10,6 +10,7 @@
 //   controllers/actions.controller.ts      /actions …
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import { MailModule } from '../mail/mail.module.js';
 import { ReportsModule } from '../reports/reports.module.js';
 import { ActionsController } from './controllers/actions.controller.js';
@@ -20,7 +21,7 @@ import { ActionsService } from './services/actions.service.js';
 @Module({
   // ReportsModule: başlangıç / sonuç puanı rapor hesabından (gizlilik aynı, 6.3)
   // MailModule: atama ve gecikme postaları (6.4)
-  imports: [AuthModule, ReportsModule, MailModule],
+  imports: [AuthModule, ReportsModule, MailModule, NotificationsModule],
   controllers: [ActionsController],
   providers: [ActionsRepository, ActionsService, ActionNotifyService],
   // zamanlayıcı: gecikme postası turu

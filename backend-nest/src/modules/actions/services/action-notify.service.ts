@@ -1,4 +1,4 @@
-// Aksiyon bildirimleri (Faz 6 / 6.4, plan K9, G7): e-posta (Faz 5 SMTP).
+// Aksiyon bildirimleri (Faz 6 / 6.4, plan K9, G7): e-posta (Faz 5 SMTP) + panel zili (24 Kasım).
 //   - Atama: sorumlu değişince (kendine atamada değil) sorumluya bir posta — arka planda, isteği bekletmez.
 //   - Gecikme: zamanlayıcı turunda, İstanbul 09:00'dan sonra; sorumlu başına GÜNDE BİR posta, gecikmiş
 //     bütün işleri tek postada. Gün `overdue_notified_on`'a önce yazılır (iki zamanlayıcı aynı postayı
@@ -8,6 +8,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { maskeliAdres } from '../../mail/services/mail-drivers.js';
 import { MailService } from '../../mail/services/mail.service.js';
+import { NotificationsService } from '../../notifications/services/notifications.service.js';
 import {
   aksiyonLinki,
   atamaPostasi,
@@ -27,6 +28,7 @@ export class ActionNotifyService {
     private readonly repo: ActionsRepository,
     private readonly posta: MailService,
     private readonly cfg: ConfigService,
+    private readonly zil: NotificationsService,
   ) {}
 
   private panelUrl(): string {
@@ -43,7 +45,17 @@ export class ActionNotifyService {
   }): void {
     this.sonPosta = (async () => {
       const k = await this.repo.postaAlicisi(v.ownerId);
-      if (!k?.email) return;
+      if (!k) return;
+      // Zil: atama her seferinde yeni olay (yeniden atamada da düşsün)
+      await this.zil.ekle({
+        tenantId: k.tenantId,
+        userId: v.ownerId,
+        kind: 'action_assigned',
+        text: `Size aksiyon atandı: ${v.baslik} (atayan: ${v.atayan}).`,
+        href: `/aksiyonlar/${v.actionId}`,
+        dedupeKey: `action_assigned:${v.actionId}:${Date.now()}`,
+      });
+      if (!k.email) return;
       try {
         await this.posta.send({
           to: k.email,
@@ -80,7 +92,18 @@ export class ActionNotifyService {
     let giden = 0;
     for (const [sahip, liste] of sahibe) {
       const k = await this.repo.postaAlicisi(sahip);
-      if (!k?.email) continue;
+      if (!k) continue;
+      // Zil: gecikmiş her iş için günde bir bildirim
+      for (const x of liste)
+        await this.zil.ekle({
+          tenantId: k.tenantId,
+          userId: sahip,
+          kind: 'action_overdue',
+          text: `Aksiyonun süresi geçti: ${x.title}.`,
+          href: `/aksiyonlar/${x.id}`,
+          dedupeKey: `action_overdue:${x.id}:${bugun}`,
+        });
+      if (!k.email) continue;
       try {
         await this.posta.send({
           to: k.email,

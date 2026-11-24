@@ -13,6 +13,7 @@
 // Testlerde (NODE_ENV=test) kendiliğinden BAŞLAMAZ; testler tick()'i doğrudan çağırır.
 // Kapatmak için: SCHEDULER_ENABLED=false.
 import { ActionNotifyService } from '../../actions/services/action-notify.service.js';
+import { NotificationsService } from '../../notifications/services/notifications.service.js';
 import {
   Injectable,
   Logger,
@@ -42,6 +43,8 @@ export interface TurOzeti {
   actionMails: number;
   /** tekrarlayan gönderimde açılan / atlanan dönem (Faz 6 / 6.6) */
   periods: number;
+  /** zile düşen gönderim bildirimi (tamamlandı / sonuçlar hazır) */
+  notifications: number;
 }
 
 @Injectable()
@@ -58,6 +61,7 @@ export class SchedulerService
     private readonly release: ReleaseService,
     private readonly rapor: DeliveryReportService,
     private readonly aksiyon: ActionNotifyService,
+    private readonly zil: NotificationsService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -160,7 +164,10 @@ export class SchedulerService
     const rapor = await this.rapor.tur(100, kiraci);
     // Aksiyon gecikme postaları: İstanbul 09:00'dan sonra, sorumlu başına günde bir (6.4)
     const actionMails = await this.aksiyon.gecikmeTuru(simdi, kiraci);
+    // Zil: gönderim tamamlandı / sonuçlar hazır (24 Kasım)
+    const notifications = await this.zil.gonderimTaramasi(simdi, kiraci);
     return {
+      notifications,
       actionMails,
       periods,
       delivered: rapor.delivered,
