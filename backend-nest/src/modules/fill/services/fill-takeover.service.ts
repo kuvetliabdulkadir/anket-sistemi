@@ -34,6 +34,7 @@ import {
   yeniKod,
 } from '../lib/takeover-rules.js';
 import { TakeoverRepository } from '../repositories/takeover.repository.js';
+import { FillAuditService } from './fill-audit.service.js';
 import { FillAuthService, fillErrors } from './fill-auth.service.js';
 
 const hata = (s: HttpStatus, kod: string, f?: Record<string, string>) =>
@@ -48,6 +49,7 @@ export class FillTakeoverService {
     private readonly crypto: PeopleCryptoService,
     private readonly cfg: ConfigService,
     @Inject(SMS_DRIVER) private readonly driver: SmsDriver,
+    private readonly denetim: FillAuditService,
   ) {}
 
   private anahtar?: Buffer;
@@ -70,7 +72,11 @@ export class FillTakeoverService {
     return c;
   }
 
-  async request(token: string, cerez: unknown): Promise<void> {
+  async request(
+    token: string,
+    cerez: unknown,
+    ip: string | null = null,
+  ): Promise<void> {
     const { davet } = await this.basaCihaz(token, cerez);
     const hak = kodHakki(
       await this.repo.sentCodes(davet.invitation_id),
@@ -112,12 +118,14 @@ export class FillTakeoverService {
     });
     if ('hata' in sonuc)
       throw hata(HttpStatus.BAD_GATEWAY, 'SMS_FAILED', { reason: sonuc.hata });
+    await this.denetim.yaz(davet, 'fill.takeoverRequested', ip);
   }
 
   async verify(
     token: string,
     cerez: unknown,
     kod: string,
+    ip: string | null = null,
   ): Promise<{ leaseId: string; yeniCerez?: string }> {
     const c = await this.basaCihaz(token, cerez);
     const id = c.davet.invitation_id;
@@ -135,6 +143,10 @@ export class FillTakeoverService {
       !kodEsit(satir.code_hash, kodOzeti(this.kodAnahtari(), id, kod))
     ) {
       const kalan = await this.repo.wrongAttempt(id, KOD.denemeHakki);
+      await this.denetim.yaz(c.davet, 'fill.takeoverFailed', ip, {
+        result: 'denied',
+        remaining: kalan,
+      });
       throw kalan === 0
         ? hata(HttpStatus.UNPROCESSABLE_ENTITY, 'TAKEOVER_LOCKED')
         : hata(HttpStatus.UNPROCESSABLE_ENTITY, 'TAKEOVER_CODE_WRONG', {
@@ -156,6 +168,7 @@ export class FillTakeoverService {
           },
       secretHash: tokenHash(gizli),
     });
+    await this.denetim.yaz(c.davet, 'fill.takeoverDone', ip);
     return { leaseId, yeniCerez: c.cerez ? undefined : gizli };
   }
 }

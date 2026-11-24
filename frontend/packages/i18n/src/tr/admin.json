@@ -265,6 +265,13 @@
         "retry": "Başarısız mesajlar tekrar denendi",
         "stop": "Gönderim durduruldu"
       },
+      "fill": {
+        "opened": "Katılımcı anket linkini açtı",
+        "submitted": "Katılımcı cevaplarını gönderdi",
+        "takeoverRequested": "Başka cihazda devam için kod istendi",
+        "takeoverDone": "Anket başka cihaza taşındı",
+        "takeoverFailed": "Başka cihaz kodu yanlış girildi"
+      },
       "automation": {
         "create": "Otomatik gönderim kuralı oluşturuldu",
         "update": "Otomatik gönderim kuralı değiştirildi",

@@ -12,7 +12,11 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
 import { ApiError } from '../../../common/http/api-error.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
-import { AuditLogRepository, type LogFilter, type LogRow } from '../repositories/audit-log.repository.js';
+import {
+  AuditLogRepository,
+  type LogFilter,
+  type LogRow,
+} from '../repositories/audit-log.repository.js';
 import {
   kategoriOf,
   onekleriOf,
@@ -148,7 +152,11 @@ export class AuditLogService {
       q: query.q,
       result: query.result,
       // Admin olmayan her zaman yalnız kendi işlemlerini görür.
-      onlyUserId: user.isSuperAdmin ? (query.mine ? user.userId : undefined) : user.userId,
+      onlyUserId: user.isSuperAdmin
+        ? query.mine
+          ? user.userId
+          : undefined
+        : user.userId,
     };
   }
 
@@ -158,8 +166,10 @@ export class AuditLogService {
       id: r.id,
       at: r.at.toISOString(),
       userId: r.actor_id ?? '',
-      // Sistem işleri (gece temizliği, zamanlanmış senkron) kullanıcısız yazılır.
-      userName: r.user_name ?? 'Sistem',
+      // Sistem işleri (gece temizliği, zamanlanmış senkron) kullanıcısız yazılır;
+      // doldurma olaylarını panel hesabı olmayan katılımcı yapar.
+      userName:
+        r.user_name ?? (r.action.startsWith('fill.') ? 'Katılımcı' : 'Sistem'),
       category: kategoriOf(r.action),
       action: r.action,
       target: r.subject_type
@@ -187,7 +197,9 @@ export class AuditLogService {
    * tablosunda duruyor. Ayar ve yetki değişiklikleri Faz 1 kapanışında eklenecek.
    */
   private diff(r: LogRow): AuditDetail['diff'] {
-    const alanlar = (r.meta?.fields as string | undefined)?.split(',').filter(Boolean);
+    const alanlar = (r.meta?.fields as string | undefined)
+      ?.split(',')
+      .filter(Boolean);
     if (!alanlar || alanlar.length === 0) return undefined;
     return alanlar.map((field) => ({ field, before: '', after: '' }));
   }

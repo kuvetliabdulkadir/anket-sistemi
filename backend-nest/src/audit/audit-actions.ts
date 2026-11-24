@@ -139,6 +139,12 @@ export const AUDIT_ACTIONS = [
   'recurrence.pause',
   'recurrence.resume',
   'recurrence.update',
+  // --- doldurma (katılımcı): anonimde davet ve IP yazılmaz (fill-audit.service)
+  'fill.opened',
+  'fill.submitted',
+  'fill.takeoverDone',
+  'fill.takeoverFailed',
+  'fill.takeoverRequested',
   // --- gönderim (Faz 3)
   'wave.cancel',
   'wave.delete',

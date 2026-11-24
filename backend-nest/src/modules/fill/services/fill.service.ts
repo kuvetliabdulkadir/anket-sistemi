@@ -9,6 +9,7 @@ import { Injectable } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { tokenHash } from '../../messaging/lib/invite-link.js';
 import { InviteTokenService } from '../../messaging/services/invite-token.service.js';
+import { FillAuditService } from './fill-audit.service.js';
 import { FillDraftService, type Taslak } from './fill-draft.service.js';
 import {
   anketGorunumu,
@@ -50,6 +51,7 @@ export class FillService {
     private readonly repo: FillRepository,
     private readonly tokens: InviteTokenService,
     private readonly drafts: FillDraftService,
+    private readonly denetim: FillAuditService,
   ) {}
 
   /** Çerez bozuksa yok sayılır (dışarıdan uydurma değerle eşleşme denenmesin). */
@@ -60,6 +62,7 @@ export class FillService {
   async resolve(
     token: string,
     hamCerez: unknown,
+    ip: string | null = null,
     deneme = 0,
   ): Promise<CozumSonucu> {
     if (!TOKEN_BICIMI.test(token)) return { body: { status: 'invalid' } };
@@ -70,8 +73,19 @@ export class FillService {
       : await this.repo.byFreshToken(ozet);
     if (!davet) return { body: { status: 'invalid' } };
     // Kurum belli: yanıtın her dalına logo konumu eklenir (ekran üst barı).
-    const sonuc = await this.davetCoz(davet, token, ozet, harcanmis, hamCerez, deneme);
-    return { ...sonuc, body: { ...sonuc.body, logoPosition: logoKonumu(davet.logo_position) } };
+    const sonuc = await this.davetCoz(
+      davet,
+      token,
+      ozet,
+      harcanmis,
+      hamCerez,
+      ip,
+      deneme,
+    );
+    return {
+      ...sonuc,
+      body: { ...sonuc.body, logoPosition: logoKonumu(davet.logo_position) },
+    };
   }
 
   private async davetCoz(
@@ -80,6 +94,7 @@ export class FillService {
     ozet: Buffer,
     harcanmis: Awaited<ReturnType<FillRepository['sessionByToken']>>,
     hamCerez: unknown,
+    ip: string | null,
     deneme: number,
   ): Promise<CozumSonucu> {
     const durum = linkDurumu(
@@ -136,9 +151,11 @@ export class FillService {
         // Aynı anda iki açılış: biri kazandı; kaybeden bir kez yeniden çözer (artık harcanmış token).
         if (!ok)
           return deneme === 0
-            ? this.resolve(token, gizli, 1)
+            ? this.resolve(token, gizli, ip, 1)
             : { body: { status: 'invalid' } };
         await this.repo.markOpened(davet.invitation_id);
+        // Link bu cihaza ilk kez bağlandı (aynı cihazdan yeniden açılış loga yazılmaz)
+        await this.denetim.yaz(davet, 'fill.opened', ip);
         return {
           body: await this.acik(davet),
           yeniCerez: cerez ? undefined : gizli,

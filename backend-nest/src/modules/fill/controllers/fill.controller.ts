@@ -25,6 +25,7 @@ import {
   Min,
 } from 'class-validator';
 import type { Request, Response } from 'express';
+import { istekIp } from '../../../common/http/request-ip.js';
 import { FillAbuseInterceptor } from './fill-abuse.interceptor.js';
 import { FillDraftService } from '../services/fill-draft.service.js';
 import { FillLeaseService } from '../services/fill-lease.service.js';
@@ -95,7 +96,7 @@ export class FillController {
     @Res({ passthrough: true }) res: Response,
   ) {
     guvenliBasliklar(res);
-    const sonuc = await this.service.resolve(token, cerezi(req));
+    const sonuc = await this.service.resolve(token, cerezi(req), istekIp(req));
     if (sonuc.yeniCerez) cerezYaz(res, sonuc.yeniCerez);
     return sonuc.body;
   }
@@ -133,7 +134,7 @@ export class FillController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
     guvenliBasliklar(res);
-    return this.takeover.request(token, cerezi(req));
+    return this.takeover.request(token, cerezi(req), istekIp(req));
   }
 
   /** Kodu doğrular; bu cihaz tek etkin cihaz olur, kilit ona geçer. */
@@ -146,7 +147,12 @@ export class FillController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<{ leaseId: string }> {
     guvenliBasliklar(res);
-    const r = await this.takeover.verify(token, cerezi(req), body.code);
+    const r = await this.takeover.verify(
+      token,
+      cerezi(req),
+      body.code,
+      istekIp(req),
+    );
     if (r.yeniCerez) cerezYaz(res, r.yeniCerez);
     return { leaseId: r.leaseId };
   }
@@ -175,6 +181,12 @@ export class FillController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
     guvenliBasliklar(res);
-    return this.submitter.submit(token, cerezi(req), body, key ?? null);
+    return this.submitter.submit(
+      token,
+      cerezi(req),
+      body,
+      key ?? null,
+      istekIp(req),
+    );
   }
 }

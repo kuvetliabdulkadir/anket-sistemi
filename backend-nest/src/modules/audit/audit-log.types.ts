@@ -40,6 +40,7 @@ const KATEGORI_KURALLARI: { onek: string; kategori: AuditCategory }[] = [
   { onek: 'survey.', kategori: 'survey' },
   { onek: 'template.', kategori: 'survey' },
   { onek: 'wave.', kategori: 'dispatch' },
+  { onek: 'fill.', kategori: 'dispatch' },
   { onek: 'dispatch.', kategori: 'dispatch' },
   { onek: 'automation.', kategori: 'dispatch' },
   { onek: 'recurrence.', kategori: 'dispatch' },
@@ -77,7 +78,9 @@ export function kategoriOf(action: string): AuditCategory {
 
 /** Bir kategoriye ait eylem kodu önekleri (süzgeç SQL'i bunu kullanır). */
 export function onekleriOf(kategori: AuditCategory): string[] {
-  return KATEGORI_KURALLARI.filter((k) => k.kategori === kategori).map((k) => k.onek);
+  return KATEGORI_KURALLARI.filter((k) => k.kategori === kategori).map(
+    (k) => k.onek,
+  );
 }
 
 export interface AuditRow {

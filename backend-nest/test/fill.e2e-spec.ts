@@ -764,6 +764,45 @@ describe('gönder (3.9d) ve yorumda isim gizleme (3.9e)', () => {
     expect(n.n).toBe(1);
   });
 
+  it('işlem logu: isimlide davet + IP; anonimde yalnız gönderim, davet ve IP yok', async () => {
+    const kayitlar = (dalga: string, davetId: string) =>
+      pool
+        .query(
+          `SELECT action, subject_type, subject_id, ip::text AS ip, actor_id FROM audit.log
+            WHERE tenant_id=$1 AND action LIKE 'fill.%'
+              AND ((subject_type='wave' AND subject_id=$2) OR (subject_type='invitation' AND subject_id=$3))
+            ORDER BY id`,
+          [tenantId, dalga, davetId],
+        )
+        .then((r) => r.rows);
+
+    const isimli = await davet({
+      anket: anket2,
+      surum: surum2,
+      gizlilik: 'named',
+    });
+    let c = cihazCerezi(await ac(isimli.token).expect(200))!;
+    await ac(isimli.token, c).expect(200); // aynı cihazdan yeniden açılış loga yazılmaz
+    await gonder(isimli.token, c, CEVAP).expect(204);
+    const k1 = await kayitlar(isimli.dalga, isimli.id);
+    expect(k1.map((r) => r.action)).toEqual(['fill.opened', 'fill.submitted']);
+    for (const r of k1) {
+      expect(r.subject_type).toBe('invitation');
+      expect(r.ip).toBeTruthy();
+      expect(r.actor_id).toBeNull();
+    }
+
+    const anonim = await davet({ anket: anket2, surum: surum2 });
+    c = cihazCerezi(await ac(anonim.token).expect(200))!;
+    await gonder(anonim.token, c, CEVAP).expect(204);
+    const k2 = await kayitlar(anonim.dalga, anonim.id);
+    expect(k2.map((r) => r.action)).toEqual(['fill.opened', 'fill.submitted']);
+    for (const r of k2) {
+      expect(r.subject_type).toBe('wave');
+      expect(r.ip).toBeNull();
+    }
+  });
+
   it('isimli gönderimde gönderim saati tutulur; taslak silinir', async () => {
     const d = await davet({ anket: anket2, surum: surum2, gizlilik: 'named' });
     const cerez = cihazCerezi(await ac(d.token).expect(200))!;
@@ -884,6 +923,18 @@ describe('başka cihazda devam — devralma (3.10a, K16)', () => {
     expect((await dogrula(d.token, kod).expect(422)).body.code).toBe(
       'TAKEOVER_CODE_EXPIRED',
     );
+    // İşlem logu: kod istendi → yanlış kod (reddedildi) → devralındı
+    const log = await pool.query(
+      `SELECT action, meta FROM audit.log WHERE tenant_id=$1 AND action LIKE 'fill.takeover%'
+          AND subject_id IN ($2, $3) ORDER BY id`,
+      [tenantId, d.id, d.dalga],
+    );
+    expect(log.rows.map((r) => r.action)).toEqual([
+      'fill.takeoverRequested',
+      'fill.takeoverFailed',
+      'fill.takeoverDone',
+    ]);
+    expect(log.rows[1].meta).toEqual({ result: 'denied', remaining: 4 });
   });
 
   it('günde en çok 1 kod; toplam en çok 3', async () => {

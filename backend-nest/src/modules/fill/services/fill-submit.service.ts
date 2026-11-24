@@ -22,6 +22,7 @@ import {
 import { takipAyari, takipKarari } from '../lib/follow-up.js';
 import { katla, maskele, type MaskeSozlugu } from '../lib/mask.js';
 import { FillRepository } from '../repositories/fill.repository.js';
+import { FillAuditService } from './fill-audit.service.js';
 import { FillAuthService, fillErrors } from './fill-auth.service.js';
 
 /** Maskeleme sözlüğü kurum başına bu kadar süre önbellekte. */
@@ -34,6 +35,7 @@ export class FillSubmitService {
     private readonly repo: FillRepository,
     private readonly cfg: ConfigService,
     private readonly release: ReleaseService,
+    private readonly denetim: FillAuditService,
   ) {}
 
   private anahtar?: Buffer;
@@ -73,6 +75,7 @@ export class FillSubmitService {
     cerez: unknown,
     body: { answers: Record<string, unknown>; other: Record<string, string> },
     idemKey: string | null,
+    ip: string | null = null,
   ): Promise<void> {
     // Aynı anahtarla tekrar (ilk istek yazıldı ama yanıt ulaşmadı): sessizce başarılı.
     const anahtar = idemKey
@@ -122,6 +125,7 @@ export class FillSubmitService {
       satirlar,
     });
     if (!ok) throw fillErrors.completed();
+    await this.denetim.yaz(davet, 'fill.submitted', ip);
     // Anonim cevap raporda eşik + adım kuralıyla görünür olur (Faz 4, K2)
     await this.release.afterSubmit(davet.wave_id);
   }
