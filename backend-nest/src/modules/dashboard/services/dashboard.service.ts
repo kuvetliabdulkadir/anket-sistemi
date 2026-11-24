@@ -10,6 +10,7 @@ import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
 import { SmsBalanceService } from '../../messaging/services/sms-balance.service.js';
 import { raporEsigi } from '../../reports/lib/privacy-rules.js';
+import { olcekPuani } from '../../reports/lib/report-summary.js';
 import { listeOgesi } from '../../reports/lib/report-view.js';
 import { ReportListRepository } from '../../reports/repositories/report-list.repository.js';
 import type {
@@ -159,6 +160,44 @@ export class DashboardService {
       delivered: d.delivered,
       failed: d.failed,
     }));
+  }
+
+  /**
+   * Gönderim karşılaştırması (24 Kasım, A4): elle yapılmış son 6 gönderim yan yana — katılım oranı
+   * ve ortalama puan (1–5, ölçek soruları; raporun "ortalama"sıyla aynı hesap). Anonim gönderimde
+   * görünür cevap eşiğin altındaysa puan verilmez (lowSample). Otomatik gönderimler haftalık çizgide.
+   */
+  async compare(user: SessionUser) {
+    const b = await this.bakan(user);
+    const dalgalar = await this.repo.karsilastirma(b, 6);
+    const satirlar = await this.repo.puanSatirlari(
+      b,
+      dalgalar.map((d) => d.id),
+    );
+    const puan = new Map<string, number[]>();
+    for (const r of satirlar) {
+      const p = olcekPuani(r, r.value);
+      if (p !== null) puan.set(r.waveId, [...(puan.get(r.waveId) ?? []), p]);
+    }
+    return dalgalar.map((d) => {
+      const esik = d.privacy === 'named' ? 1 : raporEsigi([d.minGroup]);
+      const xs = puan.get(d.id) ?? [];
+      const yeterli = d.visible >= esik;
+      return {
+        id: d.id,
+        surveyId: d.surveyId,
+        surveyTitle: d.surveyTitle,
+        sentAt: new Date(d.opensAt).toISOString(),
+        sent: d.sent,
+        completed: d.completed,
+        rate: oran(d.completed, d.sent),
+        score:
+          yeterli && xs.length
+            ? Math.round((xs.reduce((a, x) => a + x, 0) / xs.length) * 10) / 10
+            : null,
+        lowSample: !yeterli,
+      };
+    });
   }
 
   /** Etkin kural yoksa null (kart görünmez). */

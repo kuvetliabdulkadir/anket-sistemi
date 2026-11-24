@@ -64,6 +64,19 @@ export interface RecentWave {
   failed: number;
 }
 
+/** Gönderim karşılaştırması (24 Kasım): elle yapılmış son 6 gönderim, eskiden yeniye. */
+export interface WaveCompare {
+  id: string;
+  surveyId: string;
+  surveyTitle: string;
+  sentAt: string;
+  sent: number;
+  completed: number;
+  rate: number | null; // yüzde; davet yoksa null
+  score: number | null; // ortalama puan 1–5 (ölçek soruları); eşik altı ya da ölçek yoksa null
+  lowSample: boolean; // görünür cevap eşiğin altında: puan gösterilmez
+}
+
 export interface AutomationStats {
   ruleCount: number;
   sentLast7: number;
@@ -95,6 +108,7 @@ export const dashboardApi = {
   trendOptions: () => apiFetch<TrendSurveyOption[]>('/dashboard/trend-options'),
   upcoming: () => apiFetch<UpcomingItem[]>('/dashboard/upcoming'),
   recentWaves: (p: DashPeriod) => apiFetch<RecentWave[]>(`/dashboard/recent-waves${qs(periodParams(p))}`),
+  compare: () => apiFetch<WaveCompare[]>('/dashboard/compare'),
   /** Otomatik gönderim kuralı yoksa null */
   automations: () => apiFetch<AutomationStats | null>('/dashboard/automations'),
   /** Yalnız admin */

@@ -73,6 +73,79 @@ export class DashboardRepository {
     return rows;
   }
 
+  /**
+   * Gönderim karşılaştırması (24 Kasım, A4): elle yapılmış son `limit` gönderim, eskiden yeniye.
+   * Sayılar dalgalar() ile aynı kapsamla; görünür cevap = raporda sayılan (release_no dolu).
+   */
+  async karsilastirma(
+    b: Bakan,
+    limit: number,
+  ): Promise<
+    (DalgaSayisi & { privacy: string; minGroup: number; visible: number })[]
+  > {
+    const ki = sql`(${sahip(b, sql`x.survey_id`)} OR ${kapsamSql(b.scope, 'i.unit_path_snap')})`;
+    const kr = sql`(${sahip(b, sql`x.survey_id`)} OR ${kapsamSql(b.scope, 'r.unit_path')})`;
+    const { rows } = await sql<
+      DalgaSayisi & { privacy: string; minGroup: number; visible: number }
+    >`
+      SELECT * FROM (
+        SELECT x.id::text AS id, x.survey_id::text AS "surveyId", s.title AS "surveyTitle", x.opens_at AS "opensAt",
+               false AS automation, c.sent, c.completed, 0 AS delivered, 0 AS failed,
+               x.privacy_mode::text AS privacy, x.min_group AS "minGroup",
+               (SELECT count(*)::int FROM resp.responses r
+                 WHERE r.wave_id = x.id AND NOT r.is_test AND r.release_no IS NOT NULL AND ${kr}) AS visible
+          FROM dist.waves x
+          JOIN survey.surveys s ON s.id = x.survey_id AND s.deleted_at IS NULL
+          CROSS JOIN LATERAL (
+            SELECT count(*)::int AS sent,
+                   count(*) FILTER (WHERE i.progress_state = 'completed')::int AS completed
+              FROM dist.invitations i WHERE i.wave_id = x.id AND ${ki}
+          ) c
+         WHERE x.tenant_id = ${b.tenantId}::bigint AND NOT x.is_test AND x.state NOT IN ${BASLAMIS}
+           AND x.automation_rule_id IS NULL
+           AND (${sahip(b, sql`x.survey_id`)} OR c.sent > 0)
+         ORDER BY x.opens_at DESC, x.id DESC
+         LIMIT ${limit}
+      ) son ORDER BY "opensAt", id
+    `.execute(this.db);
+    return rows;
+  }
+
+  /** Gönderimlerin görünür sayısal cevapları ve sorunun puan bilgisi (ortalama puan için). */
+  async puanSatirlari(
+    b: Bakan,
+    dalgalar: string[],
+  ): Promise<
+    {
+      waveId: string;
+      value: number;
+      type: string;
+      reverse: boolean;
+      points: number | null;
+    }[]
+  > {
+    if (!dalgalar.length) return [];
+    const kr = sql`(${sahip(b, sql`x.survey_id`)} OR ${kapsamSql(b.scope, 'r.unit_path')})`;
+    const { rows } = await sql<{
+      waveId: string;
+      value: number;
+      type: string;
+      reverse: boolean;
+      points: number | null;
+    }>`
+      SELECT r.wave_id::text AS "waveId", a.value_num::float AS value, q.type::text AS type, q.reverse,
+             CASE WHEN jsonb_typeof(q.settings->'points') = 'number'
+                  THEN (q.settings->>'points')::numeric::int END AS points
+        FROM resp.answers a
+        JOIN resp.responses r ON r.id = a.response_id
+        JOIN dist.waves x ON x.id = r.wave_id
+        JOIN survey.questions q ON q.id = a.question_id
+       WHERE r.wave_id = ANY(${dalgalar}::bigint[]) AND NOT r.is_test AND r.release_no IS NOT NULL
+         AND a.value_num IS NOT NULL AND a.option_id IS NULL AND ${kr}
+    `.execute(this.db);
+    return rows;
+  }
+
   /** Belirli bir anda yayında olan (açık gönderimi bulunan) küme anketleri. */
   async aktifAnda(b: Bakan, an: Date): Promise<number> {
     const { rows } = await sql<{ n: number }>`

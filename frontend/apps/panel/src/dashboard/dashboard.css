@@ -137,3 +137,17 @@
   .welcome { padding: 20px; }
   .welcome__steps { grid-template-columns: 1fr; }
 }
+
+/* Gönderim karşılaştırması (24 Kasım, A4) */
+.wcmp { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.wcmp__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.wcmp__title { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.wcmp__vals { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; margin-top: 6px; font-size: 13px; }
+.wcmp__bar { height: 10px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.wcmp__bar span { display: block; height: 100%; border-radius: inherit; background: var(--primary); }
+.wcmp__rate { white-space: nowrap; color: var(--text-2); }
+.wcmp__score { white-space: nowrap; font-weight: 600; min-width: 64px; text-align: right; }
+@media (max-width: 639px) {
+  .wcmp__vals { grid-template-columns: minmax(0, 1fr) auto; }
+  .wcmp__rate { grid-column: 1 / -1; grid-row: 2; }
+}

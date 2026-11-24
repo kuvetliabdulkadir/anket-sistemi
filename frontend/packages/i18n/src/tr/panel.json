@@ -856,7 +856,15 @@
       "noInvite": "Davet yok",
       "loadError": "Eğilim yüklenemedi.",
       "note": "Oran, o dönemde gönderilen davetlerden tamamlananların yüzdesidir. En küçük zaman birimi haftadır.",
-      "summary": "Seçilen dönemde {sent} davet gönderildi, {completed} tamamlandı."
+      "summary": "Seçilen dönemde {sent} davet gönderildi, {completed} tamamlandı.",
+      "view": "Görünüm",
+      "view_waves": "Gönderimler",
+      "view_time": "Zaman içinde",
+      "compareRate": "%{rate} katılım ({completed}/{sent})",
+      "compareScore": "{score} / 5",
+      "compareLow": "Puan için cevap az",
+      "compareEmpty": "Karşılaştırma için en az bir gönderim gerekir.",
+      "compareNote": "Elle yapılan son 6 gönderim. Puan, ölçek sorularının 1–5 ortalamasıdır; cevap sayısı rapor eşiğinin altındaysa gösterilmez. Otomatik gönderimler \"Zaman içinde\" görünümünde."
     },
     "active": {
       "title": "Aktif anketlerim",

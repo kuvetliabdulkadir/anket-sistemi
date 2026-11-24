@@ -1,4 +1,5 @@
-// Katılım eğilimi kartı (tasarım 7.1): kapsam (tüm anketlerim / otomatik / tek anket), zaman birimi
+// Katılım eğilimi kartı (tasarım 7.1). Varsayılan görünüm "Gönderimler": son gönderimlerin
+// karşılaştırması (24 Kasım, A4). "Zaman içinde": kapsam (tüm anketlerim / otomatik / tek anket), zaman birimi
 // (haftalık / aylık; günlük yok), grafik ↔ tablo. Dönem üstteki dönem seçicisinden gelir.
 // Kilitli anket seçicide görünür ama seçilemez; grafik yalnız katılım sayısı/oranı gösterir, cevap içeriği yok.
 import { Select } from '../../components/Select';
@@ -8,7 +9,8 @@ import type { DashPeriod, TrendScope, TrendUnit } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { EmptyState } from '@anket/ui';
 import { DashCard } from '../DashCard';
-import { useAutomations, useTrend, useTrendOptions } from '../queries';
+import { useAutomations, useCompare, useTrend, useTrendOptions } from '../queries';
+import { CompareView } from './CompareView';
 import { TrendCharts } from './TrendCharts';
 import { TrendTable } from './TrendTable';
 
@@ -19,7 +21,9 @@ export function TrendCard({ period }: { period: DashPeriod }) {
   const [scope, setScope] = useState<TrendScope>('all');
   const [unit, setUnit] = useState<TrendUnit>('week');
   const [asTable, setAsTable] = useState(false);
+  const [view, setView] = useState<'waves' | 'time'>('waves');
   const { data, isLoading, isError, refetch } = useTrend(period, scope, unit);
+  const cmp = useCompare(view === 'waves');
   const { data: options = [] } = useTrendOptions();
   const { data: auto } = useAutomations();
 
@@ -27,8 +31,30 @@ export function TrendCard({ period }: { period: DashPeriod }) {
   const sent = points.reduce((n, p) => n + p.sent, 0);
   const completed = points.reduce((n, p) => n + p.completed, 0);
 
+  const viewSeg = (
+    <div className="seg" role="group" aria-label={t('dash.trend.view')}>
+      {(['waves', 'time'] as const).map((v) => (
+        <button key={v} type="button" className={'seg__btn' + (view === v ? ' is-active' : '')} aria-pressed={view === v} onClick={() => setView(v)}>
+          {t(`dash.trend.view_${v}`)}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (view === 'waves') {
+    return (
+      <DashCard title={t('dash.trend.title')} action={<div className="trend__controls">{viewSeg}</div>} loading={cmp.isLoading} error={cmp.isError} onRetry={cmp.refetch} skeletonHeight={300} className="trend">
+        <CompareView rows={cmp.data ?? []} />
+        <div className="trend__foot">
+          <span className="muted">{t('dash.trend.compareNote')}</span>
+        </div>
+      </DashCard>
+    );
+  }
+
   const controls = (
     <div className="trend__controls">
+      {viewSeg}
       <Select className="ui-input trend__scope" aria-label={t('dash.trend.scope')} value={scope} onChange={(e) => setScope(e.target.value)}>
         <option value="all">{t('dash.trend.all')}</option>
         {auto && <option value="automations">{t('dash.trend.automations')}</option>}

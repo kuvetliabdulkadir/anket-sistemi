@@ -174,7 +174,12 @@ async function veriKur(): Promise<void> {
       );
     }
 
-    const anketYaz = async (ad: string, gizlilik: 'anonymous' | 'named') => {
+    let olcekSorusu = '';
+    const anketYaz = async (
+      ad: string,
+      gizlilik: 'anonymous' | 'named',
+      sorulu = false,
+    ) => {
       const s = (
         await c.query(
           `INSERT INTO survey.surveys (tenant_id, title, owner_id, state) VALUES ($1,$2,$3,'live') RETURNING id`,
@@ -184,10 +189,28 @@ async function veriKur(): Promise<void> {
       const v = (
         await c.query(
           `INSERT INTO survey.versions (survey_id, no, state, definition, published_at)
-           VALUES ($1,1,'published',$2,now()) RETURNING id`,
-          [s, { settings: { privacy: gizlilik, threshold: 5 }, sections: [] }],
+           VALUES ($1,1,$3::text::survey.version_state,$2,CASE WHEN $3::text = 'published' THEN now() END) RETURNING id`,
+          [
+            s,
+            { settings: { privacy: gizlilik, threshold: 5 }, sections: [] },
+            sorulu ? 'draft' : 'published',
+          ],
         )
       ).rows[0].id as string;
+      // Yayındaki sürüme soru eklenemez: önce soru, sonra yayın
+      if (sorulu) {
+        olcekSorusu = (
+          await c.query(
+            `INSERT INTO survey.questions (version_id, key, type, text, settings, sort)
+             VALUES ($1,'p1','scale5','Memnuniyet','{}',1) RETURNING id`,
+            [v],
+          )
+        ).rows[0].id;
+        await c.query(
+          `UPDATE survey.versions SET state='published', published_at=now() WHERE id=$1`,
+          [v],
+        );
+      }
       anket[ad] = s;
       return { s, v };
     };
@@ -208,7 +231,7 @@ async function veriKur(): Promise<void> {
       ).rows[0].id as string;
 
     const s1 = await anketYaz('S1', 'anonymous');
-    const s2 = await anketYaz('S2', 'named');
+    const s2 = await anketYaz('S2', 'named', true);
     const s3 = await anketYaz('S3', 'anonymous');
     const d1 = await dalgaYaz(s1, 'anonymous', 'sending', '-3 days', '5 days');
     const d2 = await dalgaYaz(s2, 'named', 'sending', '-10 days', '30 days');
@@ -272,8 +295,25 @@ async function veriKur(): Promise<void> {
       );
     }
     // S2: B'de 4 (2 tamam)
+    const s2Davetler: string[] = [];
     for (const tamam of [true, true, false, false])
-      await davet(d2, b, `${KOK}.b`, tamam);
+      s2Davetler.push(await davet(d2, b, `${KOK}.b`, tamam));
+    // S2 isimli: iki cevap, 5'li ölçekte 4 ve 5 (karşılaştırma ortalaması 4,5)
+    for (const [i, puan] of [4, 5].entries()) {
+      const cevap = (
+        await c.query(
+          `INSERT INTO resp.responses (tenant_id, wave_id, version_id, privacy_mode, person_id, unit_id, unit_path,
+                                       person_type, submitted_on, release_no)
+           VALUES ($1,$2,$3,'named',(SELECT person_id FROM dist.invitations WHERE id=$4),$5,$6::ltree,
+                   'employee',current_date,1) RETURNING id`,
+          [tenantId, d2, s2.v, s2Davetler[i], b, `${KOK}.b`],
+        )
+      ).rows[0].id;
+      await c.query(
+        `INSERT INTO resp.answers (response_id, question_id, value_num) VALUES ($1,$2,$3)`,
+        [cevap, olcekSorusu, puan],
+      );
+    }
     await c.query('COMMIT');
   } catch (e) {
     await c.query('ROLLBACK');
@@ -362,6 +402,34 @@ describe('Genel Bakış (4.10)', () => {
       delivered: 1,
       failed: 1,
     });
+  });
+
+  it('gönderim karşılaştırması: eskiden yeniye; eşik altı anonimde puan yok; isimlide ortalama', async () => {
+    const k = await govde(SAHIP, 'compare');
+    expect(k.map((x: { surveyTitle: string }) => x.surveyTitle)).toEqual([
+      'S2',
+      'S1',
+    ]);
+    expect(k[0]).toMatchObject({
+      surveyId: anket.S2,
+      sent: 4,
+      completed: 2,
+      rate: 50,
+      score: 4.5,
+      lowSample: false,
+    });
+    // S1 anonim: 2 görünür cevap < eşik 5 → puan verilmez, oran görünür
+    expect(k[1]).toMatchObject({
+      sent: 6,
+      completed: 3,
+      rate: 50,
+      score: null,
+      lowSample: true,
+    });
+    // Kapsamı A olan izleyici: yalnız A davetleri, S2 yok
+    const z = await govde(IZLEYICI, 'compare');
+    expect(z).toHaveLength(1);
+    expect(z[0]).toMatchObject({ sent: 4, completed: 2, score: null });
   });
 
   it('kapsamı A olan izleyici: yalnız A davetleri; S2 yok', async () => {

@@ -36,5 +36,6 @@ export const useTrend = (p: DashPeriod, scope: TrendScope, unit: TrendUnit) =>
 export const useTrendOptions = () => useQuery({ queryKey: [...dk, 'trend-options'], queryFn: dashboardApi.trendOptions });
 export const useUpcoming = () => useQuery({ queryKey: [...dk, 'upcoming'], queryFn: dashboardApi.upcoming });
 export const useRecentWaves = (p: DashPeriod) => useQuery({ queryKey: [...dk, 'waves', p], queryFn: () => dashboardApi.recentWaves(p) });
+export const useCompare = (enabled: boolean) => useQuery({ queryKey: [...dk, 'compare'], queryFn: dashboardApi.compare, enabled });
 export const useAutomations = () => useQuery({ queryKey: [...dk, 'automations'], queryFn: dashboardApi.automations });
 export const useSystem = (enabled: boolean) => useQuery({ queryKey: [...dk, 'system'], queryFn: dashboardApi.system, enabled });

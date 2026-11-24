@@ -2,7 +2,7 @@
 // Gizlilik: kilitli (eşik altı anonim) anket eğilimde tek başına seçilemez (409 SURVEY_LOCKED);
 // en küçük zaman birimi haftadır (gün seçeneği yok).
 import { delay, http, HttpResponse } from 'msw';
-import type { AutomationStats, DashSummary, RecentWave, TrendResult, TrendUnit, UpcomingItem } from '../../dashboard';
+import type { AutomationStats, DashSummary, RecentWave, TrendResult, TrendUnit, UpcomingItem, WaveCompare } from '../../dashboard';
 import { activeAt, hasWave, resolvePeriod, series, totals } from '../data/dashboard';
 import { deliveryOf } from '../data/waves';
 import { rules } from './automations';
@@ -72,6 +72,25 @@ export const dashboardHandlers = [
       }
     });
     return HttpResponse.json(items.sort((a, b) => a.at.localeCompare(b.at)).slice(0, 6));
+  }),
+
+  // Gönderim karşılaştırması: sahte veride cevap puanı yok → puan hep boş, yalnız katılım
+  http.get('/api/dashboard/compare', async () => {
+    await delay(300);
+    const list: WaveCompare[] = myWaves()
+      .filter((w) => w.startAt && !['draft', 'scheduled'].includes(w.status))
+      .sort((a, b) => b.startAt!.localeCompare(a.startAt!))
+      .slice(0, 6)
+      .reverse()
+      .map((w) => {
+        const sent = w.recipientIds.length;
+        return {
+          id: w.id, surveyId: w.surveyId, surveyTitle: surveyOf(w).title, sentAt: w.startAt!,
+          sent, completed: w.completedCount, rate: sent ? Math.round((w.completedCount / sent) * 100) : null,
+          score: null, lowSample: w.privacy !== 'named' && w.completedCount < 5,
+        };
+      });
+    return HttpResponse.json(list);
   }),
 
   http.get('/api/dashboard/recent-waves', async ({ request }) => {
