@@ -670,7 +670,11 @@
       "support": "Destek iletişimi",
       "supportDesc": "Anket dolduran kişinin yardım bölümünde görünür.",
       "supportLabel": "İletişim bilgisi",
-      "supportHint": "Ör. birim adı ve dahili numara. Kişisel telefon yazmayın."
+      "supportHint": "Ör. birim adı ve dahili numara. Kişisel telefon yazmayın.",
+      "actions": "Aksiyon takibi",
+      "actionsDesc": "Rapordan iyileştirme işi açma, sorumlu atama ve takip etme.",
+      "actionsLabel": "Aksiyon takibi açık",
+      "actionsOffNote": "Kapalıyken Aksiyonlar menüsü ve rapordaki \"Aksiyon aç\" düğmeleri kimsede görünmez, hatırlatma e-postası gitmez. Açılmış aksiyonlar silinmez; yeniden açınca olduğu gibi gelir."
     },
     "sms": {
       "provider": "Sağlayıcı",

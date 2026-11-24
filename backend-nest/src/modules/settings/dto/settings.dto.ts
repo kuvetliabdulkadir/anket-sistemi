@@ -50,6 +50,11 @@ export class GeneralDto {
   @IsString()
   @MaxLength(200)
   supportContact!: string;
+
+  /** Verilmezse eski değer kalır. */
+  @IsOptional()
+  @IsBoolean()
+  actionsEnabled?: boolean;
 }
 
 /** Saklama süreleri YIL olarak; en az 1, en çok 10. */

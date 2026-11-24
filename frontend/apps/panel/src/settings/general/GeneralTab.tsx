@@ -1,10 +1,11 @@
-// Genel sekmesi (tasarım 7.9-1): Şirket (ad, logo, dil, saat dilimi) · Sonuç eşiği alt sınırı (K3) · Destek iletişimi.
-// Üç kart aynı ayar kaydını paylaşır; her kart yalnız kendi alanlarını kaydeder.
+// Genel sekmesi (tasarım 7.9-1): Şirket (ad, logo, dil, saat dilimi) · Sonuç eşiği alt sınırı (K3) · Destek iletişimi
+// · Aksiyon takibi aç/kapa (24 Kasım). Kartlar aynı ayar kaydını paylaşır; her kart yalnız kendi alanlarını kaydeder.
 import { useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { ImageUp, Trash2 } from 'lucide-react';
 import { settingsApi, type GeneralSettings } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
-import { Button, Field, logoYenile } from '@anket/ui';
+import { Button, Field, Switch, logoYenile } from '@anket/ui';
 import { Note } from '../../components/formBits';
 import { SettingsCard } from '../SettingsCard';
 import { useSettingForm } from '../useSettingForm';
@@ -12,8 +13,8 @@ import { useSettingForm } from '../useSettingForm';
 const KEY = ['settings', 'general'] as const;
 const MAX_LOGO = 512 * 1024;
 
-function useGeneral(fields: (keyof GeneralSettings)[]) {
-  return useSettingForm<GeneralSettings>({ queryKey: KEY, load: settingsApi.general, save: kaydet, fields });
+function useGeneral(fields: (keyof GeneralSettings)[], onSaved?: () => void) {
+  return useSettingForm<GeneralSettings>({ queryKey: KEY, load: settingsApi.general, save: kaydet, fields, onSaved });
 }
 
 /** Kaydedince üst çubuktaki logo da hemen yenilensin. */
@@ -109,12 +110,32 @@ function SupportCard() {
   );
 }
 
+/** Kapalıyken aksiyon izinleri düşer: menü ve rapordaki "aksiyon aç" düğmeleri gizlenir. */
+function ActionsCard() {
+  const { t } = useTranslation('admin');
+  const qc = useQueryClient();
+  // Kaydedince oturum (izinler) yenilensin: menü hemen değişsin
+  const f = useGeneral(['actionsEnabled'], () => qc.invalidateQueries({ queryKey: ['me'] }));
+  const d = f.draft;
+  return (
+    <SettingsCard title={t('set.gen.actions')} desc={t('set.gen.actionsDesc')} loading={!d} form={f}>
+      {d && (
+        <div className="pform">
+          <Switch checked={d.actionsEnabled !== false} onChange={(v) => f.set({ actionsEnabled: v })} label={t('set.gen.actionsLabel')} />
+          {d.actionsEnabled === false && <Note>{t('set.gen.actionsOffNote')}</Note>}
+        </div>
+      )}
+    </SettingsCard>
+  );
+}
+
 export function GeneralTab() {
   return (
     <>
       <CompanyCard />
       <ThresholdCard />
       <SupportCard />
+      <ActionsCard />
     </>
   );
 }

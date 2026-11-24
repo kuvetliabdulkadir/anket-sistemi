@@ -1,5 +1,6 @@
 // Auth modülünün SQL'i. Kural: repository SQL bilir, HTTP bilmez.
 // Transaction açmak servisin işi; buradaki metotlar dışarıdan verilen bağlantıyı kullanır.
+import { AKSIYON_AYARI } from '../../../common/security/feature-flags.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { sql, type Kysely } from 'kysely';
 import { DATABASE } from '../../../db/db.module.js';
@@ -285,6 +286,17 @@ export class AuthRepository {
       .where('sg.user_id', '=', userId)
       .where((eb) => eb.or([eb('sg.expires_at', 'is', null), eb('sg.expires_at', '>', new Date())]))
       .execute();
+  }
+
+  /** Kullanıcının kurumunda aksiyonlar kapatılmış mı (sys.settings features.actions = false). */
+  async aksiyonKapali(userId: string): Promise<boolean> {
+    const { rows } = await sql<{ kapali: boolean }>`
+      SELECT EXISTS (
+        SELECT 1 FROM sys.settings s JOIN iam.users u ON u.tenant_id = s.tenant_id
+         WHERE u.id = ${userId}::bigint AND s.key = ${AKSIYON_AYARI} AND s.value = 'false'::jsonb
+      ) AS kapali
+    `.execute(this.db);
+    return rows[0]?.kapali ?? false;
   }
 
   /** Kapsam satırları: hangi birim, alt birimler dahil mi, anket sınırı var mı. */

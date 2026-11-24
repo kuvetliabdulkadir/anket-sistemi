@@ -12,6 +12,7 @@ export interface GeneralSettings {
   timezone: string;
   thresholdFloor: number; // eşik alt sınırı (K3): 3–10, varsayılan 5
   supportContact: string; // doldurma ekranının yardım çekmecesinde görünür
+  actionsEnabled: boolean; // aksiyon takibi açık mı; kapalıyken action.* izinleri düşer
 }
 
 /* ---------- SMS ---------- */

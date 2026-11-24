@@ -4,7 +4,9 @@
 //   1. Süper admin → kataloğun tamamı
 //   2. Rol atamaları (iam.role_assignments → role_permissions → permissions)
 //   3. Süreli ek izinler (iam.special_grants) — "bu kişiye bir süre şu izni ver" yolu
+// Kurum aksiyonları kapattıysa (Ayarlar → Genel) action.* izinleri en sonda düşer.
 import { Injectable } from '@nestjs/common';
+import { aksiyonIzniMi } from '../../../common/security/feature-flags.js';
 import { PERMISSION_CODES } from '../../../common/security/permissions.js';
 import { AuthRepository } from '../repositories/auth.repository.js';
 import { buildScope, type Scope } from '../lib/scope.js';
@@ -31,6 +33,18 @@ export class PermissionsService {
   constructor(private readonly repo: AuthRepository) {}
 
   async forUser(userId: string, isSuperAdmin: boolean): Promise<EtkinYetki> {
+    const y = await this.hesapla(userId, isSuperAdmin);
+    if (!(await this.repo.aksiyonKapali(userId))) return y;
+    return {
+      ...y,
+      permissions: y.permissions.filter((k) => !aksiyonIzniMi(k)),
+    };
+  }
+
+  private async hesapla(
+    userId: string,
+    isSuperAdmin: boolean,
+  ): Promise<EtkinYetki> {
     if (isSuperAdmin) {
       return {
         permissions: [...PERMISSION_CODES],

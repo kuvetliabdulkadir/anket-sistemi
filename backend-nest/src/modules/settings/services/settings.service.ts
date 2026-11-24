@@ -5,6 +5,7 @@
 //
 // Her kaydetme denetim kaydına ÖNCE/SONRA farkıyla yazılır: ayar değişiklikleri
 // sonradan "bunu kim ne zaman değiştirdi" diye aranan ilk şeydir.
+import { AKSIYON_AYARI } from '../../../common/security/feature-flags.js';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
 import { ESIK_EN_AZ, ESIK_TAVANI } from '../../../common/security/privacy-limits.js';
@@ -38,6 +39,7 @@ const GENEL_VARSAYILAN: GeneralSettings = {
   timezone: 'Europe/Istanbul',
   thresholdFloor: 5,
   supportContact: '',
+  actionsEnabled: true,
 };
 
 const GENEL_ANAHTAR: Record<keyof GeneralSettings, string> = {
@@ -47,6 +49,7 @@ const GENEL_ANAHTAR: Record<keyof GeneralSettings, string> = {
   timezone: 'general.timezone',
   thresholdFloor: 'privacy.min_group_floor',
   supportContact: 'general.support_contact',
+  actionsEnabled: AKSIYON_AYARI,
 };
 
 const settingsErrors = {
@@ -80,6 +83,7 @@ export class SettingsService {
       timezone: squash(dto.timezone) || GENEL_VARSAYILAN.timezone,
       thresholdFloor: dto.thresholdFloor,
       supportContact: squash(dto.supportContact),
+      actionsEnabled: dto.actionsEnabled ?? eski.actionsEnabled,
     };
 
     // Eşik alt sınırı rapor gizliliğini belirliyor: en az 5 (common/security/privacy-limits.ts).
@@ -95,6 +99,7 @@ export class SettingsService {
         [GENEL_ANAHTAR.timezone]: yeni.timezone,
         [GENEL_ANAHTAR.thresholdFloor]: yeni.thresholdFloor,
         [GENEL_ANAHTAR.supportContact]: yeni.supportContact,
+        [GENEL_ANAHTAR.actionsEnabled]: yeni.actionsEnabled,
       });
 
       await this.audit.append(trx, {
@@ -233,6 +238,7 @@ export class SettingsService {
       timezone: al('timezone'),
       thresholdFloor: Number(al('thresholdFloor')) || GENEL_VARSAYILAN.thresholdFloor,
       supportContact: al('supportContact'),
+      actionsEnabled: al('actionsEnabled') !== false,
     };
   }
 

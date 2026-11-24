@@ -22,6 +22,8 @@ export interface GeneralSettings {
   thresholdFloor: number;
   /** Doldurma ekranının yardım çekmecesinde görünür. */
   supportContact: string;
+  /** Aksiyon takibi açık mı (kapalıyken action.* izinleri düşer; kayıtlar silinmez). */
+  actionsEnabled: boolean;
 }
 
 /**

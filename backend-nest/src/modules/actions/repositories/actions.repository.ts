@@ -3,6 +3,7 @@
 // GÖRME KURALI (plan K3, G4) tek yerde: `gorunur()`. Liste ve detay aynı koşulu kullanır:
 //   birimi kapsamda olan  VEYA  birimsiz ve kapsam sınırsız  VEYA  sorumlusu / takipçisi ben.
 // Gecikmiş saklanmaz: son tarih < bugün (İstanbul) ve tamamlanmamış / iptal edilmemiş.
+import { AKSIYON_AYARI } from '../../../common/security/feature-flags.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { sql, type Kysely, type RawBuilder } from 'kysely';
 import { DATABASE } from '../../../db/db.module.js';
@@ -351,6 +352,9 @@ export class ActionsRepository {
            AND (a.overdue_notified_on IS NULL OR a.overdue_notified_on < ${bugun}::date)
            AND u.status = 'active'
            AND (${kiraci}::bigint IS NULL OR a.tenant_id = ${kiraci}::bigint)
+           -- Ayarlar → Genel'de aksiyonlar kapalıysa gecikme postası ve zil yok
+           AND NOT EXISTS (SELECT 1 FROM sys.settings st WHERE st.tenant_id = a.tenant_id
+                            AND st.key = ${AKSIYON_AYARI} AND st.value = 'false'::jsonb)
          ORDER BY a.owner_id, a.due_on
          LIMIT 500
            FOR UPDATE OF a SKIP LOCKED)

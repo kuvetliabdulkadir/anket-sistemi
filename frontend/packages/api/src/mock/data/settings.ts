@@ -13,6 +13,7 @@ const ago = (h: number) => new Date(Date.now() - h * 3600000).toISOString();
 export const general: GeneralSettings = {
   companyName: 'Özbağ Kuyumculuk', logo: null, language: 'tr', timezone: 'Europe/Istanbul', thresholdFloor: 5,
   supportContact: 'İnsan Kaynakları · dahili 1200',
+  actionsEnabled: true,
 };
 
 export const SMS_DRIVERS: SmsDriver[] = [

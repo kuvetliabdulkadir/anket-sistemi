@@ -158,7 +158,35 @@ describe('ayarlar — genel', () => {
       timezone: 'Europe/Istanbul',
       thresholdFloor: 5,
       supportContact: '',
+      actionsEnabled: true,
     });
+  });
+
+  it('aksiyonlar kapatılınca action.* izinleri düşer, uçlar 403; açılınca geri gelir', async () => {
+    const oturum = await giris(ADMIN);
+    const izinler = async () =>
+      ((await sunucu.get('/api/me').set('Cookie', oturum).expect(200)).body.permissions as string[]).filter(
+        (k) => k.startsWith('action.'),
+      );
+    expect((await izinler()).length).toBeGreaterThan(0);
+    await sunucu.get('/api/actions').set('Cookie', oturum).expect(200);
+
+    const kapat = await sunucu
+      .put('/api/settings/general')
+      .set('Cookie', oturum)
+      .send(genel({ actionsEnabled: false }))
+      .expect(200);
+    expect(kapat.body.actionsEnabled).toBe(false);
+    expect(await izinler()).toEqual([]);
+    await sunucu.get('/api/actions').set('Cookie', oturum).expect(403);
+    // Alan gönderilmezse eski değer kalır
+    await sunucu.put('/api/settings/general').set('Cookie', oturum).send(genel()).expect(200);
+    const genelAyar = await sunucu.get('/api/settings/general').set('Cookie', oturum).expect(200);
+    expect(genelAyar.body.actionsEnabled).toBe(false);
+
+    await sunucu.put('/api/settings/general').set('Cookie', oturum).send(genel({ actionsEnabled: true })).expect(200);
+    expect((await izinler()).length).toBeGreaterThan(0);
+    await sunucu.get('/api/actions').set('Cookie', oturum).expect(200);
   });
 
   it('kaydeder, geri okur ve denetime önce/sonra farkı yazar', async () => {
