@@ -3,6 +3,7 @@
 // SMS sürücüsü yerine gelenleri kaydeden test sürücüsü takılır.
 process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
 
+import { randomUUID } from 'node:crypto';
 import { ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -358,7 +359,7 @@ async function veriKur(): Promise<void> {
 
 const gonder = (b: Record<string, unknown>, o = oturum, key?: string) => {
   const r = sunucu.post('/api/waves').set('Cookie', o);
-  return (key ? r.set('Idempotency-Key', key) : r).send(b);
+  return r.set('Idempotency-Key', key ?? randomUUID()).send(b);
 };
 
 describe('sihirbaz açılışı', () => {

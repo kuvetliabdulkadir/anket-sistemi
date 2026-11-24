@@ -35,6 +35,7 @@ const KOD_EKRAN: Record<string, StatusKind> = {
   LINK_INVALID: 'invalid',
   LOCKED_ELSEWHERE: 'locked_elsewhere',
   LEASE_LOST: 'moved',
+  RATE_LIMITED: 'too_many',
 };
 
 function statusFromError(e: unknown): StatusKind {

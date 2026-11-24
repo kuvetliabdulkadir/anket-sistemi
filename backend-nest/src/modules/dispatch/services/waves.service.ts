@@ -25,6 +25,7 @@ import {
   type WaveStatus,
 } from '../lib/wave-view.js';
 import {
+  HATIRLATMA_ARALIGI_DK,
   HATIRLATMA_TAVANI,
   WaveActionsRepository,
 } from '../repositories/wave-actions.repository.js';
@@ -37,6 +38,10 @@ const DONEM_GUN: Record<string, number> = { '30d': 30, '90d': 90, year: 365 };
 const hatalar = {
   notFound: () => new ApiError(HttpStatus.NOT_FOUND, 'WAVE_NOT_FOUND'),
   state: () => new ApiError(HttpStatus.CONFLICT, 'WAVE_STATE'),
+  remindTooSoon: (dk: number) =>
+    new ApiError(HttpStatus.CONFLICT, 'REMIND_TOO_SOON', {
+      minutes: String(dk),
+    }),
   forbidden: () => new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN'),
   validation: (f: Record<string, string>) =>
     new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', f),
@@ -253,6 +258,10 @@ export class WavesService {
         if (w.privacy_mode !== 'named' || !acik) throw hatalar.state();
         const giden = await this.actions.reminderCount(trx, id);
         if (giden >= HATIRLATMA_TAVANI) throw hatalar.state();
+        // Dalga satırı kilitli (eylem): ikinci basış ilki bitince gelir ve burada durur
+        const gecen = await this.actions.minutesSinceReminder(trx, id);
+        if (gecen != null && gecen < HATIRLATMA_ARALIGI_DK)
+          throw hatalar.remindTooSoon(Math.ceil(HATIRLATMA_ARALIGI_DK - gecen));
         const sent = await this.actions.remind(trx, id, user.userId, giden + 1);
         return { sonuc: { sent }, meta: { recipients: sent } };
       },

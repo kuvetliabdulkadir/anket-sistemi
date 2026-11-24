@@ -1,5 +1,6 @@
 // Hata ve bilgi ekranları (tasarım F-05): süresi doldu, zaten doldurdun, geçersiz link,
-// başka cihazda açık, başka cihaza taşındı, henüz başlamadı, kapatıldı, bağlantı, sunucu.
+// başka cihazda açık, başka cihaza taşındı, henüz başlamadı, kapatıldı, bağlantı, sunucu,
+// çok fazla hatalı deneme.
 // Hepsi aynı kalıp: ikon + başlık + açıklama + (varsa) tek eylem + destek kodu.
 import { type ComponentType } from 'react';
 import { Ban, CalendarClock, CircleCheck, Hourglass, Link2Off, ServerCrash, Smartphone, WifiOff } from 'lucide-react';
@@ -8,7 +9,7 @@ import { Layout } from '../components/Layout';
 
 export type StatusKind =
   | 'expired' | 'completed' | 'invalid' | 'locked_elsewhere' | 'moved'
-  | 'not_started' | 'closed' | 'network' | 'server';
+  | 'not_started' | 'closed' | 'network' | 'server' | 'too_many';
 
 // Her durumun ikonu, rengi ve destek kodu ön eki
 const META: Record<StatusKind, { icon: ComponentType<{ size?: number }>; tone: string; prefix: string }> = {
@@ -21,6 +22,7 @@ const META: Record<StatusKind, { icon: ComponentType<{ size?: number }>; tone: s
   closed: { icon: Ban, tone: 'muted', prefix: 'CLS' },
   network: { icon: WifiOff, tone: 'warning', prefix: 'NET' },
   server: { icon: ServerCrash, tone: 'error', prefix: 'SRV' },
+  too_many: { icon: Hourglass, tone: 'warning', prefix: 'TMR' }, // hatalı deneme freni
 };
 
 interface Props {

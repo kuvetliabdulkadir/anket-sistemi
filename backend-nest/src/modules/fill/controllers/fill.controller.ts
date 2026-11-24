@@ -13,6 +13,7 @@ import {
   Put,
   Req,
   Res,
+  UseInterceptors,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
@@ -24,6 +25,7 @@ import {
   Min,
 } from 'class-validator';
 import type { Request, Response } from 'express';
+import { FillAbuseInterceptor } from './fill-abuse.interceptor.js';
 import { FillDraftService } from '../services/fill-draft.service.js';
 import { FillLeaseService } from '../services/fill-lease.service.js';
 import { FillSubmitService } from '../services/fill-submit.service.js';
@@ -74,6 +76,8 @@ const cerezi = (req: Request): unknown => req.cookies?.[FILL_COOKIE];
 
 @Controller('f')
 @ApiTags('Doldurma')
+// Geçersiz link / yanlış kod deneyen IP'ye fren (services/fill-abuse.service.ts)
+@UseInterceptors(FillAbuseInterceptor)
 export class FillController {
   constructor(
     private readonly service: FillService,

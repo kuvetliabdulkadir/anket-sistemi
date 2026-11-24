@@ -44,9 +44,11 @@ export function AutoListPage({ me }: { me: Me }) {
 
   const items = (r: RuleSummary): MenuItem[] => {
     const list: MenuItem[] = [{ label: t('auto.actions.edit'), icon: Pencil, onSelect: () => navigate(`/gonderimler/otomatik/${r.id}/duzenle`) }];
-    if (r.status === 'active') list.push({ label: t('auto.actions.pause'), icon: Pause, onSelect: () => act.mutate({ r, kind: 'pause' }) });
-    if (r.status === 'paused') list.push({ label: t('auto.actions.resume'), icon: Play, onSelect: () => act.mutate({ r, kind: 'resume' }) });
-    list.push({ label: t('auto.actions.duplicate'), icon: Copy, onSelect: () => act.mutate({ r, kind: 'duplicate' }) });
+    // İşlem sürerken menü öğeleri kilitli: arka arkaya basınca çift kopya açılmasın
+    const busy = act.isPending;
+    if (r.status === 'active') list.push({ label: t('auto.actions.pause'), icon: Pause, disabled: busy, onSelect: () => act.mutate({ r, kind: 'pause' }) });
+    if (r.status === 'paused') list.push({ label: t('auto.actions.resume'), icon: Play, disabled: busy, onSelect: () => act.mutate({ r, kind: 'resume' }) });
+    list.push({ label: t('auto.actions.duplicate'), icon: Copy, disabled: busy, onSelect: () => act.mutate({ r, kind: 'duplicate' }) });
     return list;
   };
 

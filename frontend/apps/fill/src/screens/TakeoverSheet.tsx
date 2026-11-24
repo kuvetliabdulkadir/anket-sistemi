@@ -23,6 +23,7 @@ const HATA_METNI: Record<string, string> = {
   SMS_FAILED: 'takeover.smsFailed',
   TAKEOVER_LOCKED: 'takeover.locked',
   TAKEOVER_CODE_EXPIRED: 'takeover.expired',
+  RATE_LIMITED: 'status.too_many.text',
 };
 
 export function TakeoverSheet({ open, token, phoneLast4, onClose, onDone }: Props) {

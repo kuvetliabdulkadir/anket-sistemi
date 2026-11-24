@@ -3,6 +3,7 @@
 // SMS'ler zamanlayıcının tick()'iyle (test sürücüsüne) gider.
 process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
 
+import { randomUUID } from 'node:crypto';
 import { ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -275,6 +276,7 @@ const ac = async (ustu: Record<string, unknown> = {}) =>
     await sunucu
       .post('/api/waves')
       .set('Cookie', oturum)
+      .set('Idempotency-Key', randomUUID())
       .send(govde(ustu))
       .expect(201)
   ).body.id as string;
@@ -471,9 +473,24 @@ describe('eylemler', () => {
       [id, kisiler[0]],
     );
     expect((await yap(`/${id}/remind`).expect(200)).body).toEqual({ sent: 5 });
+    // Arka arkaya ikinci basış: 10 dakika dolmadan ikinci SMS gitmez
+    const erken = (await yap(`/${id}/remind`).expect(409)).body;
+    expect(erken.code).toBe('REMIND_TOO_SOON');
+    expect(Number(erken.fields.minutes)).toBeGreaterThan(0);
+    // Son hatırlatmayı geriye al: bekleme süresi dolmuş gibi
+    const geriAl = () =>
+      pool.query(
+        `UPDATE dist.wave_reminders SET sent_at = sent_at - interval '11 minutes' WHERE wave_id=$1`,
+        [id],
+      );
+    await geriAl();
     await yap(`/${id}/remind`).expect(200);
+    await geriAl();
     await yap(`/${id}/remind`).expect(200);
-    await yap(`/${id}/remind`).expect(409);
+    await geriAl();
+    expect((await yap(`/${id}/remind`).expect(409)).body.code).toBe(
+      'WAVE_STATE',
+    );
     const det = (await al(`/${id}`).expect(200)).body;
     expect(
       det.reminders.filter((r: { status: string }) => r.status === 'sent'),

@@ -6,6 +6,8 @@ import type { DB } from '../../../db/types.generated.js';
 
 /** Hatırlatma tavanı (otomatik + elle): şema reminder_max 0–3 (K6). */
 export const HATIRLATMA_TAVANI = 3;
+/** "Şimdi hatırlat" iki kez arka arkaya basılınca ikinci SMS gitmesin: son hatırlatmadan sonra bekleme (dk). */
+export const HATIRLATMA_ARALIGI_DK = 10;
 
 @Injectable()
 export class WaveActionsRepository {
@@ -120,6 +122,19 @@ export class WaveActionsRepository {
       SELECT count(*)::int AS n FROM dist.wave_reminders WHERE wave_id = ${id}::bigint
     `.execute(trx);
     return rows[0]?.n ?? 0;
+  }
+
+  /** Son hatırlatmanın üzerinden geçen dakika; hiç yoksa null. */
+  async minutesSinceReminder(
+    trx: Kysely<DB>,
+    id: string,
+  ): Promise<number | null> {
+    const { rows } = await sql<{ dk: number | null }>`
+      SELECT extract(epoch FROM now() - max(sent_at)) / 60 AS dk
+        FROM dist.wave_reminders WHERE wave_id = ${id}::bigint
+    `.execute(trx);
+    const dk = rows[0]?.dk;
+    return dk == null ? null : Number(dk);
   }
 
   /** "Şimdi hatırlat": doldurmamış, telefonu olan davetlilere hatırlatma kuyruğa girer. Döner: alıcı sayısı. */

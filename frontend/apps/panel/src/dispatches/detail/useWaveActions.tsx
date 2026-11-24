@@ -26,7 +26,8 @@ export function useWaveActions(w: WaveDetail | undefined) {
     qc.invalidateQueries({ queryKey: qk.surveys });
   };
   const fail = (e: unknown) => {
-    toast(e instanceof ApiError && e.code === 'WAVE_STATE' ? t('wave.toast.stateError') : t('surveys.toast.error'));
+    if (e instanceof ApiError && e.code === 'REMIND_TOO_SOON') toast(t('wave.toast.remindTooSoon', { minutes: e.fields?.minutes ?? '' }));
+    else toast(e instanceof ApiError && e.code === 'WAVE_STATE' ? t('wave.toast.stateError') : t('surveys.toast.error'));
     setDialog(null);
     qc.invalidateQueries({ queryKey: wqk.all });
   };

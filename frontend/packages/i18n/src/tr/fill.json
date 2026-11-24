@@ -145,6 +145,10 @@
       "title": "Bir sorun oluştu",
       "text": "Lütfen birkaç dakika sonra tekrar deneyin."
     },
+    "too_many": {
+      "title": "Çok fazla hatalı deneme",
+      "text": "Bu bağlantıdan çok sayıda hatalı deneme yapıldı. Lütfen 10 dakika sonra tekrar deneyin."
+    },
     "supportCode": "Kod: {code}",
     "continueHere": "Bu Cihazda Devam Et",
     "tryAgain": "Tekrar Dene"

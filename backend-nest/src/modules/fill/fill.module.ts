@@ -14,11 +14,14 @@
 //   lib/takeover-rules.ts          kod hakkı (günde 1, toplam 3), HMAC, SMS metni — saf, testli
 //   lib/answer-rows.ts, lib/mask.ts cevap → tablo satırı; isim/telefon gizleme — saf, testli
 //   controllers/fill.controller.ts /api/f/:token …, cihaz çerezi
+//   services/fill-abuse.service.ts + controllers/fill-abuse.interceptor  hatalı denemeye IP freni
 import { Module } from '@nestjs/common';
 import { MessagingModule } from '../messaging/messaging.module.js';
 import { PeopleModule } from '../people/people.module.js';
 import { ReportsModule } from '../reports/reports.module.js';
+import { FillAbuseInterceptor } from './controllers/fill-abuse.interceptor.js';
 import { FillController } from './controllers/fill.controller.js';
+import { FillAbuseService } from './services/fill-abuse.service.js';
 import { FillRepository } from './repositories/fill.repository.js';
 import { FillAuthService } from './services/fill-auth.service.js';
 import { FillDraftService } from './services/fill-draft.service.js';
@@ -41,6 +44,8 @@ import { FillService } from './services/fill.service.js';
     FillSubmitService,
     FillTakeoverService,
     TakeoverRepository,
+    FillAbuseService,
+    FillAbuseInterceptor,
   ],
 })
 export class FillModule {}

@@ -17,6 +17,10 @@ import {
   type SmsGonderim,
 } from '../src/modules/messaging/messaging.types.js';
 import { PeopleCryptoService } from '../src/modules/people/services/people-crypto.service.js';
+import {
+  FILL_FREN,
+  FillAbuseService,
+} from '../src/modules/fill/services/fill-abuse.service.js';
 
 /** Test SMS sürücüsü: gidenleri kaydeder (devralma kodunu okumak için). */
 const surucu = {
@@ -33,6 +37,7 @@ let pool: Pool;
 let sunucu: ReturnType<typeof request>;
 let tokens: InviteTokenService;
 let crypto: PeopleCryptoService;
+let fren: FillAbuseService;
 let tenantId: string;
 let birimId: string;
 let kullaniciId: string;
@@ -66,6 +71,7 @@ beforeAll(async () => {
   sunucu = request(app.getHttpServer());
   tokens = modul.get(InviteTokenService, { strict: false });
   crypto = modul.get(PeopleCryptoService, { strict: false });
+  fren = modul.get(FillAbuseService, { strict: false });
   pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
   tenantId = (
@@ -145,6 +151,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
+  fren.sifirla(); // hatalı deneme freni testler arasında birikmesin
   const w = `SELECT id FROM dist.waves WHERE tenant_id = $1`;
   // Cevaplar gönderime bağlı: en önce onlar silinir (yorumlar ve cevap satırları birlikte gider).
   await pool.query(`DELETE FROM resp.responses WHERE wave_id IN (${w})`, [
@@ -248,7 +255,11 @@ describe('ilk açılış ve aynı cihaz', () => {
     });
     // Sorular da gelmeli (bölüm → soru, editör kimlikleriyle)
     expect(res.body.survey.sections).toEqual([
-      { id: 's1', title: 'Bölüm', questions: [{ id: 'k1', type: 'scale', text: 'Memnun musunuz?' }] },
+      {
+        id: 's1',
+        title: 'Bölüm',
+        questions: [{ id: 'k1', type: 'scale', text: 'Memnun musunuz?' }],
+      },
     ]);
     const satir = ([] as string[])
       .concat(res.headers['set-cookie'] ?? [])
@@ -268,7 +279,7 @@ describe('ilk açılış ve aynı cihaz', () => {
     expect(inv.opened_at).not.toBeNull();
   });
 
-  it('logo konumu Ayarlar → Doldurma ekranı\'ndan gelir', async () => {
+  it("logo konumu Ayarlar → Doldurma ekranı'ndan gelir", async () => {
     await pool.query(
       `INSERT INTO sys.settings (tenant_id, key, value) VALUES ($1, 'fill.logo_position', '"center"')
        ON CONFLICT (tenant_id, key) DO UPDATE SET value = EXCLUDED.value`,
@@ -278,7 +289,10 @@ describe('ilk açılış ve aynı cihaz', () => {
       const d = await davet();
       expect((await ac(d.token).expect(200)).body.logoPosition).toBe('center');
     } finally {
-      await pool.query(`DELETE FROM sys.settings WHERE tenant_id = $1 AND key = 'fill.logo_position'`, [tenantId]);
+      await pool.query(
+        `DELETE FROM sys.settings WHERE tenant_id = $1 AND key = 'fill.logo_position'`,
+        [tenantId],
+      );
     }
   });
 
@@ -395,6 +409,23 @@ describe('durum ekranları', () => {
       (await q(`SELECT token_ver FROM dist.invitations WHERE id=$1`, [d.id]))
         .token_ver,
     ).toBe(1);
+  });
+});
+
+describe('hatalı deneme freni', () => {
+  it('geçersiz link denemeleri sınırı aşınca 429 RATE_LIMITED; geçerli açılış sayılmaz', async () => {
+    const d = await davet();
+    // Geçerli link sayılmaz
+    for (let i = 0; i < 3; i++) await ac(d.token).expect(200);
+    for (let i = 0; i < FILL_FREN.enFazlaHata; i++)
+      expect((await ac('B'.repeat(43)).expect(200)).body.status).toBe(
+        'invalid',
+      );
+    const r = await ac('C'.repeat(43)).expect(429);
+    expect(r.body.code).toBe('RATE_LIMITED');
+    expect(Number(r.body.fields.retryAfter)).toBeGreaterThan(0);
+    // Fren IP'ye bağlı: aynı IP'den geçerli link de pencere bitene kadar bekler
+    await ac(d.token).expect(429);
   });
 });
 
@@ -761,7 +792,9 @@ describe('gönder (3.9d) ve yorumda isim gizleme (3.9e)', () => {
     try {
       const d = await davet({ anket: anket2, surum: surum2 });
       const cerez = cihazCerezi(await ac(d.token).expect(200))!;
-      await gonder(d.token, cerez, { answers: { k1: 5 }, other: {} }).expect(204);
+      await gonder(d.token, cerez, { answers: { k1: 5 }, other: {} }).expect(
+        204,
+      );
       const r = await q(
         `SELECT dealer_unit_id::text AS b FROM resp.responses WHERE wave_id=$1`,
         [d.dalga],

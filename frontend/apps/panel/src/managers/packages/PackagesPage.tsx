@@ -23,13 +23,20 @@ export function PackagesPage() {
   const [edit, setEdit] = useState<{ pkg: RolePackage | null } | null>(null);
   const sensitive = new Set(catalog?.groups.flatMap((g) => g.perms.filter((p) => p.sensitive).map((p) => p.code)) ?? []);
 
+  // Kopyalama sürerken düğme kilitli: arka arkaya basınca çift kopya açılmasın
+  const [copying, setCopying] = useState<string | null>(null);
+
   async function duplicate(p: RolePackage) {
+    if (copying) return;
+    setCopying(p.id);
     try {
       const n = await packagesApi.duplicate(p.id);
       refreshManagers(qc);
       toast(t('mgr.pkg.toast.copied', { name: n.name }));
     } catch {
       toast(t('mgr.err.save'));
+    } finally {
+      setCopying(null);
     }
   }
 
@@ -49,7 +56,7 @@ export function PackagesPage() {
         </p>
         <div className="pkgcard__acts">
           {!p.builtIn && <Button size="sm" variant="secondary" icon={Pencil} onClick={() => setEdit({ pkg: p })}>{t('mgr.pkg.edit')}</Button>}
-          <Button size="sm" variant="ghost" icon={Copy} onClick={() => duplicate(p)}>{t('mgr.pkg.copy')}</Button>
+          <Button size="sm" variant="ghost" icon={Copy} loading={copying === p.id} disabled={copying !== null} onClick={() => duplicate(p)}>{t('mgr.pkg.copy')}</Button>
         </div>
       </li>
     );

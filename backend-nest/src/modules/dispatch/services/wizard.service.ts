@@ -99,6 +99,8 @@ const hatalar = {
     }),
   empty: () => new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'AUDIENCE_EMPTY'),
   waveNotFound: () => new ApiError(HttpStatus.NOT_FOUND, 'WAVE_NOT_FOUND'),
+  keyRequired: () =>
+    new ApiError(HttpStatus.BAD_REQUEST, 'IDEMPOTENCY_KEY_REQUIRED'),
   rateLimited: () =>
     new ApiError(HttpStatus.TOO_MANY_REQUESTS, 'RATE_LIMITED', {
       minutes: '60',
@@ -188,8 +190,11 @@ export class WizardService {
     key: string | null,
     ip: string | null,
   ) {
-    const is = () => this.olustur(user, b, ip);
-    return key ? this.idem.run(user.tenantId, key, requestHash(b), is) : is();
+    // Anahtar zorunlu: anahtarsız ikinci istek ikinci gönderimi (ikinci SMS dalgasını) açardı
+    if (!key) throw hatalar.keyRequired();
+    return this.idem.run(user.tenantId, key, requestHash(b), () =>
+      this.olustur(user, b, ip),
+    );
   }
 
   /**

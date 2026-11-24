@@ -1218,7 +1218,8 @@
       "extended": "Bitiş tarihi uzatıldı.",
       "reminded": "{count, plural, one {# kişiye} other {# kişiye}} hatırlatma sıraya alındı.",
       "canceled": "Planlı gönderim iptal edildi.",
-      "stateError": "Gönderimin durumu değişmiş. Sayfa yenilendi."
+      "stateError": "Gönderimin durumu değişmiş. Sayfa yenilendi.",
+      "remindTooSoon": "Az önce hatırlatma gönderildi. {minutes} dakika sonra tekrar deneyebilirsiniz."
     },
     "band": {
       "scheduled": "Gönderim {date} tarihinde başlayacak.",
