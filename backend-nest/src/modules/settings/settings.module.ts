@@ -16,6 +16,7 @@ import { SettingsController } from './controllers/settings.controller.js';
 import { BrandingController } from './controllers/branding.controller.js';
 import { SettingsRepository } from './repositories/settings.repository.js';
 import { SettingsService } from './services/settings.service.js';
+import { RetentionPurgeService } from './services/retention-purge.service.js';
 import { TemplatesController } from './controllers/templates.controller.js';
 import { TemplatesRepository } from './repositories/templates.repository.js';
 import { TemplatesService } from './services/templates.service.js';
@@ -38,6 +39,9 @@ import { TemplatesService } from './services/templates.service.js';
     SmsSettingsService,
     EmailSettingsService,
     WhatsappSettingsService,
+    RetentionPurgeService,
   ],
+  // Zamanlayıcı: gece saklama temizliği
+  exports: [RetentionPurgeService],
 })
 export class SettingsModule {}

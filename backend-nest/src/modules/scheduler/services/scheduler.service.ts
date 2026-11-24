@@ -14,6 +14,7 @@
 // Kapatmak için: SCHEDULER_ENABLED=false.
 import { ActionNotifyService } from '../../actions/services/action-notify.service.js';
 import { NotificationsService } from '../../notifications/services/notifications.service.js';
+import { RetentionPurgeService } from '../../settings/services/retention-purge.service.js';
 import {
   Injectable,
   Logger,
@@ -45,6 +46,8 @@ export interface TurOzeti {
   periods: number;
   /** zile düşen gönderim bildirimi (tamamlandı / sonuçlar hazır) */
   notifications: number;
+  /** saklama süresi dolup kimliksizleştirilen kişi + kullanıcı (günde bir, 03:00 sonrası) */
+  purged: number;
 }
 
 @Injectable()
@@ -62,6 +65,7 @@ export class SchedulerService
     private readonly rapor: DeliveryReportService,
     private readonly aksiyon: ActionNotifyService,
     private readonly zil: NotificationsService,
+    private readonly saklama: RetentionPurgeService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -166,7 +170,10 @@ export class SchedulerService
     const actionMails = await this.aksiyon.gecikmeTuru(simdi, kiraci);
     // Zil: gönderim tamamlandı / sonuçlar hazır (24 Kasım)
     const notifications = await this.zil.gonderimTaramasi(simdi, kiraci);
+    // Saklama süresi dolan pasif kişi/kullanıcı: günde bir kez kimliksizleştirilir
+    const purged = await this.saklama.tur(simdi, kiraci);
     return {
+      purged,
       notifications,
       actionMails,
       periods,

@@ -400,7 +400,7 @@ export class PeopleService {
     return satirlar.map((h) => ({
       at: h.changed_at.toISOString(),
       // Kullanıcı silinmiş olabilir (LEFT JOIN): geçmiş satırı yine görünür.
-      by: h.by_name ?? '—',
+      by: h.by_name ?? 'Sistem', // kullanıcısız değişiklik (içe aktarma, gece temizliği)
       field: ALAN_ADLARI[h.field] ?? h.field,
       from: this.gecmisDeger(h.field, h.old_value),
       to: this.gecmisDeger(h.field, h.new_value, h.field === 'created' ? 'Eklendi' : '—'),

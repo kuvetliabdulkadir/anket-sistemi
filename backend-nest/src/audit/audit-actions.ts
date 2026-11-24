@@ -80,6 +80,7 @@ export const AUDIT_ACTIONS = [
   'setting.fill', // Doldurma ekranı: varsayılan metinler + logo konumu
   'setting.general',
   'setting.retention',
+  'retention.purge', // gece temizliği: süresi dolan pasif kişi/kullanıcı kimliksizleştirildi (sayı)
   'setting.sms', // Faz 5 / 5.2: SMS sağlayıcı (gizli değer yazılmaz)
   'setting.smsTest', // test SMS'i (numaranın son 4 hanesi)
   'setting.whatsapp', // Faz 5 / 5.9c: WhatsApp aç/kapa + Meta hesabı (anahtar yazılmaz)

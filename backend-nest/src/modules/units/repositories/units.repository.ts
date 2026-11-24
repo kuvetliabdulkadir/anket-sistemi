@@ -474,7 +474,7 @@ export class UnitsRepository {
    */
   async historyOf(unitId: string): Promise<HistoryRow[]> {
     const { rows } = await sql<HistoryRow>`
-      SELECT h.valid_from AS at, u.name AS by, h.note
+      SELECT h.valid_from AS at, coalesce(u.name, 'Sistem') AS by, h.note
         FROM org.unit_history h
         LEFT JOIN iam.users u ON u.id = h.changed_by
        WHERE h.unit_id = ${unitId}::bigint AND h.note IS NOT NULL

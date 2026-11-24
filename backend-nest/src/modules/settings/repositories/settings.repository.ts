@@ -56,6 +56,48 @@ export class SettingsRepository {
   }
 
   /**
+   * Saklama süresi dolan pasif kişi ve kullanıcılar (kurum başına). Süre sys.settings'ten (gün),
+   * yoksa 365; en az 365 (ekrandaki en az 1 yıl kuralı). Bir turda en çok 1000 kayıt.
+   */
+  async sureDolanlar(
+    simdi: Date,
+    kiraci: string | null,
+  ): Promise<{ tenantId: string; kind: 'people' | 'users'; id: string }[]> {
+    const gun = (anahtar: string) => sql`greatest(365, coalesce(
+      (SELECT (s.value #>> '{}')::numeric::int FROM sys.settings s
+        WHERE s.tenant_id = t.id AND s.key = ${anahtar}), 365))`;
+    const { rows } = await sql<{ tenantId: string; kind: 'people' | 'users'; id: string }>`
+      WITH ayar AS (
+        SELECT t.id AS tenant_id, ${gun('retention.person_days')} AS kisi, ${gun('retention.user_days')} AS kul
+          FROM sys.tenants t WHERE (${kiraci}::bigint IS NULL OR t.id = ${kiraci}::bigint))
+      (SELECT p.tenant_id::text AS "tenantId", 'people' AS kind, p.id::text AS id
+         FROM people.persons p JOIN ayar a ON a.tenant_id = p.tenant_id
+        WHERE p.status = 'passive' AND p.purged_at IS NULL AND p.deactivated_at IS NOT NULL
+          AND p.deactivated_at <= ${simdi}::timestamptz - make_interval(days => a.kisi)
+        LIMIT 1000)
+      UNION ALL
+      (SELECT u.tenant_id::text, 'users', u.id::text
+         FROM iam.users u JOIN ayar a ON a.tenant_id = u.tenant_id
+        WHERE u.status = 'passive' AND u.purged_at IS NULL AND u.deactivated_at IS NOT NULL
+          AND u.deactivated_at <= ${simdi}::timestamptz - make_interval(days => a.kul)
+        LIMIT 1000)
+    `.execute(this.db);
+    return rows;
+  }
+
+  /** Kimliksizleştirme (013/039'daki fonksiyonlar): satır kalır, kişisel bilgi silinir. */
+  async kimliksizlestir(
+    trx: Kysely<DB>,
+    kisiler: string[],
+    kullanicilar: string[],
+  ): Promise<void> {
+    if (kisiler.length)
+      await sql`SELECT people.purge_person(x) FROM unnest(${kisiler}::bigint[]) AS x`.execute(trx);
+    if (kullanicilar.length)
+      await sql`SELECT iam.purge_user(x) FROM unnest(${kullanicilar}::bigint[]) AS x`.execute(trx);
+  }
+
+  /**
    * Yaklaşan kalıcı silmeler: pasife alınmış kayıtlardan süresi dolmak üzere olanlar.
    * "Üzere" = saklama süresi + 30 günlük uyarı penceresi (tasarım: silinmeden 30 gün
    * önce panelde uyarı listesi).

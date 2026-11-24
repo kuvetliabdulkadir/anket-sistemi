@@ -142,6 +142,9 @@
       "unit_type": {
         "save": "Birim türleri kaydedildi"
       },
+      "retention": {
+        "purge": "Saklama süresi dolan kayıtlar kimliksizleştirildi"
+      },
       "setting": {
         "fill": "Doldurma ekranı ayarları değiştirildi",
         "general": "Genel ayarlar değiştirildi",

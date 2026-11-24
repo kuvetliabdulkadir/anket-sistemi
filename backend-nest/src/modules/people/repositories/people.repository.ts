@@ -581,6 +581,8 @@ export class PeopleRepository {
     const parcalar = [
       sql`p.tenant_id = ${tenantId}::bigint`,
       this.scopeFragment(scope),
+      // Saklama süresi dolup kimliksizleştirilen kişi listede yok (raporlarda "Silinmiş kişi #id" kalır)
+      sql`p.purged_at IS NULL`,
     ];
 
     if (f.status !== 'all') {

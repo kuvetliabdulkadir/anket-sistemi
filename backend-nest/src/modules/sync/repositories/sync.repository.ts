@@ -542,7 +542,7 @@ export class SyncRepository {
   async batchById(tenantId: string, id: string): Promise<BatchRow | null> {
     const { rows } = await sql<BatchRow>`
       SELECT b.id::text AS id, b.created_at AS at, b.state, b.column_map, b.file_name,
-             u.name AS by, b.entity,
+             coalesce(u.name, 'Sistem') AS by, b.entity,
              b.added_ct, b.updated_ct, b.skipped_ct, b.deactivated_ct, b.error_ct
         FROM people.import_batches b
         LEFT JOIN iam.users u ON u.id = b.created_by
@@ -559,7 +559,7 @@ export class SyncRepository {
   async batches(tenantId: string, entity: 'people' | 'units'): Promise<BatchRow[]> {
     const { rows } = await sql<BatchRow>`
       SELECT b.id::text AS id, b.created_at AS at, b.state, b.column_map, b.file_name,
-             u.name AS by, b.entity,
+             coalesce(u.name, 'Sistem') AS by, b.entity,
              b.added_ct, b.updated_ct, b.skipped_ct, b.deactivated_ct, b.error_ct
         FROM people.import_batches b
         LEFT JOIN iam.users u ON u.id = b.created_by
@@ -620,7 +620,7 @@ export class SyncRepository {
   async layouts(tenantId: string): Promise<LayoutRow[]> {
     const { rows } = await sql<LayoutRow>`
       SELECT l.id::text AS id, l.name, l.headers, l.column_map, l.value_map,
-             u.name AS by, l.created_at AS at
+             coalesce(u.name, 'Sistem') AS by, l.created_at AS at
         FROM people.import_layouts l
         LEFT JOIN iam.users u ON u.id = l.created_by
        WHERE l.tenant_id = ${tenantId}::bigint
