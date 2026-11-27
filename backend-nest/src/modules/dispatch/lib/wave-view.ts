@@ -25,6 +25,7 @@ export interface DalgaSatiri {
   sms_text: string | null;
   /** denenecek kanallar, sırayla (053) */
   channel_order: string[];
+  send_mode: 'sequential' | 'all';
   /** tekrarlayan gönderimin dönemi (6.6) */
   recurrence_id: string | null;
   period_no: number | null;

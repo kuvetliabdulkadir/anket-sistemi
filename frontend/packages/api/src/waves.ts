@@ -95,6 +95,9 @@ export interface WaveDetail extends WaveSummary {
   smsText: string | null;
   reminder: { everyDays: number; maxCount: number } | null; // yalnız isimli (K11)
   delivery: DeliveryStats;
+  /** Çok kanallı: mod ve kanal başına davet mesajları (sırayla; yedek mesajlar kendi kanalında) */
+  sendMode?: 'sequential' | 'all';
+  channelStats?: ({ channel: Channel } & DeliveryStats)[];
   reminders: Reminder[];
   /** Günlük katılım (toplu). Kilitliyken null */
   daily: { day: string; completed: number }[] | null;

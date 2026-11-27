@@ -91,7 +91,21 @@ export class WavesService {
 
   async detail(user: SessionUser, id: string) {
     const d = await this.dalga(user, id);
-    const giden = await this.read.reminders(d.id);
+    const [giden, kanallar] = await Promise.all([
+      this.read.reminders(d.id),
+      this.read.byChannel(d.id),
+    ]);
+    // Kanal başına sonuç gönderimin sırasıyla (hiç mesajı olmayan kanal sıfırla görünür)
+    const kanalSonucu = d.channel_order.map(
+      (c) =>
+        kanallar.find((k) => k.channel === c) ?? {
+          channel: c,
+          queued: 0,
+          sent: 0,
+          delivered: 0,
+          failed: 0,
+        },
+    );
     const isimliAcik = d.privacy_mode === 'named' && !kilitli(d) && basladi(d);
     return {
       ...ozet(d),
@@ -104,6 +118,8 @@ export class WavesService {
         delivered: d.delivered,
         failed: d.failed,
       },
+      sendMode: d.send_mode,
+      channelStats: kanalSonucu,
       reminders: [
         ...giden.map((r) => ({
           at: r.at.toISOString(),

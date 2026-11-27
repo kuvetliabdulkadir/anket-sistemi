@@ -55,3 +55,7 @@
 @media (max-width: 1099px) {
   .wave-grid { grid-template-columns: 1fr; }
 }
+
+/* Teslim kartı: kanal başına tablo (çok kanallı) */
+.funnel__channels { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; overflow-x: auto; }
+.funnel__channels .num { text-align: right; }

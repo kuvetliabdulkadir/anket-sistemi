@@ -75,7 +75,7 @@ export function WaveDetailPage() {
 
       <div className="wave-grid">
         <div className="dash-grid__col">
-          <FunnelCard d={w.delivery} status={w.status} total={w.recipients} />
+          <FunnelCard d={w.delivery} status={w.status} total={w.recipients} channels={w.channelStats} sendMode={w.sendMode} />
           <FailedCard waveId={w.id} failed={w.delivery.failed} />
           <PeopleCard w={w} />
         </div>

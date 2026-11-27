@@ -13,7 +13,7 @@ const ID = /^\d{1,18}$/;
 const DALGA_SELECT = sql`
   SELECT w.id::text AS id, w.name, w.survey_id::text AS survey_id, s.title AS survey_title,
          w.state::text AS state, w.privacy_mode::text AS privacy_mode, w.min_group, w.recipient_ct,
-         w.opens_at, w.closes_at, w.stopped_at, w.updated_at, w.sms_text, w.channel_order,
+         w.opens_at, w.closes_at, w.stopped_at, w.updated_at, w.sms_text, w.channel_order, w.send_mode,
          w.recurrence_id::text AS recurrence_id, w.period_no,
          w.reminder_every_days, w.reminder_max,
          coalesce(i.queued, 0)::int AS queued, coalesce(i.sent, 0)::int AS sent,
@@ -84,6 +84,40 @@ export class WaveReadRepository {
        WHERE w.id = ${id}::bigint AND w.tenant_id = ${tenantId}::bigint AND w.created_by = ${userId}::bigint
     `.execute(this.db);
     return rows[0] ?? null;
+  }
+
+  /**
+   * Kanal başına davet mesajları (çok kanallı 8. adım): yedek mesajlar (retry_of) dahil, her mesaj
+   * kendi kanalında sayılır. Toplu sayı; kişi bilgisi yok (anonimde de güvenli).
+   */
+  async byChannel(
+    id: string,
+  ): Promise<
+    {
+      channel: string;
+      queued: number;
+      sent: number;
+      delivered: number;
+      failed: number;
+    }[]
+  > {
+    const { rows } = await sql<{
+      channel: string;
+      queued: number;
+      sent: number;
+      delivered: number;
+      failed: number;
+    }>`
+      SELECT m.channel::text AS channel,
+             count(*) FILTER (WHERE m.state = 'queued')::int AS queued,
+             count(*) FILTER (WHERE m.state IN ('sent', 'delivered', 'read'))::int AS sent,
+             count(*) FILTER (WHERE m.state IN ('delivered', 'read'))::int AS delivered,
+             count(*) FILTER (WHERE m.state = 'failed')::int AS failed
+        FROM dist.messages m JOIN dist.invitations i ON i.id = m.invitation_id
+       WHERE i.wave_id = ${id}::bigint AND m.kind = 'invite'
+       GROUP BY m.channel
+    `.execute(this.db);
+    return rows;
   }
 
   async reminders(id: string): Promise<{ at: Date; count: number }[]> {

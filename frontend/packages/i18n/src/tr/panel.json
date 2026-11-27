@@ -1305,7 +1305,10 @@
       "delivered": "İletildi",
       "failed": "Başarısız",
       "live": "Canlı: 5 saniyede bir yenilenir",
-      "stoppedNote": "Durdurulduğu için kuyruktaki mesajlar gönderilmedi."
+      "stoppedNote": "Durdurulduğu için kuyruktaki mesajlar gönderilmedi.",
+      "channel": "Kanal",
+      "byChannelSeq": "Kanal başına mesajlar (sırayla: ulaşılamayana sıradaki kanaldan da mesaj gider, bu yüzden toplam kişi sayısını aşabilir)",
+      "byChannelAll": "Kanal başına mesajlar (hepsine birden: kişi başına birden fazla mesaj)"
     },
     "part": {
       "title": "Katılım",

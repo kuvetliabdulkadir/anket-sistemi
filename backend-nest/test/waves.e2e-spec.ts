@@ -289,6 +289,19 @@ const anketDurumu = async () =>
     .rows[0].state;
 
 describe('liste ve detay', () => {
+  it('detay: mod ve kanal başına davet mesajları (çok kanallı 8. adım)', async () => {
+    const id = await ac();
+    const d = (await al(`/${id}`).expect(200)).body;
+    expect(d.sendMode).toBe('sequential');
+    expect(d.channelStats).toHaveLength(1);
+    expect(d.channelStats[0]).toMatchObject({ channel: 'sms' });
+    // Kanal başına mesaj sayısı teslim hunisiyle tutarlı (tek kanal, yedek yok)
+    const c = d.channelStats[0];
+    expect(c.queued + c.sent + c.failed).toBe(
+      d.delivery.queued + d.delivery.sent + d.delivery.failed,
+    );
+  });
+
   it('liste: yalnız kendi gönderimleri, taslak üstte, süzgeç ve anket listesi', async () => {
     const dalga = await ac();
     const taslak = (

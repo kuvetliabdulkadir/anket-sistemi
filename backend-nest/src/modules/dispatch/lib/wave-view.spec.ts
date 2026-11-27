@@ -27,6 +27,7 @@ const d = (o: Partial<DalgaSatiri> = {}): DalgaSatiri => ({
   updated_at: T0,
   sms_text: null,
   channel_order: ['sms'],
+  send_mode: 'sequential',
   recurrence_id: null,
   period_no: null,
   reminder_every_days: 3,
