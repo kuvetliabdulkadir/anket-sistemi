@@ -163,6 +163,10 @@ export class MessageWorkerService {
       link,
       sonTarih: m.closes_at,
       abonelik: this.abonelik.link(m.person_id),
+      sablon:
+        m.email_subject && m.email_body
+          ? { subject: m.email_subject, body: m.email_body }
+          : null,
     });
     try {
       const r = await this.posta.send({

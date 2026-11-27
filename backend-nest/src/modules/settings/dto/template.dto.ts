@@ -12,12 +12,19 @@ export class TemplateDto {
   @IsIn(['invite', 'reminder', 'takeover'])
   kind!: 'invite' | 'reminder' | 'takeover';
 
-  @IsIn(['sms', 'whatsapp'])
-  channel!: 'sms' | 'whatsapp';
+  @IsIn(['sms', 'whatsapp', 'email'])
+  channel!: 'sms' | 'whatsapp' | 'email';
 
+  /** SMS / WhatsApp en çok 1000, e-posta gövdesi en çok 4000 (serviste) */
   @IsString()
-  @MaxLength(1000)
+  @MaxLength(4000)
   text!: string;
+
+  /** Yalnız e-posta şablonunda: konu (zorunlu, en çok 200) */
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  subject?: string;
 
   /** Kurumsal: herkes kullanır. false: yalnız sahibi. */
   @IsBoolean()

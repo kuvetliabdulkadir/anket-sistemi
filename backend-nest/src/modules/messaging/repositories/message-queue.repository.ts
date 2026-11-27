@@ -44,6 +44,9 @@ export interface KuyrukMesaji {
   email_enc: Buffer | null;
   /** abonelik bağlantısı kişiye bağlı (4. adım) */
   person_id: string;
+  /** e-posta şablonu (5. adım): gönderiminki ya da kurum varsayılanı; yoksa yerleşik metin */
+  email_subject: string | null;
+  email_body: string | null;
   company_name: string | null;
   /** e-posta engel listesi sebebi (invalid_email …) */
   email_suppression: string | null;
@@ -103,7 +106,7 @@ export class MessageQueueRepository {
              EXISTS (SELECT 1 FROM dist.channel_accounts ca
                       WHERE ca.tenant_id = w.tenant_id AND ca.channel = 'whatsapp' AND ca.provider = 'meta'
                         AND ca.is_default AND ca.status = 'active') AS wa_account,
-             wt.wa_template_name, wt.wa_lang,
+             wt.wa_template_name, wt.wa_lang, et.subject AS email_subject, et.body AS email_body,
              spw.reason AS wa_suppression
         FROM alinan a
         JOIN dist.invitations i ON i.id = a.invitation_id
@@ -121,15 +124,31 @@ export class MessageQueueRepository {
         LEFT JOIN dist.suppressions sp
                ON sp.tenant_id = w.tenant_id AND sp.channel = 'sms' AND sp.to_bidx = p.phone_bidx
               AND (sp.expires_at IS NULL OR sp.expires_at > now())
-        -- WhatsApp: açık mı, onaylı şablon (gönderiminki WhatsApp ise o, değilse kurum varsayılanı), engel
+        -- WhatsApp: açık mı, onaylı şablon, engel. Şablon: gönderimin seçtiği (davette wa_template_id,
+        -- eskiden invite_template_id WhatsApp ise o) — seçilmişse YALNIZ o (onaysızsa WhatsApp yok,
+        -- varsayılana sessizce düşülmez); seçilmemişse kurum varsayılanı.
         LEFT JOIN sys.settings ws ON ws.tenant_id = w.tenant_id AND ws.key = 'whatsapp.enabled'
         LEFT JOIN LATERAL (
                SELECT x.wa_template_name, x.wa_lang FROM dist.message_templates x
                 WHERE x.tenant_id = w.tenant_id AND x.channel = 'whatsapp' AND x.kind = a.kind
                   AND x.status = 'active' AND x.wa_approval = 'approved' AND x.wa_template_name IS NOT NULL
-                  AND (x.id = t.id OR (x.is_default AND (t.id IS NULL OR t.channel <> 'whatsapp')))
-                ORDER BY (x.id = t.id) DESC
+                  AND x.id = coalesce(
+                        CASE WHEN a.kind = 'invite' THEN w.wa_template_id END,
+                        CASE WHEN t.channel = 'whatsapp' THEN t.id END,
+                        (SELECT xd.id FROM dist.message_templates xd
+                          WHERE xd.tenant_id = w.tenant_id AND xd.channel = 'whatsapp' AND xd.kind = a.kind
+                            AND xd.is_default AND xd.status = 'active' LIMIT 1))
                 LIMIT 1) wt ON true
+        -- E-posta şablonu: davette gönderimin seçtiği, yoksa (ve hatırlatmada) kurum varsayılanı
+        LEFT JOIN LATERAL (
+               SELECT y.subject, y.body FROM dist.message_templates y
+                WHERE y.tenant_id = w.tenant_id AND y.channel = 'email' AND y.kind = a.kind AND y.status = 'active'
+                  AND y.id = coalesce(
+                        CASE WHEN a.kind = 'invite' THEN w.email_template_id END,
+                        (SELECT yd.id FROM dist.message_templates yd
+                          WHERE yd.tenant_id = w.tenant_id AND yd.channel = 'email' AND yd.kind = a.kind
+                            AND yd.is_default AND yd.status = 'active' LIMIT 1))
+                LIMIT 1) et ON true
         LEFT JOIN dist.suppressions spw
                ON spw.tenant_id = w.tenant_id AND spw.channel = 'whatsapp' AND spw.to_bidx = p.phone_bidx
               AND (spw.expires_at IS NULL OR spw.expires_at > now())

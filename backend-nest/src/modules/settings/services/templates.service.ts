@@ -29,6 +29,8 @@ const YER_TUTUCULAR = ['ad', 'anket_adi', 'son_tarih', 'link'] as const;
 /** SMS tek parça sınırı 160 karakter; yer tutucular dolunca metin uzar, bu yüzden uyarı
  *  değil sınır koymuyoruz — yalnız üst sınır (veritabanını ve sağlayıcıyı korumak için). */
 const EN_FAZLA_UZUNLUK = 1000;
+/** E-posta gövdesi daha uzun olabilir (SMS parçası yok). */
+const EPOSTA_EN_FAZLA = 4000;
 
 /** Meta şablon adı: küçük harf, rakam, alt çizgi. Dil: tr, en_US … */
 const WA_AD = /^[a-z0-9_]{1,512}$/;
@@ -58,6 +60,8 @@ export interface MessageTemplateFull {
   waTemplateName: string | null;
   waLang: string | null;
   waApproval: 'approved' | 'pending' | 'rejected' | 'not_found' | null;
+  /** E-posta şablonunda konu; diğerlerinde null. */
+  subject: string | null;
 }
 
 @Injectable()
@@ -243,6 +247,7 @@ export class TemplatesService {
       waLang: r.channel === 'whatsapp' ? r.wa_lang : null,
       waApproval:
         r.channel === 'whatsapp' ? ((r.wa_approval as MessageTemplateFull['waApproval']) ?? 'pending') : null,
+      subject: r.channel === 'email' ? r.subject : null,
     };
   }
 
@@ -254,17 +259,31 @@ export class TemplatesService {
     corporate: boolean;
     waTemplateName: string | null;
     waLang: string;
+    subject: string | null;
   } {
     const name = squash(dto.name);
     const body = dto.text.trim();
+    const eposta = dto.channel === 'email';
     if (!name) throw templateErrors.validation({ name: 'required' });
     if (!body) throw templateErrors.validation({ text: 'required' });
-    if (body.length > EN_FAZLA_UZUNLUK) throw templateErrors.validation({ text: 'tooLong' });
+    // Devralma kodu e-postayla gitmez (yer tutucu denetiminden önce: açık hata)
+    if (eposta && dto.kind === 'takeover') throw templateErrors.validation({ kind: 'emailTakeover' });
+    if (body.length > (eposta ? EPOSTA_EN_FAZLA : EN_FAZLA_UZUNLUK)) throw templateErrors.validation({ text: 'tooLong' });
 
     // Tanınmayan yer tutucu: gönderimde çözülmeyeceği için metinde ham kalır.
     const bulunanlar = [...body.matchAll(/\{([a-z_]+)\}/g)].map((m) => m[1]!);
     const tanimsiz = bulunanlar.find((x) => !YER_TUTUCULAR.includes(x as never));
     if (tanimsiz) throw templateErrors.validation({ text: `unknownPlaceholder:${tanimsiz}` });
+
+    // E-posta: konu zorunlu, aynı yer tutucular; devralma kodu e-postayla gitmez
+    let subject: string | null = null;
+    if (eposta) {
+      subject = squash(dto.subject ?? '');
+      if (!subject) throw templateErrors.validation({ subject: 'required' });
+      const konuTutucu = [...subject.matchAll(/\{([a-z_]+)\}/g)].map((m) => m[1]!);
+      const konuTanimsiz = konuTutucu.find((x) => !YER_TUTUCULAR.includes(x as never) || x === 'link');
+      if (konuTanimsiz) throw templateErrors.validation({ subject: `unknownPlaceholder:${konuTanimsiz}` });
+    }
 
     // Davet metninde link zorunlu; hatırlatma ve devralma metninde değil.
     if (dto.kind === 'invite' && !bulunanlar.includes('link')) {
@@ -292,6 +311,7 @@ export class TemplatesService {
       corporate: dto.corporate,
       waTemplateName,
       waLang,
+      subject,
     };
   }
 

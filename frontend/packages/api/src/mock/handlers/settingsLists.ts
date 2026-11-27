@@ -28,7 +28,12 @@ function checkTemplate(b: MessageTemplateBody, id?: string) {
   const need = b.kind === 'takeover' ? '{kod}' : '{link}';
   if (!b.text.trim()) f.text = 'required';
   else if (!b.text.includes(need)) f.text = b.kind === 'takeover' ? 'noCode' : 'noLink';
-  else if (b.text.length > 600) f.text = 'tooLong';
+  else if (b.text.length > (b.channel === 'email' ? 4000 : 1000)) f.text = 'tooLong';
+  // E-posta (çok kanallı 5. adım): konu zorunlu, devralma yok (sunucuyla aynı)
+  if (b.channel === 'email') {
+    if (b.kind === 'takeover') f.kind = 'emailTakeover';
+    if (!squash(b.subject ?? '')) f.subject = 'required';
+  }
   // WhatsApp (sunucu templates.service.ts, 5.10c): Meta şablon adı zorunlu, dil biçimi
   if (b.channel === 'whatsapp') {
     const ad = (b.waTemplateName ?? '').trim();
@@ -40,10 +45,13 @@ function checkTemplate(b: MessageTemplateBody, id?: string) {
 }
 
 /** WhatsApp alanları: SMS'te null. Sahte API Meta'ya soramaz → onay "bekliyor" (Yenile'de WABA varsa onaylı). */
-const waAlanlari = (b: MessageTemplateBody) =>
-  b.channel === 'whatsapp'
+const waAlanlari = (b: MessageTemplateBody) => ({
+  ...(b.channel === 'whatsapp'
     ? { waTemplateName: (b.waTemplateName ?? '').trim(), waLang: (b.waLang ?? '').trim() || 'tr', waApproval: 'pending' as const }
-    : { waTemplateName: null, waLang: null, waApproval: null };
+    : { waTemplateName: null, waLang: null, waApproval: null }),
+  // E-posta konusu; diğer kanallarda null
+  subject: b.channel === 'email' ? squash(b.subject ?? '') : null,
+});
 
 function categoryRow(c: (typeof categories)[number]): CategoryAdmin {
   return {

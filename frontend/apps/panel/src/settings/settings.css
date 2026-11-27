@@ -97,6 +97,11 @@
 .phone { overflow: hidden; border: 6px solid #2b2f38; border-radius: 22px; background: #10131a; }
 .phone__bar { padding: 10px; border-bottom: 1px solid #262b35; color: #cfd3dc; font-size: 12px; font-weight: 600; text-align: center; }
 .phone__screen { min-height: 260px; padding: 14px 10px; }
+/* E-posta şablonu önizlemesi: açık zeminli posta kartı */
+.mailprev { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff; color: #2a2522; }
+.mailprev__subject { margin: 0; padding-bottom: 8px; border-bottom: 1px solid #e6e1da; font-weight: 600; overflow-wrap: anywhere; }
+.mailprev__body { margin: 0; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mailprev__btn { align-self: flex-start; padding: 8px 14px; border-radius: 6px; background: #9a6f45; color: #fff; font-size: 13px; font-weight: 600; }
 .phone__bubble { margin: 0; max-width: 92%; padding: 10px 12px; border-radius: 14px 14px 14px 4px; background: #2a303b; color: #eef0f4;
   font-size: 13px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 

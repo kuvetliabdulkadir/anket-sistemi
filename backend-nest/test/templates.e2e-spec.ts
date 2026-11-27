@@ -212,6 +212,41 @@ describe('mesaj şablonları — metin kuralları', () => {
   });
 });
 
+describe('mesaj şablonları — e-posta (çok kanallı 5. adım)', () => {
+  it('konu zorunlu; konu ve gövde saklanır, görünümde döner', async () => {
+    const oturum = await giris(ADMIN);
+    const eksik = await sunucu
+      .post('/api/message-templates')
+      .set('Cookie', oturum)
+      .send(govde({ name: 'E-posta konusuz', channel: 'email' }))
+      .expect(422);
+    expect(eksik.body.fields).toMatchObject({ subject: 'required' });
+
+    const res = await sunucu
+      .post('/api/message-templates')
+      .set('Cookie', oturum)
+      .send(govde({ name: 'E-posta daveti', channel: 'email', subject: '{anket_adi} anketi', text: 'Merhaba {ad},\n\nAnket: {link}' }))
+      .expect(201);
+    expect(res.body).toMatchObject({ channel: 'email', subject: '{anket_adi} anketi', waTemplateName: null });
+  });
+
+  it('devralma kodu e-postayla olmaz; konuda bağlantı yer tutucusu olmaz', async () => {
+    const oturum = await giris(ADMIN);
+    const devralma = await sunucu
+      .post('/api/message-templates')
+      .set('Cookie', oturum)
+      .send(govde({ name: 'E-posta kod', channel: 'email', kind: 'takeover', subject: 'Kod', text: 'Kod: {kod}' }))
+      .expect(422);
+    expect(devralma.body.fields).toMatchObject({ kind: 'emailTakeover' });
+    const konu = await sunucu
+      .post('/api/message-templates')
+      .set('Cookie', oturum)
+      .send(govde({ name: 'E-posta konu linkli', channel: 'email', subject: 'Tıkla {link}' }))
+      .expect(422);
+    expect(konu.body.fields.subject).toContain('unknownPlaceholder');
+  });
+});
+
 describe('mesaj şablonları — varsayılan ve silme', () => {
   it('varsayılan kanal + tür başına tektir', async () => {
     const oturum = await giris(ADMIN);

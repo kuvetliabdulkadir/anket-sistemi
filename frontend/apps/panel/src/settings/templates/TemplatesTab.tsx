@@ -69,7 +69,7 @@ export function TemplatesTab() {
                   <p className="setlist__text">{x.text}</p>
                   <span className="setlist__meta">
                     <Badge>{t(`set.tpl.kindName.${x.kind}`)}</Badge>
-                    <span>{x.channel === 'sms' ? 'SMS' : 'WhatsApp'}</span>
+                    <span>{x.channel === 'sms' ? 'SMS' : x.channel === 'whatsapp' ? 'WhatsApp' : t('set.tpl.email')}</span>
                     {x.channel === 'whatsapp' && <span className="muted small">· {t(`set.tpl.waState.${x.waApproval ?? 'pending'}`)}</span>}
                     <span>{t(x.corporate ? 'set.tpl.corporateShort' : 'set.tpl.personal')}</span>
                     <span>{t('set.tpl.updated', { when: formatRelative(x.updatedAt), by: x.updatedBy })}</span>

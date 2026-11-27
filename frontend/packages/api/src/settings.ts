@@ -69,7 +69,7 @@ export interface MessageTemplateFull {
   id: string;
   name: string;
   kind: TemplateKind;
-  channel: 'sms' | 'whatsapp';
+  channel: TemplateChannel;
   text: string;
   corporate: boolean; // kurumsal: herkes kullanır; değilse yalnız sahibi
   isDefault: boolean; // türünün varsayılanı
@@ -79,10 +79,15 @@ export interface MessageTemplateFull {
   waTemplateName?: string | null;
   waLang?: string | null;
   waApproval?: 'approved' | 'pending' | 'rejected' | 'not_found' | null; // not_found: Meta'da bu ad + dilde şablon yok
+  /** E-posta şablonunda konu (çok kanallı 5. adım); diğerlerinde null */
+  subject?: string | null;
 }
+/** Şablon kanalı: e-posta yalnız davet ve hatırlatma (devralma kodu SMS) */
+export type TemplateChannel = 'sms' | 'whatsapp' | 'email';
 export type MessageTemplateBody = Pick<MessageTemplateFull, 'name' | 'kind' | 'channel' | 'text' | 'corporate'> & {
   waTemplateName?: string;
   waLang?: string;
+  subject?: string;
 };
 
 /** Ayarlar → WhatsApp (sunucu 5.9c/5.10b). Erişim anahtarı geri okunmaz, yalnız son 4 hanesi. */

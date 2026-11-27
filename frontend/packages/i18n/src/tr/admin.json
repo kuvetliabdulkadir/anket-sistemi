@@ -816,6 +816,11 @@
       "kind": "Tür",
       "channel": "Kanal",
       "waOff": "WhatsApp kanalı Ayarlar'da kapalı: bu şablonla gönderim SMS'e düşer.",
+      "email": "E-posta",
+      "subject": "Konu",
+      "subjectHint": "Ad, anket adı ve son tarih eklenebilir; bağlantı konuya konmaz.",
+      "emailNote": "E-postanın altına “Anketi aç” düğmesi ve “abonelikten çık” bağlantısı gönderimde kendiliğinden eklenir.",
+      "emailButton": "Anketi aç",
       "waName": "Meta şablon adı",
       "waNameHint": "Meta'da onaylanan şablonun adı: küçük harf, rakam ve alt çizgi.",
       "waLang": "Şablon dili",
@@ -862,10 +867,14 @@
           "required": "Metin gerekli.",
           "noLink": "Metinde '{link}' olmalı; yoksa kişi ankete ulaşamaz.",
           "noCode": "Metinde '{kod}' olmalı.",
-          "tooLong": "Metin en çok 600 karakter olabilir."
+          "tooLong": "Metin çok uzun: SMS ve WhatsApp en çok 1000, e-posta en çok 4000 karakter."
         },
         "kind": {
-          "default": "Varsayılan şablonun türü değiştirilemez."
+          "default": "Varsayılan şablonun türü değiştirilemez.",
+          "emailTakeover": "Devralma kodu e-postayla gönderilemez."
+        },
+        "subject": {
+          "required": "Konu gerekli."
         },
         "waTemplateName": {
           "required": "Meta şablon adı gerekli.",

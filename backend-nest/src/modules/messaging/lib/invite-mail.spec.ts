@@ -50,6 +50,30 @@ describe('davetPostasi', () => {
     expect(p.html).toContain('href="https://a.com/f/abonelik/1.x"');
   });
 
+  it('şablonlu posta: yer tutucular dolar, konuya bağlantı konmaz, HTML kaçırılır', () => {
+    const p = davetPostasi({
+      ...g,
+      sablon: {
+        subject: '{anket_adi} {link}',
+        body: 'Sayın {ad} <x>,\n\nBağlantı: {link}',
+      },
+    });
+    expect(p.subject).toBe('Bağlılık');
+    expect(p.text).toBe(
+      'Sayın Ayşe <x>,\n\nBağlantı: https://anket.ornek.com/f/abc',
+    );
+    expect(p.html).toContain('&lt;x&gt;');
+    expect(p.html).toContain('Anketi aç');
+  });
+
+  it('şablonda bağlantı yoksa metnin sonuna eklenir', () => {
+    const p = davetPostasi({
+      ...g,
+      sablon: { subject: 'Konu', body: 'Merhaba {ad}' },
+    });
+    expect(p.text).toBe('Merhaba Ayşe\n\nhttps://anket.ornek.com/f/abc');
+  });
+
   it('kurum adı yoksa varsayılan', () => {
     expect(davetPostasi({ ...g, kurum: ' ' }).subject).toBe(
       'Anket Sistemi: Bağlılık',
