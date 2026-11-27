@@ -55,7 +55,7 @@ export const fillScreen: FillScreenSettings = {
 };
 
 
-export const retention: RetentionSettings = { people: 1, users: 1, surveys: 1, responses: 1, audit: 2 };
+export const retention: RetentionSettings = { people: 365, users: 365, surveys: 365, responses: 365, audit: 730 }; // gün
 
 export const messageTemplates: (MessageTemplateFull & { ownerId: string })[] = [
   { id: 'mt-1', name: 'Standart davet', kind: 'invite', channel: 'sms', text: DEFAULT_SMS, corporate: true, isDefault: true, updatedAt: ago(24 * 30), updatedBy: 'Abdulkadir K.', ownerId: 'u-admin' },

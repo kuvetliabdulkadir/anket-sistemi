@@ -31,7 +31,10 @@ let tenantId: string;
 let kokId: string;
 
 async function giris(email: string): Promise<string> {
-  const res = await sunucu.post('/api/auth/login').send({ email, password: PAROLA }).expect(200);
+  const res = await sunucu
+    .post('/api/auth/login')
+    .send({ email, password: PAROLA })
+    .expect(200);
   return cerez(res);
 }
 
@@ -48,11 +51,11 @@ function genel(ustu: Record<string, unknown> = {}) {
 }
 
 const saklama = (ustu: Record<string, number> = {}) => ({
-  people: 1,
-  users: 1,
-  surveys: 1,
-  responses: 1,
-  audit: 2,
+  people: 365,
+  users: 365,
+  surveys: 365,
+  responses: 365,
+  audit: 730,
   ...ustu,
 });
 
@@ -65,14 +68,22 @@ async function ayar(key: string): Promise<string | null> {
 }
 
 beforeAll(async () => {
-  const modul = await Test.createTestingModule({ imports: [AppModule] }).compile();
+  const modul = await Test.createTestingModule({
+    imports: [AppModule],
+  }).compile();
 
-  app = modul.createNestApplication<NestExpressApplication>({ logger: ['error'] });
+  app = modul.createNestApplication<NestExpressApplication>({
+    logger: ['error'],
+  });
   app.use(cookieParser());
   app.useBodyParser('json', { limit: '10mb' }); // main.ts ile aynı (büyük logo testi)
   app.setGlobalPrefix('api');
   app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
   );
   app.useGlobalFilters(new ApiExceptionFilter());
   await app.init();
@@ -93,8 +104,12 @@ beforeEach(async () => {
   hizSiniri.sifirla();
   await pool.query('DELETE FROM sys.settings WHERE tenant_id = $1', [tenantId]);
   const k = `(SELECT id FROM people.persons WHERE tenant_id = ${Number(tenantId)})`;
-  await pool.query(`DELETE FROM people.unit_assignments WHERE person_id IN ${k}`);
-  await pool.query('DELETE FROM people.persons WHERE tenant_id = $1', [tenantId]);
+  await pool.query(
+    `DELETE FROM people.unit_assignments WHERE person_id IN ${k}`,
+  );
+  await pool.query('DELETE FROM people.persons WHERE tenant_id = $1', [
+    tenantId,
+  ]);
 });
 
 async function veriKur(): Promise<void> {
@@ -147,13 +162,19 @@ describe('ayarlar — genel', () => {
   it('oturumsuz 401, süper admin olmayan 403', async () => {
     await sunucu.get('/api/settings/general').expect(401);
     const oturum = await giris(YONETICI);
-    const res = await sunucu.get('/api/settings/general').set('Cookie', oturum).expect(403);
+    const res = await sunucu
+      .get('/api/settings/general')
+      .set('Cookie', oturum)
+      .expect(403);
     expect(res.body.code).toBe('FORBIDDEN');
   });
 
   it('hiç kaydedilmemişken varsayılanları verir', async () => {
     const oturum = await giris(ADMIN);
-    const res = await sunucu.get('/api/settings/general').set('Cookie', oturum).expect(200);
+    const res = await sunucu
+      .get('/api/settings/general')
+      .set('Cookie', oturum)
+      .expect(200);
     expect(res.body).toEqual({
       companyName: '',
       logo: null,
@@ -168,9 +189,10 @@ describe('ayarlar — genel', () => {
   it('aksiyonlar kapatılınca action.* izinleri düşer, uçlar 403; açılınca geri gelir', async () => {
     const oturum = await giris(ADMIN);
     const izinler = async () =>
-      ((await sunucu.get('/api/me').set('Cookie', oturum).expect(200)).body.permissions as string[]).filter(
-        (k) => k.startsWith('action.'),
-      );
+      (
+        (await sunucu.get('/api/me').set('Cookie', oturum).expect(200)).body
+          .permissions as string[]
+      ).filter((k) => k.startsWith('action.'));
     expect((await izinler()).length).toBeGreaterThan(0);
     await sunucu.get('/api/actions').set('Cookie', oturum).expect(200);
 
@@ -183,30 +205,50 @@ describe('ayarlar — genel', () => {
     expect(await izinler()).toEqual([]);
     await sunucu.get('/api/actions').set('Cookie', oturum).expect(403);
     // Alan gönderilmezse eski değer kalır
-    await sunucu.put('/api/settings/general').set('Cookie', oturum).send(genel()).expect(200);
-    const genelAyar = await sunucu.get('/api/settings/general').set('Cookie', oturum).expect(200);
+    await sunucu
+      .put('/api/settings/general')
+      .set('Cookie', oturum)
+      .send(genel())
+      .expect(200);
+    const genelAyar = await sunucu
+      .get('/api/settings/general')
+      .set('Cookie', oturum)
+      .expect(200);
     expect(genelAyar.body.actionsEnabled).toBe(false);
 
-    await sunucu.put('/api/settings/general').set('Cookie', oturum).send(genel({ actionsEnabled: true })).expect(200);
+    await sunucu
+      .put('/api/settings/general')
+      .set('Cookie', oturum)
+      .send(genel({ actionsEnabled: true }))
+      .expect(200);
     expect((await izinler()).length).toBeGreaterThan(0);
     await sunucu.get('/api/actions').set('Cookie', oturum).expect(200);
   });
 
   it('kaydeder, geri okur ve denetime önce/sonra farkı yazar', async () => {
     const oturum = await giris(ADMIN);
-    await sunucu.put('/api/settings/general').set('Cookie', oturum).send(genel()).expect(200);
+    await sunucu
+      .put('/api/settings/general')
+      .set('Cookie', oturum)
+      .send(genel())
+      .expect(200);
 
     const res = await sunucu
       .put('/api/settings/general')
       .set('Cookie', oturum)
       .send(genel({ companyName: 'Özbağ Tekstil A.Ş.', thresholdFloor: 7 }))
       .expect(200);
-    expect(res.body).toMatchObject({ companyName: 'Özbağ Tekstil A.Ş.', thresholdFloor: 7 });
+    expect(res.body).toMatchObject({
+      companyName: 'Özbağ Tekstil A.Ş.',
+      thresholdFloor: 7,
+    });
 
     // Değer sys.settings'e yazıldı mı (eşik alt sınırı gizlilik anahtarında durur).
     expect(await ayar('privacy.min_group_floor')).toBe('7');
 
-    const kayit = await pool.query<{ meta: { diff: { field: string; before: string; after: string }[] } }>(
+    const kayit = await pool.query<{
+      meta: { diff: { field: string; before: string; after: string }[] };
+    }>(
       `SELECT meta FROM audit.log WHERE tenant_id = $1 AND action = 'setting.general'
         ORDER BY id DESC LIMIT 1`,
       [tenantId],
@@ -214,7 +256,11 @@ describe('ayarlar — genel', () => {
     const fark = kayit.rows[0]!.meta.diff;
     expect(fark).toEqual(
       expect.arrayContaining([
-        { field: 'companyName', before: 'Özbağ Tekstil', after: 'Özbağ Tekstil A.Ş.' },
+        {
+          field: 'companyName',
+          before: 'Özbağ Tekstil',
+          after: 'Özbağ Tekstil A.Ş.',
+        },
         { field: 'thresholdFloor', before: '5', after: '7' },
       ]),
     );
@@ -228,7 +274,9 @@ describe('ayarlar — genel', () => {
       .send(genel({ logo: 'data:image/png;base64,AAAA' }))
       .expect(200);
 
-    const kayit = await pool.query<{ meta: { diff: { field: string; after: string }[] } }>(
+    const kayit = await pool.query<{
+      meta: { diff: { field: string; after: string }[] };
+    }>(
       `SELECT meta FROM audit.log WHERE tenant_id = $1 AND action = 'setting.general'
         ORDER BY id DESC LIMIT 1`,
       [tenantId],
@@ -240,35 +288,74 @@ describe('ayarlar — genel', () => {
   it('512 KB logo (data: URL) kaydedilir, sınırı aşan reddedilir', async () => {
     const oturum = await giris(ADMIN);
     // Panelin kabul ettiği en büyük dosya: 512 KB → base64
-    const buyuk = 'data:image/png;base64,' + Buffer.alloc(512 * 1024, 1).toString('base64');
-    await sunucu.put('/api/settings/general').set('Cookie', oturum).send(genel({ logo: buyuk })).expect(200);
+    const buyuk =
+      'data:image/png;base64,' + Buffer.alloc(512 * 1024, 1).toString('base64');
+    await sunucu
+      .put('/api/settings/general')
+      .set('Cookie', oturum)
+      .send(genel({ logo: buyuk }))
+      .expect(200);
     const fazla = 'data:image/png;base64,' + 'A'.repeat(700_000);
-    await sunucu.put('/api/settings/general').set('Cookie', oturum).send(genel({ logo: fazla })).expect(400);
+    await sunucu
+      .put('/api/settings/general')
+      .set('Cookie', oturum)
+      .send(genel({ logo: fazla }))
+      .expect(400);
   });
 
   it('Doldurma ekranı: varsayılanla okunur, kaydedilir, boş metin 422, denetime yazılır, yalnız süper admin', async () => {
     const oturum = await giris(ADMIN);
-    const ilk = await sunucu.get('/api/settings/fill').set('Cookie', oturum).expect(200);
+    const ilk = await sunucu
+      .get('/api/settings/fill')
+      .set('Cookie', oturum)
+      .expect(200);
     expect(ilk.body).toEqual({
       welcome: 'Görüşleriniz bizim için önemli. Anket birkaç dakika sürer.',
       thanks: 'Katılımınız için teşekkür ederiz.',
       logoPosition: 'left',
     });
 
-    const yeni = { welcome: '  Merhaba  ', thanks: 'Sağ olun', logoPosition: 'center' };
-    const r = await sunucu.put('/api/settings/fill').set('Cookie', oturum).send(yeni).expect(200);
-    expect(r.body).toEqual({ welcome: 'Merhaba', thanks: 'Sağ olun', logoPosition: 'center' });
+    const yeni = {
+      welcome: '  Merhaba  ',
+      thanks: 'Sağ olun',
+      logoPosition: 'center',
+    };
+    const r = await sunucu
+      .put('/api/settings/fill')
+      .set('Cookie', oturum)
+      .send(yeni)
+      .expect(200);
+    expect(r.body).toEqual({
+      welcome: 'Merhaba',
+      thanks: 'Sağ olun',
+      logoPosition: 'center',
+    });
     expect(await ayar('fill.logo_position')).toBe('"center"');
 
-    const bos = await sunucu.put('/api/settings/fill').set('Cookie', oturum).send({ ...yeni, thanks: '   ' }).expect(422);
-    expect(bos.body).toEqual({ code: 'VALIDATION', fields: { thanks: 'length' } });
-    await sunucu.put('/api/settings/fill').set('Cookie', oturum).send({ ...yeni, logoPosition: 'top' }).expect(400);
+    const bos = await sunucu
+      .put('/api/settings/fill')
+      .set('Cookie', oturum)
+      .send({ ...yeni, thanks: '   ' })
+      .expect(422);
+    expect(bos.body).toEqual({
+      code: 'VALIDATION',
+      fields: { thanks: 'length' },
+    });
+    await sunucu
+      .put('/api/settings/fill')
+      .set('Cookie', oturum)
+      .send({ ...yeni, logoPosition: 'top' })
+      .expect(400);
 
     const kayit = await pool.query<{ meta: { diff: { field: string }[] } }>(
       `SELECT meta FROM audit.log WHERE tenant_id = $1 AND action = 'setting.fill' ORDER BY id DESC LIMIT 1`,
       [tenantId],
     );
-    expect(kayit.rows[0]!.meta.diff.map((d) => d.field).sort()).toEqual(['logoPosition', 'thanks', 'welcome']);
+    expect(kayit.rows[0]!.meta.diff.map((d) => d.field).sort()).toEqual([
+      'logoPosition',
+      'thanks',
+      'welcome',
+    ]);
 
     const yonetici = await giris(YONETICI);
     await sunucu.get('/api/settings/fill').set('Cookie', yonetici).expect(403);
@@ -276,15 +363,30 @@ describe('ayarlar — genel', () => {
 
   it('PNG/SVG dışı logo sunucuda da reddedilir', async () => {
     const oturum = await giris(ADMIN);
-    for (const logo of ['data:text/html;base64,PGI+', 'data:image/svg+xml,<svg onload=alert(1)>', 'https://x.com/a.png']) {
-      await sunucu.put('/api/settings/general').set('Cookie', oturum).send(genel({ logo })).expect(400);
+    for (const logo of [
+      'data:text/html;base64,PGI+',
+      'data:image/svg+xml,<svg onload=alert(1)>',
+      'https://x.com/a.png',
+    ]) {
+      await sunucu
+        .put('/api/settings/general')
+        .set('Cookie', oturum)
+        .send(genel({ logo }))
+        .expect(400);
     }
   });
 
   it('GET /api/branding/logo: girişsiz, ilk kurumun logosu; yoksa 404', async () => {
     // Uç ilk kurumu okur (tek kurumlu kurulum); o kurumun değeri saklanıp sonda geri yazılır.
-    const ilk = (await pool.query<{ id: string }>('SELECT id FROM sys.tenants ORDER BY id LIMIT 1')).rows[0]!.id;
-    const eski = await pool.query("SELECT value FROM sys.settings WHERE tenant_id = $1 AND key = 'general.logo'", [ilk]);
+    const ilk = (
+      await pool.query<{ id: string }>(
+        'SELECT id FROM sys.tenants ORDER BY id LIMIT 1',
+      )
+    ).rows[0]!.id;
+    const eski = await pool.query(
+      "SELECT value FROM sys.settings WHERE tenant_id = $1 AND key = 'general.logo'",
+      [ilk],
+    );
     const yaz = (v: unknown) =>
       pool.query(
         `INSERT INTO sys.settings (tenant_id, key, value) VALUES ($1, 'general.logo', $2::jsonb)
@@ -296,16 +398,25 @@ describe('ayarlar — genel', () => {
       await sunucu.get('/api/branding/logo').expect(404);
 
       const svg = '<svg xmlns="http://www.w3.org/2000/svg"/>';
-      await yaz('data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64'));
+      await yaz(
+        'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64'),
+      );
       const r = await sunucu.get('/api/branding/logo').expect(200);
       expect(r.headers['content-type']).toContain('image/svg+xml');
       expect(r.headers['content-security-policy']).toContain('sandbox');
       expect(r.headers['x-content-type-options']).toBe('nosniff');
       // Değişmediyse 304
-      await sunucu.get('/api/branding/logo').set('If-None-Match', r.headers.etag!).expect(304);
+      await sunucu
+        .get('/api/branding/logo')
+        .set('If-None-Match', r.headers.etag!)
+        .expect(304);
     } finally {
       if (eski.rows[0]) await yaz(eski.rows[0].value);
-      else await pool.query("DELETE FROM sys.settings WHERE tenant_id = $1 AND key = 'general.logo'", [ilk]);
+      else
+        await pool.query(
+          "DELETE FROM sys.settings WHERE tenant_id = $1 AND key = 'general.logo'",
+          [ilk],
+        );
     }
   });
 
@@ -325,38 +436,54 @@ describe('ayarlar — genel', () => {
 });
 
 describe('ayarlar — saklama', () => {
-  it('varsayılanlar yıl olarak gelir (günlük 2 yıl)', async () => {
+  it('varsayılanlar gün olarak gelir (loglar 2 yıl)', async () => {
     const oturum = await giris(ADMIN);
-    const res = await sunucu.get('/api/settings/retention').set('Cookie', oturum).expect(200);
-    expect(res.body).toEqual({ people: 1, users: 1, surveys: 1, responses: 1, audit: 2 });
+    const res = await sunucu
+      .get('/api/settings/retention')
+      .set('Cookie', oturum)
+      .expect(200);
+    expect(res.body).toEqual({
+      people: 365,
+      users: 365,
+      surveys: 365,
+      responses: 365,
+      audit: 730,
+    });
   });
 
-  it('yıl olarak kaydedilir, şemaya GÜN olarak yazılır', async () => {
+  it('gün olarak kaydedilir (ay da olur), ilgili tüm anahtarlara yazılır', async () => {
     const oturum = await giris(ADMIN);
     const res = await sunucu
       .put('/api/settings/retention')
       .set('Cookie', oturum)
-      .send(saklama({ people: 3, audit: 5 }))
+      .send(saklama({ people: 1095, users: 180, audit: 1825 }))
       .expect(200);
-    expect(res.body).toMatchObject({ people: 3, audit: 5 });
+    expect(res.body).toMatchObject({ people: 1095, users: 180, audit: 1825 });
 
     expect(await ayar('retention.person_days')).toBe('1095');
     expect(await ayar('retention.audit_days')).toBe('1825');
     // Bir tür birden fazla anahtarı sürüyor: kullanıcı süresi rolleri de kapsıyor.
-    expect(await ayar('retention.user_days')).toBe('365');
-    expect(await ayar('retention.role_days')).toBe('365');
+    expect(await ayar('retention.user_days')).toBe('180');
+    expect(await ayar('retention.role_days')).toBe('180');
 
-    const geri = await sunucu.get('/api/settings/retention').set('Cookie', oturum).expect(200);
-    expect(geri.body.people).toBe(3);
+    const geri = await sunucu
+      .get('/api/settings/retention')
+      .set('Cookie', oturum)
+      .expect(200);
+    expect(geri.body.people).toBe(1095);
   });
 
-  it('1 yıldan kısa süre reddedilir', async () => {
+  it('1 aydan kısa / 10 yıldan uzun süre ve 1 yıldan kısa log süresi reddedilir', async () => {
     const oturum = await giris(ADMIN);
-    await sunucu
-      .put('/api/settings/retention')
-      .set('Cookie', oturum)
-      .send(saklama({ audit: 0 }))
-      .expect(400);
+    const put = (b: Record<string, number>) =>
+      sunucu
+        .put('/api/settings/retention')
+        .set('Cookie', oturum)
+        .send(saklama(b));
+    await put({ people: 29 }).expect(400);
+    await put({ people: 3651 }).expect(400);
+    const r = await put({ audit: 180 }).expect(422);
+    expect(r.body.fields).toEqual({ audit: 'range' });
   });
 
   it('yaklaşan silmeler: süresi dolmak üzere olan pasif kişi listelenir', async () => {
@@ -364,7 +491,7 @@ describe('ayarlar — saklama', () => {
     await sunucu
       .put('/api/settings/retention')
       .set('Cookie', oturum)
-      .send(saklama({ people: 1 }))
+      .send(saklama({ people: 365 }))
       .expect(200);
 
     // 1 yıl = 365 gün; uyarı penceresi son 30 gün. 350 gün önce pasife alınan girer.
@@ -423,17 +550,41 @@ describe('ayarlar — saklama', () => {
       [kisiler],
     );
     expect(p.rows).toEqual([
-      { first_name: 'Silinmiş', last_name: `kişi #${kisiler[0]}`, external_ref: null, silindi: true },
-      { first_name: 'Yeni', last_name: 'Kayıt', external_ref: 'DIS-2', silindi: false },
-      { first_name: 'Aktif', last_name: 'Kayıt', external_ref: 'DIS-3', silindi: false },
+      {
+        first_name: 'Silinmiş',
+        last_name: `kişi #${kisiler[0]}`,
+        external_ref: null,
+        silindi: true,
+      },
+      {
+        first_name: 'Yeni',
+        last_name: 'Kayıt',
+        external_ref: 'DIS-2',
+        silindi: false,
+      },
+      {
+        first_name: 'Aktif',
+        last_name: 'Kayıt',
+        external_ref: 'DIS-3',
+        silindi: false,
+      },
     ]);
-    const u = await pool.query(`SELECT name, email FROM iam.users WHERE id=$1`, [kullanici]);
-    expect(u.rows[0]).toEqual({ name: `Silinmiş kullanıcı #${kullanici}`, email: null });
+    const u = await pool.query(
+      `SELECT name, email FROM iam.users WHERE id=$1`,
+      [kullanici],
+    );
+    expect(u.rows[0]).toEqual({
+      name: `Silinmiş kullanıcı #${kullanici}`,
+      email: null,
+    });
 
     const log = await pool.query(
       `SELECT actor_id, meta FROM audit.log WHERE tenant_id=$1 AND action='retention.purge' ORDER BY id DESC LIMIT 1`,
       [tenantId],
     );
-    expect(log.rows[0]).toEqual({ actor_id: null, meta: { people: 1, users: 1 } });
+    expect(log.rows[0]).toEqual({
+      actor_id: null,
+      meta: { people: 1, users: 1 },
+    });
   });
 });

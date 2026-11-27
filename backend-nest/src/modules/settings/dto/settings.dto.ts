@@ -57,13 +57,14 @@ export class GeneralDto {
   actionsEnabled?: boolean;
 }
 
-/** Saklama süreleri YIL olarak; en az 1, en çok 10. */
+/** Saklama süreleri GÜN olarak (ekran ay=30 / yıl=365 çevirir); en az 30, en çok 3650.
+ *  Loglarda en az 365 kuralı serviste (alan hatası: range). */
 export class RetentionDto {
-  @IsInt() @Min(1) @Max(10) people!: number;
-  @IsInt() @Min(1) @Max(10) users!: number;
-  @IsInt() @Min(1) @Max(10) surveys!: number;
-  @IsInt() @Min(1) @Max(10) responses!: number;
-  @IsInt() @Min(1) @Max(10) audit!: number;
+  @IsInt() @Min(30) @Max(3650) people!: number;
+  @IsInt() @Min(30) @Max(3650) users!: number;
+  @IsInt() @Min(30) @Max(3650) surveys!: number;
+  @IsInt() @Min(30) @Max(3650) responses!: number;
+  @IsInt() @Min(30) @Max(3650) audit!: number;
 }
 
 /** PUT /api/settings/fill. Boş / 400 karakter üstü metin serviste 422 (alan: length). */

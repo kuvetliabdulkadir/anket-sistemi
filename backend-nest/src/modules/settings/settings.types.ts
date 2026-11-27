@@ -46,7 +46,8 @@ export const DOLDURMA_ANAHTAR: Record<keyof FillScreenSettings, string> = {
 };
 
 /** Saklama sekmesi: süreler YIL olarak gösterilir, şemada GÜN tutulur. */
-export type RetentionKind = 'people' | 'users' | 'surveys' | 'responses' | 'audit';
+export type RetentionKind =
+  'people' | 'users' | 'surveys' | 'responses' | 'audit';
 export type RetentionSettings = Record<RetentionKind, number>;
 
 /** Yaklaşan kalıcı silme: pasife alınmış ve süresi dolmak üzere olan kayıtlar. */
@@ -58,7 +59,7 @@ export interface UpcomingPurge {
 }
 
 /**
- * Ekrandaki yıl değerinin sys.settings'teki karşılığı. Bir "tür" birden fazla anahtarı
+ * Ekrandaki sürenin (gün) sys.settings'teki karşılığı. Bir "tür" birden fazla anahtarı
  * sürüyor: kullanıcı saklama süresini yıl olarak bir kez seçiyor, arka planda ilgili
  * gün anahtarlarının hepsi yazılıyor.
  */
@@ -80,6 +81,7 @@ export const SAKLAMA_VARSAYILAN: Record<RetentionKind, number> = {
   audit: 730,
 };
 
-/** audit en az 1 yıl olmak zorunda (şemadaki kural); diğerleri de 1 yıldan kısa olamaz. */
-export const SAKLAMA_EN_AZ_YIL = 1;
-export const SAKLAMA_EN_FAZLA_YIL = 10;
+/** Sınırlar (gün): en az 1 ay, en çok 10 yıl; loglar en az 1 yıl (şemadaki kural). */
+export const SAKLAMA_EN_AZ_GUN = 30;
+export const SAKLAMA_EN_FAZLA_GUN = 3650;
+export const SAKLAMA_LOG_EN_AZ_GUN = 365;

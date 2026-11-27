@@ -1,4 +1,5 @@
-// Saklama süreleri sekmesi (tasarım 7.9-8): kayıt türüne göre süre (yıl; en az 1, loglar varsayılan 2) +
+// Saklama süreleri sekmesi (tasarım 7.9-8): kayıt türüne göre süre (sayı + ay/yıl; sunucu gün tutar,
+// ay = 30, yıl = 365 gün; en az 1 ay, en çok 10 yıl, loglar en az 1 yıl) +
 // "Silinecekler" listesi: 30 gün içinde kalıcı silinecek kayıtlar. Kişi ve kullanıcılar silinmez, kimliksizleştirilir.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarClock } from 'lucide-react';
@@ -6,12 +7,39 @@ import { settingsApi, type RetentionKind, type RetentionSettings } from '@anket/
 import { formatDate, useTranslation } from '@anket/i18n';
 import { EmptyState, Skeleton } from '@anket/ui';
 import { Note } from '../../components/formBits';
+import { Select } from '../../components/Select';
 import { SettingsCard } from '../SettingsCard';
 import { useSettingForm } from '../useSettingForm';
 
 const KINDS: RetentionKind[] = ['surveys', 'responses', 'people', 'users', 'audit'];
 const UPCOMING = ['settings', 'retention', 'upcoming'] as const;
 const nf = new Intl.NumberFormat('tr-TR');
+
+type Birim = 'month' | 'year';
+const GUN: Record<Birim, number> = { month: 30, year: 365 };
+/** Kayıtlı gün → ekrandaki sayı + birim (365'e tam bölünüyorsa yıl, değilse ay). */
+const goster = (gun: number): { n: number; birim: Birim } =>
+  gun % 365 === 0 ? { n: gun / 365, birim: 'year' } : { n: Math.max(1, Math.round(gun / 30)), birim: 'month' };
+
+/** Sayı + Ay/Yıl; değişince gün olarak bildirir. */
+function SureGirisi({ kind, gun, hata, onChange }: { kind: RetentionKind; gun: number; hata: boolean; onChange: (gun: number) => void }) {
+  const { t } = useTranslation('admin');
+  const { n, birim } = goster(gun);
+  return (
+    <div className="setret__in">
+      <div className="setnum">
+        <input id={`ret-${kind}`} className="ui-input" type="number" min={1} max={birim === 'year' ? 10 : 120} value={n} aria-invalid={hata}
+          onChange={(e) => onChange(Math.max(1, Math.round(Number(e.target.value) || 1)) * GUN[birim])} />
+        <Select className="ui-input" value={birim} aria-label={t('set.ret.unitLabel', { kind: t(`set.ret.kind.${kind}`) })}
+          onChange={(e) => onChange(n * GUN[e.target.value as Birim])}>
+          <option value="month">{t('set.ret.unit.month')}</option>
+          <option value="year">{t('set.ret.unit.year')}</option>
+        </Select>
+      </div>
+      {hata && <p className="ui-field__error small">{t(kind === 'audit' ? 'set.ret.rangeAudit' : 'set.ret.range')}</p>}
+    </div>
+  );
+}
 
 function DurationsCard() {
   const { t } = useTranslation('admin');
@@ -33,11 +61,7 @@ function DurationsCard() {
                   <strong>{t(`set.ret.kind.${k}`)}</strong>
                   <span className="muted small">{t(`set.ret.what.${k}`)}</span>
                 </label>
-                <div className="setnum">
-                  <input id={`ret-${k}`} className="ui-input" type="number" min={1} max={10} value={d[k]} aria-invalid={!!f.errors[k]}
-                    onChange={(e) => f.set({ [k]: Math.max(1, Math.round(Number(e.target.value) || 1)) } as Partial<RetentionSettings>)} />
-                  <span className="muted small">{t('set.ret.years')}</span>
-                </div>
+                <SureGirisi kind={k} gun={d[k]} hata={!!f.errors[k]} onChange={(gun) => f.set({ [k]: gun } as Partial<RetentionSettings>)} />
               </li>
             ))}
           </ul>

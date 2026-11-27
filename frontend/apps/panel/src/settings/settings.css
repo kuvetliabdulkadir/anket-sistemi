@@ -75,6 +75,9 @@
 .setret li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--border); }
 .setret li:first-child { border-top: none; padding-top: 0; }
 .setret label { display: flex; flex-direction: column; gap: 2px; }
+/* Süre: sayı + ay/yıl; hata yazısı altında, sağa yaslı */
+.setret__in { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.setret__in .ui-field__error { margin: 0; }
 
 /* Olay içe aktarma */
 .evmap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

@@ -8,12 +8,22 @@
 import { AKSIYON_AYARI } from '../../../common/security/feature-flags.js';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
-import { ESIK_EN_AZ, ESIK_TAVANI } from '../../../common/security/privacy-limits.js';
+import {
+  ESIK_EN_AZ,
+  ESIK_TAVANI,
+} from '../../../common/security/privacy-limits.js';
 import { ApiError } from '../../../common/http/api-error.js';
 import { squash } from '../../../common/text/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
-import { VARSAYILAN_KARSILAMA, VARSAYILAN_TESEKKUR } from '../../surveys/lib/survey-doc.js';
-import type { FillScreenDto, GeneralDto, RetentionDto } from '../dto/settings.dto.js';
+import {
+  VARSAYILAN_KARSILAMA,
+  VARSAYILAN_TESEKKUR,
+} from '../../surveys/lib/survey-doc.js';
+import type {
+  FillScreenDto,
+  GeneralDto,
+  RetentionDto,
+} from '../dto/settings.dto.js';
 import { SettingsRepository } from '../repositories/settings.repository.js';
 import {
   DOLDURMA_ANAHTAR,
@@ -22,8 +32,9 @@ import {
   type FillScreenSettings,
   type LogoKonumu,
   SAKLAMA_ANAHTARLARI,
-  SAKLAMA_EN_AZ_YIL,
-  SAKLAMA_EN_FAZLA_YIL,
+  SAKLAMA_EN_AZ_GUN,
+  SAKLAMA_EN_FAZLA_GUN,
+  SAKLAMA_LOG_EN_AZ_GUN,
   SAKLAMA_VARSAYILAN,
   type GeneralSettings,
   type RetentionKind,
@@ -123,7 +134,11 @@ export class SettingsService {
     return this.doldurmaOku(user.tenantId);
   }
 
-  async saveFillScreen(user: SessionUser, dto: FillScreenDto, ip: string | null): Promise<FillScreenSettings> {
+  async saveFillScreen(
+    user: SessionUser,
+    dto: FillScreenDto,
+    ip: string | null,
+  ): Promise<FillScreenSettings> {
     const yeni: FillScreenSettings = {
       welcome: dto.welcome.trim(),
       thanks: dto.thanks.trim(),
@@ -132,7 +147,8 @@ export class SettingsService {
     // Boş metin olmaz: yeni anket karşılamasız/teşekkürsüz açılmasın.
     const hatalar: Record<string, string> = {};
     for (const k of ['welcome', 'thanks'] as const) {
-      if (!yeni[k] || yeni[k].length > DOLDURMA_METNI_EN_UZUN) hatalar[k] = 'length';
+      if (!yeni[k] || yeni[k].length > DOLDURMA_METNI_EN_UZUN)
+        hatalar[k] = 'length';
     }
     if (Object.keys(hatalar).length) throw settingsErrors.validation(hatalar);
 
@@ -171,18 +187,20 @@ export class SettingsService {
     const yeni = {} as RetentionSettings;
 
     for (const tur of Object.keys(SAKLAMA_ANAHTARLARI) as RetentionKind[]) {
-      const yil = dto[tur];
-      if (yil < SAKLAMA_EN_AZ_YIL || yil > SAKLAMA_EN_FAZLA_YIL) {
+      const gun = dto[tur];
+      const enAz = tur === 'audit' ? SAKLAMA_LOG_EN_AZ_GUN : SAKLAMA_EN_AZ_GUN;
+      if (gun < enAz || gun > SAKLAMA_EN_FAZLA_GUN) {
         throw settingsErrors.validation({ [tur]: 'range' });
       }
-      yeni[tur] = yil;
+      yeni[tur] = gun;
     }
 
     await this.repo.transaction(async (trx) => {
       const degerler: Record<string, unknown> = {};
       for (const [tur, anahtarlar] of Object.entries(SAKLAMA_ANAHTARLARI)) {
-        // Ekran YIL soruyor, şema GÜN tutuyor: tek yerde çevrilir.
-        for (const anahtar of anahtarlar) degerler[anahtar] = yeni[tur as RetentionKind] * 365;
+        // Sözleşme ve şema GÜN; ekran ay/yıl olarak gösterir.
+        for (const anahtar of anahtarlar)
+          degerler[anahtar] = yeni[tur as RetentionKind];
       }
       await this.repo.set(trx, user.tenantId, degerler);
 
@@ -202,10 +220,10 @@ export class SettingsService {
 
   /** Yaklaşan kalıcı silmeler (silinmeden 30 gün önce uyarı). */
   async upcomingPurges(user: SessionUser): Promise<UpcomingPurge[]> {
-    const yil = await this.saklamaOku(user.tenantId);
+    const gun = await this.saklamaOku(user.tenantId);
     const rows = await this.repo.upcoming(user.tenantId, {
-      people: yil.people * 365,
-      users: yil.users * 365,
+      people: gun.people,
+      users: gun.users,
     });
 
     const etiket: Record<string, string> = {
@@ -227,7 +245,9 @@ export class SettingsService {
     const harita = await this.repo.get(tenantId, Object.values(GENEL_ANAHTAR));
     const al = <K extends keyof GeneralSettings>(k: K): GeneralSettings[K] => {
       const v = harita.get(GENEL_ANAHTAR[k]);
-      return (v === undefined || v === null ? GENEL_VARSAYILAN[k] : v) as GeneralSettings[K];
+      return (
+        v === undefined || v === null ? GENEL_VARSAYILAN[k] : v
+      ) as GeneralSettings[K];
     };
 
     return {
@@ -236,7 +256,8 @@ export class SettingsService {
       logo: al('logo') || null,
       language: 'tr', // yalnız Türkçe
       timezone: al('timezone'),
-      thresholdFloor: Number(al('thresholdFloor')) || GENEL_VARSAYILAN.thresholdFloor,
+      thresholdFloor:
+        Number(al('thresholdFloor')) || GENEL_VARSAYILAN.thresholdFloor,
       supportContact: al('supportContact'),
       actionsEnabled: al('actionsEnabled') !== false,
     };
@@ -253,7 +274,9 @@ export class SettingsService {
     return {
       welcome: metin('welcome', VARSAYILAN_KARSILAMA),
       thanks: metin('thanks', VARSAYILAN_TESEKKUR),
-      logoPosition: LOGO_KONUMLARI.includes(konum as LogoKonumu) ? (konum as LogoKonumu) : 'left',
+      logoPosition: LOGO_KONUMLARI.includes(konum as LogoKonumu)
+        ? (konum as LogoKonumu)
+        : 'left',
     };
   }
 
@@ -264,11 +287,11 @@ export class SettingsService {
 
     for (const [tur, liste] of Object.entries(SAKLAMA_ANAHTARLARI)) {
       // Bir tür birden fazla anahtarı sürüyor; ilk dolu olan okunur.
-      const gun = liste.map((k) => Number(harita.get(k))).find((n) => Number.isFinite(n) && n > 0);
-      cikti[tur as RetentionKind] = Math.max(
-        SAKLAMA_EN_AZ_YIL,
-        Math.round((gun ?? SAKLAMA_VARSAYILAN[tur as RetentionKind]) / 365),
-      );
+      const gun = liste
+        .map((k) => Number(harita.get(k)))
+        .find((n) => Number.isFinite(n) && n > 0);
+      cikti[tur as RetentionKind] =
+        gun ?? SAKLAMA_VARSAYILAN[tur as RetentionKind];
     }
     return cikti;
   }
@@ -288,11 +311,14 @@ export class SettingsService {
       if (String(a ?? '') === String(b ?? '')) continue;
       satirlar.push(
         gizli.includes(alan)
-          ? { field: alan, before: a ? 'dolu' : 'boş', after: b ? 'dolu' : 'boş' }
+          ? {
+              field: alan,
+              before: a ? 'dolu' : 'boş',
+              after: b ? 'dolu' : 'boş',
+            }
           : { field: alan, before: String(a ?? ''), after: String(b ?? '') },
       );
     }
     return satirlar;
   }
-
 }

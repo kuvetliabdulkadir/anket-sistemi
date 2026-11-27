@@ -971,7 +971,13 @@
     "ret": {
       "title": "Saklama süreleri",
       "desc": "Pasife alınan kayıtlar bu süre dolunca kalıcı olarak silinir. Silinmeden 30 gün önce aşağıdaki listede görünür.",
-      "years": "yıl",
+      "unit": {
+        "month": "ay",
+        "year": "yıl"
+      },
+      "unitLabel": "{kind} süre birimi",
+      "range": "1 ay ile 10 yıl arasında bir süre girin.",
+      "rangeAudit": "İşlem logları en az 1 yıl saklanır.",
       "kind": {
         "surveys": "Anketler",
         "responses": "Cevaplar",
