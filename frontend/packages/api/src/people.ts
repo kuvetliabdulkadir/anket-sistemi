@@ -19,6 +19,9 @@ export interface PersonListItem {
   phoneMasked: string | null; // "•••• 1234"; telefonu yoksa null
   externalRef: string | null; // sicil no / cari kod
   smsOk: boolean;
+  whatsappOk: boolean;
+  /** E-postayla anket daveti (çok kanallı); "abonelikten çık" kapatır */
+  emailOk: boolean;
   source: PersonSource;
   active: boolean;
   updatedAt: string;
@@ -52,9 +55,6 @@ export interface PeopleListResult {
 
 export interface PersonDetail extends PersonListItem {
   email: string | null;
-  whatsappOk: boolean;
-  /** E-postayla anket daveti (çok kanallı); "abonelikten çık" kapatır */
-  emailOk?: boolean;
   groupIds: string[];
   version: string; // aynı anda düzenleme kontrolü
   /** Entegrasyon kaydında kimlik alanları kilitli; yalnız gruplar ve izinler düzenlenir */

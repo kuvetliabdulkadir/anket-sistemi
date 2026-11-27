@@ -45,6 +45,8 @@ export function PeopleTable({ items, canReveal, selected, onToggle, onToggleAll,
             <th scope="col">{c('unit')}</th>
             <th scope="col">{c('phone')}</th>
             <th scope="col">{c('sms')}</th>
+            <th scope="col">{c('whatsapp')}</th>
+            <th scope="col">{c('email')}</th>
             <th scope="col">{c('source')}</th>
             <th scope="col">{c('status')}</th>
             <th scope="col">{c('updated')}</th>
@@ -60,6 +62,8 @@ export function PeopleTable({ items, canReveal, selected, onToggle, onToggleAll,
               <td>{p.unitName}</td>
               <td><PhoneCell p={p} canReveal={canReveal} /></td>
               <td><YesNo on={p.smsOk} yes={t('people.smsYes')} no={t('people.smsNo')} /></td>
+              <td><YesNo on={p.whatsappOk} yes={t('people.waYes')} no={t('people.waNo')} /></td>
+              <td><YesNo on={p.emailOk} yes={t('people.emailYes')} no={t('people.emailNo')} /></td>
               <td><SourceCell p={p} /></td>
               <td><StatusCell active={p.active} /></td>
               <td className="table__num wdate">{formatDate(p.updatedAt, { day: 'numeric', month: 'short' })}</td>

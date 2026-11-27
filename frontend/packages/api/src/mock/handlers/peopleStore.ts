@@ -32,6 +32,7 @@ export function listItem(p: MockPerson): PersonListItem {
     roles: p.roles ?? [p.type],
     unitId: p.unitId, unitName: unitName(p.unitId),
     phoneMasked: maskPhone(p.phone), externalRef: p.externalRef || null, smsOk: p.smsOk,
+    whatsappOk: p.whatsappOk, emailOk: p.emailOk ?? true,
     source: p.source, active: p.active, updatedAt: p.updatedAt,
   };
 }

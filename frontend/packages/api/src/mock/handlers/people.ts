@@ -35,7 +35,7 @@ function filter(sp: URLSearchParams): MockPerson[] {
 
 function detail(p: MockPerson): PersonDetail {
   return {
-    ...listItem(p), email: p.email, whatsappOk: p.whatsappOk, emailOk: p.emailOk ?? true,
+    ...listItem(p), email: p.email,
     groupIds: groups.filter((g) => g.kind === 'static' && g.memberIds.includes(p.id)).map((g) => g.id),
     version: String(p.version), locked: isLocked(p),
   };

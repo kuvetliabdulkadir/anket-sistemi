@@ -18,7 +18,7 @@ const EMPTY: PersonBody = { type: 'employee', firstName: '', lastName: '', phone
 
 const toBody = (p: PersonDetail): PersonBody => ({
   type: p.type, roles: p.roles, firstName: p.firstName, lastName: p.lastName, phone: '', email: p.email ?? '', externalRef: p.externalRef ?? '',
-  unitId: p.unitId, smsOk: p.smsOk, whatsappOk: p.whatsappOk, emailOk: p.emailOk ?? true, groupIds: p.groupIds, version: p.version,
+  unitId: p.unitId, smsOk: p.smsOk, whatsappOk: p.whatsappOk, emailOk: p.emailOk, groupIds: p.groupIds, version: p.version,
 });
 
 interface Props {

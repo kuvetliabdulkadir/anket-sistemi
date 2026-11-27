@@ -33,6 +33,9 @@ export interface PersonListItem {
   /** Sicil no / cari kod. */
   externalRef: string | null;
   smsOk: boolean;
+  whatsappOk: boolean;
+  /** E-postayla anket daveti alabilir mi (053; "abonelikten çık" kapatır). */
+  emailOk: boolean;
   source: PersonSource;
   active: boolean;
   updatedAt: string;
@@ -108,9 +111,6 @@ export interface BulkResult {
 /** Kişi çekmecesi. */
 export interface PersonDetail extends PersonListItem {
   email: string | null;
-  whatsappOk: boolean;
-  /** E-postayla anket daveti alabilir mi (053; "abonelikten çık" kapatır). */
-  emailOk: boolean;
   /** Kişinin üye olduğu statik gruplar. */
   groupIds: string[];
   /** Aynı anda düzenleme kontrolü (updated_at). */

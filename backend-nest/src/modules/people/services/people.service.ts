@@ -659,6 +659,8 @@ export class PeopleService {
       phoneMasked: p.phone_last4 ? `•••• ${p.phone_last4}` : null,
       externalRef: p.external_ref,
       smsOk: p.sms_ok,
+      whatsappOk: p.wa_ok,
+      emailOk: p.email_ok,
       source: p.source,
       active: p.status === 'active',
       updatedAt: p.updated_at.toISOString(),
@@ -669,8 +671,6 @@ export class PeopleService {
     return {
       ...this.item(p),
       email: this.crypto.decryptEmail(p.email_enc),
-      whatsappOk: p.wa_ok,
-      emailOk: p.email_ok,
       groupIds,
       // Sürüm damgası updated_at: ayrı bir sayaç kolonu tutmaya gerek yok.
       version: p.updated_at.toISOString(),
