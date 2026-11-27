@@ -66,6 +66,8 @@ export interface ManagerFilter {
   status?: 'active' | 'pending' | 'inactive' | 'all';
   packageId?: string;
   parentId?: string;
+  /** 'off': 2FA kurmamış (onaylı TOTP yok) */
+  twoFactor?: 'off';
 }
 
 @Injectable()
@@ -98,6 +100,11 @@ export class ManagersRepository {
       else parcalar.push(sql`u.password IS NOT NULL AND u.status = 'active'`);
     }
     if (filter.parentId) parcalar.push(sql`u.parent_id = ${filter.parentId}::bigint`);
+    if (filter.twoFactor === 'off') {
+      parcalar.push(sql`NOT EXISTS (
+        SELECT 1 FROM iam.user_totp t WHERE t.user_id = u.id AND t.confirmed_at IS NOT NULL
+      )`);
+    }
     if (filter.packageId) {
       parcalar.push(sql`EXISTS (
         SELECT 1 FROM iam.role_assignments ra

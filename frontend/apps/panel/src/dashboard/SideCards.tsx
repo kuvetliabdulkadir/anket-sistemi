@@ -1,6 +1,6 @@
 // Genel Bakış'ın küçük kartları: Yaklaşan, Otomatik gönderimler, Sistem (yalnız admin).
 import { Link } from 'react-router';
-import { CalendarClock, CircleAlert, Hourglass, TriangleAlert } from 'lucide-react';
+import { CalendarClock, ChevronRight, CircleAlert, Hourglass, TriangleAlert } from 'lucide-react';
 import type { ChannelHealth, SchedulerHealth } from '@anket/api';
 import { formatDateTime, useTranslation } from '@anket/i18n';
 import { Badge } from '@anket/ui';
@@ -68,6 +68,13 @@ type Ton = 'success' | 'neutral' | 'info' | 'warning' | 'error';
 const KANAL_TON: Record<ChannelHealth['state'], Ton> = { connected: 'success', test: 'neutral', env: 'info', off: 'neutral', none: 'warning' };
 // Kapalı zamanlayıcıda planlı gönderim başlamaz, SMS gitmez: kırmızı
 const TUR_TON: Record<SchedulerHealth['state'], Ton> = { ok: 'success', waiting: 'info', late: 'error', error: 'error', off: 'error' };
+// Satıra tıklayınca ilgili ayar / liste
+const KANAL_ADRES: Record<ChannelHealth['channel'], string> = { sms: '/ayarlar/sms', whatsapp: '/ayarlar/whatsapp', email: '/ayarlar/e-posta' };
+
+/** Satır etiketi: bağlantı varsa bütün satır tıklanır (.dstats__go, CSS ile satıra yayılır). */
+function Etiket({ to, children }: { to?: string; children: string }) {
+  return <dt>{to ? <Link to={to} className="dstats__go">{children}<ChevronRight size={14} aria-hidden="true" /></Link> : children}</dt>;
+}
 
 /** Süper yönetici: SMS bakiyesi, kanal bağlantıları, zamanlayıcı, 2FA'sız ve yetki bekleyen yönetici. */
 export function SystemCard() {
@@ -84,7 +91,7 @@ export function SystemCard() {
       {data && (
         <dl className="dstats">
           <div>
-            <dt>{t('dash.system.sms')}</dt>
+            <Etiket to="/ayarlar/sms">{t('dash.system.sms')}</Etiket>
             <dd>
               {/* Sağlayıcı kesinleşene kadar bakiye bilinmiyor (Faz 4, K13) */}
               {data.smsBalance === null ? <span className="muted">{t('dash.system.smsUnknown')}</span> : t('dash.system.smsValue', { count: nf.format(data.smsBalance) })}
@@ -93,7 +100,7 @@ export function SystemCard() {
           </div>
           {data.channels.map((c) => (
             <div key={c.channel}>
-              <dt>{t(`dash.system.channel.${c.channel}`)}</dt>
+              <Etiket to={KANAL_ADRES[c.channel]}>{t(`dash.system.channel.${c.channel}`)}</Etiket>
               <dd>
                 <Badge tone={KANAL_TON[c.state]}>{t(`dash.system.state.${c.state}`)}</Badge>
                 {c.lastErrorCode && (
@@ -103,17 +110,17 @@ export function SystemCard() {
             </div>
           ))}
           <div>
-            <dt>{t('dash.system.scheduler')}</dt>
+            <Etiket>{t('dash.system.scheduler')}</Etiket>
             <dd title={data.scheduler.lastError ?? undefined}>
               <Badge tone={TUR_TON[data.scheduler.state]}>{t(`dash.system.sched.${data.scheduler.state}`)}</Badge>
               {data.scheduler.lastRunAt && <span className="muted small">{t('dash.system.lastRun', { date: formatDateTime(data.scheduler.lastRunAt) })}</span>}
             </dd>
           </div>
           <div>
-            <dt>{t('dash.system.no2fa')}</dt>
+            <Etiket to="/yoneticiler?iki-asama=yok">{t('dash.system.no2fa')}</Etiket>
             <dd>{nf.format(data.no2fa)}{data.no2fa > 0 && <TriangleAlert size={14} aria-hidden="true" className="dstats__warn" />}</dd>
           </div>
-          <div><dt>{t('dash.system.pending')}</dt><dd>{nf.format(data.pendingUsers)}</dd></div>
+          <div><Etiket to="/yoneticiler/bekleyen">{t('dash.system.pending')}</Etiket><dd>{nf.format(data.pendingUsers)}</dd></div>
         </dl>
       )}
     </DashCard>

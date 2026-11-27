@@ -742,6 +742,8 @@ a { text-decoration: none; }
 /* Süzgeç ve toplu işlem çubuğunda (eskiden <select> sınıfları) kap küçülüp kaybolmasın,
    kutu kabın yüksekliğini alsın. */
 .combo.fbar__select { min-width: 160px; }
+/* Süzgeç çubuğunda onay kutusu (ör. Yöneticiler → 2FA kurmamış) */
+.fbar__chk { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text-2); white-space: nowrap; cursor: pointer; }
 .combo.bulkbar__select { min-width: 140px; }
 .bulkbar__select .combo__input { height: 32px; }
 .color-pick {

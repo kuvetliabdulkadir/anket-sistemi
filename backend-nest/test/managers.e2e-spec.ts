@@ -323,6 +323,23 @@ describe('yönetici listesi ve detayı', () => {
     await sunucu.get('/api/managers').set('Cookie', oturum).expect(403);
   });
 
+  it('2FA süzgeci: doğrulama uygulamasını onaylamamış kullanıcılar (twoFactor=off)', async () => {
+    const oturum = await giris(ADMIN);
+    const idler = async () =>
+      ((await sunucu.get('/api/managers?twoFactor=off').set('Cookie', oturum).expect(200)).body.items as { id: string }[]).map((x) => x.id);
+    expect(await idler()).toContain(yoneticiId);
+    await pool.query(
+      `INSERT INTO iam.user_totp (user_id, secret_enc, confirmed_at) VALUES ($1, $2, now())`,
+      [yoneticiId, Buffer.from([0])],
+    );
+    try {
+      expect(await idler()).not.toContain(yoneticiId);
+    } finally {
+      await pool.query('DELETE FROM iam.user_totp WHERE user_id = $1', [yoneticiId]);
+    }
+    await sunucu.get('/api/managers?twoFactor=on').set('Cookie', oturum).expect(400);
+  });
+
   it('liste paketi, kapsamı ve durumu verir', async () => {
     const oturum = await giris(ADMIN);
     const paket = await sunucu.post('/api/role-packages').set('Cookie', oturum).send(govde()).expect(201);

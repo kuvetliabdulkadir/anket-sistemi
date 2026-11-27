@@ -50,6 +50,8 @@ export interface ManagerQuery {
   status?: ManagerStatus | 'all';
   packageId?: string;
   parentId?: string;
+  /** 'off': 2FA kurmamış (Pano → Sistem kartından gelinir) */
+  twoFactor?: 'off';
 }
 
 /**

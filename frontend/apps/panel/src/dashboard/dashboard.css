@@ -101,6 +101,15 @@
 .dstats dt { color: var(--text-2); font-size: 14px; }
 .dstats dd { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 600; }
 .dstats__warn { color: var(--warning); }
+/* Sistem kartı: tıklanır satır (bağlantı etikette, ::after ile bütün satırı kaplar) */
+.dstats > div { position: relative; border-radius: var(--radius-sm); }
+.dstats__go { display: inline-flex; align-items: center; gap: 2px; color: inherit; text-decoration: none; }
+.dstats__go::after { content: ''; position: absolute; inset: -4px -6px; border-radius: var(--radius-sm); }
+.dstats__go svg { opacity: 0.45; }
+.dstats > div:has(.dstats__go):hover { background: var(--row-hover); }
+.dstats > div:has(.dstats__go):hover .dstats__go { color: var(--text); }
+.dstats__go:focus-visible { outline: none; }
+.dstats__go:focus-visible::after { outline: 2px solid var(--primary); outline-offset: 0; }
 .dwaves { overflow-x: auto; }
 .table--compact th, .table--compact td { padding: 10px 8px; }
 .table .num { text-align: right; }

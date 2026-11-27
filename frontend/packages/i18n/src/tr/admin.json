@@ -410,6 +410,7 @@
       "tree": "Hiyerarşi"
     },
     "filter": {
+      "no2fa": "2FA kurmamış",
       "label": "Yönetici süzgeçleri",
       "search": "Ara",
       "searchPh": "Ad veya e-posta",

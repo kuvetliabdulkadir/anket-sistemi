@@ -43,4 +43,9 @@ export class ManagerQueryDto {
   @IsOptional()
   @IsString()
   parentId?: string;
+
+  /** 'off': doğrulama uygulamasını (2FA) onaylamamış kullanıcılar (Pano → Sistem kartı) */
+  @IsOptional()
+  @IsIn(['off'])
+  twoFactor?: 'off';
 }

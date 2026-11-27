@@ -46,6 +46,7 @@ export function ManagersPage() {
     status: (sp.get('durum') as ManagerQuery['status']) ?? 'active',
     packageId: sp.get('paket') ?? undefined,
     parentId: sp.get('ust') ?? undefined,
+    twoFactor: sp.get('iki-asama') === 'yok' ? 'off' : undefined,
   };
   const { data, isLoading, isError, refetch } = useManagers(query);
   const actions = useManagerActions(me?.id ?? '');
@@ -55,7 +56,7 @@ export function ManagersPage() {
 
   const set = (k: string, v?: string) => setSp((prev) => { const n = new URLSearchParams(prev); if (v) n.set(k, v); else n.delete(k); return n; }, { replace: true });
   useEffect(() => { if ((term || undefined) !== query.q) set('q', term || undefined); }, [term]);
-  const filtered = !!(query.q || query.packageId || query.parentId || query.status !== 'active');
+  const filtered = !!(query.q || query.packageId || query.parentId || query.twoFactor || query.status !== 'active');
   const clear = () => { setQ(''); setSp(tree ? { gorunum: 'agac' } : {}, { replace: true }); };
   const items = data?.items ?? [];
   const f = (k: string) => t(`mgr.filter.${k}`);
@@ -99,6 +100,10 @@ export function ManagersPage() {
           noMatch={t('mgr.gen.parentNoMatch')}
           options={all.filter((m) => all.some((c) => c.parentId === m.id)).map((m) => ({ value: m.id, label: m.name }))}
           onChange={(v) => set('ust', v || undefined)} />
+        <label className="fbar__chk">
+          <input type="checkbox" checked={!!query.twoFactor} onChange={(e) => set('iki-asama', e.target.checked ? 'yok' : undefined)} />
+          {f('no2fa')}
+        </label>
         {filtered && <Button variant="ghost" size="sm" onClick={clear}>{f('clear')}</Button>}
       </div>}
 

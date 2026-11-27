@@ -8,6 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { ortamSmtp } from '../../mail/services/mail-drivers.js';
 import type { Kanal } from '../../messaging/repositories/channel-account.repository.js';
 import { ChannelAccountService } from '../../messaging/services/channel-account.service.js';
+import { SmsDriverBuilder } from '../../messaging/services/sms-driver.builder.js';
 import { WhatsappSwitchService } from '../../messaging/services/whatsapp-switch.service.js';
 import { SchedulerService } from '../../scheduler/services/scheduler.service.js';
 import { ApiError } from '../../../common/http/api-error.js';
@@ -57,6 +58,7 @@ export class DashboardService {
     private readonly whatsapp: WhatsappSwitchService,
     private readonly zamanlayici: SchedulerService,
     private readonly cfg: ConfigService,
+    private readonly smsKurucu: SmsDriverBuilder,
   ) {}
 
   private async bakan(user: SessionUser): Promise<Bakan> {
@@ -276,11 +278,14 @@ export class DashboardService {
     });
     const gercek = (h: typeof sms, saglayici: string) =>
       h ? (h.provider === saglayici ? 'connected' : 'test') : 'none';
+    // Ayarlar'da hesap yoksa SMS .env yedeğiyle (SMS_PROVIDER) çalışır; bakiye de oradan okunur
     const smsDurum = sms
       ? sms.provider === 'log'
         ? 'test'
         : 'connected'
-      : 'none';
+      : this.smsKurucu.ortamHesabi().provider !== 'log'
+        ? 'env'
+        : 'none';
     const postaDurum = posta
       ? gercek(posta, 'smtp')
       : ortamSmtp((k) => this.cfg.get<string>(k))
