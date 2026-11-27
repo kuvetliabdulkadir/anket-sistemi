@@ -9,12 +9,14 @@ import { MessagingModule } from '../messaging/messaging.module.js';
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
 import { ReportsModule } from '../reports/reports.module.js';
+import { SchedulerModule } from '../scheduler/scheduler.module.js';
 import { DashboardController } from './controllers/dashboard.controller.js';
 import { DashboardRepository } from './repositories/dashboard.repository.js';
 import { DashboardService } from './services/dashboard.service.js';
 
 @Module({
-  imports: [AuthModule, ReportsModule, MessagingModule], // oturum + izin/kapsam; rapor listesi (kilit hesabı)
+  // oturum + izin/kapsam; rapor listesi (kilit hesabı); kanal hesapları; zamanlayıcı durumu (Sistem kartı)
+  imports: [AuthModule, ReportsModule, MessagingModule, SchedulerModule],
   controllers: [DashboardController],
   providers: [DashboardRepository, DashboardService],
 })

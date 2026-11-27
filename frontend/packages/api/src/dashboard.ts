@@ -89,6 +89,26 @@ export interface SystemStatus {
   smsBalance: number | null;
   smsLow: boolean;
   pendingUsers: number;
+  /** Parolası olan, etkin ama 2FA kurmamış yönetici sayısı */
+  no2fa: number;
+  /** SMS / WhatsApp / E-posta sırasıyla */
+  channels: ChannelHealth[];
+  scheduler: SchedulerHealth;
+}
+
+/** connected: gerçek sağlayıcı · test: deneme sürücüsü · env: e-posta .env yedeği · off: WhatsApp kapalı · none: hesap yok */
+export interface ChannelHealth {
+  channel: 'sms' | 'whatsapp' | 'email';
+  state: 'connected' | 'test' | 'env' | 'off' | 'none';
+  lastSuccessAt: string | null;
+  lastErrorCode: string | null;
+}
+
+/** Zamanlayıcı (dakikada bir tur): ok · late (5 dk'dan uzun tur yok) · error (son tur hatalı) · off · waiting (ilk tur bekleniyor) */
+export interface SchedulerHealth {
+  state: 'ok' | 'late' | 'error' | 'off' | 'waiting';
+  lastRunAt: string | null;
+  lastError: string | null;
 }
 
 /** Tek ankette eğilim için seçenek: kilitli anket listede görünür ama seçilemez */

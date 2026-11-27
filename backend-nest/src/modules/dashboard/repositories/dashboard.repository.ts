@@ -224,6 +224,17 @@ export class DashboardRepository {
   }
 
   /** Davet edilmiş, bağlantıyı henüz kullanmamış kullanıcılar (yöneticiler ekranındaki "bekleyen"). */
+  /** Parolasını belirlemiş, etkin ama doğrulama uygulamasını (2FA) onaylamamış kullanıcı sayısı. */
+  async ikiAsamasiz(tenantId: string): Promise<number> {
+    const { rows } = await sql<{ n: number }>`
+      SELECT count(*)::int AS n FROM iam.users u
+       WHERE u.tenant_id = ${tenantId}::bigint AND u.status = 'active' AND u.password IS NOT NULL
+         AND NOT EXISTS (
+           SELECT 1 FROM iam.user_totp t WHERE t.user_id = u.id AND t.confirmed_at IS NOT NULL)
+    `.execute(this.db);
+    return rows[0]?.n ?? 0;
+  }
+
   async bekleyenKullanici(tenantId: string): Promise<number> {
     const { rows } = await sql<{ n: number }>`
       SELECT count(*)::int AS n FROM iam.users

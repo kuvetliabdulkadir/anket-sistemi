@@ -4,6 +4,12 @@
 //   - takip bekleyen müşteri: kendi kurallarındaki "yeni" takip satırları (4.11)
 // Kapsam raporlarla aynı (K8): rapor görme izni yoksa yalnız kendi anketleri.
 import { HttpStatus, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { ortamSmtp } from '../../mail/services/mail-drivers.js';
+import type { Kanal } from '../../messaging/repositories/channel-account.repository.js';
+import { ChannelAccountService } from '../../messaging/services/channel-account.service.js';
+import { WhatsappSwitchService } from '../../messaging/services/whatsapp-switch.service.js';
+import { SchedulerService } from '../../scheduler/services/scheduler.service.js';
 import { ApiError } from '../../../common/http/api-error.js';
 import type { Scope } from '../../auth/lib/scope.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
@@ -47,6 +53,10 @@ export class DashboardService {
     private readonly repo: DashboardRepository,
     private readonly raporlar: ReportListRepository,
     private readonly bakiye: SmsBalanceService,
+    private readonly hesaplar: ChannelAccountService,
+    private readonly whatsapp: WhatsappSwitchService,
+    private readonly zamanlayici: SchedulerService,
+    private readonly cfg: ConfigService,
   ) {}
 
   private async bakan(user: SessionUser): Promise<Bakan> {
@@ -226,14 +236,60 @@ export class DashboardService {
   async system(user: SessionUser) {
     if (!user.isSuperAdmin)
       throw new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN');
-    const [b, pendingUsers] = await Promise.all([
+    const [b, pendingUsers, no2fa, channels] = await Promise.all([
       this.bakiye.oku(user.tenantId),
       this.repo.bekleyenKullanici(user.tenantId),
+      this.repo.ikiAsamasiz(user.tenantId),
+      this.kanallar(user.tenantId),
     ]);
     return {
       smsBalance: b.balance,
       smsLow: SmsBalanceService.dusuk(b),
       pendingUsers,
+      no2fa,
+      channels,
+      scheduler: this.zamanlayici.durum(),
     };
+  }
+
+  /**
+   * Kanal durumu (Sistem kartı). connected: gerçek sağlayıcı · test: deneme sürücüsü (gerçekte
+   * gitmez) · env: e-posta .env yedeğinden · off: WhatsApp kapalı · none: hesap yok.
+   * Gizli değer okunmaz; yalnız son başarı zamanı ve son hata kodu.
+   */
+  private async kanallar(tenantId: string) {
+    const [sms, wa, posta, waAcik] = await Promise.all([
+      this.hesaplar.gorunumu(tenantId, 'sms'),
+      this.hesaplar.gorunumu(tenantId, 'whatsapp'),
+      this.hesaplar.gorunumu(tenantId, 'email'),
+      this.whatsapp.acikMi(tenantId),
+    ]);
+    const satir = (
+      channel: Kanal,
+      h: typeof sms,
+      state: 'connected' | 'test' | 'env' | 'off' | 'none',
+    ) => ({
+      channel,
+      state,
+      lastSuccessAt: h?.lastSuccessAt ?? null,
+      lastErrorCode: h?.lastErrorCode ?? null,
+    });
+    const gercek = (h: typeof sms, saglayici: string) =>
+      h ? (h.provider === saglayici ? 'connected' : 'test') : 'none';
+    const smsDurum = sms
+      ? sms.provider === 'log'
+        ? 'test'
+        : 'connected'
+      : 'none';
+    const postaDurum = posta
+      ? gercek(posta, 'smtp')
+      : ortamSmtp((k) => this.cfg.get<string>(k))
+        ? 'env'
+        : 'none';
+    return [
+      satir('sms', sms, smsDurum),
+      satir('whatsapp', wa, waAcik ? gercek(wa, 'meta') : 'off'),
+      satir('email', posta, postaDurum),
+    ];
   }
 }

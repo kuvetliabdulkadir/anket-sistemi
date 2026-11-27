@@ -100,6 +100,7 @@
 .dstats > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .dstats dt { color: var(--text-2); font-size: 14px; }
 .dstats dd { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 600; }
+.dstats__warn { color: var(--warning); }
 .dwaves { overflow-x: auto; }
 .table--compact th, .table--compact td { padding: 10px 8px; }
 .table .num { text-align: right; }

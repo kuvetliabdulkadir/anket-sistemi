@@ -1,6 +1,7 @@
 // Genel Bakış'ın küçük kartları: Yaklaşan, Otomatik gönderimler, Sistem (yalnız admin).
 import { Link } from 'react-router';
-import { CalendarClock, Hourglass, TriangleAlert } from 'lucide-react';
+import { CalendarClock, CircleAlert, Hourglass, TriangleAlert } from 'lucide-react';
+import type { ChannelHealth, SchedulerHealth } from '@anket/api';
 import { formatDateTime, useTranslation } from '@anket/i18n';
 import { Badge } from '@anket/ui';
 import { DashCard } from './DashCard';
@@ -63,6 +64,12 @@ export function AutomationCard() {
   );
 }
 
+type Ton = 'success' | 'neutral' | 'info' | 'warning' | 'error';
+const KANAL_TON: Record<ChannelHealth['state'], Ton> = { connected: 'success', test: 'neutral', env: 'info', off: 'neutral', none: 'warning' };
+// Kapalı zamanlayıcıda planlı gönderim başlamaz, SMS gitmez: kırmızı
+const TUR_TON: Record<SchedulerHealth['state'], Ton> = { ok: 'success', waiting: 'info', late: 'error', error: 'error', off: 'error' };
+
+/** Süper yönetici: SMS bakiyesi, kanal bağlantıları, zamanlayıcı, 2FA'sız ve yetki bekleyen yönetici. */
 export function SystemCard() {
   const { t } = useTranslation('panel');
   const { data, isLoading, isError, refetch } = useSystem(true);
@@ -83,6 +90,28 @@ export function SystemCard() {
               {data.smsBalance === null ? <span className="muted">{t('dash.system.smsUnknown')}</span> : t('dash.system.smsValue', { count: nf.format(data.smsBalance) })}
               {data.smsLow && <Badge tone="warning"><TriangleAlert size={12} aria-hidden="true" />{t('dash.system.smsLow')}</Badge>}
             </dd>
+          </div>
+          {data.channels.map((c) => (
+            <div key={c.channel}>
+              <dt>{t(`dash.system.channel.${c.channel}`)}</dt>
+              <dd>
+                <Badge tone={KANAL_TON[c.state]}>{t(`dash.system.state.${c.state}`)}</Badge>
+                {c.lastErrorCode && (
+                  <span title={c.lastErrorCode}><Badge tone="error"><CircleAlert size={12} aria-hidden="true" />{t('dash.system.lastError')}</Badge></span>
+                )}
+              </dd>
+            </div>
+          ))}
+          <div>
+            <dt>{t('dash.system.scheduler')}</dt>
+            <dd title={data.scheduler.lastError ?? undefined}>
+              <Badge tone={TUR_TON[data.scheduler.state]}>{t(`dash.system.sched.${data.scheduler.state}`)}</Badge>
+              {data.scheduler.lastRunAt && <span className="muted small">{t('dash.system.lastRun', { date: formatDateTime(data.scheduler.lastRunAt) })}</span>}
+            </dd>
+          </div>
+          <div>
+            <dt>{t('dash.system.no2fa')}</dt>
+            <dd>{nf.format(data.no2fa)}{data.no2fa > 0 && <TriangleAlert size={14} aria-hidden="true" className="dstats__warn" />}</dd>
           </div>
           <div><dt>{t('dash.system.pending')}</dt><dd>{nf.format(data.pendingUsers)}</dd></div>
         </dl>

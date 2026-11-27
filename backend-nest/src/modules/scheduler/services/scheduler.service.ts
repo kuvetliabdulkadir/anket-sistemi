@@ -28,6 +28,16 @@ import { SchedulerRepository } from '../repositories/scheduler.repository.js';
 
 /** Tur aralığı. */
 const ARALIK_MS = 60_000;
+/** Son turdan bu kadar zaman geçtiyse pano "gecikti" der (5 tur kaçmış). */
+const GECIKME_MS = 5 * ARALIK_MS;
+
+/** Pano → Sistem kartı: zamanlayıcı çalışıyor mu (bellekte; süreç yeniden başlayınca sıfırlanır). */
+export interface ZamanlayiciDurumu {
+  state: 'ok' | 'late' | 'error' | 'off' | 'waiting';
+  lastRunAt: string | null;
+  /** son tur hata verdiyse kısa mesaj */
+  lastError: string | null;
+}
 
 export interface TurOzeti {
   started: number;
@@ -57,6 +67,8 @@ export class SchedulerService
   private readonly log = new Logger('Zamanlayici');
   private zamanlayici?: NodeJS.Timeout;
   private calisiyor = false;
+  /** son arka plan turu (zaman + hata); pano okur */
+  private son: { at: Date; hata: string | null } | null = null;
 
   constructor(
     private readonly repo: SchedulerRepository,
@@ -104,6 +116,17 @@ export class SchedulerService
     this.kick();
   }
 
+  /** Pano için durum: kapalı / ilk tur bekleniyor / son tur hatalı / gecikti / çalışıyor. */
+  durum(simdi = new Date()): ZamanlayiciDurumu {
+    const lastRunAt = this.son?.at.toISOString() ?? null;
+    const lastError = this.son?.hata ?? null;
+    if (!this.zamanlayici) return { state: 'off', lastRunAt, lastError };
+    if (!this.son) return { state: 'waiting', lastRunAt, lastError };
+    if (simdi.getTime() - this.son.at.getTime() > GECIKME_MS)
+      return { state: 'late', lastRunAt, lastError };
+    return { state: lastError ? 'error' : 'ok', lastRunAt, lastError };
+  }
+
   onApplicationShutdown(): void {
     if (this.zamanlayici) clearInterval(this.zamanlayici);
   }
@@ -130,8 +153,10 @@ export class SchedulerService
           `başlayan ${o.started}, biten ${o.closed}, rapora açılan ${o.released}, hatırlatma ${o.reminders}, SMS ${o.sent} (başarısız ${o.failed}), iletildi ${o.delivered} (iletilemedi ${o.undelivered}), aksiyon postası ${o.actionMails}, tekrarlama dönemi ${o.periods}`,
         );
       }
+      this.son = { at: new Date(), hata: null };
     } catch (e) {
       this.log.error(`Tur hatası: ${(e as Error).message}`);
+      this.son = { at: new Date(), hata: (e as Error).message.slice(0, 200) };
     } finally {
       this.calisiyor = false;
     }

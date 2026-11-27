@@ -480,5 +480,22 @@ describe('Genel Bakış (4.10)', () => {
     const s = await govde(YONETICI, 'system');
     expect(s).toMatchObject({ smsBalance: null, smsLow: false });
     expect(s.pendingUsers).toBeGreaterThanOrEqual(1);
+    // Kanal durumu: üç kanal sırayla; gizli değer yok
+    expect(s.channels.map((c: { channel: string }) => c.channel)).toEqual([
+      'sms',
+      'whatsapp',
+      'email',
+    ]);
+    for (const c of s.channels)
+      expect(Object.keys(c).sort()).toEqual([
+        'channel',
+        'lastErrorCode',
+        'lastSuccessAt',
+        'state',
+      ]);
+    // Testte zamanlayıcı kendiliğinden başlamaz
+    expect(s.scheduler).toMatchObject({ state: 'off', lastRunAt: null });
+    // Parolası olan, 2FA kurmamış yönetici (bu testin yöneticisi) sayılır
+    expect(s.no2fa).toBeGreaterThanOrEqual(1);
   });
 });

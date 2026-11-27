@@ -119,6 +119,14 @@ export const dashboardHandlers = [
   http.get('/api/dashboard/system', async () => {
     if (!currentUser().isAdmin) return forbidden();
     await delay(250);
-    return HttpResponse.json({ smsBalance: 1250, smsLow: true, pendingUsers: 2 });
+    return HttpResponse.json({
+      smsBalance: 1250, smsLow: true, pendingUsers: 2, no2fa: 1,
+      channels: [
+        { channel: 'sms', state: 'connected', lastSuccessAt: new Date(Date.now() - 3600_000).toISOString(), lastErrorCode: null },
+        { channel: 'whatsapp', state: 'off', lastSuccessAt: null, lastErrorCode: null },
+        { channel: 'email', state: 'env', lastSuccessAt: null, lastErrorCode: null },
+      ],
+      scheduler: { state: 'ok', lastRunAt: new Date(Date.now() - 40_000).toISOString(), lastError: null },
+    });
   }),
 ];
