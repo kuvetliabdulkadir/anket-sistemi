@@ -554,6 +554,23 @@ describe('eylemler', () => {
     await al(`/${id}`).expect(404);
   });
 
+  it('planlarken sihirbaz durumu gönderilmişse iptal edilen taslak onunla tam açılır', async () => {
+    const durum = {
+      surveyId: anketId,
+      name: 'E2E Dalga',
+      step: 4,
+      smsText: 'Merhaba',
+    };
+    const id = await ac({
+      startAt: gelecek(1),
+      endAt: gelecek(5),
+      wizardState: durum,
+    });
+    await yap(`/${id}/cancel`).expect(204);
+    expect((await al(`/drafts/${id}`).expect(200)).body.state).toEqual(durum);
+    await sunucu.delete(`/api/waves/${id}`).set('Cookie', oturum).expect(204);
+  });
+
   it('taslak olmayan silinemez; başkasının gönderiminde eylem 404', async () => {
     const id = await ac();
     expect(

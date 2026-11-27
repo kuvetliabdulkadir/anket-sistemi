@@ -1,4 +1,5 @@
-// Gönderim detayının eylemleri: Durdur (onaylı), Süreyi uzat, Şimdi hatırlat (yalnız isimli), Planı iptal et.
+// Gönderim detayının eylemleri: Durdur (onaylı), Süreyi uzat, Şimdi hatırlat (yalnız isimli), Düzenle ve Planı iptal et
+// (ikisi de planlıyı taslağa çevirip sihirbazı açar; Düzenle bunu açıkça söyler).
 // Hangi eylemin görüneceği duruma göre belirlenir; sunucu da aynı kuralları uygular (yanlış durumda 409).
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -10,7 +11,7 @@ import { qk } from '../../surveys/queries';
 import { useToast } from '../../toast';
 import { wqk } from '../queries';
 
-type Dialog = 'stop' | 'extend' | 'remind' | 'cancel' | null;
+type Dialog = 'stop' | 'extend' | 'remind' | 'cancel' | 'edit' | null;
 
 export function useWaveActions(w: WaveDetail | undefined) {
   const { t } = useTranslation('panel');
@@ -51,6 +52,7 @@ export function useWaveActions(w: WaveDetail | undefined) {
     extend: running,
     remind: running && w?.privacy === 'named',
     cancel: w?.status === 'scheduled',
+    edit: w?.status === 'scheduled',
   };
 
   const dialogs = w && (
@@ -61,6 +63,8 @@ export function useWaveActions(w: WaveDetail | undefined) {
         busy={remind.isPending} onOk={() => remind.mutate()} onClose={() => setDialog(null)} />
       <ConfirmDialog open={dialog === 'cancel'} title={t('wave.confirm.cancelTitle')} text={t('wave.confirm.cancelText')} okLabel={t('wave.actions.cancel')}
         danger busy={cancel.isPending} onOk={() => cancel.mutate()} onClose={() => setDialog(null)} />
+      <ConfirmDialog open={dialog === 'edit'} title={t('wave.confirm.editTitle')} text={t('wave.confirm.editText')} okLabel={t('wave.confirm.editOk')}
+        busy={cancel.isPending} onOk={() => cancel.mutate()} onClose={() => setDialog(null)} />
       <ExtendDialog open={dialog === 'extend'} current={w.endAt} busy={extend.isPending} canNotify={w.privacy === 'named'} onOk={(iso, notify) => extend.mutate({ endAt: iso, notify })} onClose={() => setDialog(null)} />
     </>
   );

@@ -1182,6 +1182,7 @@
     },
     "toast": {
       "draftSaved": "Taslak kaydedildi.",
+      "autoSaved": "Yarım kalan gönderim taslak olarak kaydedildi. Gönderimler listesinden devam edebilirsiniz.",
       "testSent": "Test mesajı sonu {last4} olan telefonunuza gönderildi. Sonuçlara karışmaz.",
       "queued": "Gönderim sıraya alındı.",
       "scheduled": "Gönderim planlandı.",
@@ -1211,6 +1212,7 @@
       "stop": "Durdur",
       "extend": "Süreyi uzat",
       "remind": "Şimdi hatırlat",
+      "edit": "Düzenle",
       "cancel": "Planı iptal et"
     },
     "confirm": {
@@ -1219,7 +1221,10 @@
       "remindTitle": "Hatırlatma gönderilsin mi?",
       "remindText": "Yalnız henüz doldurmayan ve mesajı iletilmiş kişilere ek bir hatırlatma gider.",
       "cancelTitle": "Planlı gönderim iptal edilsin mi?",
-      "cancelText": "Gönderim taslağa döner; sihirbazda düzenleyip yeniden planlayabilirsiniz."
+      "cancelText": "Gönderim taslağa döner; sihirbazda düzenleyip yeniden planlayabilirsiniz.",
+      "editTitle": "Planlı gönderim düzenlensin mi?",
+      "editText": "Düzenlemek için plan durdurulur ve gönderim taslağa döner; sihirbaz kaldığınız seçimlerle açılır. Bitirince yeniden planlamanız gerekir.",
+      "editOk": "Düzenle"
     },
     "toast": {
       "stopped": "Gönderim durduruldu.",

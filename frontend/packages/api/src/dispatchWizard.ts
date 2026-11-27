@@ -102,6 +102,8 @@ export interface WaveBody {
   draftId?: string; // taslaktan başlatılıyorsa taslak silinir
   /** Tekrarla (Faz 6): gönderim yerine tekrarlama tanımı açılır */
   recurrence?: RecurrenceBody | null;
+  /** Sihirbaz durumu: planlı gönderim iptal edilip taslağa dönünce sihirbaz tam dolu açılır */
+  wizardState?: unknown;
 }
 
 export const wizardApi = {

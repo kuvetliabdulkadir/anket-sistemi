@@ -307,6 +307,8 @@ export class WizardService {
       reminder: h.hatirlatma ? { ...h.hatirlatma, templateId: h.sablon } : null,
       personIds: h.ulasilan,
       recurrence: v.recurrence,
+      // Tekrarlamanın dönemleri sihirbazdan açılmaz: durum saklanmaz
+      wizardState: v.recurrence ? null : (b.wizardState ?? null),
     });
   }
 
@@ -321,6 +323,8 @@ export class WizardService {
       zaman = z;
     });
     if (b.recurrence) return this.tekrarlamaAc(user, b, h, zaman, ip);
+    if (b.wizardState && JSON.stringify(b.wizardState).length > 200_000)
+      throw hatalar.validation({ wizardState: 'tooLarge' });
 
     const ad = b.name.trim() || h.anket.title;
     const hemen = !b.startAt;

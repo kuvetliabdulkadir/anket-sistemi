@@ -1,5 +1,7 @@
 // Gönderim sihirbazı (tasarım 7.4.2, "/gonderimler/yeni?anket=…" veya "?taslak=…"):
 // ① Anket ② Hedef kitle ③ Kanal ④ Zamanlama ⑤ Özet. Sağda canlı seçim özeti.
+// Yarıda bırakma: değişiklik varken uygulama içinde başka sayfaya geçilirse gönderim kendiliğinden
+// taslak olarak kaydedilir (27 Kasım; tarayıcı uyarısı kullanılmaz). Başlatınca/planlayınca kaydedilmez.
 //
 // Dosya haritası (dispatches/wizard/):
 //   WizardPage.tsx      bu sayfa: durum, adım geçişi, taslak kaydı, başlatma onayı
@@ -8,7 +10,7 @@
 //   StepSurvey / StepAudience (+ audience/) / StepChannel (+ SmsComposer) / StepSchedule / StepReview
 //   UnreachableModal.tsx  ulaşılamayacak kişiler listesi    LaunchDialog.tsx  başlatma onayı
 //   wizard.css
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { wizardApi, type Me } from '@anket/api';
@@ -57,8 +59,23 @@ export function WizardPage({ me }: { me: Me }) {
     const sv = meta.data.surveys.find((x) => x.id === (stored?.surveyId ?? sp.get('anket')));
     const init = stored ? { ...base, ...stored, ack: false } : sv ? applySurvey(base, sv) : base;
     setS(init);
+    kayitli.current = JSON.stringify(init);
     if (stored?.surveyId) setReached(STEPS.length - 1);
   }, [meta.data, draft.data, draft.isError]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Çıkışta kendiliğinden taslak: son durum ref'te tutulur, sayfa kapanınca (unmount) bakılır
+  const kayitli = useRef<string | null>(null); // en son kaydedilen / açılıştaki durum
+  const bitti = useRef(false); // başlatıldı / planlandı: taslak yazılmaz
+  const son = useRef({ s, draftId });
+  son.current = { s, draftId };
+  useEffect(() => () => {
+    const { s: d, draftId: id } = son.current;
+    if (bitti.current || !d?.surveyId || JSON.stringify(d) === kayitli.current) return;
+    wizardApi.saveDraft(d, id).then(
+      () => { toast(t('wizard.toast.autoSaved')); void qc.invalidateQueries({ queryKey: wqk.all }); },
+      () => undefined, // sessiz: kullanıcı zaten sayfadan çıktı
+    );
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const spec = useDebounced(s?.audience, 300);
   const channels = s?.channels ?? [];
@@ -67,6 +84,7 @@ export function WizardPage({ me }: { me: Me }) {
   const save = useMutation({
     mutationFn: () => wizardApi.saveDraft(s, draftId),
     onSuccess: ({ id }) => {
+      kayitli.current = JSON.stringify(s);
       toast(t('wizard.toast.draftSaved'));
       if (id !== draftId) setSp({ taslak: id }, { replace: true });
     },
@@ -162,7 +180,7 @@ export function WizardPage({ me }: { me: Me }) {
           test.mutate();
         }}
       />
-      {preview && <LaunchDialog open={launchOpen} s={s} meta={m} preview={preview} draftId={draftId} onClose={() => setLaunchOpen(false)} />}
+      {preview && <LaunchDialog open={launchOpen} s={s} meta={m} preview={preview} draftId={draftId} onLaunched={() => { bitti.current = true; }} onClose={() => setLaunchOpen(false)} />}
     </>
   );
 }

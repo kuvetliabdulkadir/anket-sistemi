@@ -57,6 +57,9 @@ export class WaveBodyDto {
   @ValidateNested()
   @Type(() => RecurrenceDto)
   recurrence?: RecurrenceDto | null;
+  /** Sihirbazın ekran durumu: planlı gönderim iptal edilip taslağa dönünce sihirbaz tam dolu açılsın.
+   *  Sunucu yorumlamaz, yalnız saklar (taslaktaki gibi en çok 200 KB). */
+  @IsOptional() @IsObject() wizardState?: Record<string, unknown>;
 }
 
 export class DraftBodyDto {

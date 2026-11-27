@@ -141,6 +141,7 @@ export function toBody(s: WizardState, draftId?: string): WaveBody {
     reminder: s.privacy === 'named' && s.reminder.enabled ? { everyDays: s.reminder.everyDays, maxCount: s.reminder.maxCount, templateId: s.reminder.templateId } : null,
     privacy: s.privacy, singleDevice: s.singleDevice, takeover: s.takeover, draftId,
     recurrence: recurrenceOf(s),
+    wizardState: s,
   };
 }
 

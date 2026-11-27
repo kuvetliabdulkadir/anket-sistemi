@@ -7,7 +7,7 @@
 //   FailedCard.tsx       başarısız mesajlar  PeopleCard.tsx  katılımcı / teslim listesi   RemindersCard.tsx
 //   detail.css
 import { Link, useParams } from 'react-router';
-import { ArrowLeft, BellRing, CalendarClock, CalendarPlus, OctagonX, XCircle } from 'lucide-react';
+import { ArrowLeft, BellRing, CalendarClock, CalendarPlus, OctagonX, Pencil, XCircle } from 'lucide-react';
 import { ApiError } from '@anket/api';
 import { formatDateTime, useTranslation } from '@anket/i18n';
 import { Button, EmptyState, ErrorState, PrivacyBadge, Skeleton } from '@anket/ui';
@@ -63,6 +63,7 @@ export function WaveDetailPage() {
           {c.remind && <Button variant="secondary" icon={BellRing} onClick={() => actions.open('remind')}>{t('wave.actions.remind')}</Button>}
           {c.extend && <Button variant="secondary" icon={CalendarPlus} onClick={() => actions.open('extend')}>{t('wave.actions.extend')}</Button>}
           {c.stop && <Button variant="ghost" icon={OctagonX} onClick={() => actions.open('stop')}>{t('wave.actions.stop')}</Button>}
+          {c.edit && <Button variant="secondary" icon={Pencil} onClick={() => actions.open('edit')}>{t('wave.actions.edit')}</Button>}
           {c.cancel && <Button variant="ghost" icon={XCircle} onClick={() => actions.open('cancel')}>{t('wave.actions.cancel')}</Button>}
         </div>
       </div>

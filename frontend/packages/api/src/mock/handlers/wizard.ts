@@ -128,7 +128,8 @@ export const wizardHandlers = [
       sendingSince: later ? null : Date.now(), stoppedAt: null,
       smsText: b.channels.includes('sms') ? b.smsText : null,
       reminder: b.privacy === 'named' && b.reminder ? { everyDays: b.reminder.everyDays, maxCount: b.reminder.maxCount } : null,
-      remindersSent: [], createdAt: now, updatedAt: now, draft: null,
+      // İptal edilince taslak sihirbazı bu durumla açar (sunucuyla aynı)
+      remindersSent: [], createdAt: now, updatedAt: now, draft: b.wizardState ?? null,
     });
     // Anket: hemen başlarsa aktif olur; planlıysa gönderim zamanı yazılır
     if (later) Object.assign(s, { scheduledAt: s.status === 'scheduled' ? new Date(start).toISOString() : s.scheduledAt });

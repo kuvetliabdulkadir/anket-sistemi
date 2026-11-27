@@ -19,12 +19,14 @@ interface Props {
   meta: WizardMeta;
   preview: AudiencePreview;
   draftId?: string;
+  /** Gönderim oluştu: sihirbaz çıkışta taslak yazmasın */
+  onLaunched?: () => void;
   onClose: () => void;
 }
 
 const KNOWN = ['AUDIENCE_BELOW_THRESHOLD', 'AUDIENCE_EMPTY', 'SURVEY_NOT_PUBLISHED', 'VALIDATION', 'FORBIDDEN'];
 
-export function LaunchDialog({ open, s, meta, preview, draftId, onClose }: Props) {
+export function LaunchDialog({ open, s, meta, preview, draftId, onLaunched, onClose }: Props) {
   const { t } = useTranslation('panel');
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -36,6 +38,7 @@ export function LaunchDialog({ open, s, meta, preview, draftId, onClose }: Props
   const create = useMutation({
     mutationFn: () => wizardApi.create(toBody(s, draftId), key.current),
     onSuccess: ({ id, skipped, recurrenceId }) => {
+      onLaunched?.();
       qc.invalidateQueries({ queryKey: wqk.all });
       qc.invalidateQueries({ queryKey: qk.surveys });
       qc.invalidateQueries({ queryKey: ['recurrences'] });
