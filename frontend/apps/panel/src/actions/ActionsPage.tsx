@@ -3,9 +3,9 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { ListChecks, Plus, Search, SearchX } from 'lucide-react';
-import type { Me } from '@anket/api';
+import { ApiError, type Me } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
-import { Button, EmptyState, ErrorState, Skeleton } from '@anket/ui';
+import { Button, EmptyState, ErrorState, ForbiddenState, Skeleton } from '@anket/ui';
 import { can } from '../auth';
 import { Select } from '../components/Select';
 import { UnitSelect } from '../components/UnitSelect';
@@ -28,7 +28,7 @@ export function ActionsPage({ me }: { me: Me }) {
   const location = useLocation();
   const wide = useMediaQuery('(min-width: 900px)');
   const p = useActionParams();
-  const { data, isLoading, isError, refetch } = useActionList(p.query);
+  const { data, isLoading, isError, error, refetch } = useActionList(p.query);
   const units = useUnitTree().data?.units ?? [];
   const [yeni, setYeni] = useState(false);
   const manage = can(me, 'action.manage');
@@ -76,6 +76,9 @@ export function ActionsPage({ me }: { me: Me }) {
 
       {isLoading ? (
         <div className="list-skeleton" aria-busy="true">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} height={56} />)}</div>
+      ) : error instanceof ApiError && error.status === 403 ? (
+        // Aksiyonlar Ayarlar'dan kapatıldıysa sunucu 403 döner
+        <ForbiddenState title={t('forbidden.title')} text={t('forbidden.text')} />
       ) : isError || !data ? (
         <ErrorState title={t('act.loadError')} action={<Button variant="secondary" onClick={() => refetch()}>{t('actions.retry', { ns: 'common' })}</Button>} />
       ) : items.length === 0 && !p.filtered ? (

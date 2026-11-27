@@ -13,12 +13,14 @@ export function useMe() {
   });
 }
 
-/** Kişinin bu yetkisi var mı (admin her şeyi yapabilir) */
+/** Ayarlardan kapatılabilen özelliğin izni (aksiyonlar): kapalıyken sunucu listeden düşürür. */
+const kapatilabilir = (p: Permission) => p.startsWith('action.');
+
+/** Kişinin bu yetkisi var mı (admin her şeyi yapabilir; kapatılabilen özellikte sunucu listesine bakılır) */
 export function can(me: Me | undefined, perm: Permission | Permission[]): boolean {
   if (!me) return false;
-  if (me.isAdmin) return true;
   const list = Array.isArray(perm) ? perm : [perm];
-  return list.some((p) => me.permissions.includes(p));
+  return list.some((p) => (me.isAdmin && !kapatilabilir(p)) || me.permissions.includes(p));
 }
 
 /** Herhangi bir yönetim yetkisi var mı (yoksa menü ve yönetim sayfaları görünmez) */
