@@ -1,5 +1,6 @@
 // E-posta gönderimi (Faz 5 / 5.7, K8): her posta kurumun Ayarlar → E-posta (SMTP) hesabıyla gider.
-// Hesap yoksa ya da "gönderme" seçiliyse sahte sürücü (geliştirmede LOG_RESET_LINKS ile günlüğe).
+// Hesap yoksa .env yedeği (SMTP_*); o da yoksa ya da "gönderme" seçiliyse sahte sürücü
+// (geliştirmede LOG_RESET_LINKS ile günlüğe).
 // SMS yönlendiricisiyle aynı düzen: kurulan sürücü 60 sn önbellekte, kaydedince hemen silinir.
 // GÜVENLİK: üretim dışında gerçek e-posta yalnız MAIL_ALLOWLIST'teki adreslere.
 import { Injectable } from '@nestjs/common';
@@ -10,6 +11,7 @@ import {
   FakeMailDriver,
   PostaIzinListesiDriver,
   SmtpMailDriver,
+  ortamSmtp,
   postaIzinListesi,
   smtpAyarlari,
 } from './mail-drivers.js';
@@ -29,8 +31,13 @@ export class MailDriverBuilder {
     } | null,
   ): MailDriver {
     const sahte = new FakeMailDriver();
-    if (!h || h.provider !== 'smtp') return sahte;
-    const gercek = new SmtpMailDriver(smtpAyarlari(h.settings), h.secret);
+    // Panelde hesap hiç yoksa .env yedeği; panelde "Gönderme" seçiliyse yedeğe düşülmez
+    const ortam = h ? null : ortamSmtp((k) => this.cfg.get<string>(k));
+    let gercek: SmtpMailDriver;
+    if (ortam) gercek = new SmtpMailDriver(ortam.ayar, ortam.parola);
+    else if (h && h.provider === 'smtp')
+      gercek = new SmtpMailDriver(smtpAyarlari(h.settings), h.secret);
+    else return sahte;
     if (process.env.NODE_ENV === 'production') return gercek;
     return new PostaIzinListesiDriver(
       gercek,

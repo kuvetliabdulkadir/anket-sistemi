@@ -21,7 +21,7 @@ function ProviderCard() {
   const f = useSettingForm<EmailForm>({
     queryKey: KEY,
     load: () => settingsApi.email().then((s) => ({ ...s, secret: '' })),
-    save: ({ secretSet: _s, secretLast4: _l, ...b }) => settingsApi.saveEmail(b).then((s) => ({ ...s, secret: '' })),
+    save: ({ secretSet: _s, secretLast4: _l, source: _k, ...b }) => settingsApi.saveEmail(b).then((s) => ({ ...s, secret: '' })),
     onSaved: () => setEditSecret(false),
   });
   const d = f.draft;
@@ -34,6 +34,8 @@ function ProviderCard() {
       form={{ ...f, reset: () => { f.reset(); setEditSecret(false); } }}>
       {d && (
         <div className="pform">
+          {/* .env yedeği kullanılıyor: parola sunucuda, panelden kaydedilirse panel ayarı geçerli olur */}
+          {d.source === 'env' && <Note>{t('set.email.envNote')}</Note>}
           <Field label={t('set.email.driver')} htmlFor="em-drv" error={err('driver')}>
             <Select id="em-drv" className="ui-input" value={d.driver} onChange={(e) => f.set({ driver: e.target.value as EmailSettings['driver'] })}>
               <option value="smtp">{t('set.email.driverSmtp')}</option>

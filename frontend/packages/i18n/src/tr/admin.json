@@ -770,6 +770,7 @@
       "driverSmtp": "SMTP ile gönder",
       "driverLog": "Gönderme (yalnız günlüğe yaz)",
       "logNote": "E-posta gönderilmez. Parola bağlantısını kullanıcıya başka yoldan iletmeniz gerekir.",
+      "envNote": "Şu an sunucu ayar dosyasındaki (.env) e-posta hesabı kullanılıyor. Parolası burada görünmez. Buradan kaydederseniz bu ekrandaki ayar geçerli olur; parolayı da girmeniz gerekir.",
       "host": "Sunucu",
       "port": "Port",
       "security": "Bağlantı güvenliği",

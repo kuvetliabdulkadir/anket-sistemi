@@ -32,7 +32,7 @@ export const smsState = { balance: 1250, lastSuccessAt: ago(2) };
 /** E-posta (sunucu sözleşmesi 5.7): parola görünümde yok */
 export const email: EmailSettings & { secret: string } = {
   driver: 'log', host: '', port: 587, security: 'starttls', username: '', from: '', fromName: '',
-  secret: '', secretSet: false, secretLast4: null,
+  secret: '', secretSet: false, secretLast4: null, source: 'none',
 };
 
 /** WhatsApp (sunucu sözleşmesi 5.10b): anahtar ayrı tutulur, görünümde yalnız son 4 hane */

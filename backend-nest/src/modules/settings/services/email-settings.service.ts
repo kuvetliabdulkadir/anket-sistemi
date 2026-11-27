@@ -1,8 +1,10 @@
 // Ayarlar → E-posta (SMTP) (Faz 5 / 5.7, K8). Sözleşme: frontend/packages/api/src/settings.ts (E-posta).
+// Panelde hesap yoksa .env yedeği (SMTP_*) gösterilir; o parola da panele hiç dönmez.
 // Yalnız süper admin (denetleyicide). Parola hiç geri okunmaz; kaydetme önce/sonra farkıyla,
 // deneme e-postası adresin maskeli hâliyle denetim kaydına yazılır.
 // driver: smtp = gerçek gönderim · log = gönderme (geliştirmede LOG_RESET_LINKS ile günlüğe).
 import { HttpStatus, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { AuditService } from '../../../audit/audit.service.js';
 import { ApiError } from '../../../common/http/api-error.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
@@ -10,6 +12,7 @@ import { testPostasi } from '../../mail/lib/mail-text.js';
 import { MailSendError } from '../../mail/mail.types.js';
 import {
   maskeliAdres,
+  ortamSmtp,
   smtpAyarlari,
   type SmtpAyarlari,
 } from '../../mail/services/mail-drivers.js';
@@ -21,6 +24,8 @@ export interface EmailSettingsView extends SmtpAyarlari {
   driver: 'smtp' | 'log';
   secretSet: boolean;
   secretLast4: string | null;
+  /** panel: Ayarlar'daki hesap · env: .env yedeği (SMTP_*) · none: ikisi de yok */
+  source: 'panel' | 'env' | 'none';
 }
 
 export interface EmailBody extends SmtpAyarlari {
@@ -38,6 +43,7 @@ const VARSAYILAN: EmailSettingsView = {
   fromName: '',
   secretSet: false,
   secretLast4: null,
+  source: 'none',
 };
 
 const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -52,11 +58,25 @@ export class EmailSettingsService {
     private readonly posta: MailService,
     private readonly repo: SettingsRepository,
     private readonly audit: AuditService,
+    private readonly cfg: ConfigService,
   ) {}
 
   async get(user: SessionUser): Promise<EmailSettingsView> {
     const h = await this.hesaplar.gorunumu(user.tenantId, 'email');
-    if (!h) return { ...VARSAYILAN };
+    if (!h) {
+      // .env yedeği: açık alanlar gösterilir, parola ASLA (ne kendisi ne son 4 hanesi).
+      // secretSet=false: panelden kaydedilecekse parola orada yeniden girilir.
+      const o = ortamSmtp((k) => this.cfg.get<string>(k));
+      return o
+        ? {
+            ...o.ayar,
+            driver: 'smtp',
+            secretSet: false,
+            secretLast4: null,
+            source: 'env',
+          }
+        : { ...VARSAYILAN };
+    }
     const smtp = h.provider === 'smtp';
     const ayar = smtpAyarlari(h.settings);
     return {
@@ -65,6 +85,7 @@ export class EmailSettingsService {
       // Kullanıcı adı varken parola zorunlu (kaydet); kimliksiz SMTP'de parola yoktur
       secretSet: smtp && !!ayar.username,
       secretLast4: smtp && ayar.username ? h.secretLast4 : null,
+      source: 'panel',
     };
   }
 

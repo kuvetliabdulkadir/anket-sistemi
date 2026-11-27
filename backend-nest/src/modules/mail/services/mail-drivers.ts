@@ -32,6 +32,28 @@ export function smtpAyarlari(v: Record<string, unknown>): SmtpAyarlari {
   };
 }
 
+/**
+ * .env yedeği: Ayarlar → E-posta'da hesap yoksa kullanılır (SMS'teki "ortam yedeği" gibi).
+ * SMTP_HOST ve SMTP_FROM yoksa null. Parola yalnız sunucuda kalır, panele hiç dönmez.
+ */
+export function ortamSmtp(
+  get: (k: string) => string | undefined,
+): { ayar: SmtpAyarlari; parola: string } | null {
+  const v = (k: string) => (get(k) ?? '').trim();
+  if (!v('SMTP_HOST') || !v('SMTP_FROM')) return null;
+  return {
+    ayar: smtpAyarlari({
+      host: v('SMTP_HOST'),
+      port: v('SMTP_PORT') ? Number(v('SMTP_PORT')) : 587,
+      security: v('SMTP_SECURITY') || 'starttls',
+      username: v('SMTP_USER'),
+      from: v('SMTP_FROM'),
+      fromName: v('SMTP_FROM_NAME'),
+    }),
+    parola: get('SMTP_PASS') ?? '',
+  };
+}
+
 /** nodemailer hata kodu → ekrandaki kod. */
 export function hataKodu(e: unknown): MailHataKodu {
   const k = (e as { code?: string; responseCode?: number })?.code ?? '';

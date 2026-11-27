@@ -57,9 +57,11 @@ export interface EmailSettings {
   fromName: string;
   secretSet: boolean;
   secretLast4: string | null;
+  /** panel: Ayarlar'daki hesap · env: sunucunun .env yedeği (parola panele gelmez) · none: ikisi de yok */
+  source: 'panel' | 'env' | 'none';
 }
 /** Kaydetme gövdesi: secret boşsa mevcut değer korunur */
-export type EmailBody = Omit<EmailSettings, 'secretSet' | 'secretLast4'> & { secret: string };
+export type EmailBody = Omit<EmailSettings, 'secretSet' | 'secretLast4' | 'source'> & { secret: string };
 
 /* ---------- Mesaj şablonları ---------- */
 export type TemplateKind = 'invite' | 'reminder' | 'takeover';

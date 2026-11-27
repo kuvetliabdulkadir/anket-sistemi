@@ -1,6 +1,8 @@
 // E-posta (Faz 5 / 5.7, K8): Ayarlar → E-posta uçları ve parola bağlantısı e-postaları.
 // Gerçek SMTP'ye gidilmez: MailDriverBuilder yerine giden postaları kaydeden test kurucusu takılır.
 process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
+// .env'deki SMTP yedeği bu testleri etkilemesin (yedek kapalı = panel ayarı sınanır)
+process.env.SMTP_HOST = '';
 
 import { ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -203,6 +205,7 @@ describe('Ayarlar → E-posta', () => {
       fromName: '',
       secretSet: false,
       secretLast4: null,
+      source: 'none',
     });
   });
 

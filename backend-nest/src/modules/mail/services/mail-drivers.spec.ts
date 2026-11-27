@@ -3,6 +3,7 @@ import type { MailGonderim } from '../mail.types.js';
 import {
   hataKodu,
   maskeliAdres,
+  ortamSmtp,
   postaIzinListesi,
   PostaIzinListesiDriver,
   smtpAyarlari,
@@ -53,5 +54,37 @@ describe('e-posta sürücü yardımcıları', () => {
       smtpAyarlari({ host: 'h', port: '465', security: 'tls' }),
     ).toMatchObject({ host: 'h', port: 465, security: 'tls' });
     expect(smtpAyarlari({ security: 'garip' }).security).toBe('starttls');
+  });
+
+  // .env yedeği (SMTP_*): panelde hesap yokken kullanılır
+  it('.env yedeği: SMTP_HOST ya da SMTP_FROM yoksa null', () => {
+    expect(ortamSmtp(() => undefined)).toBeNull();
+    const yalnizSunucu = { SMTP_HOST: 'smtp.gmail.com' } as Record<
+      string,
+      string
+    >;
+    expect(ortamSmtp((k) => yalnizSunucu[k])).toBeNull();
+  });
+
+  it('.env yedeği: alanlar okunur, varsayılanlar 587 + starttls', () => {
+    const e = {
+      SMTP_HOST: ' smtp.gmail.com ',
+      SMTP_USER: 'a@ornek.com',
+      SMTP_PASS: 'gizli-parola',
+      SMTP_FROM: 'a@ornek.com',
+      SMTP_FROM_NAME: 'Anket',
+    } as Record<string, string>;
+    const o = ortamSmtp((k) => e[k]);
+    expect(o?.ayar).toEqual({
+      host: 'smtp.gmail.com',
+      port: 587,
+      security: 'starttls',
+      username: 'a@ornek.com',
+      from: 'a@ornek.com',
+      fromName: 'Anket',
+    });
+    expect(o?.parola).toBe('gizli-parola');
+    // Açık alanlarda parola yok (panele bunlar dönüyor)
+    expect(JSON.stringify(o?.ayar)).not.toContain('gizli-parola');
   });
 });
