@@ -874,6 +874,28 @@ describe('kişi düzenleme', () => {
     );
   });
 
+  it('e-posta izni: ayrıntıda döner, kapatılır; gönderilmezse korunur (çok kanallı 7. adım)', async () => {
+    const oturum = await giris(YONETICI);
+    const id = await kisiEkle(oturum, { firstName: 'Ece', lastName: 'İzin' });
+    const detay = async () => (await sunucu.get(`/api/people/${id}`).set('Cookie', oturum).expect(200)).body;
+    expect((await detay()).emailOk).toBe(true);
+
+    const v1 = await surum(oturum, id);
+    await sunucu
+      .put(`/api/people/${id}`)
+      .set('Cookie', oturum)
+      .send(govde({ firstName: 'Ece', lastName: 'İzin', phone: '', version: v1, emailOk: false }))
+      .expect(200);
+    expect((await detay()).emailOk).toBe(false);
+
+    // emailOk gönderilmeyen eski istemci izni değiştirmez
+    const v2 = await surum(oturum, id);
+    const g = govde({ firstName: 'Ece', lastName: 'İzin', phone: '', version: v2 });
+    delete (g as Record<string, unknown>).emailOk;
+    await sunucu.put(`/api/people/${id}`).set('Cookie', oturum).send(g).expect(200);
+    expect((await detay()).emailOk).toBe(false);
+  });
+
   it('telefon alanı boş bırakılınca mevcut numara korunur', async () => {
     const oturum = await giris(YONETICI);
     const id = await kisiEkle(oturum, { phone: '0532 555 00 01' });

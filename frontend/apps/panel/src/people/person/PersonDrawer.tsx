@@ -14,11 +14,11 @@ import { DuplicateDialog } from './DuplicateDialog';
 import { HistoryList } from './HistoryList';
 import { PersonForm } from './PersonForm';
 
-const EMPTY: PersonBody = { type: 'employee', firstName: '', lastName: '', phone: '', email: '', externalRef: '', unitId: '', smsOk: true, whatsappOk: false, groupIds: [] };
+const EMPTY: PersonBody = { type: 'employee', firstName: '', lastName: '', phone: '', email: '', externalRef: '', unitId: '', smsOk: true, whatsappOk: false, emailOk: true, groupIds: [] };
 
 const toBody = (p: PersonDetail): PersonBody => ({
   type: p.type, roles: p.roles, firstName: p.firstName, lastName: p.lastName, phone: '', email: p.email ?? '', externalRef: p.externalRef ?? '',
-  unitId: p.unitId, smsOk: p.smsOk, whatsappOk: p.whatsappOk, groupIds: p.groupIds, version: p.version,
+  unitId: p.unitId, smsOk: p.smsOk, whatsappOk: p.whatsappOk, emailOk: p.emailOk ?? true, groupIds: p.groupIds, version: p.version,
 });
 
 interface Props {

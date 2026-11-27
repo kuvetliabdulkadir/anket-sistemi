@@ -109,6 +109,8 @@ export interface BulkResult {
 export interface PersonDetail extends PersonListItem {
   email: string | null;
   whatsappOk: boolean;
+  /** E-postayla anket daveti alabilir mi (053; "abonelikten çık" kapatır). */
+  emailOk: boolean;
   /** Kişinin üye olduğu statik gruplar. */
   groupIds: string[];
   /** Aynı anda düzenleme kontrolü (updated_at). */

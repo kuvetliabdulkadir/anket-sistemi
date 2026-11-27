@@ -21,6 +21,9 @@
 .pform .muted.small { margin: -6px 0 0; }
 .pform__groups { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: none; }
 .pform__groups legend { margin-bottom: 6px; color: var(--text-2); font-size: 13px; font-weight: 600; }
+/* İletişim izinleri: SMS / WhatsApp / E-posta anahtarları alt alta */
+.pform__consent { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; border: none; }
+.pform__consent legend { margin-bottom: 6px; color: var(--text-2); font-size: 13px; font-weight: 600; }
 .pform__groups label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 .ui-drawer .stabs { margin-bottom: 16px; }
 .ui-drawer .ed-note { margin-bottom: 12px; }

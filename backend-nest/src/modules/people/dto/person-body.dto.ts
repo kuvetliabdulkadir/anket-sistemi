@@ -69,6 +69,11 @@ export class PersonBodyDto {
   @IsBoolean()
   whatsappOk!: boolean;
 
+  /** E-postayla anket daveti (çok kanallı 7. adım). Gönderilmezse eklemede açık, düzenlemede korunur. */
+  @IsOptional()
+  @IsBoolean()
+  emailOk?: boolean;
+
   /** Statik grup üyelikleri; tanınmayan kimlikler sessizce atlanır. */
   @IsArray()
   @IsString({ each: true })

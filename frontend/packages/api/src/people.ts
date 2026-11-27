@@ -53,6 +53,8 @@ export interface PeopleListResult {
 export interface PersonDetail extends PersonListItem {
   email: string | null;
   whatsappOk: boolean;
+  /** E-postayla anket daveti (çok kanallı); "abonelikten çık" kapatır */
+  emailOk?: boolean;
   groupIds: string[];
   version: string; // aynı anda düzenleme kontrolü
   /** Entegrasyon kaydında kimlik alanları kilitli; yalnız gruplar ve izinler düzenlenir */
@@ -75,6 +77,8 @@ export interface PersonBody {
   unitId: string;
   smsOk: boolean;
   whatsappOk: boolean;
+  /** Gönderilmezse eklemede açık, düzenlemede korunur */
+  emailOk?: boolean;
   groupIds: string[];
   version?: string;
   reason?: string; // ad/soyad değişikliği veya "farklı kişi, yeni ekle" gerekçesi

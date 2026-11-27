@@ -271,6 +271,7 @@ export class PeopleService {
             externalRef: n.ref,
             smsOk: dto.smsOk,
             waOk: dto.whatsappOk,
+            emailOk: dto.emailOk,
             phone: telefon,
           },
           'manual',
@@ -447,6 +448,7 @@ export class PeopleService {
           email: eposta,
           smsOk: dto.smsOk,
           waOk: dto.whatsappOk,
+            emailOk: dto.emailOk,
         });
         await this.repo.setGroups(trx, kendisi.id, gruplar, mevcutGruplar);
         await this.denetim(trx, user, 'person.update', kendisi.id, { locked: true }, ip);
@@ -479,6 +481,7 @@ export class PeopleService {
           externalRef: n.ref,
           smsOk: dto.smsOk,
           waOk: dto.whatsappOk,
+            emailOk: dto.emailOk,
           phone: telefon,
         });
 
@@ -667,6 +670,7 @@ export class PeopleService {
       ...this.item(p),
       email: this.crypto.decryptEmail(p.email_enc),
       whatsappOk: p.wa_ok,
+      emailOk: p.email_ok,
       groupIds,
       // Sürüm damgası updated_at: ayrı bir sayaç kolonu tutmaya gerek yok.
       version: p.updated_at.toISOString(),

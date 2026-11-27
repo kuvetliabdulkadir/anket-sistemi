@@ -102,7 +102,13 @@ export function PersonForm({ b, set, tree, groups, locked, errors, needReason }:
           onChange={(v) => set({ unitId: v })} />
       </Field>
 
-      <Switch checked={b.smsOk} onChange={(v) => set({ smsOk: v })} label={f('sms')} hint={f('smsHint')} />
+      {/* İletişim izinleri: kanal başına; kapalı kanaldan davet gitmez (sıradaki kanal denenir) */}
+      <fieldset className="pform__consent">
+        <legend>{f('consent')}</legend>
+        <Switch checked={b.smsOk} onChange={(v) => set({ smsOk: v })} label={f('sms')} hint={f('smsHint')} />
+        <Switch checked={b.whatsappOk} onChange={(v) => set({ whatsappOk: v })} label={f('whatsapp')} hint={f('whatsappHint')} />
+        <Switch checked={b.emailOk !== false} onChange={(v) => set({ emailOk: v })} label={f('emailOk')} hint={f('emailOkHint')} />
+      </fieldset>
 
       <fieldset className="pform__groups">
         <legend>{f('groups')}</legend>

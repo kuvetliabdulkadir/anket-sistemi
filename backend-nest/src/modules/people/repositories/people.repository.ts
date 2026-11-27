@@ -29,6 +29,7 @@ export interface PersonRow {
   external_ref: string | null;
   sms_ok: boolean;
   wa_ok: boolean;
+  email_ok: boolean;
   source: PersonSource;
   status: 'active' | 'passive';
   updated_at: Date;
@@ -96,6 +97,8 @@ export interface PersonWrite {
   externalRef: string | null;
   smsOk: boolean;
   waOk: boolean;
+  /** undefined = DOKUNULMAZ (eklemede varsayılan açık, düzenlemede korunur) */
+  emailOk?: boolean;
   /** undefined = telefon kolonlarına DOKUNULMAZ (düzenlemede alan boş bırakıldı). */
   phone?: PhoneWrite;
 }
@@ -122,7 +125,7 @@ const PERSON_SELECT = sql`
      FROM people.person_roles pr JOIN people.roles r ON r.id = pr.role_id
     WHERE pr.person_id = p.id) AS roles,
   p.unit_id::text AS unit_id, cu.name AS unit_name,
-  p.phone_last4, p.external_ref, p.sms_ok, p.wa_ok, p.source, p.status, p.updated_at
+  p.phone_last4, p.external_ref, p.sms_ok, p.wa_ok, p.email_ok, p.source, p.status, p.updated_at
 `;
 
 @Injectable()
@@ -416,6 +419,7 @@ export class PeopleRepository {
         external_ref: veri.externalRef,
         sms_ok: veri.smsOk,
         wa_ok: veri.waOk,
+        ...(veri.emailOk === undefined ? {} : { email_ok: veri.emailOk }),
         source,
       })
       .returning('id')
@@ -436,6 +440,7 @@ export class PeopleRepository {
         external_ref: veri.externalRef,
         sms_ok: veri.smsOk,
         wa_ok: veri.waOk,
+        ...(veri.emailOk === undefined ? {} : { email_ok: veri.emailOk }),
         updated_at: new Date(),
         // Telefon verilmediyse kolonlar olduğu gibi kalır: şifreli numarayı okumadan
         // "aynısını geri yazmak" mümkün değil, o yüzden hiç dokunulmaz.
@@ -482,7 +487,7 @@ export class PeopleRepository {
   async updateContact(
     trx: Kysely<DB>,
     id: string,
-    veri: { email: EmailWrite | null; smsOk: boolean; waOk: boolean },
+    veri: { email: EmailWrite | null; smsOk: boolean; waOk: boolean; emailOk?: boolean },
   ): Promise<void> {
     await trx
       .updateTable('people.persons')
@@ -490,6 +495,7 @@ export class PeopleRepository {
         ...epostaKolonlari(veri.email),
         sms_ok: veri.smsOk,
         wa_ok: veri.waOk,
+        ...(veri.emailOk === undefined ? {} : { email_ok: veri.emailOk }),
         updated_at: new Date(),
       })
       .where('id', '=', id)

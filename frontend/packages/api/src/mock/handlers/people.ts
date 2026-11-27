@@ -35,7 +35,7 @@ function filter(sp: URLSearchParams): MockPerson[] {
 
 function detail(p: MockPerson): PersonDetail {
   return {
-    ...listItem(p), email: p.email, whatsappOk: p.whatsappOk,
+    ...listItem(p), email: p.email, whatsappOk: p.whatsappOk, emailOk: p.emailOk ?? true,
     groupIds: groups.filter((g) => g.kind === 'static' && g.memberIds.includes(p.id)).map((g) => g.id),
     version: String(p.version), locked: isLocked(p),
   };
@@ -60,7 +60,7 @@ function apply(p: MockPerson, b: PersonBody, n: ReturnType<typeof check>['normal
   ];
   fields.filter(([, a, c]) => a !== c).forEach(([f, a, c]) => log(p.id, f, a, c, f === 'Ad' || f === 'Soyad' ? b.reason?.trim() || null : null));
   if (!locked) Object.assign(p, { firstName: n.firstName, lastName: n.lastName, phone: n.phone, externalRef: b.externalRef.trim(), unitId: b.unitId });
-  Object.assign(p, { email: b.email.trim() || null, smsOk: b.smsOk, whatsappOk: b.whatsappOk, updatedAt: now(), version: p.version + 1 });
+  Object.assign(p, { email: b.email.trim() || null, smsOk: b.smsOk, whatsappOk: b.whatsappOk, emailOk: b.emailOk ?? p.emailOk ?? true, updatedAt: now(), version: p.version + 1 });
   setGroups(p.id, b.groupIds);
 }
 
@@ -161,7 +161,7 @@ export const peopleHandlers = [
     const p: MockPerson = {
       id: `p${people.length + 1}-${Date.now().toString(36)}`, firstName: c.normalized.firstName, lastName: c.normalized.lastName,
       type: b.type as MockPerson['type'], unitId: b.unitId, phone: c.normalized.phone, externalRef: b.externalRef.trim(),
-      source: 'manual', smsOk: b.smsOk, whatsappOk: b.whatsappOk, email: b.email.trim() || null, active: true, updatedAt: now(), version: 1,
+      source: 'manual', smsOk: b.smsOk, whatsappOk: b.whatsappOk, emailOk: b.emailOk ?? true, email: b.email.trim() || null, active: true, updatedAt: now(), version: 1,
     };
     people.push(p);
     setGroups(p.id, b.groupIds);
