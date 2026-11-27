@@ -78,7 +78,7 @@ export interface MessageTemplateFull {
   /** WhatsApp şablonu (sunucu 5.10c): Meta'daki ad + dil; onay Meta'dan okunur. SMS'te null. Ekran 5.11. */
   waTemplateName?: string | null;
   waLang?: string | null;
-  waApproval?: 'approved' | 'pending' | 'rejected' | null;
+  waApproval?: 'approved' | 'pending' | 'rejected' | 'not_found' | null; // not_found: Meta'da bu ad + dilde şablon yok
 }
 export type MessageTemplateBody = Pick<MessageTemplateFull, 'name' | 'kind' | 'channel' | 'text' | 'corporate'> & {
   waTemplateName?: string;

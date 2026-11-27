@@ -62,12 +62,14 @@ export function resolve(spec: AudienceSpec) {
   return { src, final, duplicates: all.length - unique.length, excluded: unique.length - final.length };
 }
 
-/** Kişi seçilen kanallardan biriyle ulaşılabilir mi; değilse neden */
-export function unreachableReason(p: MockPerson, channels: Channel[]): 'no_phone' | 'no_sms' | null {
-  const sms = channels.includes('sms') || channels.includes('whatsapp');
-  if (sms && p.phone && p.smsOk) return null;
-  if (sms && !p.phone) return 'no_phone';
-  return 'no_sms';
+/** Kişi seçilen kanallardan biriyle ulaşılabilir mi; değilse neden (sunucudaki ulasilamaz ile aynı) */
+export function unreachableReason(p: MockPerson, channels: Channel[]): AudiencePreview['unreachableList'][number]['reason'] | null {
+  if (!p.phone) return 'no_phone';
+  const sms = channels.includes('sms');
+  const wa = channels.includes('whatsapp');
+  if ((sms && p.smsOk) || (wa && p.whatsappOk)) return null;
+  if (sms && wa) return 'no_consent';
+  return wa ? 'no_whatsapp' : 'no_sms';
 }
 
 export function preview(spec: AudienceSpec, channels: Channel[]): AudiencePreview {

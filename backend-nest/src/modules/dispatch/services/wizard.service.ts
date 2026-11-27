@@ -262,7 +262,7 @@ export class WizardService {
     if (b.privacy === 'anonymous' && sonuc.ids.length < esik)
       throw hatalar.belowThreshold(esik);
     const ulasilan = kisiler
-      .filter((k) => ulasilamaz(k) === null)
+      .filter((k) => ulasilamaz(k, b.channels) === null)
       .map((k) => k.id);
     if (!ulasilan.length) throw hatalar.empty();
     return {

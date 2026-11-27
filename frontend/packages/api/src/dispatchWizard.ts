@@ -84,7 +84,8 @@ export interface AudiencePreview {
   noPhone: number;
   noSms: number; // SMS izni yok
   unreachable: number; // seçilen kanallardan hiçbiriyle ulaşılamayan
-  unreachableList: { id: string; name: string; reason: 'no_phone' | 'no_sms' }[];
+  // no_sms: yalnız SMS seçili · no_whatsapp: yalnız WhatsApp · no_consent: ikisi seçili, ikisine de izin yok
+  unreachableList: { id: string; name: string; reason: 'no_phone' | 'no_sms' | 'no_whatsapp' | 'no_consent' }[];
 }
 
 export interface WaveBody {

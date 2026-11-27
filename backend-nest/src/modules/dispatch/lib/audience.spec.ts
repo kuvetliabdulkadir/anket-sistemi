@@ -1,6 +1,11 @@
 // Kitle birleştirme ve önizleme birim testleri.
 import { describe, expect, it } from 'vitest';
-import { birlestir, onizleme, type KaynakSatiri } from './audience.js';
+import {
+  birlestir,
+  onizleme,
+  ulasilamaz,
+  type KaynakSatiri,
+} from './audience.js';
 
 const s = (
   key: KaynakSatiri['key'],
@@ -57,9 +62,9 @@ describe('önizleme', () => {
       new Set(),
     );
     const p = onizleme(sonuc, [
-      { id: '1', name: 'A', hasPhone: true, smsOk: true },
-      { id: '2', name: 'B', hasPhone: false, smsOk: true },
-      { id: '3', name: 'C', hasPhone: true, smsOk: false },
+      { id: '1', name: 'A', hasPhone: true, smsOk: true, waOk: false },
+      { id: '2', name: 'B', hasPhone: false, smsOk: true, waOk: true },
+      { id: '3', name: 'C', hasPhone: true, smsOk: false, waOk: true },
     ]);
     expect(p).toMatchObject({
       total: 3,
@@ -71,5 +76,20 @@ describe('önizleme', () => {
       { id: '2', name: 'B', reason: 'no_phone' },
       { id: '3', name: 'C', reason: 'no_sms' },
     ]);
+  });
+
+  it('ulaşılabilirlik seçilen kanala göre: WhatsApp izni wa_ok, ikisi seçiliyse biri yeter', () => {
+    const k = (smsOk: boolean, waOk: boolean) => ({
+      id: '1',
+      name: 'A',
+      hasPhone: true,
+      smsOk,
+      waOk,
+    });
+    expect(ulasilamaz(k(false, true), ['whatsapp'])).toBeNull();
+    expect(ulasilamaz(k(true, false), ['whatsapp'])).toBe('no_whatsapp');
+    expect(ulasilamaz(k(false, true), ['sms', 'whatsapp'])).toBeNull();
+    expect(ulasilamaz(k(false, false), ['sms', 'whatsapp'])).toBe('no_consent');
+    expect(ulasilamaz(k(true, false), ['sms'])).toBeNull();
   });
 });

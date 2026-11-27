@@ -18,7 +18,7 @@ import { hasTurkish, required, sample, simplify, VARS } from './smsText';
 
 const KINDS: TemplateKind[] = ['invite', 'reminder', 'takeover'];
 const EMPTY: MessageTemplateBody = { name: '', kind: 'invite', channel: 'sms', text: '', corporate: true, waTemplateName: '', waLang: 'tr' };
-const ONAY_TONU = { approved: 'success', pending: 'warning', rejected: 'error' } as const;
+const ONAY_TONU = { approved: 'success', pending: 'warning', rejected: 'error', not_found: 'warning' } as const;
 
 /** Gönderilecek gövde: SMS şablonunda WhatsApp alanları gitmez */
 const govde = (b: MessageTemplateBody): MessageTemplateBody => {

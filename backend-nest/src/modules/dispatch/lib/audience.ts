@@ -23,6 +23,8 @@ export interface KitleKisisi {
   name: string;
   hasPhone: boolean;
   smsOk: boolean;
+  /** WhatsApp izni (people.persons.wa_ok) */
+  waOk: boolean;
 }
 
 export interface KitleSonucu {
@@ -62,11 +64,20 @@ export function birlestir(
   };
 }
 
-/** SMS ile ulaşılamama sebebi; ulaşılabiliyorsa null. */
-export function ulasilamaz(k: KitleKisisi): UnreachableReason | null {
+/**
+ * Seçilen kanallarla ulaşılamama sebebi; ulaşılabiliyorsa null. Kişi, seçilen kanallardan
+ * birine izinliyse ulaşılabilir (SMS → sms_ok, WhatsApp → wa_ok). Kanal verilmezse yalnız SMS.
+ */
+export function ulasilamaz(
+  k: KitleKisisi,
+  kanallar: readonly string[] = ['sms'],
+): UnreachableReason | null {
   if (!k.hasPhone) return 'no_phone';
-  if (!k.smsOk) return 'no_sms';
-  return null;
+  const sms = kanallar.includes('sms');
+  const wa = kanallar.includes('whatsapp');
+  if ((sms && k.smsOk) || (wa && k.waOk)) return null;
+  if (sms && wa) return 'no_consent';
+  return wa ? 'no_whatsapp' : 'no_sms';
 }
 
 /** Ekranda gösterilen ulaşılamayan listesi en çok bu kadar satır (sayılar yine tam). */
@@ -75,9 +86,10 @@ export const ULASILAMAZ_LISTE_SINIRI = 500;
 export function onizleme(
   sonuc: KitleSonucu,
   kisiler: readonly KitleKisisi[],
+  kanallar: readonly string[] = ['sms'],
 ): AudiencePreview {
   const liste = kisiler
-    .map((k) => ({ id: k.id, name: k.name, reason: ulasilamaz(k) }))
+    .map((k) => ({ id: k.id, name: k.name, reason: ulasilamaz(k, kanallar) }))
     .filter(
       (x): x is { id: string; name: string; reason: UnreachableReason } =>
         x.reason !== null,

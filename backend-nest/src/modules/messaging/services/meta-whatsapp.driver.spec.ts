@@ -144,7 +144,7 @@ describe('Meta WhatsApp sürücüsü', () => {
     );
   });
 
-  it('şablon onay durumu: ad + dil eşleşmesi; yoksa rejected; erişim hatasında null', async () => {
+  it('şablon onay durumu: ad + dil eşleşmesi; yoksa not_found; erişim hatasında null', async () => {
     const f = sahteFetch(200, {
       data: [
         { name: 'anket_davet', language: 'en_US', status: 'REJECTED' },
@@ -159,7 +159,9 @@ describe('Meta WhatsApp sürücüsü', () => {
     expect(await d.templateStatus('999', 'anket_davet', 'en_US')).toBe(
       'rejected',
     );
-    expect(await d.templateStatus('999', 'anket_davet', 'de')).toBe('rejected');
+    expect(await d.templateStatus('999', 'anket_davet', 'de')).toBe(
+      'not_found',
+    );
     const bekliyor = sahteFetch(200, {
       data: [{ name: 'x', language: 'tr', status: 'IN_APPEAL' }],
     });

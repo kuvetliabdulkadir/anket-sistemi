@@ -201,7 +201,7 @@ export class AudienceRepository {
     if (!ids.length) return [];
     const { rows } = await sql<DavetKisisi>`
       SELECT p.id::text AS id, p.first_name || ' ' || p.last_name AS name,
-             (p.phone_bidx IS NOT NULL) AS "hasPhone", p.sms_ok AS "smsOk",
+             (p.phone_bidx IS NOT NULL) AS "hasPhone", p.sms_ok AS "smsOk", p.wa_ok AS "waOk",
              p.unit_id::text AS "unitId", cu.path::text AS "unitPath",
              people.primary_role(p.id) AS role, p.phone_bidx AS "phoneBidx"
         FROM unnest(${ids}::bigint[]) WITH ORDINALITY AS k(id, sira)

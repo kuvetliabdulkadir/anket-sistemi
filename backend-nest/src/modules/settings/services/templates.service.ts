@@ -57,7 +57,7 @@ export interface MessageTemplateFull {
   /** WhatsApp şablonunda dolu; SMS'te null. */
   waTemplateName: string | null;
   waLang: string | null;
-  waApproval: 'approved' | 'pending' | 'rejected' | null;
+  waApproval: 'approved' | 'pending' | 'rejected' | 'not_found' | null;
 }
 
 @Injectable()

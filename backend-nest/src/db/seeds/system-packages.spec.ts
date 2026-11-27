@@ -30,9 +30,10 @@ describe('SYSTEM_PACKAGES', () => {
     }
   });
 
-  it('gönderen her pakette SMS kanalı da açık (K10)', () => {
+  it('gönderen her pakette SMS ve WhatsApp kanalı da açık (K10, 27 Kasım)', () => {
     for (const p of SYSTEM_PACKAGES.filter((x) => x.permissions.includes('dispatch.send'))) {
       expect(p.permissions, p.name).toContain('channel.sms');
+      expect(p.permissions, p.name).toContain('channel.whatsapp');
     }
   });
 

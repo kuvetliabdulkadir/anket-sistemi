@@ -1179,7 +1179,9 @@
     },
     "reason": {
       "no_phone": "Telefonu yok",
-      "no_sms": "SMS izni yok"
+      "no_sms": "SMS izni yok",
+      "no_whatsapp": "WhatsApp izni yok",
+      "no_consent": "SMS ve WhatsApp izni yok"
     },
     "unreach": {
       "title": "Ulaşılamayacak kişiler ({count})",

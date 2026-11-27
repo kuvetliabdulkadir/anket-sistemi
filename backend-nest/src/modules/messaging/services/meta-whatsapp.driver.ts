@@ -50,7 +50,8 @@ interface Yanit {
   data?: { name?: string; language?: string; status?: string }[];
 }
 
-export type SablonOnayi = 'approved' | 'pending' | 'rejected';
+/** not_found: ad + dil WABA'da yok (reddedilmedi, hiç oluşturulmamış ya da adı/dili farklı). */
+export type SablonOnayi = 'approved' | 'pending' | 'rejected' | 'not_found';
 
 /** Meta şablon durumu → message_templates.wa_approval. */
 const ONAY: Record<string, SablonOnayi> = {
@@ -179,7 +180,7 @@ export class MetaWhatsappDriver implements WhatsappDriver {
 
   /**
    * Şablonun Meta'daki onay durumu (5.10c): WhatsApp Business hesabının (WABA) şablonları
-   * arasında ad + dil eşleşmesi. Meta'da yoksa rejected (gönderilemez); erişim hatasında null.
+   * arasında ad + dil eşleşmesi. Meta'da yoksa not_found (gönderilemez); erişim hatasında null.
    */
   async templateStatus(
     wabaId: string,
@@ -191,7 +192,7 @@ export class MetaWhatsappDriver implements WhatsappDriver {
     );
     if (status < 200 || status >= 300 || !Array.isArray(y.data)) return null;
     const t = y.data.find((d) => d.name === name && d.language === lang);
-    if (!t) return 'rejected';
+    if (!t) return 'not_found';
     return ONAY[t.status ?? ''] ?? 'pending';
   }
 

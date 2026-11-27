@@ -120,13 +120,14 @@ export class AudienceService {
   async preview(
     user: SessionUser,
     spec: AudienceSpec,
+    kanallar: readonly string[] = ['sms'],
   ): Promise<AudiencePreview> {
     const { sonuc, kisiler } = await this.resolve(
       user.tenantId,
       await this.kapsam(user),
       spec,
     );
-    return onizleme(sonuc, kisiler);
+    return onizleme(sonuc, kisiler, kanallar);
   }
 
   /** Gönderim oluştururken kapsamı tekrar almamak için. */

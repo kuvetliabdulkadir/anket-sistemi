@@ -59,6 +59,7 @@ export class AudienceController {
     @CurrentUser() user: SessionUser,
     @Body() body: AudiencePreviewDto,
   ): Promise<AudiencePreview> {
-    return this.service.preview(user, body.spec);
+    // Ulaşılamayan hesabı seçilen kanallara göre (SMS izni / WhatsApp izni)
+    return this.service.preview(user, body.spec, body.channels);
   }
 }

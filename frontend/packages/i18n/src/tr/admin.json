@@ -820,7 +820,7 @@
       "waLangHint": "Meta'daki dil kodu: tr, en_US …",
       "waApproval": "Meta onayı",
       "waRefresh": "Yenile",
-      "waState": { "approved": "Onaylı", "pending": "Onay bekliyor", "rejected": "Reddedildi" },
+      "waState": { "approved": "Onaylı", "pending": "Onay bekliyor", "rejected": "Reddedildi", "not_found": "Meta'da bulunamadı (adı ve dili kontrol edin)" },
       "waNote": "WhatsApp metni Meta'da onaylanan şablondan gider; buradaki metin önizleme içindir. Meta'daki şablonda değişken sırası: 1. ad, 2. anket adı, 3. link. Yalnız onaylı şablonla WhatsApp gönderilir, değilse SMS'e düşülür.",
       "kindName": {
         "invite": "Davet",

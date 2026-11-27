@@ -704,6 +704,18 @@ describe('WhatsApp kanalı (5.9c)', () => {
       const ikisi = (
         await gonder(govde({ channels: ['whatsapp', 'sms'] })).expect(201)
       ).body.id;
+      // Yalnız WhatsApp: kişinin WhatsApp izni (wa_ok) gerekir; SMS izni yetmez
+      expect(
+        (
+          await gonder(
+            govde({ channels: ['whatsapp'], smsText: null, endAt: gelecek(8) }),
+          ).expect(422)
+        ).body.code,
+      ).toBe('AUDIENCE_EMPTY');
+      await pool.query(
+        `UPDATE people.persons SET wa_ok = true WHERE tenant_id = $1`,
+        [tenantId],
+      );
       // Yalnız WhatsApp: SMS metni gerekmez, saklanmaz
       const yalniz = (
         await gonder(
@@ -739,6 +751,10 @@ describe('WhatsApp kanalı (5.9c)', () => {
       expect(rows.map((r) => r.channel)).toEqual(['whatsapp']);
     } finally {
       await waAyari(false);
+      await pool.query(
+        `UPDATE people.persons SET wa_ok = false WHERE tenant_id = $1`,
+        [tenantId],
+      );
     }
   });
 });
