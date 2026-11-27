@@ -8,6 +8,7 @@ import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module.js';
 import { ApiExceptionFilter } from './common/http/api-exception.filter.js';
+import { izinliKokenler, kokenDenetimi } from './common/http/origin-check.js';
 import { swaggerKur } from './common/http/swagger.js';
 
 async function bootstrap() {
@@ -20,6 +21,10 @@ async function bootstrap() {
 
   // Oturum çerezini okumak için gerekli (httpOnly çerez + iam.sessions, B4).
   app.use(cookieParser());
+
+  // CSRF ek katmanı: değiştiren istek başka kökenden (ör. kurumun başka alt alan adı) gelirse 403.
+  // SameSite=Lax aynı ana alan adının alt alanlarını ayırmaz; bkz. common/http/origin-check.ts.
+  app.use(kokenDenetimi(izinliKokenler((k) => cfg.get<string>(k))));
 
   // Gövde sınırı. Express varsayılanı 100 KB: ~500 satırı aşan Excel önizlemesi 413 alıyordu
   // (18 Kasım'da 600 satırla doğrulandı). Panel en çok 10 MB / 20.000 satırlık dosya kabul
