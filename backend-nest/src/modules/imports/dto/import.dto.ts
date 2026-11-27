@@ -71,6 +71,22 @@ export class ImportRowDto {
   @MaxLength(120)
   group!: string;
 
+  /** İletişim izni hücreleri (ham: "Evet", "Hayır", 1/0…). Kolon yoksa gelmez; boş = dokunma. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  smsOk?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  waOk?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  emailOk?: string;
+
   /** Kaynakta oluşan uyarılar (ad bölme, hücrede iki numara…). */
   @IsArray()
   @IsString({ each: true })

@@ -5,7 +5,7 @@
 // Çekirdek saf olduğu için veritabanı gerekmez: okumalar elle kurulan SyncLookup ile,
 // kör indeks de numaranın kendisinden üretilen sahte bir Buffer ile verilir.
 import { describe, expect, it } from 'vitest';
-import { buildPlan } from './plan.js';
+import { buildPlan, izinDegeri } from './plan.js';
 import type { ExistingRow, SourceRow, SyncLookup } from '../sync.types.js';
 
 /** Sahte kör indeks: aynı numara her zaman aynı Buffer. */
@@ -44,6 +44,7 @@ const kayit = (o: Partial<ExistingRow> = {}): ExistingRow => ({
   unit_path: '1.2',
   sms_ok: true,
   wa_ok: false,
+  email_ok: true,
   email_enc: null,
   ...o,
 });
@@ -219,5 +220,38 @@ describe('buildPlan — eşleşen kayıt', () => {
     const plan = buildPlan([satir({ externalRef: '', unit: 'u1' })], lookup(ile(kayit())), bidxOf);
     expect(plan.rows[0].matchId).toBe('p1');
     expect(plan.rows[0].status).toBe('update');
+  });
+});
+
+describe('buildPlan — iletişim izinleri', () => {
+  it('izin hücresini Evet/Hayır, 1/0 ve boş olarak okur', () => {
+    expect(izinDegeri('Evet')).toBe(true);
+    expect(izinDegeri(' HAYIR ')).toBe(false);
+    expect(izinDegeri('1')).toBe(true);
+    expect(izinDegeri('yok')).toBe(false);
+    expect(izinDegeri('')).toBeNull();
+    expect(izinDegeri(undefined)).toBeNull();
+    expect(izinDegeri('belki')).toBe('hata');
+  });
+
+  it('kolon yoksa yazma değeri null: yenide varsayılan, güncellemede var olan kalır', () => {
+    const plan = buildPlan([satir()], lookup(), bidxOf);
+    expect(plan.rows[0].write).toMatchObject({ smsOk: null, waOk: null, emailOk: null });
+  });
+
+  it('tanınmayan izin değeri satır hatasıdır', () => {
+    const plan = buildPlan([satir({ waOk: 'belki' })], lookup(), bidxOf);
+    expect(plan.rows[0].status).toBe('error');
+    expect(plan.rows[0].errors[0].column).toBe('WhatsApp izni');
+  });
+
+  it('eşleşen kişide değişen izni uyarı olarak yazar, aynı izin satırı değiştirmez', () => {
+    const degisen = buildPlan([satir({ emailOk: 'Hayır', smsOk: 'Evet' })], lookup(ile(kayit())), bidxOf);
+    expect(degisen.rows[0].status).toBe('update');
+    expect(degisen.rows[0].warnings).toEqual(['E-posta izni kapanacak']);
+    expect(degisen.rows[0].write).toMatchObject({ smsOk: true, emailOk: false, waOk: null });
+
+    const ayni = buildPlan([satir({ smsOk: 'evet', waOk: 'hayır' })], lookup(ile(kayit())), bidxOf);
+    expect(ayni.rows[0].status).toBe('unchanged');
   });
 });

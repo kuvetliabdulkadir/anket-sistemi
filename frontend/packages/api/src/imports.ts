@@ -17,6 +17,10 @@ export interface ImportRow {
   typeRaw: string;
   email: string;
   group: string; // statik grup adı (isteğe bağlı)
+  // İletişim izinleri, ham hücre ("Evet" / "Hayır", 1/0). Kolon yoksa gönderilmez; boş = izin değişmez.
+  smsOk?: string;
+  waOk?: string;
+  emailOk?: string;
   warnings: string[]; // istemcide oluşan uyarılar (ör. ad bölme, iki numara)
 }
 

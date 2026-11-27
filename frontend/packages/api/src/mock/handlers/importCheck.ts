@@ -13,6 +13,20 @@ export interface Checked extends RowResult {
 
 const err = (column: string, value: string, message: string) => ({ column, value, message });
 
+// İzin hücresi: gerçek sunucudaki izinDegeri() ile aynı kural (sync/lib/plan.ts).
+const EVET = new Set(['evet', 'e', 'var', 'acik', '1', 'x', 'true', 'yes']);
+const HAYIR = new Set(['hayir', 'h', 'yok', 'kapali', '0', 'false', 'no']);
+export function consentOf(raw: string | undefined): boolean | null | 'error' {
+  const f = fold(raw ?? '');
+  if (!f) return null;
+  return EVET.has(f) ? true : HAYIR.has(f) ? false : 'error';
+}
+const CONSENTS = [
+  { key: 'smsOk', prop: 'smsOk', label: 'SMS izni' },
+  { key: 'waOk', prop: 'whatsappOk', label: 'WhatsApp izni' },
+  { key: 'emailOk', prop: 'emailOk', label: 'E-posta izni' },
+] as const;
+
 export function checkRows(rows: ImportRow[]): Checked[] {
   const scope = scopeUnits();
   // Dosya içi tekrar: aynı telefon veya sicil/cari iki satırda
@@ -38,6 +52,9 @@ export function checkRows(rows: ImportRow[]): Checked[] {
     if (!r.unit) errors.push(err('Birim', r.unitRaw, r.unitRaw ? `Birim bulunamadı: '${r.unitRaw}'` : 'Birim boş'));
     else if (!scope.has(r.unit)) errors.push(err('Birim', r.unitRaw, 'Birim kapsamınız dışında'));
     if (!r.type) errors.push(err('Tür', r.typeRaw, r.typeRaw ? `Tür tanınmadı: '${r.typeRaw}'` : 'Tür belirsiz'));
+    for (const z of CONSENTS) {
+      if (consentOf(r[z.key]) === 'error') errors.push(err(z.label, r[z.key] ?? '', `İzin değeri tanınmadı: '${r[z.key]}' (Evet / Hayır)`));
+    }
     for (const key of [phone && `p:${phone}`, ref && `r:${ref}`]) {
       const at = key ? seen.get(key) : undefined;
       if (at && at.length > 1) errors.push(err(key!.startsWith('p') ? 'Telefon' : 'Sicil / cari', key!.startsWith('p') ? r.phone : r.externalRef, `Dosyada iki kez geçiyor (satır ${at.join(' ve ')})`));
@@ -62,6 +79,10 @@ export function checkRows(rows: ImportRow[]): Checked[] {
       if (match.phone !== phone) changes.push(`Telefon değişecek: ${maskPhone(match.phone) ?? '—'} → ${maskPhone(phone)}`);
       if (!match.active) changes.push('Pasif kişi aktifleştirilecek');
       if (ref && match.externalRef !== r.externalRef.trim()) changes.push(`Sicil / cari yazımı: '${match.externalRef}' → '${r.externalRef.trim()}'`);
+      for (const z of CONSENTS) {
+        const v = consentOf(r[z.key]);
+        if (typeof v === 'boolean' && v !== (match[z.prop] ?? true)) changes.push(`${z.label} ${v ? 'açılacak' : 'kapanacak'}`);
+      }
       // Ad ve telefon birlikte değişiyorsa bu farklı bir kişi olabilir (7.6.4-5)
       if (fullName(match) !== `${first} ${last}` && match.phone !== phone) {
         return { ...base, status: 'error', errors: [err('Ad / Telefon', '', 'Ad ve telefon birlikte değişiyor: farklı kişi gibi görünüyor')], warnings, match: null };

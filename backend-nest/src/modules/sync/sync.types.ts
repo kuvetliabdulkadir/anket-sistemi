@@ -23,6 +23,10 @@ export interface SourceRow {
   email: string;
   /** Statik grup adı; isteğe bağlı. */
   group: string;
+  /** İletişim izinleri, ham hücre. Kolon yoksa ya da boşsa izin değişmez. */
+  smsOk?: string;
+  waOk?: string;
+  emailOk?: string;
   /** Kaynakta oluşan uyarılar (ad bölme, hücrede iki numara…). */
   warnings: string[];
 }
@@ -47,10 +51,11 @@ export interface ExistingRow {
   /** Kapsam denetimi için birim yolu. */
   unit_path: string;
   // --- Aşağıdakiler planı ilgilendirmez, yazma adımı için taşınır ---
-  // Dosyada bu alanlar yok; güncellemede var olan değerin KORUNMASI gerekiyor,
+  // İzin kolonu boşsa güncellemede var olan değerin KORUNMASI gerekiyor,
   // yoksa Excel yüklemek kişinin SMS izinlerini ve e-postasını sıfırlar.
   sms_ok: boolean;
   wa_ok: boolean;
+  email_ok: boolean;
   email_enc: Buffer | null;
 }
 
@@ -114,6 +119,10 @@ export interface RowWrite {
   email: string | null;
   unitId: string;
   group: string;
+  /** İzinler; null = dosyada değer yok (yenide varsayılan, güncellemede var olan). */
+  smsOk: boolean | null;
+  waOk: boolean | null;
+  emailOk: boolean | null;
 }
 
 /** Önizleme sayaçları (sözleşmedeki PeopleImportPreview.counts). */

@@ -2,8 +2,8 @@
 // Sistem tahminle sessizce kayıt yapmaz: her dönüşüm (ad bölme, iki numara, değer eşleme) satıra uyarı olarak yazılır.
 import type { ImportRow, PersonRole, PersonType, UnitNode } from '@anket/api';
 
-export type FieldKey = 'ignore' | 'firstName' | 'lastName' | 'fullName' | 'phone' | 'externalRef' | 'unit' | 'type' | 'email' | 'group';
-export const FIELDS: FieldKey[] = ['ignore', 'firstName', 'lastName', 'fullName', 'phone', 'externalRef', 'unit', 'type', 'email', 'group'];
+export type FieldKey = 'ignore' | 'firstName' | 'lastName' | 'fullName' | 'phone' | 'externalRef' | 'unit' | 'type' | 'email' | 'group' | 'smsOk' | 'waOk' | 'emailOk';
+export const FIELDS: FieldKey[] = ['ignore', 'firstName', 'lastName', 'fullName', 'phone', 'externalRef', 'unit', 'type', 'email', 'group', 'smsOk', 'waOk', 'emailOk'];
 
 export interface MapState {
   columns: FieldKey[]; // kolon sırasına göre sistem alanı
@@ -27,6 +27,9 @@ const SYN: Record<Exclude<FieldKey, 'ignore'>, string[]> = {
   type: ['tur', 'tip', 'kisi turu', 'kisi tipi'],
   email: ['e posta', 'eposta', 'email', 'e mail', 'mail'],
   group: ['grup', 'grup adi'],
+  smsOk: ['sms izni', 'sms', 'sms onay', 'sms onayi'],
+  waOk: ['whatsapp izni', 'whatsapp', 'whatsapp onay', 'whatsapp onayi', 'wa'],
+  emailOk: ['e posta izni', 'eposta izni', 'email izni', 'mail izni', 'e posta onayi', 'eposta onayi'],
 };
 
 /** Başlıkları sistem alanlarına eşler (sıra ve yazım önemli değil). Aynı alan iki kolona verilmez. */
@@ -104,6 +107,10 @@ export function buildRows(body: string[][], headerRow: number, m: MapState): { r
       unit: col('unit') >= 0 ? m.unitValues[unitRaw] ?? '' : m.constUnit, unitRaw,
       type: col('type') >= 0 ? m.typeValues[typeRaw] ?? '' : m.constType, typeRaw,
       email: get('email'), group: get('group'), warnings,
+      // İzin kolonları yalnız eşlendiyse gider; gitmeyen alan sunucuda "değişmez" demek.
+      ...(col('smsOk') >= 0 ? { smsOk: get('smsOk') } : {}),
+      ...(col('waOk') >= 0 ? { waOk: get('waOk') } : {}),
+      ...(col('emailOk') >= 0 ? { emailOk: get('emailOk') } : {}),
     });
   });
   return { rows, skipped };

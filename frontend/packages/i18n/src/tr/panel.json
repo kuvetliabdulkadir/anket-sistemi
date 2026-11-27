@@ -2101,7 +2101,10 @@
         "unit": "Birim / bayi",
         "type": "Tür",
         "email": "E-posta",
-        "group": "Grup"
+        "group": "Grup",
+        "smsOk": "SMS izni (Evet/Hayır)",
+        "waOk": "WhatsApp izni (Evet/Hayır)",
+        "emailOk": "E-posta izni (Evet/Hayır)"
       },
       "map": {
         "fileColumn": "Dosyadaki kolon",

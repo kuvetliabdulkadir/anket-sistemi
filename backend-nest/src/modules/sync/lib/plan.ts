@@ -38,6 +38,26 @@ const ALAN_MESAJI: Record<string, { column: string; message: string }> = {
 
 const hata = (column: string, value: string, message: string): RowError => ({ column, value, message });
 
+/** İzin hücresinin kabul edilen yazılışları (fold sonrası). */
+const EVET = new Set(['evet', 'e', 'var', 'acik', '1', 'x', 'true', 'yes']);
+const HAYIR = new Set(['hayir', 'h', 'yok', 'kapali', '0', 'false', 'no']);
+
+/** İzin hücresi: true/false, boşsa null, tanınmazsa 'hata'. */
+export function izinDegeri(ham: string | undefined): boolean | null | 'hata' {
+  const f = fold(ham ?? '');
+  if (!f) return null;
+  if (EVET.has(f)) return true;
+  if (HAYIR.has(f)) return false;
+  return 'hata';
+}
+
+/** Dosyadaki izin kolonları: alan adı, kayıttaki kolon, ekrandaki ad. */
+const IZINLER = [
+  { alan: 'smsOk', kolon: 'sms_ok', ad: 'SMS izni' },
+  { alan: 'waOk', kolon: 'wa_ok', ad: 'WhatsApp izni' },
+  { alan: 'emailOk', kolon: 'email_ok', ad: 'E-posta izni' },
+] as const;
+
 /** Dosya içi tekrar: aynı numara ya da aynı sicil iki satırda geçiyor mu. */
 function dosyaIciTekrar(rows: SourceRow[], bidxOf: (phone: string) => Buffer): Map<string, number[]> {
   const gorulen = new Map<string, number[]>();
@@ -103,6 +123,14 @@ export function buildPlan(
       errors.push(hata('Tür', r.typeRaw, r.typeRaw ? `Tür tanınmadı: '${r.typeRaw}'` : 'Tür belirsiz'));
     }
 
+    // --- 3b. İletişim izinleri (kolon isteğe bağlı) ---
+    const izin = { smsOk: null, waOk: null, emailOk: null } as Record<(typeof IZINLER)[number]['alan'], boolean | null>;
+    for (const z of IZINLER) {
+      const d = izinDegeri(r[z.alan]);
+      if (d === 'hata') errors.push(hata(z.ad, r[z.alan] ?? '', `İzin değeri tanınmadı: '${r[z.alan]}' (Evet / Hayır)`));
+      else izin[z.alan] = d;
+    }
+
     // --- 4. Dosya içi tekrar ---
     const tekrarAnahtarlari: { key: string | null; column: string; value: string }[] = [
       { key: bidx ? `p:${bidx.toString('hex')}` : null, column: 'Telefon', value: r.phone },
@@ -141,6 +169,7 @@ export function buildPlan(
       email: n.email,
       unitId: r.unit,
       group: r.group.trim(),
+      ...izin,
     });
 
     // --- 6. Eşleşme: önce sicil / cari kod, yoksa telefon ---
@@ -196,6 +225,12 @@ export function buildPlan(
       if (eslesen.status === 'passive') degisenler.push('Pasif kişi aktifleştirilecek');
       if (n.ref && eslesen.external_ref !== n.ref) {
         degisenler.push(`Sicil / cari yazımı: '${eslesen.external_ref ?? '—'}' → '${n.ref}'`);
+      }
+      for (const z of IZINLER) {
+        const yeni = izin[z.alan];
+        if (yeni !== null && yeni !== eslesen[z.kolon]) {
+          degisenler.push(`${z.ad} ${yeni ? 'açılacak' : 'kapanacak'}`);
+        }
       }
 
       return {

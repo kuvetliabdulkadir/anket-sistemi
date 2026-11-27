@@ -296,9 +296,10 @@ export class SyncApplyService {
         unitId: yaz.unitId,
         email: this.crypto.emailWrite(yaz.email),
         externalRef: yaz.externalRef,
-        // Dosyada izin kolonu yok: yeni kayıt elle eklemenin varsayılanıyla açılır.
-        smsOk: true,
-        waOk: false,
+        // İzin kolonu yoksa ya da boşsa elle eklemenin varsayılanı (SMS açık, WhatsApp kapalı, e-posta açık).
+        smsOk: yaz.smsOk ?? true,
+        waOk: yaz.waOk ?? false,
+        emailOk: yaz.emailOk ?? true,
         phone: phoneWrite(this.crypto, yaz.phone!),
       },
       'excel',
@@ -327,8 +328,7 @@ export class SyncApplyService {
   }
 
   /**
-   * Var olan kişi. Dosyada olmayan alanlar (SMS/WhatsApp izni, e-posta boşsa e-posta)
-   * KORUNUR: Excel yüklemek kullanıcının elle yaptığı ayarları silmez.
+   * Var olan kişi. Dosyada olmayan ya da boş alanlar (izinler, e-posta) KORUNUR: Excel yüklemek kullanıcının elle yaptığı ayarları silmez.
    */
   private async guncelle(
     trx: Kysely<DB>,
@@ -351,8 +351,9 @@ export class SyncApplyService {
       email: eposta,
       // Sicil dosyada boşsa var olan kod silinmez.
       externalRef: yaz.externalRef ?? eslesen.external_ref,
-      smsOk: eslesen.sms_ok,
-      waOk: eslesen.wa_ok,
+      smsOk: yaz.smsOk ?? eslesen.sms_ok,
+      waOk: yaz.waOk ?? eslesen.wa_ok,
+      emailOk: yaz.emailOk ?? eslesen.email_ok,
       phone: telefon,
     });
 

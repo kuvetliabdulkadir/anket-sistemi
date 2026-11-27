@@ -5,7 +5,7 @@ import type { DeactivateKey, DeactivatePreview, DeactivateValue, ImportCommit, I
 import { groups, subtreeOf } from '../data/groups';
 import { fold, normPhone, normRef } from '../data/normalize';
 import { people, type MockPerson } from '../data/people';
-import { checkRows, type Checked } from './importCheck';
+import { checkRows, consentOf, type Checked } from './importCheck';
 import { currentUser } from './panel';
 import { fullName, inScope, isLocked, log, unitName } from './peopleStore';
 import { forbidden } from './surveyStore';
@@ -32,11 +32,15 @@ function missing(p: { checked: Checked[] }, unitId: string, type: string): MockP
   return people.filter((x) => x.active && inScope(x) && under.has(x.unitId) && (!type || x.type === type) && !isLocked(x) && !inFile.has(x.id));
 }
 
+/** İzin hücresi → true/false; boş ya da tanınmayan (denetimde zaten hata) → null = değişmez. */
+const bool = (raw: string | undefined) => { const v = consentOf(raw); return typeof v === 'boolean' ? v : null; };
+
 function create(c: Checked, r: ImportRow): MockPerson {
   const p: MockPerson = {
     id: `p${people.length + 1}-${Math.random().toString(36).slice(2, 7)}`, firstName: c.norm.firstName, lastName: c.norm.lastName, type: (r.type || 'employee') as MockPerson['type'], // sahte veri hâlâ üçlü; gerçek API serbest rol kodu kabul eder
     unitId: r.unit, phone: c.norm.phone, externalRef: r.externalRef.trim(), source: 'excel',
-    smsOk: true, whatsappOk: false, email: r.email.trim() || null, active: true, updatedAt: now(), version: 1,
+    smsOk: bool(r.smsOk) ?? true, whatsappOk: bool(r.waOk) ?? false, emailOk: bool(r.emailOk) ?? true,
+    email: r.email.trim() || null, active: true, updatedAt: now(), version: 1,
   };
   people.push(p);
   return p;
@@ -46,7 +50,8 @@ function update(p: MockPerson, c: Checked, r: ImportRow) {
   if (fullName(p) !== `${c.norm.firstName} ${c.norm.lastName}`) log(p.id, 'Ad soyad', fullName(p), `${c.norm.firstName} ${c.norm.lastName}`, 'Excel içe aktarma');
   if (p.unitId !== r.unit) log(p.id, 'Birim', unitName(p.unitId), unitName(r.unit), 'Excel içe aktarma');
   if (!p.active) log(p.id, 'Durum', 'Pasif', 'Aktif', 'Excel içe aktarma');
-  Object.assign(p, { firstName: c.norm.firstName, lastName: c.norm.lastName, phone: c.norm.phone, unitId: r.unit, active: true, externalRef: r.externalRef.trim() || p.externalRef, email: r.email.trim() || p.email, updatedAt: now(), version: p.version + 1 });
+  Object.assign(p, { firstName: c.norm.firstName, lastName: c.norm.lastName, phone: c.norm.phone, unitId: r.unit, active: true, externalRef: r.externalRef.trim() || p.externalRef, email: r.email.trim() || p.email,
+    smsOk: bool(r.smsOk) ?? p.smsOk, whatsappOk: bool(r.waOk) ?? p.whatsappOk, emailOk: bool(r.emailOk) ?? p.emailOk, updatedAt: now(), version: p.version + 1 });
 }
 
 export const importHandlers = [

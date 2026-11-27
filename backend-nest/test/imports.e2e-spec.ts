@@ -159,7 +159,7 @@ async function kisiTohumla(veri: {
 async function ham(id: string) {
   const r = await pool.query(
     `SELECT first_name, last_name, people.primary_role(id) AS type, unit_id::text AS unit_id, external_ref, status, source,
-            phone_last4, sms_ok, wa_ok,
+            phone_last4, sms_ok, wa_ok, email_ok,
             (phone_enc IS NOT NULL) AS tel_sifreli, (email_enc IS NOT NULL) AS eposta_sifreli
        FROM people.persons WHERE id = $1`,
     [id],
@@ -535,6 +535,30 @@ describe('uygulama', () => {
     const birim = g.find((x) => x.field === 'unit');
     expect(birim).toMatchObject({ old_value: 'Üretim', new_value: 'Satış' });
     expect(birim!.reason).toContain('Excel içe aktarma');
+  });
+
+  it('izin kolonları: yenide dosyadaki değer, güncellemede yalnız dolu hücre yazılır', async () => {
+    const oturum = await giris(AKTARAN);
+    await pool.query('UPDATE people.persons SET sms_ok=true, wa_ok=false, email_ok=true WHERE id=$1', [mevcutId]);
+
+    const p = await onizleme(oturum, [
+      satir({ smsOk: 'Hayır', waOk: 'Evet', emailOk: 'hayır' }),
+      // Mevcut kişi: yalnız WhatsApp dolu; SMS ve e-posta boş = korunur.
+      satir({ rowNo: 3, externalRef: 'S-100', firstName: 'Ahmet', lastName: 'Yılmaz', phone: MEVCUT_TEL, smsOk: '', waOk: '1', emailOk: '' }),
+    ]);
+    expect(p.rows[1]).toMatchObject({ status: 'update', warnings: ['WhatsApp izni açılacak'] });
+    await uygula(oturum, p.id);
+
+    const yeni = await ham((await kisiBul('S-900'))!);
+    expect(yeni).toMatchObject({ sms_ok: false, wa_ok: true, email_ok: false });
+    expect(await ham(mevcutId)).toMatchObject({ sms_ok: true, wa_ok: true, email_ok: true });
+  });
+
+  it('tanınmayan izin değeri satırı hatalı yapar', async () => {
+    const oturum = await giris(AKTARAN);
+    const p = await onizleme(oturum, [satir({ emailOk: 'belki' })]);
+    expect(p.rows[0].status).toBe('error');
+    expect(p.rows[0].errors[0].message).toContain('İzin değeri tanınmadı');
   });
 
   it('dosyadaki farklı tür rolü EKLER, mevcut rolü silmez', async () => {
