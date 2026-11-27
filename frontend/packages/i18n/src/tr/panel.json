@@ -142,6 +142,7 @@
     "hoursLeft": "{count, plural, one {# saat kaldı} other {# saat kaldı}}",
     "endsToday": "Bugün bitiyor",
     "scheduledFor": "{date} gönderilecek",
+    "awaitingDispatch": "Gönderim bekliyor",
     "statusHint": {
       "draft": "Taslak: henüz gönderilmedi.",
       "scheduled": "Planlı: {date} tarihinde gönderilecek.",
@@ -180,7 +181,7 @@
     },
     "confirm": {
       "cancel": "Vazgeç",
-      "deleteTitle": "Taslağı sil",
+      "deleteTitle": "Anketi sil",
       "deleteText": "\"{title}\" listeden kaldırılacak. Kayıt hemen silinmez, saklama süresi dolunca kalıcı olarak silinir.",
       "deleteOk": "Sil",
       "closeTitle": "Anketi erken bitir",

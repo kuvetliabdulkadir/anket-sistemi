@@ -665,6 +665,40 @@ describe('Anketlerim: gönderimden türeyen alanlar ve anket işlemleri (3.7)', 
     ).toBe('SURVEY_STATE');
   });
 
+  it('gönderimi kalmayan planlı anket silinir (taslak gönderimiyle); planlı gönderim varken silinmez', async () => {
+    const sil = () =>
+      sunucu.delete(`/api/surveys/${anketId}`).set('Cookie', oturum);
+    const id = await ac({ startAt: gelecek(1), endAt: gelecek(4) });
+    await sil().expect(409);
+    await yap2(`/${anketId}/cancel-schedule`).expect(204);
+    try {
+      await sil().expect(204);
+      const { rows } = await pool.query(
+        `SELECT deleted_at IS NOT NULL AS silindi FROM survey.surveys WHERE id=$1`,
+        [anketId],
+      );
+      expect(rows[0].silindi).toBe(true);
+      expect(
+        (await pool.query(`SELECT 1 FROM dist.waves WHERE id=$1`, [id]))
+          .rowCount,
+      ).toBe(0);
+    } finally {
+      // Anket bu grubun ortak anketi: sonraki testler için geri getirilir
+      await pool.query(
+        `UPDATE survey.surveys SET deleted_at = NULL WHERE id=$1`,
+        [anketId],
+      );
+    }
+  });
+
+  it('başlamış gönderimi olan anket silinmez', async () => {
+    await ac();
+    await sunucu
+      .delete(`/api/surveys/${anketId}`)
+      .set('Cookie', oturum)
+      .expect(409);
+  });
+
   it('hatırlat: yalnız isimli süren gönderimlere', async () => {
     await ac();
     expect((await yap2(`/${anketId}/remind`).expect(409)).body.code).toBe(

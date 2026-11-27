@@ -110,12 +110,20 @@ export class SurveyListRepository {
     return r.rows.map((x) => x.id);
   }
 
-  /** Yumuşak silme: yalnız hiç yayınlanmamış (taslak durumundaki) anket. */
+  /**
+   * Yumuşak silme: taslak anket ya da hiç gönderilmemiş "Planlı" anket (taslak dışında gönderimi
+   * yok: mesaj gitmemiş, cevap yok). 27 Kasım: planlı gönderimi iptal edilip silinen anket
+   * "Planlı"da takılı kalıyordu. Silinince anketin taslak gönderimleri de kaldırılır.
+   */
   async sil(trx: Kysely<DB>, tenantId: string, ownerId: string, id: string): Promise<boolean> {
     const r = await sql`
-      UPDATE survey.surveys SET deleted_at = now()
-       WHERE tenant_id = ${tenantId} AND owner_id = ${ownerId} AND id = ${id}
-         AND deleted_at IS NULL AND state = 'draft'`.execute(trx);
-    return Number(r.numAffectedRows ?? 0) > 0;
+      UPDATE survey.surveys s SET deleted_at = now()
+       WHERE s.tenant_id = ${tenantId} AND s.owner_id = ${ownerId} AND s.id = ${id}
+         AND s.deleted_at IS NULL
+         AND (s.state = 'draft' OR (s.state = 'scheduled' AND NOT EXISTS (
+               SELECT 1 FROM dist.waves w WHERE w.survey_id = s.id AND w.state <> 'draft')))`.execute(trx);
+    if (Number(r.numAffectedRows ?? 0) === 0) return false;
+    await sql`DELETE FROM dist.waves WHERE survey_id = ${id} AND state = 'draft'`.execute(trx);
+    return true;
   }
 }

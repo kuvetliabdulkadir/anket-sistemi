@@ -661,7 +661,7 @@ describe('Anketlerim', () => {
     expect(tekrar.body.code).toBe('SURVEY_STATE');
   });
 
-  it('sil: yalnız taslak, kalıcı değil; yayınlanmış anket 409; silinen listede ve editörde yok', async () => {
+  it('sil: taslak ve hiç gönderilmemiş yayınlanmış anket, kalıcı değil; silinen listede ve editörde yok', async () => {
     const oturum = await giris(ANKETCI);
     const id = await olustur(oturum);
     await sunucu.delete(`/api/surveys/${id}`).set('Cookie', oturum).expect(204);
@@ -671,8 +671,8 @@ describe('Anketlerim', () => {
 
     const yayinda = await hazirAnket(oturum);
     await sunucu.post(`/api/surveys/${yayinda}/publish`).set('Cookie', oturum).expect(200);
-    const red = await sunucu.delete(`/api/surveys/${yayinda}`).set('Cookie', oturum).expect(409);
-    expect(red.body.code).toBe('SURVEY_STATE');
+    // 27 Kasım: gönderimi olmayan "Planlı" anket silinebilir (başlamış gönderimi olan 409: waves e2e)
+    await sunucu.delete(`/api/surveys/${yayinda}`).set('Cookie', oturum).expect(204);
   });
 
   it('eylemler survey.create ister (403); başkasının anketine eylem 404', async () => {

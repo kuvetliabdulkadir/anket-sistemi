@@ -88,6 +88,15 @@ export function useSurveyActions() {
           a('delete', Trash2, () => setDialog({ kind: 'delete', s }), { danger: true }),
         ];
       case 'scheduled':
+        // Planlı gönderimi kalmamış anket (iptal edilip silinmiş): yeniden gönderilir ya da silinir
+        if (!s.scheduledAt) {
+          return [
+            a('preview', Eye, () => openPreview(s)),
+            ...send,
+            copy, ...tpl,
+            a('delete', Trash2, () => setDialog({ kind: 'delete', s }), { danger: true }),
+          ];
+        }
         return [
           a('preview', Eye, () => openPreview(s)),
           a('editDispatch', CalendarPlus, () => navigate(`/gonderimler?anket=${s.id}&durum=planli`)),

@@ -110,7 +110,17 @@ export const surveyListHandlers = [
   http.post('/api/surveys/:id/unarchive', async ({ params }) => transition(String(params.id), ['archived'], (s) => (s.status = 'finished'))),
 
   // Taslak silme: kalıcı değil, pasife alınır
-  http.delete('/api/surveys/:id', async ({ params }) => transition(String(params.id), ['draft'], (s) => (s.deleted = true))),
+  // Taslak ya da hiç gönderilmemiş planlı anket silinir (sunucuyla aynı); taslak gönderimleri de gider
+  http.delete('/api/surveys/:id', async ({ params }) => {
+    const id = String(params.id);
+    if (own(id)?.status === 'scheduled' && waves.some((w) => w.surveyId === id && w.status !== 'draft')) {
+      return HttpResponse.json({ code: 'SURVEY_STATE' }, { status: 409 });
+    }
+    return transition(id, ['draft', 'scheduled'], (s) => {
+      s.deleted = true;
+      for (let i = waves.length - 1; i >= 0; i--) if (waves[i].surveyId === id && waves[i].status === 'draft') waves.splice(i, 1);
+    });
+  }),
 
   http.post('/api/surveys/:id/extend', async ({ params, request }) => {
     const { deadline } = (await request.json()) as { deadline: string };

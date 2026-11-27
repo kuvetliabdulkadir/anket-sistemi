@@ -98,7 +98,7 @@ export class SurveyListService {
     });
   }
 
-  /** Yalnız taslak silinir; kalıcı değil (K6), rapor geçmişi olan anket zaten taslak değildir. */
+  /** Taslak ya da hiç gönderilmemiş planlı anket silinir (repo.sil); kalıcı değil (K6). */
   async remove(user: SessionUser, id: string, ip: string | null): Promise<void> {
     await this.bul(user, id);
     await this.repo.transaction(async (trx) => {

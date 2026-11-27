@@ -37,6 +37,7 @@ export function Deadline({ s }: { s: SurveySummary }) {
   if (s.status === 'scheduled' && s.scheduledAt) {
     return <span className="table__num">{t('surveys.scheduledFor', { date: formatDateTime(s.scheduledAt) })}</span>;
   }
+  if (s.status === 'scheduled') return <span className="muted">{t('surveys.awaitingDispatch')}</span>;
   if (!s.deadline || s.status === 'draft') return <span className="muted">—</span>;
   const date = formatDate(s.deadline, { day: 'numeric', month: 'long' });
   if (s.status !== 'active') return <span className="table__num">{date}</span>;
