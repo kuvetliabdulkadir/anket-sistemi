@@ -36,6 +36,8 @@ export interface DavetSatiri {
   follow_cfg: unknown;
   /** Ayarlar → Doldurma ekranı: logo konumu (left / center / hidden); kaydedilmemişse null */
   logo_position: string | null;
+  /** Ayarlar → Genel: destek iletişimi (Yardım penceresi); kaydedilmemişse null */
+  support_contact: string | null;
 }
 
 const DAVET_SELECT = sql`
@@ -47,7 +49,9 @@ const DAVET_SELECT = sql`
          i.unit_path_snap::text AS unit_path_snap, i.person_type_snap, i.started_at,
          ar.id::text AS rule_id, ar.config->'followUp' AS follow_cfg,
          (SELECT st.value #>> '{}' FROM sys.settings st
-           WHERE st.tenant_id = w.tenant_id AND st.key = 'fill.logo_position') AS logo_position
+           WHERE st.tenant_id = w.tenant_id AND st.key = 'fill.logo_position') AS logo_position,
+         (SELECT st.value #>> '{}' FROM sys.settings st
+           WHERE st.tenant_id = w.tenant_id AND st.key = 'general.support_contact') AS support_contact
     FROM dist.invitations i
     JOIN dist.waves w ON w.id = i.wave_id
     LEFT JOIN dist.automation_rules ar ON ar.id = w.automation_rule_id

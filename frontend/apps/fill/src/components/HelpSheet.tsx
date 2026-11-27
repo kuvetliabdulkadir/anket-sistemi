@@ -9,17 +9,18 @@ interface Props {
   onClose: () => void;
   privacy?: PrivacyMode;
   threshold?: number;
+  /** Ayarlar → Genel → Destek iletişimi; boşsa varsayılan metin */
+  support?: string;
 }
 
-export function HelpSheet({ open, onClose, privacy, threshold = 5 }: Props) {
+export function HelpSheet({ open, onClose, privacy, threshold = 5, support }: Props) {
   const { t } = useTranslation('fill');
   return (
     <BottomSheet open={open} title={t('help.title')} onClose={onClose}>
       <h3 className="sheet__sub">{t('help.privacyTitle')}</h3>
       {privacy && <PrivacyPoints privacy={privacy} threshold={threshold} />}
       {privacy === 'anonymous' && <HowProtected />}
-      {/* Destek bilgisi Ayarlar'dan gelecek; tanıtımda varsayılan metin */}
-      <p className="sheet__text">{t('help.supportDefault')}</p>
+      <p className="sheet__text">{support || t('help.supportDefault')}</p>
     </BottomSheet>
   );
 }

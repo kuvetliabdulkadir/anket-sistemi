@@ -132,6 +132,7 @@ export interface FillResolveResponse {
   closedAt?: string; // süresi dolduysa
   phoneLast4?: string; // devralma kodunun gideceği numaranın son 4 hanesi
   logoPosition?: 'left' | 'center' | 'hidden'; // Ayarlar → Doldurma ekranı; yoksa sol
+  supportContact?: string; // Ayarlar → Genel → Destek iletişimi; yoksa varsayılan metin
 }
 
 /* ---------- Hata ---------- */

@@ -296,6 +296,29 @@ describe('ilk açılış ve aynı cihaz', () => {
     }
   });
 
+  it("destek iletişimi Ayarlar → Genel'den gelir; boşsa alan yok", async () => {
+    const d = await davet();
+    expect((await ac(d.token).expect(200)).body).not.toHaveProperty(
+      'supportContact',
+    );
+    await pool.query(
+      `INSERT INTO sys.settings (tenant_id, key, value) VALUES ($1, 'general.support_contact', '"İK: 0212 000 00 00"')
+       ON CONFLICT (tenant_id, key) DO UPDATE SET value = EXCLUDED.value`,
+      [tenantId],
+    );
+    try {
+      const d2 = await davet();
+      expect((await ac(d2.token).expect(200)).body.supportContact).toBe(
+        'İK: 0212 000 00 00',
+      );
+    } finally {
+      await pool.query(
+        `DELETE FROM sys.settings WHERE tenant_id = $1 AND key = 'general.support_contact'`,
+        [tenantId],
+      );
+    }
+  });
+
   it('aynı cihaz aynı linki yeniden açar: anket gelir, yeni çerez verilmez', async () => {
     const d = await davet();
     const cerez = cihazCerezi(await ac(d.token).expect(200))!;

@@ -40,6 +40,8 @@ export interface CozumSonucu {
     phoneLast4?: string;
     /** Logo konumu (Ayarlar → Doldurma ekranı); geçersiz linkte yok, ekran sola koyar */
     logoPosition?: 'left' | 'center' | 'hidden';
+    /** Destek iletişimi (Ayarlar → Genel); boşsa yok, ekran varsayılan metni gösterir */
+    supportContact?: string;
   };
   /** Yeni cihaz: bu değer çereze yazılır. */
   yeniCerez?: string;
@@ -72,7 +74,7 @@ export class FillService {
       ? await this.repo.byInvitation(harcanmis.invitationId)
       : await this.repo.byFreshToken(ozet);
     if (!davet) return { body: { status: 'invalid' } };
-    // Kurum belli: yanıtın her dalına logo konumu eklenir (ekran üst barı).
+    // Kurum belli: yanıtın her dalına logo konumu ve destek iletişimi eklenir (üst bar, Yardım).
     const sonuc = await this.davetCoz(
       davet,
       token,
@@ -84,7 +86,13 @@ export class FillService {
     );
     return {
       ...sonuc,
-      body: { ...sonuc.body, logoPosition: logoKonumu(davet.logo_position) },
+      body: {
+        ...sonuc.body,
+        logoPosition: logoKonumu(davet.logo_position),
+        ...(davet.support_contact?.trim()
+          ? { supportContact: davet.support_contact.trim() }
+          : {}),
+      },
     };
   }
 

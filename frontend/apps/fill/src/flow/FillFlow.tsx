@@ -415,7 +415,7 @@ export function FillFlow({ token, backend, onAnswersChange }: Props) {
   }
 
   /* ---------- Ekranlar ---------- */
-  const help = <HelpSheet open={helpOpen} onClose={() => setHelpOpen(false)} privacy={survey?.privacy} threshold={survey?.threshold} />;
+  const help = <HelpSheet open={helpOpen} onClose={() => setHelpOpen(false)} privacy={survey?.privacy} threshold={survey?.threshold} support={res?.supportContact} />;
 
   if (phase === 'loading') {
     return (
