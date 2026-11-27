@@ -39,7 +39,7 @@ export class AudiencePreviewDto {
   @ValidateNested() @Type(() => AudienceSpecDto) spec!: AudienceSpecDto;
   @IsArray()
   @ArrayMaxSize(3)
-  @IsIn(['sms', 'whatsapp'], { each: true })
+  @IsIn(['sms', 'whatsapp', 'email'], { each: true })
   channels!: string[];
 }
 

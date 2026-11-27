@@ -19,7 +19,8 @@
     },
     "channel": {
       "sms": "SMS kanalı",
-      "whatsapp": "WhatsApp kanalı"
+      "whatsapp": "WhatsApp kanalı",
+      "email": "E-posta kanalı"
     },
     "report": {
       "view": "Rapor görüntüle",

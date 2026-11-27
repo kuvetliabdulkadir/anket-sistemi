@@ -29,6 +29,7 @@ export const PERMISSION_CATALOG: readonly PermissionDef[] = [
   { code: 'customer.followup', group: 'dispatch', sensitive: true, note: 'Müşteri takip araması yapar (kişi bilgisi görür)' },
   { code: 'channel.sms', group: 'dispatch', sensitive: false, note: 'SMS kanalını kullanır' },
   { code: 'channel.whatsapp', group: 'dispatch', sensitive: false, note: 'WhatsApp kanalını kullanır' },
+  { code: 'channel.email', group: 'dispatch', sensitive: false, note: 'E-posta kanalını kullanır (anket daveti)' },
   { code: 'dispatch.named', group: 'dispatch', sensitive: true, note: 'İsimli anket gönderir' },
 
   // --- Rapor ---

@@ -7,7 +7,7 @@ import type { PrivacyMode } from './types';
 
 /** Taslak = sihirbazda kaydedilmiş, başlatılmamış; Gönderiliyor = mesajlar kuyruktan çıkıyor */
 export type WaveStatus = 'draft' | 'scheduled' | 'sending' | 'completed' | 'stopped';
-export type Channel = 'sms' | 'whatsapp';
+export type Channel = 'sms' | 'whatsapp' | 'email';
 
 /** Liste satırı */
 export interface WaveSummary {

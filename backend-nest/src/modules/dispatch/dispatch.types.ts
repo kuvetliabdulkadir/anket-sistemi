@@ -47,7 +47,13 @@ export interface AudiencePerson {
 
 /** no_sms: yalnız SMS seçili · no_whatsapp: yalnız WhatsApp · no_consent: ikisi seçili, ikisine de izin yok */
 export type UnreachableReason =
-  'no_phone' | 'no_sms' | 'no_whatsapp' | 'no_consent';
+  | 'no_phone'
+  | 'no_sms'
+  | 'no_whatsapp'
+  | 'no_consent'
+  /** yalnız e-posta seçili, adres yok · e-posta + telefonlu kanal seçili, ikisi de yok */
+  | 'no_email'
+  | 'no_contact';
 
 export interface AudiencePreview {
   total: number;

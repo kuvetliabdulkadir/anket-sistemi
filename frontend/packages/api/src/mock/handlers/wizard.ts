@@ -24,6 +24,14 @@ const templatesFor = (me: string): WizardMeta['templates'] =>
     .sort((a, b) => Number(b.isDefault) - Number(a.isDefault))
     .map((t) => ({ id: t.id, name: t.name, kind: t.kind as 'invite' | 'reminder', text: t.text }));
 
+/** Kanal başına davet şablonları (sunucuyla aynı): WhatsApp'ta yalnız onaylı, e-postada konulu */
+const channelTemplatesFor = (me: string, kanal: 'whatsapp' | 'email'): WizardMeta['waTemplates'] =>
+  messageTemplates
+    .filter((t) => t.channel === kanal && t.kind === 'invite' && (t.corporate || t.ownerId === me))
+    .filter((t) => kanal !== 'whatsapp' || t.waApproval === 'approved')
+    .sort((a, b) => Number(b.isDefault) - Number(a.isDefault))
+    .map((t) => ({ id: t.id, name: t.name, isDefault: t.isDefault, subject: t.subject ?? null }));
+
 const bad = (code: string, status = 422, fields?: Record<string, string>) => HttpResponse.json({ code, fields }, { status });
 const canNamed = () => currentUser().isAdmin || currentUser().permissions.includes('dispatch.named');
 // Her çağrıda güncel liste (Kişiler ekranında eklenen/değişen kişiler hemen görünsün)
@@ -44,7 +52,10 @@ export const wizardHandlers = [
           singleDevice: s.settings.singleDevice, takeover: s.settings.takeover,
         })),
       templates: templatesFor(currentUser().id),
-      features: { whatsapp: whatsapp.enabled, smsProvider: true },
+      waTemplates: channelTemplatesFor(currentUser().id, 'whatsapp'),
+      emailTemplates: channelTemplatesFor(currentUser().id, 'email'),
+      // Sahte API'de e-posta hep hazır (sunucuda kurumun SMTP hesabı gerekir)
+      features: { whatsapp: whatsapp.enabled, smsProvider: true, email: true },
       canNamed: canNamed(),
       myPhoneLast4: '0042',
     };

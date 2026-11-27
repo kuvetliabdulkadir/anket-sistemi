@@ -957,7 +957,8 @@
     },
     "channel": {
       "sms": "SMS",
-      "whatsapp": "WhatsApp"
+      "whatsapp": "WhatsApp",
+      "email": "E-posta"
     },
     "filter": {
       "label": "Gönderim süzgeçleri",
@@ -1005,6 +1006,8 @@
       "nameRequired": "Gönderim adı boş olamaz.",
       "audienceEmpty": "En az bir kişi, grup, birim veya bayi seçin.",
       "audienceZero": "Seçiminizde (süzgeç ve hariçlerden sonra) kimse kalmadı.",
+      "waNoTemplate": "Meta'da onaylı WhatsApp davet şablonu yok. Ayarlar → Mesaj şablonları'ndan ekleyin ya da WhatsApp'ı kaldırın.",
+      "email_disabled": "E-posta hesabı ayarlı değil (Ayarlar → E-posta).",
       "channelRequired": "En az bir kanal seçin.",
       "smsRequired": "SMS metni boş olamaz.",
       "smsNoLink": "SMS metninde '{link}' değişkeni olmalı; yoksa kişi ankete ulaşamaz.",
@@ -1101,7 +1104,34 @@
     "ch": {
       "soon": "Yakında",
       "smsText": "Kişinin telefonuna link gider.",
-      "whatsappText": "Ayarlar'dan açılmadı.",
+      "whatsappText": "Onaylı WhatsApp şablonuyla gider.",
+      "emailText": "Kişinin e-posta adresine davet gider.",
+      "notSet": "Ayarlı değil",
+      "offText": "Ayarlar → WhatsApp'tan açılmadı.",
+      "emailOffText": "Ayarlar → E-posta'da hesap yok.",
+      "permText": "Bu kanalı kullanma yetkiniz yok.",
+      "modeTitle": "Birden fazla kanal",
+      "mode": {
+        "sequential": "Sırayla (önerilen)",
+        "sequentialText": "Kişiye tek mesaj gider. İzni ya da adresi yoksa veya mesaj teslim edilemezse sıradaki kanal denenir.",
+        "all": "Hepsine birden",
+        "allText": "Kişiye uygun her kanaldan aynı bağlantı gider."
+      },
+      "orderTitle": "Deneme sırası",
+      "orderAll": "Kanallar",
+      "up": "{name} yukarı",
+      "down": "{name} aşağı",
+      "allNote": "Kişi aynı anket için birden fazla mesaj alır ve bağlantı birden fazla yerde durur. Gerekmedikçe \"Sırayla\" önerilir.",
+      "waTemplate": "WhatsApp şablonu",
+      "waTemplateHint": "Yalnız Meta'da onaylı davet şablonları listelenir (Ayarlar → Mesaj şablonları).",
+      "default": "varsayılan",
+      "emailTemplate": "E-posta şablonu",
+      "emailTemplateHint": "Ayarlar → Mesaj şablonları'ndaki e-posta davet şablonları.",
+      "emailBuiltIn": "Yerleşik metin",
+      "emailNote": "E-postanın altına \"Anketi aç\" düğmesi ve \"abonelikten çık\" bağlantısı kendiliğinden eklenir.",
+      "testEmail": "Kendime test e-postası gönder",
+      "testEmailSent": "Test e-postası gönderildi.",
+      "testLimit": "Saatlik test sınırına ulaşıldı. Biraz sonra tekrar deneyin.",
       "template": "Mesaj şablonu",
       "text": "Mesaj metni",
       "vars": "Değişkenler",
@@ -1160,6 +1190,8 @@
       "survey": "Anket",
       "questions": "{count, plural, one {# soru} other {# soru}}",
       "audience": "Kitle",
+      "channelsOrder": "Sırayla: {list}",
+      "channelsAll": "Hepsine birden: {list}",
       "channels": "Kanallar",
       "sms": "SMS: {people} kişi × {segs} SMS ≈ {total} SMS",
       "time": "Zaman",
@@ -1182,7 +1214,9 @@
       "no_phone": "Telefonu yok",
       "no_sms": "SMS izni yok",
       "no_whatsapp": "WhatsApp izni yok",
-      "no_consent": "SMS ve WhatsApp izni yok"
+      "no_consent": "İletişim izni yok",
+      "no_email": "E-postası yok",
+      "no_contact": "Telefonu ve e-postası yok"
     },
     "unreach": {
       "title": "Ulaşılamayacak kişiler ({count})",

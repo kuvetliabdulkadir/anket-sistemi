@@ -22,6 +22,14 @@ export interface SablonSatiri {
   body: string;
 }
 
+/** Sihirbazdaki kanal şablonu seçeneği (WhatsApp: onaylı; e-posta: konulu). */
+export interface KanalSablonu {
+  id: string;
+  name: string;
+  is_default: boolean;
+  subject: string | null;
+}
+
 export interface YeniGonderim {
   tenantId: string;
   userId: string;
@@ -50,6 +58,9 @@ export interface YeniGonderim {
   recurrence?: { id: string; periodNo: number };
   /** sihirbaz durumu (iptal → taslak tam açılsın); yoksa null */
   wizardState?: unknown;
+  /** kanal başına davet şablonu (6. adım) */
+  waTemplateId?: string | null;
+  emailTemplateId?: string | null;
 }
 
 @Injectable()
@@ -98,6 +109,50 @@ export class WavesRepository {
     return rows;
   }
 
+  /**
+   * Kanal başına davet şablonları (6. adım): kullanıcının görebildiği (kurumsal ya da kendi), etkin
+   * davet şablonları. WhatsApp'ta yalnız Meta'da onaylı olanlar (onaysızla WhatsApp hiç gitmez).
+   */
+  async channelTemplates(
+    tenantId: string,
+    userId: string,
+    kanal: 'whatsapp' | 'email',
+  ): Promise<KanalSablonu[]> {
+    const { rows } = await sql<KanalSablonu>`
+      SELECT id::text AS id, name, is_default, subject FROM dist.message_templates
+       WHERE tenant_id = ${tenantId}::bigint AND channel = ${kanal}::dist.channel
+         AND kind = 'invite' AND status = 'active'
+         AND (corporate OR created_by = ${userId}::bigint)
+         AND (${kanal} <> 'whatsapp' OR (wa_approval = 'approved' AND wa_template_name IS NOT NULL))
+       ORDER BY is_default DESC, lower(name)
+    `.execute(this.db);
+    return rows;
+  }
+
+  /** Seçilen kanal şablonu bu kullanıcı için geçerli mi (listeyle aynı kural). */
+  async channelTemplateOk(
+    tenantId: string,
+    userId: string,
+    kanal: 'whatsapp' | 'email',
+    id: string,
+  ): Promise<KanalSablonu | null> {
+    return (
+      (await this.channelTemplates(tenantId, userId, kanal)).find(
+        (t) => t.id === id,
+      ) ?? null
+    );
+  }
+
+  /** Şablon gövdesi (test e-postası için). */
+  async templateBody(
+    id: string,
+  ): Promise<{ subject: string | null; body: string } | null> {
+    const { rows } = await sql<{ subject: string | null; body: string }>`
+      SELECT subject, body FROM dist.message_templates WHERE id = ${id}::bigint
+    `.execute(this.db);
+    return rows[0] ?? null;
+  }
+
   async userPhone(
     userId: string,
   ): Promise<{ phone_enc: Buffer | null; phone_last4: string | null }> {
@@ -141,14 +196,16 @@ export class WavesRepository {
       INSERT INTO dist.waves (tenant_id, survey_id, version_id, name, privacy_mode, min_group, audience_def,
                               recipient_ct, channel_order, send_mode, reminder_template_id, opens_at, closes_at,
                               reminder_every_days, reminder_max, state, takeover_policy, single_device,
-                              sms_text, created_by, recurrence_id, period_no, wizard_state)
+                              sms_text, created_by, recurrence_id, period_no, wizard_state,
+                              wa_template_id, email_template_id)
       VALUES (${g.tenantId}::bigint, ${g.surveyId}::bigint, ${g.versionId}::bigint, ${g.name},
               ${g.privacy}::survey.privacy_mode, ${g.minGroup}, ${JSON.stringify(g.audience)}::jsonb,
               ${g.personIds.length}, ${g.channelOrder}::text[], ${g.sendMode}, ${g.reminder?.templateId ?? null}::bigint, ${g.opens}, ${g.closes},
               ${g.reminder?.everyDays ?? null}, ${g.reminder?.maxCount ?? 0}, 'scheduled', ${g.takeover},
               ${g.singleDevice}, ${g.smsText}, ${g.userId}::bigint,
               ${g.recurrence?.id ?? null}::bigint, ${g.recurrence?.periodNo ?? null}::int,
-              ${g.wizardState ? JSON.stringify(g.wizardState) : null}::jsonb)
+              ${g.wizardState ? JSON.stringify(g.wizardState) : null}::jsonb,
+              ${g.waTemplateId ?? null}::bigint, ${g.emailTemplateId ?? null}::bigint)
       RETURNING id::text AS id
     `.execute(trx);
     const dalga = rows[0]!.id;
@@ -243,6 +300,8 @@ export class WavesRepository {
   /** Test mesajının kaydı (metin saklanmaz). Sonuçlara karışmaz: daveti yok. */
   async insertTestMessage(v: {
     userId: string;
+    /** sms (varsayılan) ya da email (test e-postası) */
+    channel?: 'sms' | 'email';
     toBidx: Buffer;
     idemKey: string;
     sonuc: { providerMsgId: string; segments: number } | { hata: string };
@@ -251,7 +310,7 @@ export class WavesRepository {
     await sql`
       INSERT INTO dist.messages (user_id, kind, channel, to_bidx, idem_key, state, provider_msg_id,
                                  segments, error_reason, attempts, sent_at)
-      VALUES (${v.userId}::bigint, 'test', 'sms', ${v.toBidx}, ${v.idemKey},
+      VALUES (${v.userId}::bigint, 'test', ${v.channel ?? 'sms'}::dist.channel, ${v.toBidx}, ${v.idemKey},
               ${basarili ? 'sent' : 'failed'}::dist.delivery_state,
               ${basarili ? (v.sonuc as { providerMsgId: string }).providerMsgId : null},
               ${basarili ? (v.sonuc as { segments: number }).segments : null},

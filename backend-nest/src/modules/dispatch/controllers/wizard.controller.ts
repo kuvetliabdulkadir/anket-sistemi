@@ -23,7 +23,12 @@ import {
 } from '../../auth/guards/permission.guard.js';
 import { SessionGuard } from '../../auth/guards/session.guard.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
-import { DraftBodyDto, TestSmsDto, WaveBodyDto } from '../dto/wave.dto.js';
+import {
+  DraftBodyDto,
+  TestEmailDto,
+  TestSmsDto,
+  WaveBodyDto,
+} from '../dto/wave.dto.js';
 import { WizardService } from '../services/wizard.service.js';
 
 @Controller('waves')
@@ -69,6 +74,18 @@ export class WizardController {
   @RequirePermission('dispatch.send')
   getDraft(@CurrentUser() user: SessionUser, @Param('id') id: string) {
     return this.service.getDraft(user, id);
+  }
+
+  /** Kendi e-postasına test daveti (6. adım; SMS testiyle aynı saatlik sınır). */
+  @Post('test-email')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermission('dispatch.send')
+  sendTestEmail(
+    @CurrentUser() user: SessionUser,
+    @Body() body: TestEmailDto,
+    @Req() req: Request,
+  ): Promise<void> {
+    return this.service.sendTestEmail(user, body, istekIp(req));
   }
 
   /** Kendi telefonuna tek test SMS'i (saatte en çok 5). */

@@ -10,7 +10,7 @@ export const CATALOG: PermissionCatalog = {
       id: 'dispatch',
       perms: [
         { code: 'dispatch.send', sensitive: false }, { code: 'automation.manage', sensitive: false }, { code: 'customer.followup', sensitive: true },
-        { code: 'channel.sms', sensitive: false }, { code: 'channel.whatsapp', sensitive: false },
+        { code: 'channel.sms', sensitive: false }, { code: 'channel.whatsapp', sensitive: false }, { code: 'channel.email', sensitive: false },
         { code: 'dispatch.named', sensitive: true },
       ],
     },

@@ -17,6 +17,9 @@ import {
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
 import { siraSec } from '../../messaging/lib/channel-choice.js';
+import { davetPostasi } from '../../messaging/lib/invite-mail.js';
+import { MailSendError } from '../../mail/mail.types.js';
+import { MailService } from '../../mail/services/mail.service.js';
 import { smsMetni } from '../../messaging/lib/sms-text.js';
 import {
   SMS_DRIVER,
@@ -28,7 +31,12 @@ import { WhatsappSwitchService } from '../../messaging/services/whatsapp-switch.
 import { PeopleCryptoService } from '../../people/services/people-crypto.service.js';
 import { SchedulerService } from '../../scheduler/services/scheduler.service.js';
 import { durumAdi } from '../../surveys/lib/survey-doc.js';
-import type { DraftBodyDto, TestSmsDto, WaveBodyDto } from '../dto/wave.dto.js';
+import type {
+  DraftBodyDto,
+  TestEmailDto,
+  TestSmsDto,
+  WaveBodyDto,
+} from '../dto/wave.dto.js';
 import { ulasilamaz } from '../lib/audience.js';
 import {
   etkinEsik,
@@ -70,6 +78,9 @@ export interface HazirGonderim {
   } | null;
   sablon: string | null;
   sms: boolean;
+  /** kanal başına davet şablonu (6. adım); kanal seçilmediyse null */
+  waSablon: string | null;
+  epostaSablon: string | null;
 }
 
 const istanbul = (d: Date, o: Intl.DateTimeFormatOptions) =>
@@ -125,6 +136,7 @@ export class WizardService {
     @Inject(SMS_DRIVER) private readonly driver: SmsDriver,
     private readonly waAnahtar: WhatsappSwitchService,
     private readonly tekrarlar: RecurrencesRepository,
+    private readonly posta: MailService,
   ) {}
 
   private async yetki(user: Kimlik) {
@@ -136,19 +148,33 @@ export class WizardService {
       canNamed: var_('dispatch.named'),
       canSms: var_('channel.sms'),
       canWa: var_('channel.whatsapp'),
+      canEmail: var_('channel.email'),
     };
   }
 
   /* ---------- GET /waves/wizard ---------- */
 
   async meta(user: SessionUser) {
-    const [anketler, sablonlar, telefon, taban, y, waAcik] = await Promise.all([
+    const [
+      anketler,
+      sablonlar,
+      telefon,
+      taban,
+      y,
+      waAcik,
+      waSablonlar,
+      epSablonlar,
+      epostaHazir,
+    ] = await Promise.all([
       this.repo.ownSurveys(user.tenantId, user.userId),
       this.repo.templates(user.tenantId, user.userId),
       this.repo.userPhone(user.userId),
       this.repo.thresholdFloor(user.tenantId),
       this.yetki(user),
       this.waAnahtar.kullanilabilir(user.tenantId),
+      this.repo.channelTemplates(user.tenantId, user.userId, 'whatsapp'),
+      this.repo.channelTemplates(user.tenantId, user.userId, 'email'),
+      this.posta.hazirMi(user.tenantId),
     ]);
     return {
       surveys: anketler.map((a) => ({
@@ -170,10 +196,24 @@ export class WizardService {
         kind: t.kind,
         text: t.body,
       })),
+      // Kanal başına davet şablonları (6. adım): WhatsApp'ta yalnız onaylı, e-postada konulu
+      waTemplates: waSablonlar.map((t) => ({
+        id: t.id,
+        name: t.name,
+        isDefault: t.is_default,
+      })),
+      emailTemplates: epSablonlar.map((t) => ({
+        id: t.id,
+        name: t.name,
+        subject: t.subject,
+        isDefault: t.is_default,
+      })),
       // Geliştirmede sahte sürücü de "bağlı" sayılır (yoksa sihirbaz SMS kanalını kapatır).
       features: {
         // Ayarlar → WhatsApp açık + (üretimde) Meta hesabı kayıtlı; kanal için ayrıca channel.whatsapp izni
         whatsapp: waAcik,
+        // Kurumun SMTP hesabı (ya da .env yedeği) hazır mı; kanal için ayrıca channel.email izni
+        email: epostaHazir,
         smsProvider:
           this.driver.name !== 'fake' || process.env.NODE_ENV !== 'production',
       },
@@ -221,13 +261,40 @@ export class WizardService {
     const y = await this.yetki(user);
     if (b.privacy === 'named' && !y.canNamed) throw hatalar.forbidden();
 
-    // Biçim kuralları (sahte API sırası). Kanal: SMS, WhatsApp ya da ikisi (önce WhatsApp, 5.9).
+    // Biçim kuralları (sahte API sırası). Kanal: SMS, WhatsApp, e-posta; sıra = öncelik (5.9, 27 Kasım).
     const sms = b.channels.includes('sms');
     const wa = b.channels.includes('whatsapp');
-    if (!sms && !wa) throw hatalar.validation({ channels: 'required' });
+    const em = b.channels.includes('email');
+    if (!sms && !wa && !em) throw hatalar.validation({ channels: 'required' });
     if (wa && !(await this.waAnahtar.kullanilabilir(user.tenantId)))
       throw hatalar.validation({ channels: 'whatsapp_disabled' });
-    if ((sms && !y.canSms) || (wa && !y.canWa)) throw hatalar.forbidden();
+    if (em && !(await this.posta.hazirMi(user.tenantId)))
+      throw hatalar.validation({ channels: 'email_disabled' });
+    if ((sms && !y.canSms) || (wa && !y.canWa) || (em && !y.canEmail))
+      throw hatalar.forbidden();
+    // Kanal şablonları: seçildiyse kullanıcının görebildiği, etkin davet şablonu (WhatsApp'ta onaylı)
+    const waSablon = wa && b.waTemplateId ? b.waTemplateId : null;
+    const epostaSablon = em && b.emailTemplateId ? b.emailTemplateId : null;
+    if (
+      waSablon &&
+      !(await this.repo.channelTemplateOk(
+        user.tenantId,
+        user.userId,
+        'whatsapp',
+        waSablon,
+      ))
+    )
+      throw hatalar.validation({ waTemplateId: 'template' });
+    if (
+      epostaSablon &&
+      !(await this.repo.channelTemplateOk(
+        user.tenantId,
+        user.userId,
+        'email',
+        epostaSablon,
+      ))
+    )
+      throw hatalar.validation({ emailTemplateId: 'template' });
     araDenetim?.();
     const hatirlatma = b.privacy === 'named' ? (b.reminder ?? null) : null;
     const hHata = hatirlatmaDenetle(hatirlatma);
@@ -273,6 +340,8 @@ export class WizardService {
       hatirlatma,
       sablon,
       sms,
+      waSablon,
+      epostaSablon,
     };
   }
 
@@ -311,6 +380,8 @@ export class WizardService {
       recurrence: v.recurrence,
       // Tekrarlamanın dönemleri sihirbazdan açılmaz: durum saklanmaz
       wizardState: v.recurrence ? null : (b.wizardState ?? null),
+      waTemplateId: h.waSablon,
+      emailTemplateId: h.epostaSablon,
     });
   }
 
@@ -592,5 +663,84 @@ export class WizardService {
       }),
     );
     if ('hata' in sonuc) throw hatalar.smsFailed(sonuc.hata);
+  }
+
+  /** Kendi e-postasına test daveti (6. adım): seçilen e-posta şablonuyla ya da yerleşik metinle. */
+  async sendTestEmail(
+    user: SessionUser,
+    b: TestEmailDto,
+    ip: string | null,
+  ): Promise<void> {
+    const [anket] = await this.repo.ownSurveys(
+      user.tenantId,
+      user.userId,
+      b.surveyId,
+    );
+    if (!anket) throw hatalar.surveyNotFound();
+    if (!user.email) throw hatalar.validation({ email: 'missing' });
+    if (!(await this.posta.hazirMi(user.tenantId)))
+      throw hatalar.validation({ channels: 'email_disabled' });
+    let sablon: { subject: string; body: string } | null = null;
+    if (b.emailTemplateId) {
+      if (
+        !(await this.repo.channelTemplateOk(
+          user.tenantId,
+          user.userId,
+          'email',
+          b.emailTemplateId,
+        ))
+      )
+        throw hatalar.validation({ emailTemplateId: 'template' });
+      const g = await this.repo.templateBody(b.emailTemplateId);
+      if (g?.subject) sablon = { subject: g.subject, body: g.body };
+    }
+    if ((await this.repo.testCountLastHour(user.userId)) >= TEST_SAATLIK_SINIR)
+      throw hatalar.rateLimited();
+
+    const gun =
+      typeof ayar(anket).defaultDays === 'number'
+        ? (ayar(anket).defaultDays as number)
+        : 14;
+    const p = davetPostasi({
+      tur: 'invite',
+      ad: user.name.split(' ')[0] ?? user.name,
+      anketAdi: anket.title,
+      kurum: '',
+      link: this.tokens.link('ornek-test-linki'),
+      sonTarih: new Date(Date.now() + gun * 86_400_000),
+      sablon,
+    });
+    const idemKey = `test:${randomUUID()}`;
+    let sonuc: { providerMsgId: string; segments: number } | { hata: string };
+    try {
+      const r = await this.posta.send({
+        to: user.email,
+        ...p,
+        subject: `[Test] ${p.subject}`,
+        tenantId: user.tenantId,
+      });
+      sonuc = { providerMsgId: r.messageId, segments: 0 };
+    } catch (e) {
+      sonuc = { hata: e instanceof MailSendError ? e.code : 'SEND_FAILED' };
+    }
+    await this.repo.insertTestMessage({
+      userId: user.userId,
+      channel: 'email',
+      toBidx: this.crypto.emailIndex(user.email),
+      idemKey,
+      sonuc,
+    });
+    await this.repo.transaction((trx) =>
+      this.audit.append(trx, {
+        tenantId: user.tenantId,
+        actorId: user.userId,
+        action: 'wave.test',
+        subjectType: 'survey',
+        subjectId: anket.id,
+        meta: { survey: anket.title, channel: 'email', ok: !('hata' in sonuc) },
+        ip,
+      }),
+    );
+    if ('hata' in sonuc) throw hatalar.validation({ email: 'send_failed' });
   }
 }

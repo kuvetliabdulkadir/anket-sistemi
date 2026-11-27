@@ -56,6 +56,8 @@ export function StepReview({ s, meta, preview: pv, onEdit, onChange }: Props) {
           {pv.excluded > 0 && <span className="muted">{t('wizard.sum.excluded', { count: pv.excluded })}</span>}
         </> : null)}
         {card(t('wizard.review.channels'), 2, <>
+          {/* Kanal sırası ve mod (çok kanallı) */}
+          <span>{t(s.channels.length > 1 && s.sendMode === 'all' ? 'wizard.review.channelsAll' : 'wizard.review.channelsOrder', { list: s.channels.map((c) => t(`waves.channel.${c}`)).join(' → ') })}</span>
           {s.channels.includes('sms') && <span>{t('wizard.review.sms', { people: nf.format(smsPeople), segs, total: nf.format(smsPeople * segs) })}</span>}
         </>)}
         {card(t('wizard.review.time'), 3, <>

@@ -41,8 +41,11 @@ export class WaveBodyDto {
   /** Denenecek kanallar, öncelik sırasıyla (ilk eleman ilk denenir) */
   @IsArray()
   @ArrayMaxSize(3)
-  @IsIn(['sms', 'whatsapp'], { each: true })
+  @IsIn(['sms', 'whatsapp', 'email'], { each: true })
   channels!: string[];
+  /** Kanal başına davet şablonu (çok kanallı 6. adım): WhatsApp'ta onaylı, e-postada konu + gövde */
+  @IsOptional() @Matches(ID) waTemplateId?: string | null;
+  @IsOptional() @Matches(ID) emailTemplateId?: string | null;
   /** sequential: kişi başına tek mesaj, sıradaki uygun kanal · all: uygun her kanal (aynı link) */
   @IsOptional() @IsIn(['sequential', 'all']) sendMode?: 'sequential' | 'all';
   @IsOptional() @IsString() @MaxLength(2000) smsText!: string | null;
@@ -74,4 +77,10 @@ export class DraftBodyDto {
 export class TestSmsDto {
   @Matches(ID) surveyId!: string;
   @IsOptional() @IsString() @MaxLength(2000) smsText!: string | null;
+}
+
+/** Kendi e-postasına test daveti (çok kanallı 6. adım). Şablon yoksa yerleşik metin. */
+export class TestEmailDto {
+  @Matches(ID) surveyId!: string;
+  @IsOptional() @Matches(ID) emailTemplateId?: string | null;
 }

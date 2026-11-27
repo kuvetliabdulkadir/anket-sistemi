@@ -25,6 +25,9 @@ export interface KitleKisisi {
   smsOk: boolean;
   /** WhatsApp izni (people.persons.wa_ok) */
   waOk: boolean;
+  /** e-posta adresi (kör indeksi) var mı ve e-posta izni (053) */
+  hasEmail: boolean;
+  emailOk: boolean;
 }
 
 export interface KitleSonucu {
@@ -72,10 +75,15 @@ export function ulasilamaz(
   k: KitleKisisi,
   kanallar: readonly string[] = ['sms'],
 ): UnreachableReason | null {
-  if (!k.hasPhone) return 'no_phone';
   const sms = kanallar.includes('sms');
   const wa = kanallar.includes('whatsapp');
-  if ((sms && k.smsOk) || (wa && k.waOk)) return null;
+  const em = kanallar.includes('email');
+  if (k.hasPhone && ((sms && k.smsOk) || (wa && k.waOk))) return null;
+  if (em && k.hasEmail && k.emailOk) return null;
+  // Sebep: hiç adres yoksa adres, varsa izin
+  if (em && !sms && !wa) return k.hasEmail ? 'no_consent' : 'no_email';
+  if (em) return !k.hasPhone && !k.hasEmail ? 'no_contact' : 'no_consent';
+  if (!k.hasPhone) return 'no_phone';
   if (sms && wa) return 'no_consent';
   return wa ? 'no_whatsapp' : 'no_sms';
 }

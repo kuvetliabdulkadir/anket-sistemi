@@ -21,6 +21,7 @@
 //   controllers/recurrences.controller.ts    /recurrences …
 //   controllers/waves.controller.ts          GET /waves, /waves/:id/…  (WizardController'dan SONRA)
 import { Module } from '@nestjs/common';
+import { MailModule } from '../mail/mail.module.js';
 import { RecurrencesController } from './controllers/recurrences.controller.js';
 import { RecurrencesRepository } from './repositories/recurrences.repository.js';
 import { RecurrenceService } from './services/recurrence.service.js';
@@ -51,6 +52,7 @@ import { SurveyDispatchService } from './services/survey-dispatch.service.js';
     PeopleModule,
     MessagingModule,
     SchedulerModule,
+    MailModule, // e-posta kanalı hazır mı, test e-postası (çok kanallı 6. adım)
   ],
   // Sıra önemli: /waves/wizard ve /waves/drafts/:id, /waves/:id'den önce eşleşmeli.
   controllers: [

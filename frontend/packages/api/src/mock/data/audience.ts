@@ -64,10 +64,14 @@ export function resolve(spec: AudienceSpec) {
 
 /** Kişi seçilen kanallardan biriyle ulaşılabilir mi; değilse neden (sunucudaki ulasilamaz ile aynı) */
 export function unreachableReason(p: MockPerson, channels: Channel[]): AudiencePreview['unreachableList'][number]['reason'] | null {
-  if (!p.phone) return 'no_phone';
   const sms = channels.includes('sms');
   const wa = channels.includes('whatsapp');
-  if ((sms && p.smsOk) || (wa && p.whatsappOk)) return null;
+  const em = channels.includes('email');
+  if (p.phone && ((sms && p.smsOk) || (wa && p.whatsappOk))) return null;
+  if (em && p.email && p.emailOk !== false) return null;
+  if (em && !sms && !wa) return p.email ? 'no_consent' : 'no_email';
+  if (em) return !p.phone && !p.email ? 'no_contact' : 'no_consent';
+  if (!p.phone) return 'no_phone';
   if (sms && wa) return 'no_consent';
   return wa ? 'no_whatsapp' : 'no_sms';
 }

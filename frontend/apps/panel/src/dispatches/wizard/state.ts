@@ -9,7 +9,13 @@ export interface WizardState {
   surveyId: string | null;
   name: string;
   audience: AudienceSpec;
+  /** Seçilen kanallar ÖNCELİK SIRASIYLA (ilk eleman ilk denenir; çok kanallı 27 Kasım) */
   channels: Channel[];
+  /** sequential: kişiye tek mesaj, sıradaki uygun kanal · all: uygun her kanal. Eski taslakta yok → sequential */
+  sendMode?: 'sequential' | 'all';
+  /** Kanal başına davet şablonu ('' = kurum varsayılanı / yerleşik metin). Eski taslakta yok. */
+  waTemplateId?: string;
+  emailTemplateId?: string;
   smsTemplateId: string;
   smsText: string;
   startMode: 'now' | 'later';
@@ -65,6 +71,9 @@ export function initialState(meta: WizardMeta): WizardState {
     surveyId: null, name: '', audience: emptyAudience(),
     channels: meta.features.smsProvider ? ['sms'] : [],
     smsTemplateId: invite?.id ?? '', smsText: invite?.text ?? '',
+    sendMode: 'sequential',
+    waTemplateId: meta.waTemplates.find((x) => x.isDefault)?.id ?? meta.waTemplates[0]?.id ?? '',
+    emailTemplateId: meta.emailTemplates.find((x) => x.isDefault)?.id ?? '',
     startMode: 'now', startAt: toLocalInput(tomorrow), endAt: '',
     reminder: { enabled: false, everyDays: 3, maxCount: 2, templateId: meta.templates.find((x) => x.kind === 'reminder')?.id ?? '' },
     privacy: 'anonymous', singleDevice: true, takeover: 'sms', ack: false, names: {}, repeat: defaultRepeat(),
@@ -100,6 +109,8 @@ export function stepErrors(step: StepKey, s: WizardState, meta: WizardMeta, pv?:
   }
   if (step === 'channel') {
     if (!s.channels.length) e.channels = 'channelRequired';
+    // WhatsApp yalnız Meta'da onaylı şablonla gider: hiç yoksa seçilemez
+    if (s.channels.includes('whatsapp') && !meta.waTemplates.length) e.waTemplateId = 'waNoTemplate';
     if (s.channels.includes('sms') && !s.smsText.trim()) e.smsText = 'smsRequired';
     else if (s.channels.includes('sms') && !s.smsText.includes('{link}')) e.smsText = 'smsNoLink';
   }
@@ -133,12 +144,32 @@ export function blockers(s: WizardState, meta: WizardMeta, pv?: AudiencePreview)
 }
 
 /** Varsayılan kanal sırası (kullanıcı kararı 27 Kasım): SMS → WhatsApp → E-posta */
-const KANAL_SIRASI = ['sms', 'whatsapp'] as const;
+export const KANAL_SIRASI: readonly Channel[] = ['sms', 'whatsapp', 'email'];
+
+/** Kanal eklenince varsayılan sıradaki yerine girer; kullanıcı sonra yukarı/aşağı ile değiştirir. */
+export function kanalEkle(list: Channel[], c: Channel): Channel[] {
+  if (list.includes(c)) return list;
+  const yer = list.findIndex((x) => KANAL_SIRASI.indexOf(x) > KANAL_SIRASI.indexOf(c));
+  return yer < 0 ? [...list, c] : [...list.slice(0, yer), c, ...list.slice(yer)];
+}
+
+/** Sırada bir kanalı bir yukarı (-1) ya da aşağı (+1) taşır. */
+export function kanalTasi(list: Channel[], c: Channel, yon: -1 | 1): Channel[] {
+  const i = list.indexOf(c);
+  const j = i + yon;
+  if (i < 0 || j < 0 || j >= list.length) return list;
+  const yeni = [...list];
+  [yeni[i], yeni[j]] = [yeni[j]!, yeni[i]!];
+  return yeni;
+}
 
 export function toBody(s: WizardState, draftId?: string): WaveBody {
   return {
-    // Kanallar öncelik sırasıyla gider (sunucu bu sırayla dener); sıralama ekranı gelene kadar varsayılan sıra
-    surveyId: s.surveyId!, name: s.name.trim(), audience: s.audience, channels: KANAL_SIRASI.filter((k) => s.channels.includes(k)),
+    // Kanallar öncelik sırasıyla gider (sunucu bu sırayla dener)
+    surveyId: s.surveyId!, name: s.name.trim(), audience: s.audience, channels: s.channels,
+    sendMode: s.channels.length > 1 ? (s.sendMode ?? 'sequential') : 'sequential',
+    waTemplateId: s.channels.includes('whatsapp') && s.waTemplateId ? s.waTemplateId : null,
+    emailTemplateId: s.channels.includes('email') && s.emailTemplateId ? s.emailTemplateId : null,
     smsText: s.channels.includes('sms') ? s.smsText : null,
     startAt: s.startMode === 'later' ? fromLocalInput(s.startAt) : null,
     endAt: fromLocalInput(s.endAt),

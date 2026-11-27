@@ -34,6 +34,7 @@ describe('SYSTEM_PACKAGES', () => {
     for (const p of SYSTEM_PACKAGES.filter((x) => x.permissions.includes('dispatch.send'))) {
       expect(p.permissions, p.name).toContain('channel.sms');
       expect(p.permissions, p.name).toContain('channel.whatsapp');
+      expect(p.permissions, p.name).toContain('channel.email');
     }
   });
 

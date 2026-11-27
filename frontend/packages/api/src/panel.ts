@@ -7,7 +7,7 @@ import { apiFetch } from './client';
  */
 export type Permission =
   | 'survey.create' | 'template.save' | 'survey.import'
-  | 'dispatch.send' | 'automation.manage' | 'channel.sms' | 'channel.whatsapp'
+  | 'dispatch.send' | 'automation.manage' | 'channel.sms' | 'channel.whatsapp' | 'channel.email'
   | 'dispatch.named' | 'customer.followup'
   | 'report.view' | 'report.export' | 'report.rawComments'
   // Faz 5 için sunucu kataloğunda tanımlı hassas izinler (uçları sonra gelecek)

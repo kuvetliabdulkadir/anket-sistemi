@@ -105,6 +105,18 @@
 
 /* --- Kanal --- */
 .wz-chcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+/* Çok kanallı: mod seçimi, deneme sırası, kanal bölümleri */
+.wz-sub { margin: 0 0 6px; font-weight: 600; font-size: 14px; }
+.wz-order { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 16px; }
+.wz-mode { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: none; }
+.wz-mode__opt { display: flex; align-items: flex-start; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
+.wz-mode__opt.is-on { border-color: var(--primary); }
+.wz-mode__opt > span { display: flex; flex-direction: column; gap: 2px; }
+.wz-order__list { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
+.wz-order__list li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.wz-order__no { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 999px; background: var(--row-hover); font-size: 12px; font-weight: 600; }
+.wz-order__name { flex: 1; }
+.wz-chsec { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
 .wz-chcard {
   display: flex; align-items: flex-start; gap: 10px; padding: 12px;
   border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--field); cursor: pointer;

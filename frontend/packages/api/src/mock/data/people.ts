@@ -16,6 +16,8 @@ export interface MockPerson {
   source: 'manual' | 'excel' | 'integration';
   smsOk: boolean;
   whatsappOk: boolean;
+  /** e-posta izni (çok kanallı); eski kayıtlarda yok → açık */
+  emailOk?: boolean;
   email: string | null;
   active: boolean;
   updatedAt: string;

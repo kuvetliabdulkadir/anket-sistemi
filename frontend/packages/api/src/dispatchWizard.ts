@@ -29,10 +29,21 @@ export interface MessageTemplate {
   text: string;
 }
 
+/** Kanal başına davet şablonu (çok kanallı 6. adım): WhatsApp'ta onaylılar, e-postada konulu */
+export interface ChannelTemplate {
+  id: string;
+  name: string;
+  isDefault: boolean;
+  subject?: string | null;
+}
+
 export interface WizardMeta {
   surveys: WizardSurvey[]; // kişinin kendi anketleri (taslaklar uyarıyla gösterilir)
-  templates: MessageTemplate[];
-  features: { whatsapp: boolean; smsProvider: boolean };
+  templates: MessageTemplate[]; // SMS şablonları
+  waTemplates: ChannelTemplate[];
+  emailTemplates: ChannelTemplate[];
+  /** email: kurumun SMTP hesabı (ya da .env yedeği) hazır */
+  features: { whatsapp: boolean; smsProvider: boolean; email: boolean };
   canNamed: boolean; // "İsimli gönderim" yetkisi
   myPhoneLast4: string | null; // test gönderimi için
 }
@@ -85,7 +96,8 @@ export interface AudiencePreview {
   noSms: number; // SMS izni yok
   unreachable: number; // seçilen kanallardan hiçbiriyle ulaşılamayan
   // no_sms: yalnız SMS seçili · no_whatsapp: yalnız WhatsApp · no_consent: ikisi seçili, ikisine de izin yok
-  unreachableList: { id: string; name: string; reason: 'no_phone' | 'no_sms' | 'no_whatsapp' | 'no_consent' }[];
+  // no_email: yalnız e-posta seçili, adres yok · no_contact: e-posta + telefonlu kanal, ikisi de yok
+  unreachableList: { id: string; name: string; reason: 'no_phone' | 'no_sms' | 'no_whatsapp' | 'no_consent' | 'no_email' | 'no_contact' }[];
 }
 
 export interface WaveBody {
@@ -96,6 +108,9 @@ export interface WaveBody {
   channels: Channel[];
   /** sequential (varsayılan): kişi başına tek mesaj · all: uygun her kanaldan, aynı link */
   sendMode?: 'sequential' | 'all';
+  /** Kanal başına davet şablonu; boşsa kurum varsayılanı (e-postada o da yoksa yerleşik metin) */
+  waTemplateId?: string | null;
+  emailTemplateId?: string | null;
   smsText: string | null;
   startAt: string | null; // null = hemen
   endAt: string;
@@ -126,4 +141,7 @@ export const wizardApi = {
   getDraft: (id: string) => apiFetch<{ id: string; state: unknown }>(`/waves/drafts/${id}`),
   /** Kendi telefonuna tek test SMS'i; sonuçlara karışmaz */
   sendTest: (body: Pick<WaveBody, 'surveyId' | 'smsText'>) => apiFetch<void>('/waves/test', { method: 'POST', body }),
+  /** Kendi e-postasına test daveti (aynı saatlik sınır) */
+  sendTestEmail: (body: { surveyId: string; emailTemplateId?: string | null }) =>
+    apiFetch<void>('/waves/test-email', { method: 'POST', body }),
 };
