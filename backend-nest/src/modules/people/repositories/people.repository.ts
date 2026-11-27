@@ -76,12 +76,23 @@ export interface PhoneWrite {
   last4: string;
 }
 
+/** E-posta: şifreli değer + kör indeks (053) birlikte yazılır; null = temizlenir. */
+export interface EmailWrite {
+  enc: Buffer;
+  bidx: Buffer;
+}
+
+/** email: undefined → kolonlara dokunulmaz; null → temizlenir. */
+const epostaKolonlari = (e: EmailWrite | null | undefined) =>
+  e === undefined ? {} : { email_enc: e?.enc ?? null, email_bidx: e?.bidx ?? null };
+
 /** Kişi kaydının yazılabilir alanları (ekleme ve düzenleme aynı kümeyi kullanır). */
 export interface PersonWrite {
   firstName: string;
   lastName: string;
   unitId: string;
-  emailEnc: Buffer | null;
+  /** undefined = e-posta kolonlarına DOKUNULMAZ; null = temizlenir. */
+  email?: EmailWrite | null;
   externalRef: string | null;
   smsOk: boolean;
   waOk: boolean;
@@ -401,7 +412,7 @@ export class PeopleRepository {
         phone_enc: veri.phone.enc,
         phone_bidx: veri.phone.bidx,
         phone_last4: veri.phone.last4,
-        email_enc: veri.emailEnc,
+        ...epostaKolonlari(veri.email ?? null),
         external_ref: veri.externalRef,
         sms_ok: veri.smsOk,
         wa_ok: veri.waOk,
@@ -421,7 +432,7 @@ export class PeopleRepository {
         first_name: veri.firstName,
         last_name: veri.lastName,
         unit_id: veri.unitId,
-        email_enc: veri.emailEnc,
+        ...epostaKolonlari(veri.email),
         external_ref: veri.externalRef,
         sms_ok: veri.smsOk,
         wa_ok: veri.waOk,
@@ -471,12 +482,12 @@ export class PeopleRepository {
   async updateContact(
     trx: Kysely<DB>,
     id: string,
-    veri: { emailEnc: Buffer | null; smsOk: boolean; waOk: boolean },
+    veri: { email: EmailWrite | null; smsOk: boolean; waOk: boolean },
   ): Promise<void> {
     await trx
       .updateTable('people.persons')
       .set({
-        email_enc: veri.emailEnc,
+        ...epostaKolonlari(veri.email),
         sms_ok: veri.smsOk,
         wa_ok: veri.waOk,
         updated_at: new Date(),

@@ -574,10 +574,10 @@ describe('ayarlar — saklama', () => {
     temizlik.sifirla();
     const kisiler = (
       await pool.query(
-        `INSERT INTO people.persons (tenant_id, first_name, last_name, unit_id, status, deactivated_at, external_ref)
-         VALUES ($1,'Eski','Kayıt',$2,'passive', now() - interval '400 days', 'DIS-1'),
-                ($1,'Yeni','Kayıt',$2,'passive', now() - interval '100 days', 'DIS-2'),
-                ($1,'Aktif','Kayıt',$2,'active', NULL, 'DIS-3')
+        `INSERT INTO people.persons (tenant_id, first_name, last_name, unit_id, status, deactivated_at, external_ref, email_bidx)
+         VALUES ($1,'Eski','Kayıt',$2,'passive', now() - interval '400 days', 'DIS-1', decode('01', 'hex')),
+                ($1,'Yeni','Kayıt',$2,'passive', now() - interval '100 days', 'DIS-2', NULL),
+                ($1,'Aktif','Kayıt',$2,'active', NULL, 'DIS-3', NULL)
          RETURNING id`,
         [tenantId, kokId],
       )
@@ -607,6 +607,12 @@ describe('ayarlar — saklama', () => {
          FROM people.persons WHERE id = ANY($1::bigint[]) ORDER BY id`,
       [kisiler],
     );
+    // 053: kimliksizleşen kişide e-posta indeksi ve izni de temizlenir
+    const iz = await pool.query(
+      `SELECT email_bidx IS NULL AS indeks_yok, email_ok FROM people.persons WHERE id = $1`,
+      [kisiler[0]],
+    );
+    expect(iz.rows[0]).toEqual({ indeks_yok: true, email_ok: false });
     expect(p.rows).toEqual([
       {
         first_name: 'Silinmiş',

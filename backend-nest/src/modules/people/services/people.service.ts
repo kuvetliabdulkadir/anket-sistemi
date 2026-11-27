@@ -267,7 +267,7 @@ export class PeopleService {
             firstName: n.first,
             lastName: n.last,
             unitId: birim.id,
-            emailEnc: n.email ? this.crypto.encryptEmail(n.email) : null,
+            email: this.crypto.emailWrite(n.email),
             externalRef: n.ref,
             smsOk: dto.smsOk,
             waOk: dto.whatsappOk,
@@ -437,14 +437,14 @@ export class PeopleService {
     const n = normalizePerson(dto);
     const gruplar = await this.repo.staticGroupIds(user.tenantId, dto.groupIds);
     const mevcutGruplar = await this.repo.groupIds(kendisi.id);
-    const eposta = n.email ? this.crypto.encryptEmail(n.email) : null;
+    const eposta = this.crypto.emailWrite(n.email);
 
     if (kilitli) {
       this.alanlariDogrula(n, false, true);
       await this.repo.transaction(async (trx) => {
         await this.repo.lockPerson(trx, kendisi.id);
         await this.repo.updateContact(trx, kendisi.id, {
-          emailEnc: eposta,
+          email: eposta,
           smsOk: dto.smsOk,
           waOk: dto.whatsappOk,
         });
@@ -475,7 +475,7 @@ export class PeopleService {
           firstName: n.first,
           lastName: n.last,
           unitId: birim.id,
-          emailEnc: eposta,
+          email: eposta,
           externalRef: n.ref,
           smsOk: dto.smsOk,
           waOk: dto.whatsappOk,

@@ -294,7 +294,7 @@ export class SyncApplyService {
         firstName: yaz.firstName,
         lastName: yaz.lastName,
         unitId: yaz.unitId,
-        emailEnc: yaz.email ? this.crypto.encryptEmail(yaz.email) : null,
+        email: this.crypto.emailWrite(yaz.email),
         externalRef: yaz.externalRef,
         // Dosyada izin kolonu yok: yeni kayıt elle eklemenin varsayılanıyla açılır.
         smsOk: true,
@@ -341,13 +341,14 @@ export class SyncApplyService {
     await this.people.lockPerson(trx, eslesen.id);
 
     const telefon = phoneWrite(this.crypto, yaz.phone!);
-    const eposta = yaz.email ? this.crypto.encryptEmail(yaz.email) : eslesen.email_enc;
+    // Dosyada e-posta yoksa var olan dokunulmadan kalır (undefined)
+    const eposta = yaz.email ? this.crypto.emailWrite(yaz.email) : undefined;
 
     await this.people.updatePerson(trx, eslesen.id, {
       firstName: yaz.firstName,
       lastName: yaz.lastName,
       unitId: yaz.unitId,
-      emailEnc: eposta,
+      email: eposta,
       // Sicil dosyada boşsa var olan kod silinmez.
       externalRef: yaz.externalRef ?? eslesen.external_ref,
       smsOk: eslesen.sms_ok,

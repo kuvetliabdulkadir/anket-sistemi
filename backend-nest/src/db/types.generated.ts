@@ -54,7 +54,13 @@ export type SysRecordStatus = "active" | "passive";
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
 export interface ActActions {
+  /**
+   * başlangıç puanı {metric, score, n, waveId, at}; eşik altı → NULL
+   */
   baseline: Json | null;
+  /**
+   * iptal sebebi (durum cancelled iken zorunlu, serviste)
+   */
   cancel_reason: string | null;
   created_at: Generated<Timestamp>;
   created_by: Int8;
@@ -63,12 +69,21 @@ export interface ActActions {
   due_on: Timestamp | null;
   follow_up_wave_id: Int8 | null;
   id: Generated<Int8>;
+  /**
+   * sonuç puanı: takip gönderimi bitince sabitlenir (okurken yazılır)
+   */
   outcome: Json | null;
+  /**
+   * son gecikme e-postasının günü: aynı gün ikinci posta yok (048)
+   */
   overdue_notified_on: Timestamp | null;
   owner_id: Int8;
   priority: Generated<ActPriority>;
   question_lineage_id: string | null;
   state: Generated<ActActionState>;
+  /**
+   * ilgili anket (gönderim yoksa da), 048
+   */
   survey_id: Int8 | null;
   tenant_id: Int8;
   title: string;
@@ -147,15 +162,38 @@ export interface DistAutomationRuns {
 }
 
 export interface DistChannelAccounts {
+  /**
+   * son okunan bakiye (SMS adedi); balance_at ile birlikte
+   */
+  balance: number | null;
+  balance_at: Timestamp | null;
   channel: DistChannel;
+  /**
+   * gizli değer, AES-GCM (anahtar etiketi channel-secret); geri okunmaz
+   */
   credentials_enc: Buffer;
   deactivated_at: Timestamp | null;
   id: Generated<Int8>;
   is_default: Generated<boolean>;
+  last_error_code: string | null;
+  last_success_at: Timestamp | null;
+  /**
+   * sürücü kimliği: iletimerkezi / meta / smtp (koddaki sürücü listesiyle aynı)
+   */
   provider: string;
+  /**
+   * gizli değerin son 4 hanesi (ekranda gösterilir)
+   */
+  secret_last4: string | null;
   sender_id: string | null;
+  /**
+   * gizli olmayan ayarlar: gönderici, kullanıcı adı, sunucu, düşük bakiye eşiği …
+   */
+  settings: Generated<Json>;
   status: Generated<SysRecordStatus>;
   tenant_id: Int8;
+  updated_at: Generated<Timestamp>;
+  updated_by: Int8 | null;
 }
 
 export interface DistFillSessions {
@@ -167,6 +205,22 @@ export interface DistFillSessions {
   secret_hash: Buffer;
   token_hash: Buffer;
   via: string;
+}
+
+export interface DistFollowUps {
+  consented_at: Generated<Timestamp>;
+  id: Generated<Int8>;
+  /**
+   * düşük puan: kuralın followUp.npsMax / scaleMax sınırının altında ya da eşit
+   */
+  low: boolean;
+  note: Generated<string>;
+  response_id: string;
+  rule_id: Int8;
+  status: Generated<string>;
+  tenant_id: Int8;
+  updated_at: Generated<Timestamp>;
+  updated_by: Int8 | null;
 }
 
 export interface DistInvitations {
@@ -222,6 +276,10 @@ export interface DistMessages {
   kind: string;
   next_attempt_at: Generated<Timestamp>;
   provider_msg_id: string | null;
+  /**
+   * iletildi raporunun son sorulduğu an (5.5); NULL = hiç sorulmadı
+   */
+  report_checked_at: Timestamp | null;
   retry_of: Int8 | null;
   segments: number | null;
   sent_at: Timestamp | null;
@@ -254,6 +312,10 @@ export interface DistMessageTemplates {
   kind: string;
   name: string;
   status: Generated<SysRecordStatus>;
+  /**
+   * yalnız e-posta şablonunda: konu satırı
+   */
+  subject: string | null;
   tenant_id: Int8;
   updated_at: Generated<Timestamp>;
   updated_by: Int8 | null;
@@ -279,11 +341,17 @@ export interface DistRecurrences {
   next_run_at: Timestamp | null;
   open_days: number;
   pause_reason: string | null;
+  /**
+   * kullanılan dönem sayısı (atlanan dahil); sıradaki dönem no = runs_done + 1
+   */
   runs_done: Generated<number>;
   send_time: string;
   start_on: Timestamp;
   status: Generated<string>;
   survey_id: Int8;
+  /**
+   * sihirbaz gövdesi (kitle, kanallar, metin, gizlilik, hatırlatma); zaman hariç
+   */
   template: Json;
   tenant_id: Int8;
   updated_at: Generated<Timestamp>;
@@ -322,10 +390,15 @@ export interface DistWaveReminders {
 export interface DistWaves {
   audience_def: Generated<Json>;
   automation_rule_id: Int8 | null;
+  /**
+   * denenecek kanallar, sırayla (sms / whatsapp / email)
+   */
+  channel_order: Generated<string[]>;
   channel_policy: Generated<string>;
   closes_at: Timestamp | null;
   created_at: Generated<Timestamp>;
   created_by: Int8;
+  email_template_id: Int8 | null;
   id: Generated<Int8>;
   invite_template_id: Int8 | null;
   is_test: Generated<boolean>;
@@ -339,6 +412,10 @@ export interface DistWaves {
   reminder_every_days: Generated<number | null>;
   reminder_max: Generated<number>;
   reminder_template_id: Int8 | null;
+  /**
+   * sequential: kişi başına tek mesaj, sıradaki uygun kanal · all: uygun her kanal
+   */
+  send_mode: Generated<string>;
   single_device: Generated<boolean>;
   sms_text: string | null;
   state: Generated<DistWaveState>;
@@ -348,6 +425,10 @@ export interface DistWaves {
   tenant_id: Int8;
   updated_at: Generated<Timestamp>;
   version_id: Int8 | null;
+  wa_template_id: Int8 | null;
+  /**
+   * Sihirbazın ekran durumu: taslakta kaldığı yer; planlıda iptal edilirse taslak bununla açılır.
+   */
   wizard_state: Json | null;
 }
 
@@ -659,7 +740,15 @@ export interface PeoplePersonRoles {
 export interface PeoplePersons {
   created_at: Generated<Timestamp>;
   deactivated_at: Timestamp | null;
+  /**
+   * küçük harfli e-postanın kör indeksi (HMAC, anahtar etiketi email-bidx)
+   */
+  email_bidx: Buffer | null;
   email_enc: Buffer | null;
+  /**
+   * e-postayla anket daveti alabilir mi; "abonelikten çık" kapatır
+   */
+  email_ok: Generated<boolean>;
   external_ref: string | null;
   first_name: string;
   id: Generated<Int8>;
@@ -1006,6 +1095,18 @@ export interface SysIdempotencyKeys {
   tenant_id: Int8;
 }
 
+export interface SysNotifications {
+  created_at: Generated<Timestamp>;
+  dedupe_key: string;
+  href: string | null;
+  id: Generated<Int8>;
+  kind: string;
+  read_at: Timestamp | null;
+  tenant_id: Int8;
+  text: string;
+  user_id: Int8;
+}
+
 export interface SysOutbox {
   created_at: Generated<Timestamp>;
   id: Generated<Int8>;
@@ -1041,6 +1142,7 @@ export interface DB {
   "dist.automation_runs": DistAutomationRuns;
   "dist.channel_accounts": DistChannelAccounts;
   "dist.fill_sessions": DistFillSessions;
+  "dist.follow_ups": DistFollowUps;
   "dist.invitations": DistInvitations;
   "dist.message_events": DistMessageEvents;
   "dist.message_templates": DistMessageTemplates;
@@ -1099,6 +1201,7 @@ export interface DB {
   "sys.features": SysFeatures;
   "sys.files": SysFiles;
   "sys.idempotency_keys": SysIdempotencyKeys;
+  "sys.notifications": SysNotifications;
   "sys.outbox": SysOutbox;
   "sys.settings": SysSettings;
   "sys.tenants": SysTenants;

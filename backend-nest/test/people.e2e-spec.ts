@@ -207,8 +207,9 @@ async function totpSil(): Promise<void> {
 async function ham(id: string) {
   const r = await pool.query(
     `SELECT first_name, last_name, people.primary_role(id) AS type, unit_id::text AS unit_id, external_ref, status,
-            phone_last4, sms_ok, wa_ok, source,
+            phone_last4, sms_ok, wa_ok, email_ok, source,
             (phone_enc IS NOT NULL) AS tel_sifreli, (email_enc IS NOT NULL) AS eposta_sifreli,
+            (email_bidx IS NOT NULL) AS eposta_indeksli,
             encode(phone_enc, 'escape') AS tel_ham
        FROM people.persons WHERE id = $1`,
     [id],
@@ -713,6 +714,9 @@ describe('kişi ekleme', () => {
     const satir = await ham(res.body.id);
     expect(satir.tel_sifreli).toBe(true);
     expect(satir.eposta_sifreli).toBe(true);
+    // 053: e-posta kör indeksi de yazılır (e-posta daveti alıcısı); izin varsayılan açık
+    expect(satir.eposta_indeksli).toBe(true);
+    expect(satir.email_ok).toBe(true);
     expect(satir.phone_last4).toBe('4567');
     // Numara hiçbir yerde düz metin durmaz.
     expect(String(satir.tel_ham)).not.toContain('5321234567');
