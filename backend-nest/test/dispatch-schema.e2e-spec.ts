@@ -122,17 +122,20 @@ describe('gönderim taslağı (K12)', () => {
     });
   });
 
-  it('sihirbaz durumu yalnız taslakta tutulur', async () => {
+  it('planlı gönderim de sihirbaz durumunu tutar (051: iptal → taslak tam açılsın)', async () => {
     await islemde(async (c) => {
       const { anket, surum } = await anketKur(c);
       const id = await taslakKur(c, anket);
-      const m = await reddedilir(
-        c,
+      await c.query(
         `UPDATE dist.waves SET state='scheduled', version_id=$2, opens_at=now(), closes_at=now()+interval '7 days'
          WHERE id=$1`,
         [id, surum],
       );
-      expect(m).toMatch(/waves_wizard_state_check/);
+      const { rows } = await c.query(
+        `SELECT wizard_state IS NOT NULL AS var FROM dist.waves WHERE id=$1`,
+        [id],
+      );
+      expect(rows[0].var).toBe(true);
     });
   });
 
