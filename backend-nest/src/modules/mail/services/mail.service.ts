@@ -75,6 +75,16 @@ export class MailService {
     return surucu;
   }
 
+  /**
+   * Anket daveti e-postayla gidebilir mi: canlıda gerçek SMTP (panel hesabı ya da .env yedeği) şart;
+   * yoksa / "Gönderme" seçiliyse kanal kapalı sayılır, sıradaki kanala geçilir. Geliştirmede sahte
+   * sürücü de "hazır" (SMS'teki gibi; posta yalnız günlüğe / MAIL_ALLOWLIST'e).
+   */
+  async hazirMi(tenantId: string): Promise<boolean> {
+    if (process.env.NODE_ENV !== 'production') return true;
+    return (await this.surucu(tenantId)).name !== 'fake';
+  }
+
   async send(m: MailGonderim): Promise<{ messageId: string }> {
     return (await this.surucu(m.tenantId)).send(m);
   }

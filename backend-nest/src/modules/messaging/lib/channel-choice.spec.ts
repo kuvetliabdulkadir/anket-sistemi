@@ -21,6 +21,7 @@ const hazir: KanalDurumu = {
   waSablonHazir: true,
   waEngel: null,
   epostaAcik: true,
+  epostaEngel: null,
 };
 const d = (o: Partial<KanalDurumu>) => ({ ...hazir, ...o });
 
@@ -56,6 +57,9 @@ describe('engelSebebi', () => {
     expect(engelSebebi('email', d({ epostaAcik: false }))).toBe('channel_off');
     expect(engelSebebi('email', d({ epostaOk: false }))).toBe('no_consent');
     expect(engelSebebi('email', d({ epostaVar: false }))).toBe('no_email');
+    expect(engelSebebi('email', d({ epostaEngel: 'invalid_email' }))).toBe(
+      'invalid_email',
+    );
   });
 });
 

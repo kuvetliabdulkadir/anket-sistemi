@@ -1,5 +1,5 @@
-// E-posta sürücü sözleşmesi (Faz 5 / 5.7, K8). Yalnız parola kurma / sıfırlama ve yönetici daveti
-// e-postayla gider; anket daveti GİTMEZ (anket kanalı SMS / WhatsApp).
+// E-posta sürücü sözleşmesi (Faz 5 / 5.7, K8). Parola kurma / sıfırlama, yönetici daveti, aksiyon
+// postaları ve (27 Kasım) anket daveti / hatırlatması e-postayla gider.
 
 export interface MailGonderim {
   to: string;

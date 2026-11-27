@@ -10,7 +10,10 @@
 //      WhatsApp'ta yok → numara 90 gün WhatsApp'a kapanır. Sequential modda kalıcı teslim hatası
 //      (gecisGerekir) sıradaki uygun kanala yeni mesaj olarak geçer (retry_of).
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { MailSendError } from '../../mail/mail.types.js';
+import { MailService } from '../../mail/services/mail.service.js';
 import { PeopleCryptoService } from '../../people/services/people-crypto.service.js';
+import { davetPostasi } from '../lib/invite-mail.js';
 import {
   EN_COK_DENEME,
   VARSAYILAN_METIN,
@@ -43,8 +46,8 @@ import { InviteTokenService } from './invite-token.service.js';
 
 const uretim = () => process.env.NODE_ENV === 'production';
 
-/** Kuyruk satırından kanal durumu. E-posta davet gönderimi 3. adımda açılır (şimdilik kapalı). */
-function durumu(m: KuyrukMesaji): KanalDurumu {
+/** Kuyruk satırından kanal durumu. epostaAcik: kurumun posta hesabı hazır mı (MailService.hazirMi). */
+function durumu(m: KuyrukMesaji, epostaAcik: boolean): KanalDurumu {
   return {
     kisiAktif: m.person_active,
     telefonVar: m.phone_bidx !== null,
@@ -57,7 +60,8 @@ function durumu(m: KuyrukMesaji): KanalDurumu {
     waAcik: m.wa_enabled && (m.wa_account || !uretim()),
     waSablonHazir: m.wa_template_name !== null,
     waEngel: m.wa_suppression,
-    epostaAcik: false,
+    epostaAcik,
+    epostaEngel: m.email_suppression,
   };
 }
 
@@ -75,6 +79,7 @@ export class MessageWorkerService {
     private readonly crypto: PeopleCryptoService,
     @Inject(SMS_DRIVER) private readonly driver: SmsDriver,
     @Inject(WHATSAPP_DRIVER) private readonly wa: WhatsappDriver,
+    private readonly posta: MailService,
   ) {}
 
   /** Bir tur: en çok `adet` mesaj. `kiraci` yalnız testlerde (başka kurumun kuyruğuna dokunmasın). */
@@ -101,7 +106,7 @@ export class MessageWorkerService {
     }
 
     // 2. Kanal şimdi uygun mu? Değilse (sequential) aynı satır sıradaki uygun kanala çevrilir.
-    const d = durumu(m);
+    const d = durumu(m, await this.posta.hazirMi(m.tenant_id));
     const engel = engelSebebi(m.channel, d);
     if (engel) {
       const sonraki =
@@ -117,26 +122,69 @@ export class MessageWorkerService {
       m = { ...m, channel: sonraki, to_bidx: yeniAdres };
     }
     const kanal = m.channel;
-    if (kanal === 'email') {
-      // 3. adıma kadar e-posta kanalı açılmaz (engelSebebi channel_off); buraya düşmez.
-      await this.repo.markFailed(m, 'channel_off');
-      return 'failed';
-    }
-    const telefon = this.telefon(m);
-    if (!telefon) {
-      await this.repo.markFailed(m, 'no_phone');
+    // Adres: telefonlu kanallarda şifreli numara, e-postada şifreli adres açılır
+    const alici =
+      kanal === 'email'
+        ? this.crypto.decryptEmail(m.email_enc)
+        : this.telefon(m);
+    if (!alici) {
+      await this.repo.markFailed(
+        m,
+        kanal === 'email' ? 'no_email' : 'no_phone',
+      );
       return 'failed';
     }
 
-    // 3. Link.
+    // 3. Link (all modda kanallar aynı davetin aynı linkini taşır).
     const { token, hash } = this.tokens.token(m.invitation_id, m.token_ver);
     await this.repo.setTokenHash(m.invitation_id, m.token_ver, hash);
     const link = this.tokens.link(token);
 
     // 4. Gönder.
+    if (kanal === 'email') return this.postaGonder(m, alici, link);
     return kanal === 'sms'
-      ? this.smsGonder(m, telefon, link)
-      : this.waGonder(m, telefon, link);
+      ? this.smsGonder(m, alici, link)
+      : this.waGonder(m, alici, link);
+  }
+
+  /** Anket daveti / hatırlatma e-postası (kurumun SMTP hesabıyla). */
+  private async postaGonder(
+    m: KuyrukMesaji,
+    eposta: string,
+    link: string,
+  ): Promise<keyof KuyrukTuru> {
+    const p = davetPostasi({
+      tur: m.kind,
+      ad: m.first_name,
+      anketAdi: m.survey_title,
+      kurum: m.company_name ?? '',
+      link,
+      sonTarih: m.closes_at,
+    });
+    try {
+      const r = await this.posta.send({
+        to: eposta,
+        ...p,
+        tenantId: m.tenant_id,
+      });
+      await this.repo.markSent(m.id, m.invitation_id, r.messageId, null, null);
+      return 'sent';
+    } catch (e) {
+      // Adres geçersiz / sunucu reddi kalıcı; bağlantı ve kimlik hatası geçici (hesap düzelince gider)
+      const kod = e instanceof MailSendError ? e.code : 'CONNECTION_FAILED';
+      if (!(e instanceof MailSendError))
+        this.log.warn(`Mesaj ${m.id}: ${(e as Error).message}`);
+      const gecici = kod === 'CONNECTION_FAILED' || kod === 'AUTH_FAILED';
+      if (gecici && m.attempts < EN_COK_DENEME) {
+        await this.repo.postpone(m.id, bekleme(m.attempts), kod);
+        return 'retried';
+      }
+      const sebep =
+        kod === 'INVALID_ADDRESS' ? 'invalid_email' : 'smtp_rejected';
+      await this.repo.markFailed(m, sebep);
+      await this.sonrakineGec(m, sebep);
+      return 'failed';
+    }
   }
 
   private async smsGonder(
@@ -188,7 +236,8 @@ export class MessageWorkerService {
     if (m.send_mode !== 'sequential' || !gecisGerekir(m.channel, sebep)) return;
     // Bu turda öğrenilen engel de hesaba katılır (numara WhatsApp'ta yok → WhatsApp atlanır)
     const d = {
-      ...durumu(m),
+      ...durumu(m, await this.posta.hazirMi(m.tenant_id)),
+      ...(sebep === 'invalid_email' ? { epostaEngel: sebep } : {}),
       ...(sebep === 'not_on_whatsapp' ? { waEngel: sebep } : {}),
       ...(sebep === 'invalid_number' ? { smsEngel: sebep } : {}),
     };

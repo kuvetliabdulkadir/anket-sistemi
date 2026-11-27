@@ -23,6 +23,14 @@ import {
   type WaGonderim,
 } from '../src/modules/messaging/messaging.types.js';
 import { MessageWorkerService } from '../src/modules/messaging/services/message-worker.service.js';
+import {
+  MailSendError,
+  type MailGonderim,
+} from '../src/modules/mail/mail.types.js';
+import {
+  MailDriverBuilder,
+  MailService,
+} from '../src/modules/mail/services/mail.service.js';
 import { PeopleCryptoService } from '../src/modules/people/services/people-crypto.service.js';
 import { SchedulerRepository } from '../src/modules/scheduler/repositories/scheduler.repository.js';
 
@@ -36,6 +44,20 @@ const sms = {
     return { providerMsgId: `s-${this.giden.length}`, segments: 1 };
   },
 };
+/** Test posta sürücüsü; kapali: canlıda SMTP yok (sahte sürücü) taklidi */
+const posta = {
+  name: 'test-posta',
+  giden: [] as MailGonderim[],
+  hata: null as MailSendError | null,
+  kapali: false,
+  async send(m: MailGonderim) {
+    if (this.hata) throw this.hata;
+    this.giden.push(m);
+    return { messageId: `m-${this.giden.length}` };
+  },
+};
+const sahtePosta = { name: 'fake', send: async () => ({ messageId: 'fake' }) };
+let postaServisi: MailService;
 const wa = {
   name: 'test-wa',
   giden: [] as WaGonderim[],
@@ -67,7 +89,10 @@ beforeAll(async () => {
     .useValue(sms)
     .overrideProvider(WHATSAPP_DRIVER)
     .useValue(wa)
+    .overrideProvider(MailDriverBuilder)
+    .useValue({ kur: () => (posta.kapali ? sahtePosta : posta) })
     .compile();
+  postaServisi = modul.get(MailService, { strict: false });
   worker = modul.get(MessageWorkerService);
   zamanlayici = modul.get(SchedulerRepository, { strict: false });
   crypto = modul.get(PeopleCryptoService, { strict: false });
@@ -136,6 +161,9 @@ afterAll(async () => {
 beforeEach(async () => {
   sms.giden = [];
   sms.hata = null;
+  posta.giden = [];
+  posta.hata = null;
+  posta.kapali = false;
   wa.giden = [];
   wa.hata = null;
   const w = `SELECT id FROM dist.waves WHERE tenant_id = $1`;
@@ -209,6 +237,9 @@ async function kur(
     kisiId?: string;
     /** gönderim modu (053): sequential (varsayılan) / all */
     mod?: 'sequential' | 'all';
+    /** kişinin e-postası (şifreli + kör indeks) ve e-posta izni */
+    eposta?: string;
+    epostaOk?: boolean;
   } = {},
 ) {
   const telefon = o.telefon ?? '+905551112233';
@@ -221,7 +252,8 @@ async function kur(
                CASE $5::text WHEN 'whatsapp' THEN '{whatsapp}'::text[]
                              WHEN 'whatsapp_sms_fallback' THEN '{whatsapp,sms}'::text[]
                              WHEN 'sms_whatsapp' THEN '{sms,whatsapp}'::text[]
-                             WHEN 'email_sms' THEN '{email,sms}'::text[] ELSE '{sms}'::text[] END,
+                             WHEN 'email_sms' THEN '{email,sms}'::text[]
+                             WHEN 'email' THEN '{email}'::text[] ELSE '{sms}'::text[] END,
                $6,$7) RETURNING id`,
       [
         tenantId,
@@ -253,6 +285,13 @@ async function kur(
         ],
       )
     ).id;
+  if (o.eposta !== undefined || o.epostaOk !== undefined) {
+    const e = o.eposta ? crypto.emailWrite(o.eposta) : null;
+    await q(
+      `UPDATE people.persons SET email_enc=$2, email_bidx=$3, email_ok=$4 WHERE id=$1`,
+      [kisi, e?.enc ?? null, e?.bidx ?? null, o.epostaOk ?? true],
+    );
+  }
   const davet = (
     await q(
       `INSERT INTO dist.invitations (wave_id, person_id, token_hash, unit_id_snap, unit_path_snap, person_type_snap)
@@ -269,9 +308,15 @@ async function kur(
         [
           davet,
           // sıranın ilk kanalı
-          { sms: 'sms', sms_whatsapp: 'sms', email_sms: 'email' }[politika] ??
-            'whatsapp',
-          crypto.phoneIndex(telefon),
+          {
+            sms: 'sms',
+            sms_whatsapp: 'sms',
+            email_sms: 'email',
+            email: 'email',
+          }[politika] ?? 'whatsapp',
+          politika.startsWith('email') && o.eposta
+            ? crypto.emailIndex(o.eposta)
+            : crypto.phoneIndex(telefon),
           `invite:${davet}`,
         ],
       )
@@ -502,7 +547,7 @@ describe('kanal sırası (çok kanallı, 27 Kasım)', () => {
     expect(wa.giden).toHaveLength(0);
   });
 
-  it('e-posta kanalı henüz kapalıyken sıradaki kanala geçilir', async () => {
+  it('e-postası olmayan kişide sıradaki kanala geçilir', async () => {
     const { mesaj } = await kur({ politika: 'email_sms' });
     expect((await worker.processBatch(50, tenantId)).sent).toBe(1);
     expect(sms.giden).toHaveLength(1);
@@ -537,6 +582,81 @@ describe('kanal sırası (çok kanallı, 27 Kasım)', () => {
       { channel: 'sms', idem_key: `invite:${a.davet}:sms` },
       { channel: 'whatsapp', idem_key: `invite:${a.davet}:whatsapp` },
     ]);
+  });
+});
+
+describe('e-posta kanalı (çok kanallı 3. adım)', () => {
+  it('davet e-postayla gider: alıcı, konu, kişiye özel bağlantı', async () => {
+    const { mesaj } = await kur({
+      politika: 'email',
+      eposta: 'Ayse.Kaya@Ornek.com',
+      telefon: '+905551110001',
+    });
+    expect((await worker.processBatch(50, tenantId)).sent).toBe(1);
+    expect(sms.giden).toHaveLength(0);
+    const g = posta.giden[0]!;
+    expect(g.to).toBe('Ayse.Kaya@Ornek.com');
+    expect(g.subject).toContain('E2E WA Anketi');
+    expect(g.text).toMatch(/Merhaba Ayşe,/);
+    expect(g.html).toMatch(/href="http/);
+    expect(await mesajOku(mesaj)).toMatchObject({
+      channel: 'email',
+      state: 'sent',
+    });
+  });
+
+  it('geçersiz adres: engel listesine girer, sıradaki kanal (SMS) denenir', async () => {
+    posta.hata = new MailSendError('INVALID_ADDRESS');
+    const { mesaj, davet } = await kur({
+      politika: 'email_sms',
+      eposta: 'yanlis@ornek.com',
+      telefon: '+905551110002',
+    });
+    await worker.processBatch(50, tenantId);
+    await worker.processBatch(50, tenantId); // SMS yedeği
+    expect((await mesajOku(mesaj)).error_reason).toBe('invalid_email');
+    expect(sms.giden).toHaveLength(1);
+    const engel = await q(
+      `SELECT reason FROM dist.suppressions WHERE tenant_id=$1 AND channel='email' AND to_bidx=$2`,
+      [tenantId, crypto.emailIndex('yanlis@ornek.com')],
+    );
+    expect(engel?.reason).toBe('invalid_email');
+    const yedek = await q(
+      `SELECT channel::text AS channel FROM dist.messages WHERE invitation_id=$1 AND retry_of=$2`,
+      [davet, mesaj],
+    );
+    expect(yedek?.channel).toBe('sms');
+  });
+
+  it('canlıda SMTP yoksa e-posta atlanır, SMS’ten gider', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    posta.kapali = true;
+    postaServisi.unut(tenantId);
+    try {
+      const { mesaj } = await kur({
+        politika: 'email_sms',
+        eposta: 'a@ornek.com',
+        telefon: '+905551110003',
+      });
+      await worker.processBatch(50, tenantId);
+      expect(posta.giden).toHaveLength(0);
+      expect((await mesajOku(mesaj)).channel).toBe('sms');
+    } finally {
+      vi.unstubAllEnvs();
+      postaServisi.unut(tenantId);
+    }
+  });
+
+  it('e-posta izni kapalıysa SMS’ten gider', async () => {
+    const { mesaj } = await kur({
+      politika: 'email_sms',
+      eposta: 'b@ornek.com',
+      epostaOk: false,
+      telefon: '+905551110004',
+    });
+    await worker.processBatch(50, tenantId);
+    expect(posta.giden).toHaveLength(0);
+    expect((await mesajOku(mesaj)).channel).toBe('sms');
   });
 });
 

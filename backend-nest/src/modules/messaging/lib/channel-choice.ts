@@ -37,6 +37,8 @@ export interface KanalDurumu {
   waEngel: string | null;
   /** E-posta gönderilebilir mi (SMTP hesabı ya da .env yedeği) */
   epostaAcik: boolean;
+  /** E-posta engel listesi sebebi (invalid_email …) */
+  epostaEngel: string | null;
 }
 
 /**
@@ -59,6 +61,7 @@ export function engelSebebi(k: Kanal, d: KanalDurumu): string | null {
     return null;
   }
   if (!d.epostaAcik) return 'channel_off';
+  if (d.epostaEngel) return d.epostaEngel;
   if (!d.epostaOk) return 'no_consent';
   if (!d.epostaVar) return 'no_email';
   return null;

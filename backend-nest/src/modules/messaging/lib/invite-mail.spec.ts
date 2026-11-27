@@ -1,0 +1,50 @@
+// Anket davet postası metni.
+import { describe, expect, it } from 'vitest';
+import { davetPostasi } from './invite-mail.js';
+
+const g = {
+  tur: 'invite' as const,
+  ad: 'Ayşe',
+  anketAdi: 'Bağlılık',
+  kurum: 'Özbağ',
+  link: 'https://anket.ornek.com/f/abc',
+  sonTarih: null,
+};
+
+describe('davetPostasi', () => {
+  it('konu kurum + anket; metinde ad ve bağlantı; HTML düğme', () => {
+    const p = davetPostasi(g);
+    expect(p.subject).toBe('Özbağ: Bağlılık');
+    expect(p.text).toContain('Merhaba Ayşe,');
+    expect(p.text).toContain(g.link);
+    expect(p.html).toContain(`href="${g.link}"`);
+    expect(p.html).toContain('Anketi aç');
+  });
+
+  it('hatırlatmada konu "Hatırlatma:" ile başlar; son gün yazılır', () => {
+    const p = davetPostasi({
+      ...g,
+      tur: 'reminder',
+      sonTarih: new Date('2026-12-05T15:00:00Z'),
+    });
+    expect(p.subject).toBe('Hatırlatma: Özbağ: Bağlılık');
+    expect(p.text).toMatch(/Son gün: /);
+  });
+
+  it('değerler HTML’de kaçırılır; http(s) olmayan bağlantı düğme olmaz', () => {
+    const p = davetPostasi({
+      ...g,
+      ad: '<b>x</b>',
+      link: 'javascript:alert(1)',
+    });
+    expect(p.html).not.toContain('<b>x</b>');
+    expect(p.html).toContain('&lt;b&gt;x&lt;/b&gt;');
+    expect(p.html).not.toContain('href="javascript');
+  });
+
+  it('kurum adı yoksa varsayılan', () => {
+    expect(davetPostasi({ ...g, kurum: ' ' }).subject).toBe(
+      'Anket Sistemi: Bağlılık',
+    );
+  });
+});

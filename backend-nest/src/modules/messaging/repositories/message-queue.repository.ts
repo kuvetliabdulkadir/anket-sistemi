@@ -40,6 +40,9 @@ export interface KuyrukMesaji {
   phone_bidx: Buffer | null;
   email_bidx: Buffer | null;
   email_ok: boolean;
+  /** şifreli e-posta (e-posta kanalında açılır) ve kurum adı (posta başlığı) */
+  email_enc: Buffer | null;
+  company_name: string | null;
   /** e-posta engel listesi sebebi (invalid_email …) */
   email_suppression: string | null;
   wa_ok: boolean;
@@ -90,7 +93,9 @@ export class MessageQueueRepository {
                   ELSE coalesce(CASE WHEN t.channel = 'sms' THEN t.body END, d.body) END AS body,
              sp.reason AS suppression,
              a.channel::text AS channel, w.channel_order, w.send_mode, p.wa_ok,
-             p.phone_bidx, p.email_bidx, p.email_ok, spe.reason AS email_suppression,
+             p.phone_bidx, p.email_bidx, p.email_ok, spe.reason AS email_suppression, p.email_enc,
+             (SELECT cs.value #>> '{}' FROM sys.settings cs
+               WHERE cs.tenant_id = w.tenant_id AND cs.key = 'general.company_name') AS company_name,
              coalesce(ws.value = 'true'::jsonb, false) AS wa_enabled,
              EXISTS (SELECT 1 FROM dist.channel_accounts ca
                       WHERE ca.tenant_id = w.tenant_id AND ca.channel = 'whatsapp' AND ca.provider = 'meta'
@@ -190,10 +195,10 @@ export class MessageQueueRepository {
         UPDATE dist.invitations SET delivery_state = 'failed'
          WHERE id = ${m.invitation_id}::bigint AND delivery_state = 'queued'
       `.execute(trx);
-      if (sebep === 'invalid_number') {
+      if (sebep === 'invalid_number' || sebep === 'invalid_email') {
         await sql`
           INSERT INTO dist.suppressions (tenant_id, channel, to_bidx, reason)
-          VALUES (${m.tenant_id}::bigint, ${m.channel}::dist.channel, ${m.to_bidx}, 'invalid_number')
+          VALUES (${m.tenant_id}::bigint, ${m.channel}::dist.channel, ${m.to_bidx}, ${sebep})
           ON CONFLICT DO NOTHING
         `.execute(trx);
       }

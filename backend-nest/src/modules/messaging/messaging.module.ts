@@ -25,6 +25,7 @@
 //   repositories/channel-account.repository  kanal hesabı SQL'i (göç 045)
 //   services/sms-driver.builder.ts         hesaptan (ya da .env'den) sürücü kurma + bakiye (5.2)
 import { Module } from '@nestjs/common';
+import { MailModule } from '../mail/mail.module.js';
 import { PeopleModule } from '../people/people.module.js';
 import { SMS_DRIVER, WHATSAPP_DRIVER } from './messaging.types.js';
 import { WhatsappDriverBuilder } from './services/whatsapp-driver.builder.js';
@@ -43,7 +44,8 @@ import { SmsRouter } from './services/sms-router.service.js';
 
 @Module({
   // PeopleModule: telefonu açmak için PeopleCryptoService; kanal hesapları ayrı modülde (5.7)
-  imports: [PeopleModule, ChannelAccountsModule],
+  // MailModule: anket daveti e-posta kanalı (çok kanallı 3. adım)
+  imports: [PeopleModule, ChannelAccountsModule, MailModule],
   providers: [
     MessageQueueRepository,
     SmsDriverBuilder,

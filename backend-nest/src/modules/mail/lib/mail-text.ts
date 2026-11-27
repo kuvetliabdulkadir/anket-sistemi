@@ -3,7 +3,8 @@
 
 export type PostaTuru = 'invite' | 'reset' | 'test';
 
-const kacir = (s: string) =>
+/** HTML kaçırma (anket davet postası da kullanır). */
+export const kacir = (s: string) =>
   s.replace(
     /[&<>"']/g,
     (c) =>
