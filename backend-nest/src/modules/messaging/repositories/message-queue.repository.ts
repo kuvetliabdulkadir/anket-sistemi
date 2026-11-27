@@ -9,6 +9,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { sql } from 'kysely';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
+import type { Kanal } from '../lib/channel-choice.js';
 
 /** Gönderim için gereken her şey; metin ve link burada üretilir, saklanmaz. */
 export interface KuyrukMesaji {
@@ -30,9 +31,17 @@ export interface KuyrukMesaji {
   survey_title: string;
   body: string | null; // SMS: özel metin ya da şablon; yoksa varsayılan metin
   suppression: string | null; // SMS kara listesindeyse sebebi
-  // --- WhatsApp (5.9) ---
-  channel: 'sms' | 'whatsapp';
-  channel_policy: string;
+  // --- Kanal (5.9; çok kanallı 27 Kasım) ---
+  channel: Kanal;
+  /** gönderimin kanal sırası ve modu (053) */
+  channel_order: string[];
+  send_mode: 'sequential' | 'all';
+  /** kişinin adres indeksleri: kanal değişince to_bidx bunlardan biri olur */
+  phone_bidx: Buffer | null;
+  email_bidx: Buffer | null;
+  email_ok: boolean;
+  /** e-posta engel listesi sebebi (invalid_email …) */
+  email_suppression: string | null;
   wa_ok: boolean;
   /** Ayarlar → WhatsApp açık mı (sys.settings 'whatsapp.enabled'). */
   wa_enabled: boolean;
@@ -80,7 +89,8 @@ export class MessageQueueRepository {
              CASE WHEN a.kind = 'invite' AND w.sms_text IS NOT NULL THEN w.sms_text
                   ELSE coalesce(CASE WHEN t.channel = 'sms' THEN t.body END, d.body) END AS body,
              sp.reason AS suppression,
-             a.channel::text AS channel, w.channel_policy, p.wa_ok,
+             a.channel::text AS channel, w.channel_order, w.send_mode, p.wa_ok,
+             p.phone_bidx, p.email_bidx, p.email_ok, spe.reason AS email_suppression,
              coalesce(ws.value = 'true'::jsonb, false) AS wa_enabled,
              EXISTS (SELECT 1 FROM dist.channel_accounts ca
                       WHERE ca.tenant_id = w.tenant_id AND ca.channel = 'whatsapp' AND ca.provider = 'meta'
@@ -101,7 +111,7 @@ export class MessageQueueRepository {
                   AND is_default AND status = 'active'
                 LIMIT 1) d ON true
         LEFT JOIN dist.suppressions sp
-               ON sp.tenant_id = w.tenant_id AND sp.channel = 'sms' AND sp.to_bidx = a.to_bidx
+               ON sp.tenant_id = w.tenant_id AND sp.channel = 'sms' AND sp.to_bidx = p.phone_bidx
               AND (sp.expires_at IS NULL OR sp.expires_at > now())
         -- WhatsApp: açık mı, onaylı şablon (gönderiminki WhatsApp ise o, değilse kurum varsayılanı), engel
         LEFT JOIN sys.settings ws ON ws.tenant_id = w.tenant_id AND ws.key = 'whatsapp.enabled'
@@ -113,8 +123,11 @@ export class MessageQueueRepository {
                 ORDER BY (x.id = t.id) DESC
                 LIMIT 1) wt ON true
         LEFT JOIN dist.suppressions spw
-               ON spw.tenant_id = w.tenant_id AND spw.channel = 'whatsapp' AND spw.to_bidx = a.to_bidx
+               ON spw.tenant_id = w.tenant_id AND spw.channel = 'whatsapp' AND spw.to_bidx = p.phone_bidx
               AND (spw.expires_at IS NULL OR spw.expires_at > now())
+        LEFT JOIN dist.suppressions spe
+               ON spe.tenant_id = w.tenant_id AND spe.channel = 'email' AND spe.to_bidx = p.email_bidx
+              AND (spe.expires_at IS NULL OR spe.expires_at > now())
        ORDER BY a.next_attempt_at, a.id
     `.execute(this.db);
     return rows;
@@ -187,10 +200,11 @@ export class MessageQueueRepository {
     });
   }
 
-  /** WhatsApp uygun değil (izin / şablon / ayar): mesaj aynı satırda SMS'e çevrilir. */
-  async switchToSms(id: string): Promise<void> {
+  /** Kanal uygun değil (izin / şablon / ayar; sequential): mesaj aynı satırda sıradaki kanala çevrilir. */
+  async switchChannel(id: string, kanal: Kanal, toBidx: Buffer): Promise<void> {
     await sql`
-      UPDATE dist.messages SET channel = 'sms' WHERE id = ${id}::bigint AND state = 'queued'
+      UPDATE dist.messages SET channel = ${kanal}::dist.channel, to_bidx = ${toBidx}
+       WHERE id = ${id}::bigint AND state = 'queued'
     `.execute(this.db);
   }
 
@@ -206,12 +220,16 @@ export class MessageQueueRepository {
     `.execute(this.db);
   }
 
-  /** WhatsApp başarısız → aynı davet için SMS mesajı (retry_of ile bağlı; idem_key tekil). */
-  async queueSmsFallback(m: KuyrukMesaji): Promise<void> {
+  /** Gönderim sonrası kalıcı hata (sequential) → aynı davet sıradaki kanaldan (retry_of ile bağlı; idem_key tekil). */
+  async queueFallback(
+    m: KuyrukMesaji,
+    kanal: Kanal,
+    toBidx: Buffer,
+  ): Promise<void> {
     await sql`
       INSERT INTO dist.messages (invitation_id, kind, channel, to_bidx, idem_key, retry_of)
-      VALUES (${m.invitation_id}::bigint, ${m.kind}, 'sms', ${m.to_bidx},
-              ${`${m.idem_key}:sms`}, ${m.id}::bigint)
+      VALUES (${m.invitation_id}::bigint, ${m.kind}, ${kanal}::dist.channel, ${toBidx},
+              ${`${m.idem_key}:${kanal}`}, ${m.id}::bigint)
       ON CONFLICT DO NOTHING
     `.execute(this.db);
   }

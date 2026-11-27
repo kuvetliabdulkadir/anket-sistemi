@@ -92,7 +92,10 @@ export interface WaveBody {
   surveyId: string;
   name: string;
   audience: AudienceSpec;
+  /** Öncelik sırasıyla: ilk eleman ilk denenir */
   channels: Channel[];
+  /** sequential (varsayılan): kişi başına tek mesaj · all: uygun her kanaldan, aynı link */
+  sendMode?: 'sequential' | 'all';
   smsText: string | null;
   startAt: string | null; // null = hemen
   endAt: string;

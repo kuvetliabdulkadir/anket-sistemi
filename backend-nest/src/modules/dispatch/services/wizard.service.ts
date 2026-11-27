@@ -16,7 +16,7 @@ import {
 } from '../../../common/http/idempotency.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
-import { politikaSec } from '../../messaging/lib/channel-choice.js';
+import { siraSec } from '../../messaging/lib/channel-choice.js';
 import { smsMetni } from '../../messaging/lib/sms-text.js';
 import {
   SMS_DRIVER,
@@ -301,7 +301,9 @@ export class WizardService {
       opens: v.opens,
       closes: v.closes,
       smsText: h.sms ? b.smsText!.trim() : null,
-      channelPolicy: politikaSec(b.channels),
+      // Kanallar verilen sırayla denenir (panel sırayı gönderir); mod yoksa sırayla
+      channelOrder: siraSec(b.channels),
+      sendMode: b.sendMode ?? 'sequential',
       singleDevice: b.singleDevice,
       takeover: b.takeover === 'sms' ? 'otp' : 'none',
       reminder: h.hatirlatma ? { ...h.hatirlatma, templateId: h.sablon } : null,

@@ -35,8 +35,9 @@ export interface YeniGonderim {
   closes: Date;
   /** yalnız WhatsApp seçildiyse null */
   smsText: string | null;
-  /** sihirbaz kanallarından (politikaSec), 5.9 */
-  channelPolicy: string;
+  /** denenecek kanallar sırayla + mod (053; sihirbazdan siraSec) */
+  channelOrder: string[];
+  sendMode: 'sequential' | 'all';
   singleDevice: boolean;
   takeover: 'otp' | 'none';
   reminder: {
@@ -138,12 +139,12 @@ export class WavesRepository {
   async insertWave(trx: Kysely<DB>, g: YeniGonderim): Promise<string> {
     const { rows } = await sql<{ id: string }>`
       INSERT INTO dist.waves (tenant_id, survey_id, version_id, name, privacy_mode, min_group, audience_def,
-                              recipient_ct, channel_policy, reminder_template_id, opens_at, closes_at,
+                              recipient_ct, channel_order, send_mode, reminder_template_id, opens_at, closes_at,
                               reminder_every_days, reminder_max, state, takeover_policy, single_device,
                               sms_text, created_by, recurrence_id, period_no, wizard_state)
       VALUES (${g.tenantId}::bigint, ${g.surveyId}::bigint, ${g.versionId}::bigint, ${g.name},
               ${g.privacy}::survey.privacy_mode, ${g.minGroup}, ${JSON.stringify(g.audience)}::jsonb,
-              ${g.personIds.length}, ${g.channelPolicy}, ${g.reminder?.templateId ?? null}::bigint, ${g.opens}, ${g.closes},
+              ${g.personIds.length}, ${g.channelOrder}::text[], ${g.sendMode}, ${g.reminder?.templateId ?? null}::bigint, ${g.opens}, ${g.closes},
               ${g.reminder?.everyDays ?? null}, ${g.reminder?.maxCount ?? 0}, 'scheduled', ${g.takeover},
               ${g.singleDevice}, ${g.smsText}, ${g.userId}::bigint,
               ${g.recurrence?.id ?? null}::bigint, ${g.recurrence?.periodNo ?? null}::int,

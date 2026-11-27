@@ -1,56 +1,100 @@
-// Kanal seçimi (Faz 5 / 5.9): kişi başına SMS mi WhatsApp mı. Saf; veritabanına dokunmaz.
+// Kanal seçimi (Faz 5 / 5.9, çok kanallı 27 Kasım): kişi başına hangi kanaldan gidecek. Saf; veritabanına dokunmaz.
+//
+// Gönderimde kanallar SIRALI (dist.waves.channel_order) ve bir mod (send_mode) var:
+//   sequential  kişi başına tek mesaj: sıradaki ilk uygun kanal. Göndermeden önce uygun değilse
+//               atlanır; gönderdikten hemen sonra kalıcı hata gelirse sıradakine geçilir.
+//   all         uygun her kanaldan (aynı link). Biri olmazsa diğerleri etkilenmez, geçiş yok.
 
-export type KanalPolitikasi = 'sms' | 'whatsapp' | 'whatsapp_sms_fallback';
-export type GonderimKanali = 'sms' | 'whatsapp';
+export type Kanal = 'sms' | 'whatsapp' | 'email';
+export type GonderimModu = 'sequential' | 'all';
+/** Eski adı (5.9): gönderilebilir kanal. */
+export type GonderimKanali = Kanal;
+
+/** Sihirbazda / ekranda varsayılan sıra (kullanıcı kararı 27 Kasım). */
+export const VARSAYILAN_SIRA: readonly Kanal[] = ['sms', 'whatsapp', 'email'];
 
 /** not_on_whatsapp engeli kaç gün tutulur (sonra WhatsApp yeniden denenir). */
 export const WA_ENGEL_GUN = 90;
 
-/** Sihirbazda seçilen kanallar → dist.waves.channel_policy. */
-export function politikaSec(kanallar: readonly string[]): KanalPolitikasi {
-  const wa = kanallar.includes('whatsapp');
-  const sms = kanallar.includes('sms');
-  if (wa && sms) return 'whatsapp_sms_fallback';
-  return wa ? 'whatsapp' : 'sms';
-}
+/** Telefon kullanan kanallar: numara geçersizse hepsi atlanır. */
+const TELEFONLU: readonly Kanal[] = ['sms', 'whatsapp'];
 
-/** channel_policy → sihirbaz / liste ekranındaki kanallar (politikaSec'in tersi). */
-export function politikaKanallari(p: string): GonderimKanali[] {
-  if (p === 'whatsapp') return ['whatsapp'];
-  if (p === 'whatsapp_sms_fallback') return ['whatsapp', 'sms'];
-  return ['sms'];
-}
-
-export interface KanalGirdisi {
-  politika: string;
-  /** Ayarlar → WhatsApp açık mı (sys.settings). */
-  waAcik: boolean;
-  /** Kişinin WhatsApp izni (people.persons.wa_ok). */
+/** Gönderim anında kişinin ve kanalların durumu (kuyruk satırından). */
+export interface KanalDurumu {
+  kisiAktif: boolean;
+  telefonVar: boolean;
+  epostaVar: boolean;
+  smsOk: boolean;
   waOk: boolean;
-  /** Gönderimin şablonu Meta'da onaylı ve adı dolu mu. */
+  epostaOk: boolean;
+  /** SMS kara listesi sebebi (invalid_number …) */
+  smsEngel: string | null;
+  /** Ayarlar → WhatsApp açık ve (üretimde) Meta hesabı var */
+  waAcik: boolean;
+  /** Gönderimin / kurumun onaylı WhatsApp şablonu var */
   waSablonHazir: boolean;
-  /** Numara süresi dolmamış bir WhatsApp engelinde mi (not_on_whatsapp vb.). */
-  waEngelli: boolean;
+  /** Süresi dolmamış WhatsApp engeli sebebi (not_on_whatsapp …) */
+  waEngel: string | null;
+  /** E-posta gönderilebilir mi (SMTP hesabı ya da .env yedeği) */
+  epostaAcik: boolean;
 }
 
 /**
- * WhatsApp ancak hepsi tamamsa seçilir. Eksikse: fallback → SMS, yalnız WhatsApp → null
- * (mesaj kuyruğa girmez; sebep no_consent).
+ * Kanal neden kullanılamaz; kullanılabiliyorsa null. Sebepler başarısız mesajın error_reason'ı olur
+ * (ekranda: wave.reason.*). WhatsApp kapalı / şablonsuz eskisi gibi no_consent sayılır.
  */
-export function kanalSec(g: KanalGirdisi): GonderimKanali | null {
-  if (g.politika !== 'whatsapp' && g.politika !== 'whatsapp_sms_fallback') {
-    return 'sms';
+export function engelSebebi(k: Kanal, d: KanalDurumu): string | null {
+  if (!d.kisiAktif) return 'no_consent';
+  if (k === 'sms') {
+    if (!d.smsOk) return 'no_consent';
+    if (d.smsEngel)
+      return d.smsEngel === 'invalid_number' ? 'invalid_number' : 'no_consent';
+    if (!d.telefonVar) return 'no_phone';
+    return null;
   }
-  const waUygun = g.waAcik && g.waOk && g.waSablonHazir && !g.waEngelli;
-  if (waUygun) return 'whatsapp';
-  return g.politika === 'whatsapp_sms_fallback' ? 'sms' : null;
+  if (k === 'whatsapp') {
+    if (d.waEngel) return d.waEngel;
+    if (!d.waAcik || !d.waOk || !d.waSablonHazir) return 'no_consent';
+    if (!d.telefonVar) return 'no_phone';
+    return null;
+  }
+  if (!d.epostaAcik) return 'channel_off';
+  if (!d.epostaOk) return 'no_consent';
+  if (!d.epostaVar) return 'no_email';
+  return null;
 }
 
-/** WhatsApp hatası sonrası aynı davet SMS'le yeniden denensin mi (numara WhatsApp'ta yok / şablon reddedildi). */
-export function smsYedegiGerekir(politika: string, sebep: string): boolean {
-  return (
-    politika === 'whatsapp_sms_fallback' &&
-    (sebep === 'not_on_whatsapp' || sebep === 'template_rejected')
+/**
+ * Sırada `simdiki`den sonra gelen ilk uygun kanal; yoksa null. `sebep` gönderim sonrası hatadır:
+ * numara geçersizse telefon kullanan kanallar da atlanır.
+ */
+export function siradakiKanal(
+  sira: readonly string[],
+  simdiki: Kanal,
+  d: KanalDurumu,
+  sebep: string | null = null,
+): Kanal | null {
+  const i = sira.indexOf(simdiki);
+  for (const k of sira.slice(i + 1) as Kanal[]) {
+    if (sebep === 'invalid_number' && TELEFONLU.includes(k)) continue;
+    if (engelSebebi(k, d) === null) return k;
+  }
+  return null;
+}
+
+/** Gönderim sonrası hata sıradaki kanala geçirir mi (yalnız sequential modda). */
+export function gecisGerekir(kanal: Kanal, sebep: string): boolean {
+  if (kanal === 'whatsapp')
+    return sebep === 'not_on_whatsapp' || sebep === 'template_rejected';
+  if (kanal === 'sms')
+    return sebep === 'invalid_number' || sebep === 'operator_rejected';
+  return sebep === 'invalid_email' || sebep === 'smtp_rejected';
+}
+
+/** Sihirbazdan gelen kanallar → sıra: tekrarsız, bilinen kanallar, verilen sırada. */
+export function siraSec(kanallar: readonly string[]): Kanal[] {
+  return [...new Set(kanallar)].filter((k): k is Kanal =>
+    (VARSAYILAN_SIRA as string[]).includes(k),
   );
 }
 

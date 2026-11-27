@@ -3,6 +3,7 @@
 import { Injectable } from '@nestjs/common';
 import { sql, type Kysely } from 'kysely';
 import type { DB } from '../../../db/types.generated.js';
+import { HATIRLATMA_KANALLARI } from '../../messaging/lib/queue-sql.js';
 
 /** Hatırlatma tavanı (otomatik + elle): şema reminder_max 0–3 (K6). */
 export const HATIRLATMA_TAVANI = 3;
@@ -102,18 +103,19 @@ export class WaveActionsRepository {
   ): Promise<number> {
     if (!waveIds.length) return 0;
     const damga = Math.floor(endAt.getTime() / 1000);
-    const r = await sql`
+    const r = await sql<{ invitation_id: string }>`
       INSERT INTO dist.messages (invitation_id, kind, channel, to_bidx, idem_key)
-      SELECT i.id, 'reminder', 'sms', p.phone_bidx, 'extend:' || i.id || ':' || ${damga}::bigint
+      SELECT i.id, 'reminder', k.kanal, k.adres, 'extend:' || i.id || ':' || ${damga}::bigint || k.anahtar_eki
         FROM dist.invitations i
         JOIN dist.waves w ON w.id = i.wave_id
-        JOIN people.persons p ON p.id = i.person_id
+        ${HATIRLATMA_KANALLARI('i')}
        WHERE i.wave_id = ANY(${[...waveIds]}::bigint[]) AND w.privacy_mode = 'named'
          AND i.progress_state NOT IN ('completed', 'expired')
-         AND i.delivery_state <> 'failed' AND p.phone_bidx IS NOT NULL
       ON CONFLICT (idem_key) DO NOTHING
+      RETURNING invitation_id::text
     `.execute(trx);
-    return Number(r.numAffectedRows ?? 0);
+    // Davetin gittiği kanal(lar)dan; kişi bir kez sayılır
+    return new Set(r.rows.map((x) => x.invitation_id)).size;
   }
 
   /** Şimdiye kadar giden hatırlatma sayısı (otomatik + elle). */
@@ -146,14 +148,15 @@ export class WaveActionsRepository {
   ): Promise<number> {
     const { rows } = await sql<{ invitation_id: string }>`
       INSERT INTO dist.messages (invitation_id, kind, channel, to_bidx, idem_key)
-      SELECT i.id, 'reminder', 'sms', p.phone_bidx, 'reminder:' || i.id || ':' || ${tur}::int
-        FROM dist.invitations i JOIN people.persons p ON p.id = i.person_id
+      SELECT i.id, 'reminder', k.kanal, k.adres, 'reminder:' || i.id || ':' || ${tur}::int || k.anahtar_eki
+        FROM dist.invitations i
+        ${HATIRLATMA_KANALLARI('i')}
        WHERE i.wave_id = ${id}::bigint AND i.progress_state NOT IN ('completed', 'expired')
-         AND i.delivery_state <> 'failed' AND p.phone_bidx IS NOT NULL
       ON CONFLICT (idem_key) DO NOTHING
       RETURNING invitation_id::text
     `.execute(trx);
-    const ids = rows.map((r) => r.invitation_id);
+    // Davetin gittiği kanal(lar)dan; kişi bir kez sayılır
+    const ids = [...new Set(rows.map((r) => r.invitation_id))];
     if (ids.length) {
       await sql`UPDATE dist.invitations SET reminders_sent = reminders_sent + 1 WHERE id = ANY(${ids}::bigint[])`.execute(
         trx,

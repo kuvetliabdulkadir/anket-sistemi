@@ -132,9 +132,13 @@ export function blockers(s: WizardState, meta: WizardMeta, pv?: AudiencePreview)
   return out;
 }
 
+/** Varsayılan kanal sırası (kullanıcı kararı 27 Kasım): SMS → WhatsApp → E-posta */
+const KANAL_SIRASI = ['sms', 'whatsapp'] as const;
+
 export function toBody(s: WizardState, draftId?: string): WaveBody {
   return {
-    surveyId: s.surveyId!, name: s.name.trim(), audience: s.audience, channels: s.channels,
+    // Kanallar öncelik sırasıyla gider (sunucu bu sırayla dener); sıralama ekranı gelene kadar varsayılan sıra
+    surveyId: s.surveyId!, name: s.name.trim(), audience: s.audience, channels: KANAL_SIRASI.filter((k) => s.channels.includes(k)),
     smsText: s.channels.includes('sms') ? s.smsText : null,
     startAt: s.startMode === 'later' ? fromLocalInput(s.startAt) : null,
     endAt: fromLocalInput(s.endAt),

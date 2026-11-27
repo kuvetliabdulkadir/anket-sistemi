@@ -1,77 +1,97 @@
-// Kanal seçimi birim testleri (5.9a).
+// Kanal seçimi birim testleri (5.9a; çok kanallı 27 Kasım).
 import { describe, expect, it } from 'vitest';
 import {
-  kanalSec,
-  politikaKanallari,
-  politikaSec,
-  smsYedegiGerekir,
-  type KanalGirdisi,
+  engelSebebi,
+  gecisGerekir,
+  siraSec,
+  siradakiKanal,
+  type KanalDurumu,
 } from './channel-choice.js';
 import { FakeWhatsappDriver } from '../services/fake-whatsapp.driver.js';
 
-const hazir: Omit<KanalGirdisi, 'politika'> = {
-  waAcik: true,
+const hazir: KanalDurumu = {
+  kisiAktif: true,
+  telefonVar: true,
+  epostaVar: true,
+  smsOk: true,
   waOk: true,
+  epostaOk: true,
+  smsEngel: null,
+  waAcik: true,
   waSablonHazir: true,
-  waEngelli: false,
+  waEngel: null,
+  epostaAcik: true,
 };
+const d = (o: Partial<KanalDurumu>) => ({ ...hazir, ...o });
 
-describe('politikaSec / politikaKanallari', () => {
-  it('sihirbaz kanalları → politika', () => {
-    expect(politikaSec(['sms'])).toBe('sms');
-    expect(politikaSec(['whatsapp'])).toBe('whatsapp');
-    expect(politikaSec(['sms', 'whatsapp'])).toBe('whatsapp_sms_fallback');
-    expect(politikaSec(['whatsapp', 'sms'])).toBe('whatsapp_sms_fallback');
-    expect(politikaSec([])).toBe('sms');
+describe('engelSebebi', () => {
+  it('her şey tamamsa üç kanal da uygun', () => {
+    for (const k of ['sms', 'whatsapp', 'email'] as const)
+      expect(engelSebebi(k, hazir)).toBeNull();
   });
 
-  it('ters eşleme; bilinmeyen değer SMS', () => {
-    for (const p of ['sms', 'whatsapp', 'whatsapp_sms_fallback'] as const) {
-      expect(politikaSec(politikaKanallari(p))).toBe(p);
-    }
-    expect(politikaKanallari('bilinmeyen')).toEqual(['sms']);
+  it('pasif kişi hiçbir kanaldan almaz', () => {
+    expect(engelSebebi('email', d({ kisiAktif: false }))).toBe('no_consent');
+  });
+
+  it('SMS: izin, kara liste, telefon', () => {
+    expect(engelSebebi('sms', d({ smsOk: false }))).toBe('no_consent');
+    expect(engelSebebi('sms', d({ smsEngel: 'invalid_number' }))).toBe(
+      'invalid_number',
+    );
+    expect(engelSebebi('sms', d({ telefonVar: false }))).toBe('no_phone');
+  });
+
+  it('WhatsApp: engel sebebi öne çıkar; kapalı / izinsiz / şablonsuz no_consent', () => {
+    expect(engelSebebi('whatsapp', d({ waEngel: 'not_on_whatsapp' }))).toBe(
+      'not_on_whatsapp',
+    );
+    expect(engelSebebi('whatsapp', d({ waAcik: false }))).toBe('no_consent');
+    expect(engelSebebi('whatsapp', d({ waSablonHazir: false }))).toBe(
+      'no_consent',
+    );
+  });
+
+  it('E-posta: kanal kapalı, izin, adres', () => {
+    expect(engelSebebi('email', d({ epostaAcik: false }))).toBe('channel_off');
+    expect(engelSebebi('email', d({ epostaOk: false }))).toBe('no_consent');
+    expect(engelSebebi('email', d({ epostaVar: false }))).toBe('no_email');
   });
 });
 
-describe('kanalSec', () => {
-  it('sms politikası her durumda SMS', () => {
-    expect(kanalSec({ politika: 'sms', ...hazir })).toBe('sms');
+describe('siradakiKanal', () => {
+  const sira = ['sms', 'whatsapp', 'email'];
+
+  it('sonraki ilk uygun kanal; uygun olmayan atlanır', () => {
+    expect(siradakiKanal(sira, 'sms', hazir)).toBe('whatsapp');
+    expect(siradakiKanal(sira, 'sms', d({ waOk: false }))).toBe('email');
+    expect(siradakiKanal(sira, 'email', hazir)).toBeNull();
   });
 
-  it('her şey tamamsa WhatsApp', () => {
-    expect(kanalSec({ politika: 'whatsapp', ...hazir })).toBe('whatsapp');
-    expect(kanalSec({ politika: 'whatsapp_sms_fallback', ...hazir })).toBe(
+  it('numara geçersizse telefon kullanan kanal da atlanır', () => {
+    expect(siradakiKanal(sira, 'sms', hazir, 'invalid_number')).toBe('email');
+  });
+
+  it('eski "önce WhatsApp, olmazsa SMS" bunun özel hâli', () => {
+    expect(siradakiKanal(['whatsapp', 'sms'], 'whatsapp', hazir)).toBe('sms');
+    expect(siradakiKanal(['whatsapp'], 'whatsapp', hazir)).toBeNull();
+  });
+});
+
+describe('gecisGerekir / siraSec', () => {
+  it('yalnız kalıcı teslim hataları sıradakine geçirir', () => {
+    expect(gecisGerekir('whatsapp', 'not_on_whatsapp')).toBe(true);
+    expect(gecisGerekir('whatsapp', 'template_rejected')).toBe(true);
+    expect(gecisGerekir('sms', 'invalid_number')).toBe(true);
+    expect(gecisGerekir('sms', 'no_consent')).toBe(false);
+    expect(gecisGerekir('email', 'smtp_rejected')).toBe(true);
+  });
+
+  it('sıra: tekrarsız, bilinmeyen kanal atılır, verilen sıra korunur', () => {
+    expect(siraSec(['whatsapp', 'sms', 'whatsapp', 'faks'])).toEqual([
       'whatsapp',
-    );
-  });
-
-  it.each([
-    ['waAcik', false],
-    ['waOk', false],
-    ['waSablonHazir', false],
-    ['waEngelli', true],
-  ] as const)(
-    '%s eksikse: fallback → SMS, yalnız WhatsApp → gönderilmez',
-    (alan, deger) => {
-      const g = { ...hazir, [alan]: deger };
-      expect(kanalSec({ politika: 'whatsapp_sms_fallback', ...g })).toBe('sms');
-      expect(kanalSec({ politika: 'whatsapp', ...g })).toBeNull();
-    },
-  );
-});
-
-describe('smsYedegiGerekir', () => {
-  it('yalnız fallback + (not_on_whatsapp | template_rejected)', () => {
-    expect(smsYedegiGerekir('whatsapp_sms_fallback', 'not_on_whatsapp')).toBe(
-      true,
-    );
-    expect(smsYedegiGerekir('whatsapp_sms_fallback', 'template_rejected')).toBe(
-      true,
-    );
-    expect(smsYedegiGerekir('whatsapp', 'not_on_whatsapp')).toBe(false);
-    expect(smsYedegiGerekir('whatsapp_sms_fallback', 'invalid_number')).toBe(
-      false,
-    );
+      'sms',
+    ]);
   });
 });
 

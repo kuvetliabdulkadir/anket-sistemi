@@ -1,14 +1,14 @@
-// Kuyruk işleyicisi: sırası gelen davet ve hatırlatma mesajlarını (SMS / WhatsApp) gönderir.
+// Kuyruk işleyicisi: sırası gelen davet ve hatırlatma mesajlarını (SMS / WhatsApp / e-posta) gönderir.
 // Zamanlayıcı (Adım 3.3) bunu dakikada bir çağırır; testler doğrudan çağırır.
 //
 // Her mesaj için sıra:
 //   1. Artık gerek yoksa (gönderim durdu, anket dolduruldu) kuyruktan silinir.
-//   1b. WhatsApp mesajıysa kanal o anki duruma göre seçilir (lib/channel-choice.ts): uygun değilse
-//       aynı satır SMS'e çevrilir ya da (yalnız WhatsApp kuralında) başarısız olur. 5.9
-//   2. Kişi pasif / SMS izni yok / kara listede / telefonu yok → başarısız (tekrar denenmez).
+//   2. Mesajın kanalı o anki duruma göre uygun mu (lib/channel-choice.ts engelSebebi): değilse
+//      sequential modda aynı satır sıradaki uygun kanala çevrilir; yoksa / all modda başarısız.
 //   3. Link özeti yazılır, metin üretilir, sürücüye verilir.
 //   4. Geçici hata → artan aralıkla tekrar (en çok 3 deneme); kalıcı hata → başarısız.
-//      WhatsApp'ta yok → numara 90 gün WhatsApp'a kapanır; kural izin veriyorsa SMS yedeği kuyruğa girer.
+//      WhatsApp'ta yok → numara 90 gün WhatsApp'a kapanır. Sequential modda kalıcı teslim hatası
+//      (gecisGerekir) sıradaki uygun kanala yeni mesaj olarak geçer (retry_of).
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { PeopleCryptoService } from '../../people/services/people-crypto.service.js';
 import {
@@ -19,9 +19,12 @@ import {
 } from '../lib/sms-text.js';
 import {
   WA_ENGEL_GUN,
-  kanalSec,
-  smsYedegiGerekir,
+  engelSebebi,
+  gecisGerekir,
+  siradakiKanal,
   waDegiskenleri,
+  type Kanal,
+  type KanalDurumu,
 } from '../lib/channel-choice.js';
 import {
   SMS_DRIVER,
@@ -40,10 +43,27 @@ import { InviteTokenService } from './invite-token.service.js';
 
 const uretim = () => process.env.NODE_ENV === 'production';
 
-/** Kara liste sebebi sözleşmedeki başarısızlık sebebine çevrilir. */
-const KARA_LISTE_SEBEBI: Record<string, string> = {
-  invalid_number: 'invalid_number',
-};
+/** Kuyruk satırından kanal durumu. E-posta davet gönderimi 3. adımda açılır (şimdilik kapalı). */
+function durumu(m: KuyrukMesaji): KanalDurumu {
+  return {
+    kisiAktif: m.person_active,
+    telefonVar: m.phone_bidx !== null,
+    epostaVar: m.email_bidx !== null,
+    smsOk: m.sms_ok,
+    waOk: m.wa_ok,
+    epostaOk: m.email_ok,
+    smsEngel: m.suppression,
+    // Üretimde Meta hesabı şart: yoksa mesaj sahte sürücüde "gönderildi" sayılıp kaybolurdu
+    waAcik: m.wa_enabled && (m.wa_account || !uretim()),
+    waSablonHazir: m.wa_template_name !== null,
+    waEngel: m.wa_suppression,
+    epostaAcik: false,
+  };
+}
+
+/** Kanalın alıcı indeksi (to_bidx): telefonlu kanallar telefon, e-posta adres. */
+const adres = (m: KuyrukMesaji, k: Kanal) =>
+  k === 'email' ? m.email_bidx : m.phone_bidx;
 
 @Injectable()
 export class MessageWorkerService {
@@ -80,33 +100,26 @@ export class MessageWorkerService {
       return 'dropped';
     }
 
-    // 1b. Kanal (5.9): WhatsApp kuyruğa girdiyse şimdi uygun mu?
-    let kanal: 'sms' | 'whatsapp' = 'sms';
-    if (m.channel === 'whatsapp') {
-      const secim = kanalSec({
-        politika: m.channel_policy,
-        // Üretimde Meta hesabı şart: yoksa mesaj sahte sürücüde "gönderildi" sayılıp kaybolurdu
-        waAcik: m.wa_enabled && (m.wa_account || !uretim()),
-        waOk: m.wa_ok,
-        waSablonHazir: m.wa_template_name !== null,
-        waEngelli: m.wa_suppression !== null,
-      });
-      if (!secim) {
-        await this.repo.markFailed(m, m.wa_suppression ?? 'no_consent');
+    // 2. Kanal şimdi uygun mu? Değilse (sequential) aynı satır sıradaki uygun kanala çevrilir.
+    const d = durumu(m);
+    const engel = engelSebebi(m.channel, d);
+    if (engel) {
+      const sonraki =
+        m.send_mode === 'sequential'
+          ? siradakiKanal(m.channel_order, m.channel, d)
+          : null;
+      const yeniAdres = sonraki ? adres(m, sonraki) : null;
+      if (!sonraki || !yeniAdres) {
+        await this.repo.markFailed(m, engel);
         return 'failed';
       }
-      if (secim === 'sms') {
-        await this.repo.switchToSms(m.id);
-        m = { ...m, channel: 'sms' };
-      }
-      kanal = secim;
+      await this.repo.switchChannel(m.id, sonraki, yeniAdres);
+      m = { ...m, channel: sonraki, to_bidx: yeniAdres };
     }
-
-    // 2. Gönderilebilir mi?
-    const engel =
-      kanal === 'sms' ? this.engel(m) : m.person_active ? null : 'no_consent';
-    if (engel) {
-      await this.repo.markFailed(m, engel);
+    const kanal = m.channel;
+    if (kanal === 'email') {
+      // 3. adıma kadar e-posta kanalı açılmaz (engelSebebi channel_off); buraya düşmez.
+      await this.repo.markFailed(m, 'channel_off');
       return 'failed';
     }
     const telefon = this.telefon(m);
@@ -162,12 +175,27 @@ export class MessageWorkerService {
         await this.repo.postpone(m.id, bekleme(m.attempts), hata.reason);
         return 'retried';
       }
-      await this.repo.markFailed(
-        m,
-        hata.reason === 'temporary' ? 'operator_rejected' : hata.reason,
-      );
+      const sebep =
+        hata.reason === 'temporary' ? 'operator_rejected' : hata.reason;
+      await this.repo.markFailed(m, sebep);
+      await this.sonrakineGec(m, sebep);
       return 'failed';
     }
+  }
+
+  /** Sequential modda kalıcı teslim hatası: aynı davet sıradaki uygun kanaldan yeni mesajla denenir. */
+  private async sonrakineGec(m: KuyrukMesaji, sebep: string): Promise<void> {
+    if (m.send_mode !== 'sequential' || !gecisGerekir(m.channel, sebep)) return;
+    // Bu turda öğrenilen engel de hesaba katılır (numara WhatsApp'ta yok → WhatsApp atlanır)
+    const d = {
+      ...durumu(m),
+      ...(sebep === 'not_on_whatsapp' ? { waEngel: sebep } : {}),
+      ...(sebep === 'invalid_number' ? { smsEngel: sebep } : {}),
+    };
+    const sonraki = siradakiKanal(m.channel_order, m.channel, d, sebep);
+    const yeniAdres = sonraki ? adres(m, sonraki) : null;
+    if (sonraki && yeniAdres)
+      await this.repo.queueFallback(m, sonraki, yeniAdres);
   }
 
   /** Şablonlu WhatsApp mesajı; parça sayısı yok (segments NULL). */
@@ -210,16 +238,9 @@ export class MessageWorkerService {
       if (sebep === 'not_on_whatsapp')
         await this.repo.suppressWhatsapp(m, WA_ENGEL_GUN);
       await this.repo.markFailed(m, sebep);
-      if (smsYedegiGerekir(m.channel_policy, sebep))
-        await this.repo.queueSmsFallback(m);
+      await this.sonrakineGec(m, sebep);
       return 'failed';
     }
-  }
-
-  private engel(m: KuyrukMesaji): string | null {
-    if (!m.person_active || !m.sms_ok) return 'no_consent';
-    if (m.suppression) return KARA_LISTE_SEBEBI[m.suppression] ?? 'no_consent';
-    return null;
   }
 
   /** Şifreli numara; açılamazsa (bozuk kayıt) telefon yok sayılır. */

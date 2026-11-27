@@ -7,10 +7,12 @@ import { Inject, Injectable } from '@nestjs/common';
 import { sql } from 'kysely';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
+import {
+  DAVET_KANALLARI,
+  HATIRLATMA_KANALLARI,
+} from '../../messaging/lib/queue-sql.js';
 
 /** Kuyruğa giriş kanalı: yalnız SMS kuralında SMS, diğerlerinde önce WhatsApp denenir (5.9). */
-const ILK_KANAL = (w: 'b' | 'w') =>
-  sql`(CASE WHEN ${sql.ref(`${w}.channel_policy`)} = 'sms' THEN 'sms' ELSE 'whatsapp' END)::dist.channel`;
 
 @Injectable()
 export class SchedulerRepository {
@@ -18,8 +20,9 @@ export class SchedulerRepository {
 
   /**
    * Başlama saati gelen planlı gönderimleri başlatır: gönderim "gönderiliyor", anket "aktif"
-   * olur, telefonu olan her davet için davet mesajı kuyruğa girer. Tek sorgu = tek işlem.
-   * Kanal: kural 'sms' ise SMS, değilse WhatsApp; uygun mu kararı gönderirken (5.9, kanalSec).
+   * olur, her davet için davet mesajı kuyruğa girer. Tek sorgu = tek işlem.
+   * Kanal: gönderimin sırasında adresi olan ilk kanal (all modda her biri); uygun mu kararı
+   * gönderirken (lib/channel-choice.ts engelSebebi, sıradaki kanala geçiş).
    */
   async startDue(
     simdi: Date,
@@ -30,18 +33,18 @@ export class SchedulerRepository {
         UPDATE dist.waves SET state = 'sending', updated_at = now()
          WHERE state = 'scheduled' AND opens_at <= ${simdi}
            AND (${kiraci}::bigint IS NULL OR tenant_id = ${kiraci}::bigint)
-        RETURNING id, survey_id, channel_policy),
+        RETURNING id, survey_id, channel_order, send_mode),
       anket AS (
         UPDATE survey.surveys s SET state = 'live'
           FROM basla b WHERE s.id = b.survey_id AND s.state = 'scheduled'
         RETURNING s.id),
       mesaj AS (
         INSERT INTO dist.messages (invitation_id, kind, channel, to_bidx, idem_key)
-        SELECT i.id, 'invite', ${ILK_KANAL('b')}, p.phone_bidx, 'invite:' || i.id
+        SELECT i.id, 'invite', k.kanal, k.adres, 'invite:' || i.id || k.anahtar_eki
           FROM basla b
           JOIN dist.invitations i ON i.wave_id = b.id
           JOIN people.persons p ON p.id = i.person_id
-         WHERE p.phone_bidx IS NOT NULL
+          ${DAVET_KANALLARI('b', 'p')}
         ON CONFLICT (idem_key) DO NOTHING
         RETURNING 1)
       SELECT (SELECT count(*) FROM basla)::int AS waves,
@@ -150,17 +153,16 @@ export class SchedulerRepository {
 
       const mesaj = await sql<{ invitation_id: string }>`
         INSERT INTO dist.messages (invitation_id, kind, channel, to_bidx, idem_key)
-        SELECT i.id, 'reminder', ${ILK_KANAL('w')}, p.phone_bidx, 'reminder:' || i.id || ':' || ${tur}::int
+        SELECT i.id, 'reminder', k.kanal, k.adres, 'reminder:' || i.id || ':' || ${tur}::int || k.anahtar_eki
           FROM dist.invitations i
-          JOIN dist.waves w ON w.id = i.wave_id
-          JOIN people.persons p ON p.id = i.person_id
+          ${HATIRLATMA_KANALLARI('i')}
          WHERE i.wave_id = ${dalgaId}::bigint
            AND i.progress_state NOT IN ('completed', 'expired')
-           AND p.phone_bidx IS NOT NULL
         ON CONFLICT (idem_key) DO NOTHING
         RETURNING invitation_id::text
       `.execute(trx);
-      const ids = mesaj.rows.map((r) => r.invitation_id);
+      // all modda bir kişiye birden fazla kanal: alıcı bir kez sayılır
+      const ids = [...new Set(mesaj.rows.map((r) => r.invitation_id))];
       if (ids.length) {
         await sql`
           UPDATE dist.invitations SET reminders_sent = reminders_sent + 1

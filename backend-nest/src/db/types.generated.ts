@@ -394,7 +394,6 @@ export interface DistWaves {
    * denenecek kanallar, sırayla (sms / whatsapp / email)
    */
   channel_order: Generated<string[]>;
-  channel_policy: Generated<string>;
   closes_at: Timestamp | null;
   created_at: Generated<Timestamp>;
   created_by: Int8;

@@ -3,7 +3,7 @@
 //
 // Gizlilik (K6/K16): anonim gönderimde tamamlanan sayısı gönderimin eşiğinin altındaysa "kilitli":
 // sayılar null döner. Sahte API kilide anketin toplamıyla bakıyordu; burada gönderimin kendisiyle.
-import { politikaKanallari } from '../../messaging/lib/channel-choice.js';
+import { siraSec } from '../../messaging/lib/channel-choice.js';
 
 export type WaveStatus =
   'draft' | 'scheduled' | 'sending' | 'completed' | 'stopped';
@@ -23,8 +23,8 @@ export interface DalgaSatiri {
   stopped_at: Date | null;
   updated_at: Date;
   sms_text: string | null;
-  /** sms / whatsapp / whatsapp_sms_fallback (5.9) */
-  channel_policy: string;
+  /** denenecek kanallar, sırayla (053) */
+  channel_order: string[];
   /** tekrarlayan gönderimin dönemi (6.6) */
   recurrence_id: string | null;
   period_no: number | null;
@@ -53,7 +53,7 @@ export function ozet(d: DalgaSatiri) {
     surveyTitle: d.survey_title,
     status: d.state,
     privacy: d.privacy_mode,
-    channels: politikaKanallari(d.channel_policy),
+    channels: siraSec(d.channel_order),
     // Tekrarlayan gönderimin dönemi (Faz 6): listede "3. dönem"
     recurrence: d.recurrence_id ? { id: d.recurrence_id, periodNo: d.period_no! } : null,
     recipients: d.recipient_ct,

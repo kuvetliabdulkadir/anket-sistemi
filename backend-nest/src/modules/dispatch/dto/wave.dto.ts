@@ -38,10 +38,13 @@ export class WaveBodyDto {
   @Matches(ID) surveyId!: string;
   @IsString() @MaxLength(200) name!: string;
   @ValidateNested() @Type(() => AudienceSpecDto) audience!: AudienceSpecDto;
+  /** Denenecek kanallar, öncelik sırasıyla (ilk eleman ilk denenir) */
   @IsArray()
   @ArrayMaxSize(3)
   @IsIn(['sms', 'whatsapp'], { each: true })
   channels!: string[];
+  /** sequential: kişi başına tek mesaj, sıradaki uygun kanal · all: uygun her kanal (aynı link) */
+  @IsOptional() @IsIn(['sequential', 'all']) sendMode?: 'sequential' | 'all';
   @IsOptional() @IsString() @MaxLength(2000) smsText!: string | null;
   @IsOptional() @IsString() startAt!: string | null;
   @IsString() endAt!: string;

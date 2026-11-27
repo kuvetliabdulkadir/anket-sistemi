@@ -17,6 +17,7 @@ import { AppModule } from '../src/app.module.js';
 import {
   SMS_DRIVER,
   WHATSAPP_DRIVER,
+  SmsSendError,
   WaSendError,
   type SmsGonderim,
   type WaGonderim,
@@ -28,7 +29,9 @@ import { SchedulerRepository } from '../src/modules/scheduler/repositories/sched
 const sms = {
   name: 'test',
   giden: [] as SmsGonderim[],
+  hata: null as SmsSendError | null,
   async send(m: SmsGonderim) {
+    if (this.hata) throw this.hata;
     this.giden.push(m);
     return { providerMsgId: `s-${this.giden.length}`, segments: 1 };
   },
@@ -132,6 +135,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   sms.giden = [];
+  sms.hata = null;
   wa.giden = [];
   wa.hata = null;
   const w = `SELECT id FROM dist.waves WHERE tenant_id = $1`;
@@ -203,14 +207,22 @@ async function kur(
     kuyruk?: boolean;
     /** aynı numarayla ikinci gönderim: kişi yeniden kullanılır (numara kurumda tekil) */
     kisiId?: string;
+    /** gönderim modu (053): sequential (varsayılan) / all */
+    mod?: 'sequential' | 'all';
   } = {},
 ) {
   const telefon = o.telefon ?? '+905551112233';
   const politika = o.politika ?? 'whatsapp_sms_fallback';
   const dalga = (
     await q(
-      `INSERT INTO dist.waves (tenant_id, survey_id, version_id, name, opens_at, closes_at, state, channel_policy, invite_template_id, created_by)
-       VALUES ($1,$2,$3,'E2E WA',now() - interval '1 minute','2026-12-01T09:00:00Z',$4,$5,$6,$7) RETURNING id`,
+      // Eski kural adları (politika) 053'teki kanal sırasına çevrilir
+      `INSERT INTO dist.waves (tenant_id, survey_id, version_id, name, opens_at, closes_at, state, channel_order, invite_template_id, created_by)
+       VALUES ($1,$2,$3,'E2E WA',now() - interval '1 minute','2026-12-01T09:00:00Z',$4,
+               CASE $5::text WHEN 'whatsapp' THEN '{whatsapp}'::text[]
+                             WHEN 'whatsapp_sms_fallback' THEN '{whatsapp,sms}'::text[]
+                             WHEN 'sms_whatsapp' THEN '{sms,whatsapp}'::text[]
+                             WHEN 'email_sms' THEN '{email,sms}'::text[] ELSE '{sms}'::text[] END,
+               $6,$7) RETURNING id`,
       [
         tenantId,
         anketId,
@@ -222,6 +234,8 @@ async function kur(
       ],
     )
   ).id;
+  if (o.mod)
+    await q(`UPDATE dist.waves SET send_mode=$2 WHERE id=$1`, [dalga, o.mod]);
   const kisi =
     o.kisiId ??
     (
@@ -254,7 +268,9 @@ async function kur(
          VALUES ($1,'invite',$2,$3,$4) RETURNING id`,
         [
           davet,
-          politika === 'sms' ? 'sms' : 'whatsapp',
+          // sıranın ilk kanalı
+          { sms: 'sms', sms_whatsapp: 'sms', email_sms: 'email' }[politika] ??
+            'whatsapp',
           crypto.phoneIndex(telefon),
           `invite:${davet}`,
         ],
@@ -458,6 +474,69 @@ describe('WhatsApp kuyruğu', () => {
       channel: 'whatsapp',
       error_code: 'temporary',
     });
+  });
+});
+
+describe('kanal sırası (çok kanallı, 27 Kasım)', () => {
+  it('SMS → WhatsApp: SMS izni yoksa aynı mesaj WhatsApp’tan gider', async () => {
+    const { mesaj } = await kur({ politika: 'sms_whatsapp', smsOk: false });
+    expect((await worker.processBatch(50, tenantId)).sent).toBe(1);
+    expect(sms.giden).toHaveLength(0);
+    expect(wa.giden).toHaveLength(1);
+    expect(await mesajOku(mesaj)).toMatchObject({
+      channel: 'whatsapp',
+      state: 'sent',
+    });
+  });
+
+  it('SMS → WhatsApp: geçersiz numara WhatsApp’a geçirmez (aynı numara)', async () => {
+    sms.hata = new SmsSendError('invalid_number', false);
+    const { mesaj, davet } = await kur({ politika: 'sms_whatsapp' });
+    expect((await worker.processBatch(50, tenantId)).failed).toBe(1);
+    expect((await mesajOku(mesaj)).error_reason).toBe('invalid_number');
+    const yedek = await q(
+      `SELECT count(*)::int AS n FROM dist.messages WHERE invitation_id=$1 AND retry_of IS NOT NULL`,
+      [davet],
+    );
+    expect(yedek.n).toBe(0);
+    expect(wa.giden).toHaveLength(0);
+  });
+
+  it('e-posta kanalı henüz kapalıyken sıradaki kanala geçilir', async () => {
+    const { mesaj } = await kur({ politika: 'email_sms' });
+    expect((await worker.processBatch(50, tenantId)).sent).toBe(1);
+    expect(sms.giden).toHaveLength(1);
+    expect((await mesajOku(mesaj)).channel).toBe('sms');
+  });
+
+  it('hepsine birden: kanal uygun değilse geçiş yok, mesaj başarısız', async () => {
+    const { mesaj } = await kur({
+      politika: 'sms_whatsapp',
+      smsOk: false,
+      mod: 'all',
+    });
+    expect((await worker.processBatch(50, tenantId)).failed).toBe(1);
+    expect(wa.giden).toHaveLength(0);
+    expect((await mesajOku(mesaj)).error_reason).toBe('no_consent');
+  });
+
+  it('hepsine birden: başlarken adresi olan her kanala ayrı mesaj (aynı davet)', async () => {
+    const a = await kur({
+      politika: 'sms_whatsapp',
+      mod: 'all',
+      durum: 'scheduled',
+      kuyruk: false,
+      telefon: '+905550000009',
+    });
+    await zamanlayici.startDue(new Date(), tenantId);
+    const satirlar = await pool.query(
+      `SELECT channel::text AS channel, idem_key FROM dist.messages WHERE invitation_id=$1 ORDER BY id`,
+      [a.davet],
+    );
+    expect(satirlar.rows).toEqual([
+      { channel: 'sms', idem_key: `invite:${a.davet}:sms` },
+      { channel: 'whatsapp', idem_key: `invite:${a.davet}:whatsapp` },
+    ]);
   });
 });
 

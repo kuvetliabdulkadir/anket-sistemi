@@ -725,13 +725,18 @@ describe('WhatsApp kanalı (5.9c)', () => {
       const satir = async (id: string) =>
         (
           await pool.query(
-            `SELECT channel_policy, sms_text FROM dist.waves WHERE id=$1`,
+            `SELECT channel_order, send_mode, sms_text FROM dist.waves WHERE id=$1`,
             [id],
           )
         ).rows[0];
-      expect((await satir(ikisi)).channel_policy).toBe('whatsapp_sms_fallback');
+      // Kanallar verilen sırayla denenir (053); mod verilmezse sırayla
+      expect(await satir(ikisi)).toMatchObject({
+        channel_order: ['whatsapp', 'sms'],
+        send_mode: 'sequential',
+      });
       expect(await satir(yalniz)).toEqual({
-        channel_policy: 'whatsapp',
+        channel_order: ['whatsapp'],
+        send_mode: 'sequential',
         sms_text: null,
       });
       // Gönderim görünümü kanalları kuraldan okur; kuyruğa WhatsApp olarak girer

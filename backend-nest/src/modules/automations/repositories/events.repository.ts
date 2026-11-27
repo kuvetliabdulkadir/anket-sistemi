@@ -265,10 +265,10 @@ export class EventsRepository {
     const c = v.k.config;
     const { rows } = await sql<{ id: string }>`
       INSERT INTO dist.waves (tenant_id, survey_id, version_id, name, privacy_mode, min_group, audience_def, recipient_ct,
-                              channel_policy, opens_at, closes_at, reminder_every_days, reminder_max, state,
+                              channel_order, opens_at, closes_at, reminder_every_days, reminder_max, state,
                               takeover_policy, single_device, sms_text, created_by, automation_rule_id)
       VALUES (${v.tenantId}::bigint, ${v.k.survey_id}::bigint, ${v.k.version_id}::bigint, ${c.name}, 'named', 5,
-              ${JSON.stringify({ automation: v.k.id, event: v.eventId })}::jsonb, 1, 'sms', ${v.opens}, ${v.closes},
+              ${JSON.stringify({ automation: v.k.id, event: v.eventId })}::jsonb, 1, '{sms}', ${v.opens}, ${v.closes},
               ${c.reminder.enabled ? c.reminder.afterDays : null}, ${c.reminder.enabled ? 1 : 0}, 'scheduled',
               'otp', true, ${c.smsText}, ${v.k.owner_id}::bigint, ${v.k.id}::bigint)
       RETURNING id::text AS id
