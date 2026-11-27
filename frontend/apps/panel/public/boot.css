@@ -1,5 +1,5 @@
 /*
-  Yükleme ekranı: yalnız Özbağ logosu, hafif zoom (nefes alma) efekti. Altında çizgi/spinner yok.
+  Yükleme ekranı: yalnız kurum logosu (boot-logo.js; yoksa nötr ikon), hafif zoom (nefes alma) efekti. Altında çizgi/spinner yok.
   React çizilince React onu siler. Ayrı dosya: güvenlik ayarı (CSP) satır içi stile izin vermez.
   theme-init.js ilk boyamadan önce data-theme'i kurar.
 */
@@ -35,6 +35,8 @@ html[data-theme='light'] .boot-screen__logo {
   width: auto;
   display: block;
 }
+/* Resim gelene kadar görünmez: önce nötr ikon görünüp sonra logoya dönmesin */
+#boot-logo { visibility: hidden; max-width: 220px; object-fit: contain; }
 
 @keyframes boot-zoom {
   0%, 100% { transform: scale(0.9); opacity: 0.72; }
