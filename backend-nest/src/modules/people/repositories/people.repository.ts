@@ -205,7 +205,7 @@ export class PeopleRepository {
         FROM people.persons p
         JOIN org.units cu ON cu.id = p.unit_id
        WHERE p.tenant_id = ${tenantId}::bigint
-         AND p.id = ANY(${sql.raw(`ARRAY[${sayilar.join(',')}]::bigint[]`)})
+         AND p.id = ANY(${sayilar}::bigint[])
          AND ${kapsam}
     `.execute(this.db);
 
@@ -374,7 +374,7 @@ export class PeopleRepository {
          AND o.id <> p.id AND o.status = 'active'
        WHERE p.tenant_id = ${tenantId}::bigint
          AND p.phone_bidx IS NOT NULL
-         AND p.id = ANY(${sql.raw(`ARRAY[${sayilar.join(',')}]::bigint[]`)})
+         AND p.id = ANY(${sayilar}::bigint[])
     `.execute(this.db);
 
     return new Set(rows.map((r) => r.id));

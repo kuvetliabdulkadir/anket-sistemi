@@ -8,8 +8,7 @@
 //   type   -> people.persons.type
 //   source -> people.persons.source
 // Değerler her zaman parametre olarak gider; SQL metnine hiçbir kullanıcı verisi gömülmez.
-// Kimlik dizileri (ARRAY[...]) tek istisna: oraya yalnız rakamdan oluştuğu DOĞRULANMIŞ
-// değerler yazılır, geri kalanı süzülüp atılır.
+// Kimlik dizileri de parametre (${ids}::bigint[]); rakam dışı kimlik önceden atılır (sayisal).
 import { Inject, Injectable } from '@nestjs/common';
 import { sql, type Kysely } from 'kysely';
 import { KATLA_FROM, KATLA_TO } from '../../../common/text/text.js';
@@ -164,7 +163,7 @@ export class GroupsRepository {
         FROM people.group_members gm
         JOIN people.persons p ON p.id = gm.person_id
         JOIN org.units cu ON cu.id = p.unit_id
-       WHERE gm.group_id = ANY(${sql.raw(`ARRAY[${sayilar.join(',')}]::bigint[]`)})
+       WHERE gm.group_id = ANY(${sayilar}::bigint[])
          AND p.tenant_id = ${tenantId}::bigint
          AND p.status = 'active'
        GROUP BY gm.group_id
@@ -341,7 +340,7 @@ export class GroupsRepository {
     const { rows } = await sql<{ person_id: string }>`
       INSERT INTO people.group_members (group_id, person_id)
       SELECT ${groupId}::bigint, x
-        FROM unnest(${sql.raw(`ARRAY[${sayilar.join(',')}]::bigint[]`)}) AS x
+        FROM unnest(${sayilar}::bigint[]) AS x
       ON CONFLICT (group_id, person_id) DO NOTHING
       RETURNING person_id::text AS person_id
     `.execute(trx);
@@ -361,7 +360,7 @@ export class GroupsRepository {
     const { rows } = await sql<{ person_id: string }>`
       DELETE FROM people.group_members
        WHERE group_id = ${groupId}::bigint
-         AND person_id = ANY(${sql.raw(`ARRAY[${sayilar.join(',')}]::bigint[]`)})
+         AND person_id = ANY(${sayilar}::bigint[])
       RETURNING person_id::text AS person_id
     `.execute(trx);
 

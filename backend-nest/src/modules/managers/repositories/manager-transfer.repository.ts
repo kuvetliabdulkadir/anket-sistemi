@@ -74,7 +74,7 @@ export class ManagerTransferRepository {
     const r = await sql<ScopeRow>`
       SELECT user_id::text AS user_id, unit_path::text AS unit_path, include_descendants
         FROM iam.role_assignments
-       WHERE user_id = ANY(${sql.raw(`ARRAY[${ids.join(',')}]::bigint[]`)})`.execute(this.db);
+       WHERE user_id = ANY(${ids}::bigint[])`.execute(this.db);
     return r.rows;
   }
 

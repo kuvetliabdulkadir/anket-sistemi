@@ -150,7 +150,7 @@ export class ManagersRepository {
         JOIN iam.roles r ON r.id = ra.role_id
         LEFT JOIN org.units cu ON cu.id = ra.unit_id
        WHERE r.tenant_id = ${tenantId}::bigint
-         AND ra.user_id = ANY(${sql.raw(`ARRAY[${sayilar.join(',')}]::bigint[]`)})
+         AND ra.user_id = ANY(${sayilar}::bigint[])
        ORDER BY cu.name NULLS FIRST, ra.id
     `.execute(this.db);
 
@@ -172,7 +172,7 @@ export class ManagersRepository {
         FROM org.units ust
         JOIN org.units alt ON alt.path <@ ust.path AND alt.tenant_id = ust.tenant_id
        WHERE ust.tenant_id = ${tenantId}::bigint
-         AND ust.id = ANY(${sql.raw(`ARRAY[${sayilar.join(',')}]::bigint[]`)})
+         AND ust.id = ANY(${sayilar}::bigint[])
        GROUP BY alt.id
     `.execute(this.db);
 
@@ -188,7 +188,7 @@ export class ManagersRepository {
       SELECT DISTINCT p.name AS code
         FROM iam.role_permissions rp
         JOIN iam.permissions p ON p.id = rp.permission_id
-       WHERE rp.role_id = ANY(${sql.raw(`ARRAY[${sayilar.join(',')}]::bigint[]`)})
+       WHERE rp.role_id = ANY(${sayilar}::bigint[])
     `.execute(this.db);
 
     return rows.map((r) => r.code);
@@ -389,7 +389,7 @@ export class ManagersRepository {
       sayilar.length > 0
         ? sql`AND cu.path <@ ANY (
             SELECT array_agg(su.path) FROM org.units su
-             WHERE su.id = ANY(${sql.raw(`ARRAY[${sayilar.join(',')}]::bigint[]`)})
+             WHERE su.id = ANY(${sayilar}::bigint[])
           )`
         : sql``;
     const tur = types.length > 0 ? sql`AND r.code = ANY(${[...types]}::text[])` : sql``;
