@@ -26,6 +26,11 @@
 //   services/sms-driver.builder.ts         hesaptan (ya da .env'den) sürücü kurma + bakiye (5.2)
 import { Module } from '@nestjs/common';
 import { MailModule } from '../mail/mail.module.js';
+import {
+  UnsubscribeController,
+  UnsubscribeRateLimitGuard,
+} from './controllers/unsubscribe.controller.js';
+import { UnsubscribeService } from './services/unsubscribe.service.js';
 import { PeopleModule } from '../people/people.module.js';
 import { SMS_DRIVER, WHATSAPP_DRIVER } from './messaging.types.js';
 import { WhatsappDriverBuilder } from './services/whatsapp-driver.builder.js';
@@ -46,7 +51,11 @@ import { SmsRouter } from './services/sms-router.service.js';
   // PeopleModule: telefonu açmak için PeopleCryptoService; kanal hesapları ayrı modülde (5.7)
   // MailModule: anket daveti e-posta kanalı (çok kanallı 3. adım)
   imports: [PeopleModule, ChannelAccountsModule, MailModule],
+  // Abonelikten çık (e-posta daveti altındaki bağlantı; girişsiz)
+  controllers: [UnsubscribeController],
   providers: [
+    UnsubscribeService,
+    UnsubscribeRateLimitGuard,
     MessageQueueRepository,
     SmsDriverBuilder,
     InviteTokenService,

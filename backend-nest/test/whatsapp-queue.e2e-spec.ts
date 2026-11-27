@@ -599,6 +599,9 @@ describe('e-posta kanalı (çok kanallı 3. adım)', () => {
     expect(g.subject).toContain('E2E WA Anketi');
     expect(g.text).toMatch(/Merhaba Ayşe,/);
     expect(g.html).toMatch(/href="http/);
+    // Abonelikten çık: metinde bağlantı + List-Unsubscribe başlığı (4. adım)
+    expect(g.listUnsubscribe).toMatch(/\/abonelik\/\d+\./);
+    expect(g.text).toContain(g.listUnsubscribe!);
     expect(await mesajOku(mesaj)).toMatchObject({
       channel: 'email',
       state: 'sent',

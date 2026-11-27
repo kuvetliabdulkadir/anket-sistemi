@@ -14,6 +14,7 @@ import { MailSendError } from '../../mail/mail.types.js';
 import { MailService } from '../../mail/services/mail.service.js';
 import { PeopleCryptoService } from '../../people/services/people-crypto.service.js';
 import { davetPostasi } from '../lib/invite-mail.js';
+import { UnsubscribeService } from './unsubscribe.service.js';
 import {
   EN_COK_DENEME,
   VARSAYILAN_METIN,
@@ -80,6 +81,7 @@ export class MessageWorkerService {
     @Inject(SMS_DRIVER) private readonly driver: SmsDriver,
     @Inject(WHATSAPP_DRIVER) private readonly wa: WhatsappDriver,
     private readonly posta: MailService,
+    private readonly abonelik: UnsubscribeService,
   ) {}
 
   /** Bir tur: en çok `adet` mesaj. `kiraci` yalnız testlerde (başka kurumun kuyruğuna dokunmasın). */
@@ -160,12 +162,14 @@ export class MessageWorkerService {
       kurum: m.company_name ?? '',
       link,
       sonTarih: m.closes_at,
+      abonelik: this.abonelik.link(m.person_id),
     });
     try {
       const r = await this.posta.send({
         to: eposta,
         ...p,
         tenantId: m.tenant_id,
+        listUnsubscribe: this.abonelik.link(m.person_id),
       });
       await this.repo.markSent(m.id, m.invitation_id, r.messageId, null, null);
       return 'sent';

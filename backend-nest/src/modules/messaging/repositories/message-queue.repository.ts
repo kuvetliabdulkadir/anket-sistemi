@@ -42,6 +42,8 @@ export interface KuyrukMesaji {
   email_ok: boolean;
   /** şifreli e-posta (e-posta kanalında açılır) ve kurum adı (posta başlığı) */
   email_enc: Buffer | null;
+  /** abonelik bağlantısı kişiye bağlı (4. adım) */
+  person_id: string;
   company_name: string | null;
   /** e-posta engel listesi sebebi (invalid_email …) */
   email_suppression: string | null;
@@ -94,6 +96,7 @@ export class MessageQueueRepository {
              sp.reason AS suppression,
              a.channel::text AS channel, w.channel_order, w.send_mode, p.wa_ok,
              p.phone_bidx, p.email_bidx, p.email_ok, spe.reason AS email_suppression, p.email_enc,
+             p.id::text AS person_id,
              (SELECT cs.value #>> '{}' FROM sys.settings cs
                WHERE cs.tenant_id = w.tenant_id AND cs.key = 'general.company_name') AS company_name,
              coalesce(ws.value = 'true'::jsonb, false) AS wa_enabled,

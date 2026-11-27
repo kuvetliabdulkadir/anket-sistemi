@@ -4,6 +4,7 @@
 //                  geçmişten silinir, sekme belleğinde (sessionStorage) tutulur: sayfa yenilenince
 //                  anket yine açılır ama link ekranda, geçmişte ve ekran görüntüsünde kalmaz.
 //   /onizleme    → panel editöründeki önizleme (anket postMessage ile gelir, hiçbir şey kaydedilmez)
+//   /abonelik/{token} → e-posta davetinden "abonelikten çık" sayfası (çok kanallı 4. adım)
 //   / veya /tanitim → (yalnız tanıtımda) senaryo sayfası
 import { isValidTokenFormat } from '@anket/api';
 import { useSayfaBasligi } from '@anket/ui';
@@ -12,6 +13,7 @@ import { DemoPage } from './DemoPage';
 import { FillFlow } from './flow/FillFlow';
 import { PreviewEntry } from './flow/PreviewEntry';
 import { StatusScreen } from './screens/StatusScreen';
+import { UnsubscribeScreen } from './screens/UnsubscribeScreen';
 
 /** Sekme belleğindeki link anahtarı (yalnız bu sekmede; sekme kapanınca silinir). */
 const TOKEN_ANAHTARI = 'anket_fill_token';
@@ -44,6 +46,7 @@ export function App() {
   const path = decodeURIComponent(location.pathname).replace(/^\/f(?=\/|$)/, '').replace(/\/+$/, '');
 
   if (path === '/onizleme') return <PreviewEntry />;
+  if (path.startsWith('/abonelik/')) return <UnsubscribeScreen token={path.slice('/abonelik/'.length)} />;
 
   const adresteki = path.slice(1);
   if (adresteki === 'tanitim') return DEMO ? <DemoPage /> : <StatusScreen kind="invalid" />;

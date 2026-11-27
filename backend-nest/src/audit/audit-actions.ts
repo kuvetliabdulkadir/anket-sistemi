@@ -53,6 +53,7 @@ export const AUDIT_ACTIONS = [
   'person.deactivate',
   'person.import',
   'person.reactivate',
+  'person.unsubscribed',
   'person.update',
   'personRole.create',
   'personRole.deactivate',

@@ -120,6 +120,7 @@
         "update": "Kişi bilgileri değiştirildi",
         "deactivate": "Kişi pasife alındı",
         "reactivate": "Kişi aktifleştirildi",
+        "unsubscribed": "Kişi e-posta davetlerinden çıktı (abonelik bağlantısı)",
         "import": "Kişiler dosyadan aktarıldı",
         "bulk": "Kişilerde toplu işlem yapıldı",
         "bulkDeactivate": "Kişiler toplu pasife alındı"

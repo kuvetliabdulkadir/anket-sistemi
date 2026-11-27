@@ -108,6 +108,16 @@
     "text": "Cevaplarınız bu sayfada duruyor. Aşağıdaki butonla durumu kontrol edin.",
     "check": "Durumu Kontrol Et"
   },
+  "unsub": {
+    "title": "E-posta davetleri",
+    "text": "Bu adrese e-postayla anket daveti gönderilmesini durdurabilirsiniz. SMS ve WhatsApp davetleri etkilenmez.",
+    "confirm": "E-postayla davet almak istemiyorum",
+    "doneTitle": "E-posta davetleri kapatıldı",
+    "doneText": "Bu adrese artık e-postayla anket daveti gönderilmeyecek. Fikrinizi değiştirirseniz kurumunuzdaki yetkiliye başvurabilirsiniz.",
+    "invalidTitle": "Bağlantı geçersiz",
+    "invalidText": "Bu bağlantı geçersiz ya da artık kullanılamıyor.",
+    "error": "İşlem yapılamadı. Lütfen biraz sonra tekrar deneyin."
+  },
   "status": {
     "expired": {
       "title": "Bu anketin süresi doldu",

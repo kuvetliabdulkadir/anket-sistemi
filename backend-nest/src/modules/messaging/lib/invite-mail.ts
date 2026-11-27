@@ -11,6 +11,8 @@ export interface DavetPostasiGirdisi {
   kurum: string;
   link: string;
   sonTarih: Date | null;
+  /** abonelikten çık sayfası (4. adım); yoksa satır yazılmaz */
+  abonelik?: string;
 }
 
 export interface DavetPostasi {
@@ -32,7 +34,20 @@ export function davetPostasi(g: DavetPostasiGirdisi): DavetPostasi {
   const son = g.sonTarih ? `Son gün: ${tarihYaz(g.sonTarih)}.` : '';
   const not = 'Bu bağlantı size özeldir; lütfen kimseyle paylaşmayın.';
 
-  const text = [`Merhaba ${g.ad},`, '', giris, son, '', g.link, '', not]
+  const cikis = g.abonelik
+    ? ['', `Bu tür e-postaları almak istemiyorsanız: ${g.abonelik}`]
+    : [];
+  const text = [
+    `Merhaba ${g.ad},`,
+    '',
+    giris,
+    son,
+    '',
+    g.link,
+    '',
+    not,
+    ...cikis,
+  ]
     .filter((s, i, d) => !(s === '' && d[i - 1] === ''))
     .join('\n');
 
@@ -44,6 +59,9 @@ export function davetPostasi(g: DavetPostasiGirdisi): DavetPostasi {
     `<p>Merhaba ${kacir(g.ad)},</p><p>${kacir(giris)}</p>` +
     (son ? `<p>${kacir(son)}</p>` : '') +
     dugme +
-    `<p style="color:#555">${kacir(not)}</p>`;
+    `<p style="color:#555">${kacir(not)}</p>` +
+    (g.abonelik && guvenliLink(g.abonelik)
+      ? `<p style="color:#777;font-size:12px"><a href="${kacir(g.abonelik)}" style="color:#777">Bu tür e-postaları almak istemiyorum</a></p>`
+      : '');
   return { subject, text, html };
 }

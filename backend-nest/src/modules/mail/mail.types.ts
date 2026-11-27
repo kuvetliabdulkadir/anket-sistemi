@@ -8,6 +8,8 @@ export interface MailGonderim {
   html: string;
   /** Hangi kurumun SMTP hesabıyla (yoksa sahte sürücü). */
   tenantId?: string;
+  /** List-Unsubscribe başlığı (anket daveti): posta istemcisi kendi "abonelikten çık" düğmesini gösterir */
+  listUnsubscribe?: string;
 }
 
 export interface MailDriver {

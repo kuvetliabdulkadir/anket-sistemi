@@ -107,6 +107,9 @@ export class SmtpMailDriver implements MailDriver {
         subject: m.subject,
         text: m.text,
         html: m.html,
+        ...(m.listUnsubscribe
+          ? { list: { unsubscribe: m.listUnsubscribe } }
+          : {}),
       });
       return { messageId: String(r.messageId ?? '') };
     } catch (e) {

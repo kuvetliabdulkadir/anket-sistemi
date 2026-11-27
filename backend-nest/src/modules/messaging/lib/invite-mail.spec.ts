@@ -42,6 +42,14 @@ describe('davetPostasi', () => {
     expect(p.html).not.toContain('href="javascript');
   });
 
+  it('abonelik bağlantısı metnin ve HTML’in sonunda', () => {
+    const p = davetPostasi({ ...g, abonelik: 'https://a.com/f/abonelik/1.x' });
+    expect(
+      p.text.endsWith('almak istemiyorsanız: https://a.com/f/abonelik/1.x'),
+    ).toBe(true);
+    expect(p.html).toContain('href="https://a.com/f/abonelik/1.x"');
+  });
+
   it('kurum adı yoksa varsayılan', () => {
     expect(davetPostasi({ ...g, kurum: ' ' }).subject).toBe(
       'Anket Sistemi: Bağlılık',

@@ -7,6 +7,13 @@ export function isValidTokenFormat(token: string): boolean {
   return /^[A-Za-z0-9_-]{8,64}$/.test(token);
 }
 
+/** Abonelikten çık (e-posta daveti altındaki bağlantı; girişsiz). GET değiştirmez, POST izni kapatır. */
+export const unsubscribeApi = {
+  status: (token: string) => apiFetch<{ emailOk: boolean }>(`/abonelik/${encodeURIComponent(token)}`),
+  confirm: (token: string) =>
+    apiFetch<{ emailOk: false }>(`/abonelik/${encodeURIComponent(token)}`, { method: 'POST' }),
+};
+
 export const fillApi = {
   /** Linkin durumunu ve anketi getirir */
   resolve: (token: string) => apiFetch<FillResolveResponse>(`/f/${token}`),
