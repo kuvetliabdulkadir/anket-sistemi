@@ -1,4 +1,4 @@
-// Özbağ logosu. Tek renk SVG (currentColor); renk .logo { color: var(--primary) } ile
+// Özbağ logosu (27 Kasım: ekranlar artık kullanmıyor; kurum logosu Ayarlar → Genel'den yüklenir). Tek renk SVG (currentColor); renk .logo { color: var(--primary) } ile
 // gelir, böylece açık/koyu temaya uyar. Statik, derleme anında paketlenen, taranmış varlıklar.
 //   Logo      = yatay kilit (amblem + OZBAG yazısı)
 //   LogoMark  = yalnız amblem (yazısız) — yükleme ekranlarında kullanılır

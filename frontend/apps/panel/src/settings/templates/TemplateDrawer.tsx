@@ -9,7 +9,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, RefreshCw } from 'lucide-react';
 import { ApiError, messageTemplatesApi, type MessageTemplateBody, type MessageTemplateFull, type TemplateKind } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
-import { Badge, Button, Drawer, Field, Switch } from '@anket/ui';
+import { Badge, Button, Drawer, Field, Switch, useSirketAdi } from '@anket/ui';
 import { Note } from '../../components/formBits';
 import { smsInfo } from '../../lib/sms';
 import { ConfirmDialog } from '../../surveys/list/ActionDialogs';
@@ -39,6 +39,7 @@ export function TemplateDrawer({ open, tpl, whatsapp, onClose }: Props) {
   const { t } = useTranslation('admin');
   const qc = useQueryClient();
   const toast = useToast();
+  const sirket = useSirketAdi(); // SMS önizlemede gönderen satırı
   const area = useRef<HTMLTextAreaElement>(null);
   const [b, setB] = useState<MessageTemplateBody>(EMPTY);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -159,7 +160,7 @@ export function TemplateDrawer({ open, tpl, whatsapp, onClose }: Props) {
           </div>
           <div className="tpled__phone" aria-label={t('set.tpl.preview')}>
             <div className="phone">
-              <div className="phone__bar">{b.channel === 'sms' ? 'OZBAG' : 'WhatsApp'}</div>
+              <div className="phone__bar">{b.channel === 'sms' ? sirket || 'SMS' : 'WhatsApp'}</div>
               <div className="phone__screen">
                 {filled.trim() ? <p className="phone__bubble">{filled}</p> : <p className="muted small">{t('set.tpl.previewEmpty')}</p>}
               </div>

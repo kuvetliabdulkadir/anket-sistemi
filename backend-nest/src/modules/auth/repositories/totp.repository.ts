@@ -19,6 +19,15 @@ export class TotpRepository {
     return this.db.transaction().execute((trx) => is(trx));
   }
 
+  /** Ayarlar → Genel → şirket adı (doğrulama uygulamasında görünür); yoksa null. */
+  async sirketAdi(tenantId: string): Promise<string | null> {
+    const { rows } = await sql<{ ad: string | null }>`
+      SELECT value #>> '{}' AS ad FROM sys.settings
+       WHERE tenant_id = ${tenantId}::bigint AND key = 'general.company_name'
+    `.execute(this.db);
+    return rows[0]?.ad ?? null;
+  }
+
   async get(userId: string): Promise<TotpKayit | null> {
     const satir = await this.db
       .selectFrom('iam.user_totp')

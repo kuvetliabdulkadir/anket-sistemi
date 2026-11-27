@@ -39,6 +39,16 @@ export class SettingsRepository {
     return rows[0]?.value ?? null;
   }
 
+  /** Girişsiz marka ucu için şirket adı (tek kurum); kaydedilmemişse null. */
+  async publicCompanyName(): Promise<string | null> {
+    const { rows } = await sql<{ ad: string | null }>`
+      SELECT s.value #>> '{}' AS ad FROM sys.settings s
+       WHERE s.key = 'general.company_name'
+         AND s.tenant_id = (SELECT id FROM sys.tenants ORDER BY id LIMIT 1)
+    `.execute(this.db);
+    return rows[0]?.ad ?? null;
+  }
+
   /** Anahtarları yazar (varsa üstüne). Değer jsonb olarak saklanır. */
   async set(
     trx: Kysely<DB>,

@@ -243,6 +243,8 @@ export const settingsCoreHandlers = [
     log('Genel', diff(before, general));
     return HttpResponse.json(general);
   }),
+  // Girişsiz marka ucu: şirket adı (Ayarlar → Genel)
+  http.get('/api/branding', () => HttpResponse.json({ companyName: general.companyName })),
   http.get('/api/settings/retention', async () => {
     await delay(200);
     return isAdmin() ? HttpResponse.json(retention) : forbidden();

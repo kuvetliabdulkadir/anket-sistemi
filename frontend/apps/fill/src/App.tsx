@@ -6,6 +6,7 @@
 //   /onizleme    → panel editöründeki önizleme (anket postMessage ile gelir, hiçbir şey kaydedilmez)
 //   / veya /tanitim → (yalnız tanıtımda) senaryo sayfası
 import { isValidTokenFormat } from '@anket/api';
+import { useSayfaBasligi } from '@anket/ui';
 import { DEMO } from './config';
 import { DemoPage } from './DemoPage';
 import { FillFlow } from './flow/FillFlow';
@@ -37,6 +38,8 @@ function tokenGizle(token: string): void {
 }
 
 export function App() {
+  // Sekme başlığı "Şirket adı — Anket": anket adı yazılmaz (ortak cihazda gizlilik)
+  useSayfaBasligi('Anket');
   // Baştaki /f öneki (üretim) ve sondaki eğik çizgiler atılır
   const path = decodeURIComponent(location.pathname).replace(/^\/f(?=\/|$)/, '').replace(/\/+$/, '');
 

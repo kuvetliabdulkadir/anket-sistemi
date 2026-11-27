@@ -3,6 +3,7 @@
 // GSM dışı bir karakter (ç, ğ, ı, ş …) varsa Unicode'a geçer: tek SMS 70, parça başı 67.
 // Gerçek sayı sağlayıcıda kesinleşir; buradaki hesap tahmindir (tasarım 7.4.2, sms.estimate).
 import { formatDate } from '@anket/i18n';
+import { FILL_ORIGIN } from '../config';
 
 const GSM =
   '@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !"#¤%&\'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà';
@@ -32,8 +33,8 @@ export function fillVars(text: string, values: Record<(typeof SMS_VARS)[number],
   return SMS_VARS.reduce((s, v) => s.split(v).join(values[v]), text);
 }
 
-/** Örnek link: gerçek link aynı uzunlukta tek kullanımlık koddur */
-export const SAMPLE_LINK = 'https://anket.ozbag.com/a/7KQ2M9XP';
+/** Örnek link: doldurma adresi + gerçek linkle aynı uzunlukta kod (karakter sayacı doğru çıksın) */
+export const SAMPLE_LINK = `${FILL_ORIGIN}/a/7KQ2M9XP`;
 
 /** Önizleme ve sayaç için örnek değerlerle doldurulmuş metin (endLocal: tarih-saat kutusu değeri) */
 export function sampleSms(text: string, surveyTitle: string, endLocal: string): string {

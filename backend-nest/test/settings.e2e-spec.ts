@@ -420,6 +420,44 @@ describe('ayarlar — genel', () => {
     }
   });
 
+  it('GET /api/branding: girişsiz, ilk kurumun şirket adı; yoksa boş', async () => {
+    const ilk = (
+      await pool.query<{ id: string }>(
+        'SELECT id FROM sys.tenants ORDER BY id LIMIT 1',
+      )
+    ).rows[0]!.id;
+    const eski = await pool.query(
+      "SELECT value FROM sys.settings WHERE tenant_id = $1 AND key = 'general.company_name'",
+      [ilk],
+    );
+    try {
+      await pool.query(
+        "DELETE FROM sys.settings WHERE tenant_id = $1 AND key = 'general.company_name'",
+        [ilk],
+      );
+      expect((await sunucu.get('/api/branding').expect(200)).body).toEqual({
+        companyName: '',
+      });
+      await pool.query(
+        `INSERT INTO sys.settings (tenant_id, key, value) VALUES ($1, 'general.company_name', '"Deneme A.Ş."')`,
+        [ilk],
+      );
+      const r = await sunucu.get('/api/branding').expect(200);
+      expect(r.body).toEqual({ companyName: 'Deneme A.Ş.' });
+      expect(r.headers['cache-control']).toBe('no-cache');
+    } finally {
+      await pool.query(
+        "DELETE FROM sys.settings WHERE tenant_id = $1 AND key = 'general.company_name'",
+        [ilk],
+      );
+      if (eski.rows[0])
+        await pool.query(
+          `INSERT INTO sys.settings (tenant_id, key, value) VALUES ($1, 'general.company_name', $2::jsonb)`,
+          [ilk, JSON.stringify(eski.rows[0].value)],
+        );
+    }
+  });
+
   it('eşik alt sınırı 5 altında ya da teknik tavan (1000) üstünde reddedilir', async () => {
     const oturum = await giris(ADMIN);
     await sunucu

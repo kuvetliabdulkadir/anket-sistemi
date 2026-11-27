@@ -7,7 +7,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { generateSecret, generateURI, verifySync } from 'otplib';
 
-/** QR'da ve uygulamada görünen kurum adı. */
+/** QR'da ve uygulamada görünen ad: Ayarlar'daki şirket adı; boşsa bu. */
 export const ISSUER = 'Anket Sistemi';
 
 /** Kaç kurtarma kodu üretilir (plan: 8). */
@@ -27,12 +27,12 @@ export interface TotpKurulum {
   uri: string;
 }
 
-/** Yeni bir TOTP kurulumu üretir. */
-export function createTotpSetup(email: string): TotpKurulum {
+/** Yeni bir TOTP kurulumu üretir. issuer: doğrulama uygulamasında görünen kurum adı. */
+export function createTotpSetup(email: string, issuer = ISSUER): TotpKurulum {
   const secret = generateSecret();
   return {
     secret,
-    uri: generateURI({ issuer: ISSUER, label: email, secret }),
+    uri: generateURI({ issuer: issuer.trim() || ISSUER, label: email, secret }),
   };
 }
 

@@ -19,6 +19,11 @@ describe('TOTP kurulumu', () => {
     expect(k.uri).toContain(`secret=${k.secret}`);
   });
 
+  it('uygulamada görünen ad şirket adı; boşsa varsayılan', () => {
+    expect(createTotpSetup('a@b.c', 'Deneme A.Ş.').uri).toContain('issuer=Deneme%20A.%C5%9E.');
+    expect(createTotpSetup('a@b.c', '  ').uri).toContain('issuer=Anket%20Sistemi');
+  });
+
   it('her kurulum farklı secret üretir', () => {
     expect(createTotpSetup('a@b.c').secret).not.toBe(createTotpSetup('a@b.c').secret);
   });

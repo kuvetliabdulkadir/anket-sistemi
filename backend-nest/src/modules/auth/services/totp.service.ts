@@ -60,7 +60,7 @@ export class TotpService {
     const mevcut = await this.repo.get(userId);
     if (mevcut?.confirmedAt) throw new ApiError(HttpStatus.CONFLICT, 'TOTP_ALREADY_ENABLED');
 
-    const kurulum = createTotpSetup(email);
+    const kurulum = createTotpSetup(email, (await this.repo.sirketAdi(tenantId)) ?? undefined);
     const sifreli = encrypt(kurulum.secret, this.key());
 
     await this.repo.transaction(async (trx) => {

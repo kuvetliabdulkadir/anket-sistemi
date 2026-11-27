@@ -1,5 +1,7 @@
-// Kurum logosu — GİRİŞSİZ uç: giriş ekranı, açılış ekranı ve anket doldurma ekranı kullanır.
-// GET /api/branding/logo → resim (PNG/SVG); logo yüklenmemişse 404 (ekran Özbağ logosunu gösterir).
+// Kurum adı ve logosu — GİRİŞSİZ uçlar: giriş ekranı, açılış ekranı ve anket doldurma ekranı kullanır.
+// GET /api/branding      → { companyName } (sekme başlığı, giriş sayfası, logo yoksa yazı olarak)
+// GET /api/branding/logo → resim (PNG/SVG); logo yüklenmemişse 404 (ekran şirket adını yazar).
+// Ad zaten anket linkini açan herkese görünen bilgidir; başka ayar dönmez.
 //
 // GÜVENLİK: SVG yönetici yüklemesi; <img> içinde betik çalışmaz ama adres doğrudan açılırsa
 // belge gibi işlenir. CSP "sandbox" + default-src 'none' ile o durumda da betik çalışmaz.
@@ -14,6 +16,13 @@ import { SettingsRepository } from '../repositories/settings.repository.js';
 @ApiTags('Ayarlar')
 export class BrandingController {
   constructor(private readonly repo: SettingsRepository) {}
+
+  @Get()
+  async brand(@Res({ passthrough: true }) res: Response): Promise<{ companyName: string }> {
+    // Ad değişince açılan her sayfa yeni adı görsün
+    res.setHeader('Cache-Control', 'no-cache');
+    return { companyName: ((await this.repo.publicCompanyName()) ?? '').trim() };
+  }
 
   @Get('logo')
   async logo(@Req() req: Request, @Res() res: Response): Promise<void> {

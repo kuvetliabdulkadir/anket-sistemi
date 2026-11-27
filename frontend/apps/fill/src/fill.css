@@ -416,7 +416,8 @@ body {
   color: var(--primary);
   animation: load-zoom 1.6s ease-in-out infinite;
 }
-.loading__logo svg {
+.loading .loading__logo svg,
+.loading .loading__logo img {
   height: 54px;
   width: auto;
   display: block;

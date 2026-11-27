@@ -7,7 +7,7 @@ import {
   type AnswerValue, type Answers, type FillResolveResponse, type OtherTexts, type Question,
 } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
-import { LogoMark } from '@anket/ui';
+import { BrandLogo } from '@anket/ui';
 import { QuestionCard, getTypeDef, validateQuestion, type ValidationError } from '@anket/survey-renderer';
 import { HelpSheet } from '../components/HelpSheet';
 import { Layout } from '../components/Layout';
@@ -420,7 +420,7 @@ export function FillFlow({ token, backend, onAnswersChange }: Props) {
   if (phase === 'loading') {
     return (
       <div className="fill-page loading" role="status" aria-label={t('loading')}>
-        <LogoMark className="loading__logo" />
+        <BrandLogo className="loading__logo" yedek="amblem" />
       </div>
     );
   }

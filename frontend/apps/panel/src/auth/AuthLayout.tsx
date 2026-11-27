@@ -2,7 +2,7 @@
 // Panel iskeleti (menü, üst çubuk) burada YOK: kullanıcı henüz içeride değil.
 import type { ReactNode } from 'react';
 import { useTranslation } from '@anket/i18n';
-import { BrandLogo } from '@anket/ui';
+import { BrandLogo, useSirketAdi } from '@anket/ui';
 
 interface Props {
   title: string;
@@ -15,6 +15,7 @@ interface Props {
 
 export function AuthLayout({ title, subtitle, children, footer }: Props) {
   const { t } = useTranslation('common');
+  const sirket = useSirketAdi();
   return (
     <div className="authp">
       <main className="authp__box">
@@ -24,7 +25,7 @@ export function AuthLayout({ title, subtitle, children, footer }: Props) {
         <div className="authp__card">{children}</div>
         {footer && <div className="authp__footer">{footer}</div>}
       </main>
-      <p className="authp__brand">{t('appName')}</p>
+      <p className="authp__brand">{sirket || t('appName')}</p>
     </div>
   );
 }

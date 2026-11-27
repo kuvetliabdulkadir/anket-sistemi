@@ -5,7 +5,7 @@ import { Navigate, Route, Routes } from 'react-router';
 import { ApiError } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { AppWindow } from 'lucide-react';
-import { Button, EmptyState, ErrorState, LogoMark } from '@anket/ui';
+import { BrandLogo, Button, EmptyState, ErrorState, useSayfaBasligi } from '@anket/ui';
 import { can, hasManagement, useMe } from './auth';
 import { ForgotPasswordPage } from './auth/ForgotPasswordPage';
 import { LoginPage } from './auth/LoginPage';
@@ -52,6 +52,8 @@ import { TemplatesPage } from './templates/TemplatesPage';
 export function App() {
   const { t } = useTranslation('panel');
   const { data: me, isLoading, isError, error, refetch } = useMe();
+  // Sekme başlığı: "Şirket adı — Anket Yönetimi" (Ayarlar → Genel'den)
+  useSayfaBasligi('Anket Yönetimi');
   // Zorunlu olmayan 2FA kurulumunu kullanıcı "sonra" diyerek geçebilir (oturum boyunca).
   const [setupErtelendi, setSetupErtelendi] = useState(false);
   // Tek sekme: oturum açıkken panel aynı tarayıcıda yalnız bir sekmede kullanılır.
@@ -75,7 +77,7 @@ export function App() {
   if (isLoading) {
     return (
       <div className="boot-screen" role="status" aria-label={t('loading')}>
-        <LogoMark className="boot-screen__logo" />
+        <BrandLogo className="boot-screen__logo" yedek="amblem" />
       </div>
     );
   }
