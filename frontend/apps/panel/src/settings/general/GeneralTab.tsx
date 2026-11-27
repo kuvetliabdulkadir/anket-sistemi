@@ -1,4 +1,4 @@
-// Genel sekmesi (tasarım 7.9-1): Şirket (ad, logo, dil, saat dilimi) · Sonuç eşiği alt sınırı (K3) · Destek iletişimi
+// Genel sekmesi (tasarım 7.9-1): Şirket (ad, logo) · Sonuç eşiği alt sınırı (K3) · Destek iletişimi
 // · Aksiyon takibi aç/kapa (24 Kasım). Kartlar aynı ayar kaydını paylaşır; her kart yalnız kendi alanlarını kaydeder.
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -61,10 +61,7 @@ function CompanyCard() {
               </div>
             </div>
           </Field>
-          {/* Dil seçimi kaldırıldı: sistem yalnız Türkçe */}
-          <Field label={t('set.gen.timezone')} htmlFor="sg-tz" hint={t('set.gen.timezoneHint')}>
-            <input id="sg-tz" className="ui-input" value="Europe/Istanbul (UTC+3)" readOnly />
-          </Field>
+          {/* Dil ve saat dilimi alanı yok: sistem yalnız Türkçe, saatler hep İstanbul */}
         </div>
       )}
     </SettingsCard>
@@ -87,7 +84,6 @@ function ThresholdCard() {
               <span className="muted small">{t('set.gen.thresholdUnit')}</span>
             </div>
           </Field>
-          {v < 5 && v >= 3 && <Note tone="warn">{t('set.gen.thresholdLow')}</Note>}
           {f.dirty && <Note>{t('set.gen.thresholdNote')}</Note>}
         </div>
       )}

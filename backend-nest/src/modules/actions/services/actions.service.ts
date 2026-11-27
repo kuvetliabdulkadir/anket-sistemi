@@ -25,6 +25,7 @@ import type {
 import {
   DURUMLAR,
   degisiklikler,
+  bugunIstanbul,
   gecerliGun,
   gecisHatasi,
   type AksiyonDurumu,
@@ -277,7 +278,8 @@ export class ActionsService {
   ) {
     const k = await this.kim(user);
     const d = await this.duzenlenebilir(k, id);
-    const v = await this.dogrula(k, b);
+    // Tarih değişmediyse eski (geçmiş) son tarih kalabilir
+    const v = await this.dogrula(k, b, d.due_on);
     if (
       v.followUpWaveId &&
       (!d.survey_id ||
@@ -457,14 +459,20 @@ export class ActionsService {
     return d;
   }
 
-  /** Ortak alan doğrulaması (oluştur / düzenle). */
-  private async dogrula(k: Kim, b: ActionBodyDto) {
+  /** Ortak alan doğrulaması (oluştur / düzenle). eskiGun: düzenlemede kayıtlı son tarih. */
+  private async dogrula(
+    k: Kim,
+    b: ActionBodyDto,
+    eskiGun: string | null = null,
+  ) {
     const f: Record<string, string> = {};
     const title = squash(b.title);
     if (!title) f.title = 'required';
     const description = b.description?.trim() || null;
     const dueOn = b.dueOn?.trim() || null;
     if (dueOn && !gecerliGun(dueOn)) f.dueOn = 'format';
+    else if (dueOn && dueOn !== eskiGun && dueOn < bugunIstanbul())
+      f.dueOn = 'past';
     const followUpWaveId = b.followUpWaveId || null;
 
     let unitId: string | null = null;

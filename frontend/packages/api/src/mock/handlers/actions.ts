@@ -110,11 +110,13 @@ interface Govde {
   title: string; description?: string | null; ownerId: string; unitId?: string | null; priority: ActionPriority;
   dueOn?: string | null; surveyId?: string | null; followerIds?: string[];
 }
-function dogrula(b: Govde): Record<string, string> | null {
+/** eskiGun: düzenlemede kayıtlı son tarih (değişmediyse geçmiş olabilir). */
+function dogrula(b: Govde, eskiGun: string | null = null): Record<string, string> | null {
   const f: Record<string, string> = {};
   if (!b.title?.trim()) f.title = 'required';
   if (!izinli(b.ownerId)) f.ownerId = 'notAllowed';
   if (b.dueOn && !/^\d{4}-\d{2}-\d{2}$/.test(b.dueOn)) f.dueOn = 'format';
+  else if (b.dueOn && b.dueOn !== eskiGun && b.dueOn < bugun()) f.dueOn = 'past';
   if ((b.followerIds ?? []).some((x) => !izinli(x))) f.followerIds = 'notAllowed';
   return Object.keys(f).length ? f : null;
 }
@@ -172,7 +174,7 @@ export const actionHandlers = [
     if (!yonetici()) return forbidden();
     const b = (await request.json()) as Govde;
     await delay(300);
-    const bad = dogrula(b);
+    const bad = dogrula(b, a.dueOn);
     if (bad) return invalid(bad);
     const once = { title: a.title, owner: ad(a.ownerId), priority: a.priority, dueOn: a.dueOn };
     Object.assign(a, { title: b.title.trim(), description: b.description?.trim() || null, ownerId: b.ownerId, unitId: b.unitId || null, priority: b.priority, dueOn: b.dueOn || null });

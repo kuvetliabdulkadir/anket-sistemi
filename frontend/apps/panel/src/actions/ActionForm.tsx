@@ -24,6 +24,10 @@ import { useUnitTree } from '../people/queries';
 import { useToast } from '../toast';
 import { aqk, useAssignees } from './queries';
 
+/** Bugün (Europe/Istanbul) YYYY-MM-DD: son tarih bundan önce seçilemez (sunucu da denetler). */
+const bugunIstanbul = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
 /** Rapordan açılınca dolu gelen bağlam (düzenlemede değişmez). */
 export interface ActionPrefill {
   title?: string;
@@ -120,6 +124,9 @@ export function ActionForm({ open, action, prefill, onClose }: Props) {
   const followerOptions = ownerOptions.filter((o) => o.value !== d.ownerId && !d.followerIds.includes(o.value));
   const err = (k: string) => (errors[k] ? t(`act.err.${k}.${errors[k]}`, { defaultValue: t('act.err.generic') }) : undefined);
   const eksik = !d.title.trim() || !d.ownerId;
+  // Düzenlemede kayıtlı geçmiş tarih seçili kalabilsin
+  const bugun = bugunIstanbul();
+  const enAz = action?.dueOn && action.dueOn < bugun ? action.dueOn : bugun;
 
   async function kaydet() {
     setBusy(true);
@@ -212,7 +219,7 @@ export function ActionForm({ open, action, prefill, onClose }: Props) {
         </div>
         <div className="pform__row">
           <Field label={t('act.f.due')} htmlFor="ac-due" error={err('dueOn')}>
-            <input id="ac-due" className="ui-input" type="date" value={d.dueOn} onChange={(e) => set({ dueOn: e.target.value })} />
+            <input id="ac-due" className="ui-input" type="date" value={d.dueOn} min={enAz} onChange={(e) => set({ dueOn: e.target.value })} />
           </Field>
           {surveyId && ozet.data && (
             <Field label={t('act.f.followUp')} htmlFor="ac-fu" hint={t('act.f.followUpHint')} error={err('followUpWaveId')}>

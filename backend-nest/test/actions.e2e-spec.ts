@@ -223,7 +223,7 @@ const govde = (o: Record<string, unknown> = {}) => ({
   ownerId: id.sorumlu,
   unitId: birimA,
   priority: 'high',
-  dueOn: '2026-12-31',
+  dueOn: '2099-12-31',
   ...o,
 });
 
@@ -265,6 +265,10 @@ describe('aksiyonlar', () => {
     expect(
       (await yolla({ dueOn: '2026-02-30' }).expect(422)).body.fields,
     ).toEqual({ dueOn: 'format' });
+    // Geçmiş son tarihle aksiyon açılmaz (İstanbul günü)
+    expect(
+      (await yolla({ dueOn: '2020-01-01' }).expect(422)).body.fields,
+    ).toEqual({ dueOn: 'past' });
     // Süper admin şirket geneli (birimsiz) açabilir
     const genel = (
       await yolla({ unitId: null, ownerId: id.yonetici }, 'admin').expect(201)
@@ -276,7 +280,7 @@ describe('aksiyonlar', () => {
       title: 'Mola alanı iyileştirmesi',
       state: 'planned',
       priority: 'high',
-      dueOn: '2026-12-31',
+      dueOn: '2099-12-31',
       overdue: false,
       owner: { id: id.sorumlu, name: 'Sorumlu Ali' },
       unit: { id: birimA, name: 'Birim A' },
@@ -405,6 +409,24 @@ describe('aksiyonlar', () => {
       author: 'Yönetici Ayşe',
       note: 'Bütçe yok',
       changes: { state: ['in_progress', 'cancelled'] },
+    });
+  });
+
+  it('düzenleme: geçmiş son tarih değişmeden kalabilir; başka geçmiş güne alınamaz', async () => {
+    const a = await ac();
+    const { rows } = await pool.query<{ g: string }>(
+      `UPDATE act.actions SET due_on = current_date - 3 WHERE id = $1
+       RETURNING due_on::text AS g`,
+      [a.id],
+    );
+    const put = (dueOn: string) =>
+      sunucu
+        .put(`/api/actions/${a.id}`)
+        .set('Cookie', oturum.yonetici!)
+        .send(govde({ dueOn, title: 'Gecikmiş iş' }));
+    await put(rows[0].g).expect(200);
+    expect((await put('2020-01-01').expect(422)).body.fields).toEqual({
+      dueOn: 'past',
     });
   });
 

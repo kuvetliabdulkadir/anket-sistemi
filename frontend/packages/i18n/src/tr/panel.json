@@ -2697,7 +2697,8 @@
         "notFound": "Birim bulunamadı."
       },
       "dueOn": {
-        "format": "Geçerli bir tarih girin."
+        "format": "Geçerli bir tarih girin.",
+        "past": "Son tarih bugünden önce olamaz."
       },
       "followerIds": {
         "notAllowed": "Seçilen takipçilerden biri bu birimi göremiyor."

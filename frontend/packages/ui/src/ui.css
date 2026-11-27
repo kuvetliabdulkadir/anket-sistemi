@@ -30,7 +30,9 @@
 .ui-btn--secondary:hover:not(:disabled) { background: var(--row-hover); }
 .ui-btn--ghost { background: transparent; color: var(--text-2); }
 .ui-btn--ghost:hover:not(:disabled) { color: var(--text); background: var(--row-hover); }
-.ui-btn--danger { background: var(--error); color: var(--text); }
+/* Kırmızı zeminde yazı iki temada da beyaz */
+.ui-btn--danger { background: var(--error); color: #fff; }
+.ui-btn--danger:hover:not(:disabled) { filter: brightness(0.92); }
 
 .ui-spin {
   animation: ui-spin 0.8s linear infinite;
