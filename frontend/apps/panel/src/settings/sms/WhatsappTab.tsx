@@ -24,11 +24,14 @@ function useKod() {
 
 function SwitchCard() {
   const { t } = useTranslation('admin');
+  const qc = useQueryClient();
   const f = useSettingForm<WaForm>({
     queryKey: KEY,
     load,
     fields: ['enabled'],
     save: (d) => settingsApi.saveWhatsapp({ enabled: d.enabled }).then((s) => ({ ...s, token: '' })),
+    // Mesaj şablonları sekmesindeki "WhatsApp açık mı" özeti de yenilensin
+    onSaved: () => void qc.invalidateQueries({ queryKey: [...KEY, 'summary'] }),
   });
   const d = f.draft;
   return (

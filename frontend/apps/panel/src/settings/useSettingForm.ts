@@ -36,12 +36,25 @@ export function useSettingForm<T>({ queryKey, load, save, onSaved, fields }: Opt
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failed, setFailed] = useState(false);
 
-  // Sunucudan yeni değer gelince taslak yenilenir; kartın kendi alanlarındaki düzenleme korunur
+  // Sunucudan yeni değer gelince taslak yenilenir; kartın kendi alanlarından yalnız kullanıcının
+  // gerçekten değiştirdikleri korunur. (Eskiden tüm alanlar korunuyordu: arka plan yenilemesi eski
+  // değeri "düzenleme" sanıp kartı sebepsiz kirli gösteriyordu — 27 Kasım "kaydedilmedi" uyarısı.)
   const own = useRef(false); // kendi kaydımız mı (o zaman taslak tamamen sıfırlanır)
+  const base = useRef<T | null>(null); // taslağın türetildiği son sunucu değeri
+  const draftRef = useRef<T | null>(null);
+  draftRef.current = draft;
   useEffect(() => {
     if (!q.data) return;
-    setDraft((prev) => (prev && fields && !own.current ? { ...q.data!, ...pick(prev, fields) } : q.data!));
+    const prev = draftRef.current;
+    const eski = base.current;
+    let next: T = q.data;
+    if (prev && eski && fields && !own.current) {
+      const degisen = fields.filter((k) => JSON.stringify(prev[k]) !== JSON.stringify(eski[k]));
+      next = { ...q.data, ...pick(prev, degisen) } as T;
+    }
+    base.current = q.data;
     own.current = false;
+    setDraft(next);
   }, [q.data]);
 
   const dirty = !!draft && !!q.data && JSON.stringify(pick(draft, fields)) !== JSON.stringify(pick(q.data, fields));

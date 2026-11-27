@@ -23,7 +23,9 @@ export function TemplatesTab() {
   const me = useMe().data;
   const q = useQuery({ queryKey: KEY, queryFn: messageTemplatesApi.list });
   // WhatsApp kanalı açık mı: yalnız süper admin okuyabilir; diğerlerinde bilinmiyor (null) — kanal yine seçilebilir
-  const waQ = useQuery({ queryKey: ['settings', 'whatsapp'], queryFn: settingsApi.whatsapp, enabled: !!me?.isAdmin });
+  // Ayrı anahtar: WhatsApp sekmesinin form kaydı (token alanlı) ile aynı önbelleği paylaşmasın;
+  // WhatsApp kaydedilince ['settings','whatsapp'] önekiyle bu da yenilenir.
+  const waQ = useQuery({ queryKey: ['settings', 'whatsapp', 'summary'], queryFn: settingsApi.whatsapp, enabled: !!me?.isAdmin });
   const wa = me?.isAdmin ? (waQ.data?.enabled ?? null) : null;
   const [edit, setEdit] = useState<{ tpl: MessageTemplateFull | null } | null>(null);
   const [del, setDel] = useState<MessageTemplateFull | null>(null);
