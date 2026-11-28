@@ -24,6 +24,16 @@
 limit_req_zone $binary_remote_addr zone=api:10m   rate=30r/s;
 limit_req_zone $binary_remote_addr zone=giris:10m rate=10r/m;
 
+# Erişim günlüğüne linkteki gizli kod YAZILMAZ: /f/<kod>, /api/f/<kod>/…, /api/abonelik/<kod>
+# yerine *** yazılır (günlüğü okuyan kişi linkle ankete giremesin). Derlenmiş dosyalar olduğu gibi.
+map $request_uri $kayit_uri {
+    "~^/f/assets/"                                    $request_uri;
+    "~^/(?<on>(api/)?f/|api/abonelik/)[^/?]+(?<son>.*)$" "/${on}***${son}";
+    default                                           $request_uri;
+}
+log_format anket '$remote_addr - [$time_local] "$request_method $kayit_uri $server_protocol" '
+                 '$status $body_bytes_sent "$http_user_agent" $request_time';
+
 # HTTP → HTTPS
 server {
     listen 80;
@@ -43,8 +53,14 @@ server {
     # Sunucu sürümü yanıtlarda görünmesin
     server_tokens off;
 
-    # İstek gövdesi: anket taslağı ve logo (en çok ~1 MB). Excel içe aktarma tarayıcıda okunur,
-    # sunucuya satırlar gider; büyük kurumda 10 MB'a kadar olabilir (backend sınırı da 10 MB).
+    # Gizli kodu silinmiş günlük biçimi (yukarıdaki map)
+    access_log /var/log/nginx/anket.access.log anket;
+
+    # Nokta dosyaları (.env, .git …) hiçbir zaman servis edilmez; sertifika doğrulaması (.well-known) hariç
+    location ~ /\.(?!well-known/) { return 404; }
+
+    # İstek gövdesi: backend her uçta en çok 2 MB, yalnız Excel içe aktarma uçlarında 10 MB kabul eder
+    # (main.ts). Nginx üst sınırı 10 MB; küçük sınırı backend uygular.
     client_max_body_size 10m;
 
     # --- Ortak güvenlik başlıkları (her yanıtta) ---
@@ -84,8 +100,8 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
-    # Swagger (API dokümanı) dışarıya kapalı; backend'de de varsayılan kapalı
-    location /api/docs { return 404; }
+    # Swagger (API dokümanı: /api/dokuman ve /api/dokuman-json) dışarıya kapalı; backend'de de varsayılan kapalı
+    location ^~ /api/dokuman { return 404; }
 
     # --- Anket doldurma ekranı (/f/<link>) ---
     location /f/ {
@@ -101,6 +117,21 @@ server {
         add_header X-Content-Type-Options "nosniff" always;
         add_header X-Frame-Options "DENY" always;
         add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    }
+
+    # Anket önizlemesi: panel bu sayfayı KENDİ içinde çerçeveyle açar (Anket Oluşturucu → Önizle).
+    # Yalnız aynı kökene çerçeve izni; diğer /f/ sayfaları hiçbir yere gömülemez.
+    location = /f/onizleme {
+        alias /var/www/anket/fill/index.html;
+        default_type text/html;
+        add_header Cache-Control "no-store" always;
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        add_header Referrer-Policy "no-referrer" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'" always;
         add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
     }
 
