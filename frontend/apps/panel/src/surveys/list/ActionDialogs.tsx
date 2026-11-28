@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { formatDate, useTranslation } from '@anket/i18n';
 import { Button, Field, Modal } from '@anket/ui';
+import { DateInput } from '../../components/DateInput';
 
 interface ConfirmProps {
   open: boolean;
@@ -36,7 +37,7 @@ export function ConfirmDialog({ open, title, text, okLabel, danger, busy, onOk, 
   );
 }
 
-/** <input type="date"> değeri (yerel gün) */
+/** <DateInput> değeri (yerel gün) */
 const toDateInput = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -91,10 +92,8 @@ export function ExtendDialog({ open, current, busy, canNotify, onOk, onClose }: 
     >
       {current && <p className="modal-text">{t('surveys.extend.current', { date: formatDate(current) })}</p>}
       <Field label={t('surveys.extend.label')} htmlFor="extend-date" error={error ? t('surveys.extend.error') : undefined}>
-        <input
+        <DateInput
           id="extend-date"
-          className="ui-input"
-          type="date"
           min={toDateInput(min)}
           value={value}
           onChange={(e) => {

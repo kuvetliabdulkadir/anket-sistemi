@@ -7,6 +7,7 @@ import { Field, Switch } from '@anket/ui';
 import { uid, type SettingBlock } from '../typeMeta';
 import { Group, Note, NumField, TextField } from './controls';
 import { SortableList } from './SortableList';
+import { DateInput } from '../../../components/DateInput';
 
 export function Block({ block, q, privacy, onChange, readOnly }: { block: SettingBlock; q: Question; privacy: PrivacyMode; onChange: (p: Partial<Question>) => void; readOnly: boolean }) {
   const { t } = useTranslation('panel');
@@ -171,10 +172,10 @@ export function Block({ block, q, privacy, onChange, readOnly }: { block: Settin
       return (
         <div className="ed-pair">
           <Field label={t('editor.s.minDate')}>
-            <input type="date" className="ui-input" value={q.minDate ?? ''} onChange={(e) => onChange({ minDate: e.target.value || undefined })} />
+            <DateInput value={q.minDate ?? ''} onChange={(e) => onChange({ minDate: e.target.value || undefined })} />
           </Field>
           <Field label={t('editor.s.maxDate')}>
-            <input type="date" className="ui-input" value={q.maxDate ?? ''} onChange={(e) => onChange({ maxDate: e.target.value || undefined })} />
+            <DateInput value={q.maxDate ?? ''} onChange={(e) => onChange({ maxDate: e.target.value || undefined })} />
           </Field>
         </div>
       );

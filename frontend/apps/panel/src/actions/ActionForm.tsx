@@ -23,6 +23,7 @@ import { UnitSelect } from '../components/UnitSelect';
 import { useUnitTree } from '../people/queries';
 import { useToast } from '../toast';
 import { aqk, useAssignees } from './queries';
+import { DateInput } from '../components/DateInput';
 
 /** Bugün (Europe/Istanbul) YYYY-MM-DD: son tarih bundan önce seçilemez (sunucu da denetler). */
 const bugunIstanbul = () =>
@@ -219,7 +220,7 @@ export function ActionForm({ open, action, prefill, onClose }: Props) {
         </div>
         <div className="pform__row">
           <Field label={t('act.f.due')} htmlFor="ac-due" error={err('dueOn')}>
-            <input id="ac-due" className="ui-input" type="date" value={d.dueOn} min={enAz} onChange={(e) => set({ dueOn: e.target.value })} />
+            <DateInput id="ac-due" value={d.dueOn} min={enAz} onChange={(e) => set({ dueOn: e.target.value })} />
           </Field>
           {surveyId && ozet.data && (
             <Field label={t('act.f.followUp')} htmlFor="ac-fu" hint={t('act.f.followUpHint')} error={err('followUpWaveId')}>

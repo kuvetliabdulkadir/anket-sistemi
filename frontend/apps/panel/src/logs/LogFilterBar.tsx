@@ -9,6 +9,7 @@ import { Button } from '@anket/ui';
 import { SearchSelect } from '../components/SearchSelect';
 import { useDebounced } from '../hooks/useDebounced';
 import { PERIODS, type LogFilters } from './logFilters';
+import { DateInput } from '../components/DateInput';
 
 interface Props {
   f: LogFilters;
@@ -41,9 +42,9 @@ export function LogFilterBar({ f, mine, users, set, clear }: Props) {
       </Select>
       {f.period === 'ozel' && (
         <span className="logbar__range">
-          <input className="ui-input" type="date" aria-label={l('from')} value={f.from} max={f.to} onChange={(e) => e.target.value && set({ bas: e.target.value })} />
+          <DateInput aria-label={l('from')} value={f.from} max={f.to} onChange={(e) => e.target.value && set({ bas: e.target.value })} />
           <span aria-hidden="true">–</span>
-          <input className="ui-input" type="date" aria-label={l('to')} value={f.to} min={f.from} onChange={(e) => e.target.value && set({ bit: e.target.value })} />
+          <DateInput aria-label={l('to')} value={f.to} min={f.from} onChange={(e) => e.target.value && set({ bit: e.target.value })} />
         </span>
       )}
       {!mine && (

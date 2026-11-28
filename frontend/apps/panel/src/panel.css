@@ -663,6 +663,18 @@ a { text-decoration: none; }
   margin-top: 16px;
 }
 
+/* --- Tarih kutusu (components/DateInput.tsx): yazı + takvim düğmesi + düzeltme notu --- */
+.dinput { display: inline-flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dinput__box { position: relative; display: flex; align-items: center; }
+.dinput__text { width: 100%; min-width: 136px; padding-right: 38px; font-variant-numeric: tabular-nums; }
+.dinput__btn { position: absolute; right: 6px; display: inline-flex; padding: 5px; border: none; border-radius: 6px; background: none; color: var(--text-2); cursor: pointer; }
+.dinput__btn:hover { color: var(--text); background: var(--row-hover); }
+.dinput__btn:disabled { cursor: not-allowed; opacity: 0.5; }
+/* Takvim penceresi düğmenin altından açılsın diye görünmez ama yerinde */
+.dinput__native { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
+.dinput__note { font-size: 12px; color: var(--warning); }
+.ui-field .dinput { display: flex; }
+
 /* --- Kategori seçici (aranabilir liste) --- */
 .combo {
   position: relative;

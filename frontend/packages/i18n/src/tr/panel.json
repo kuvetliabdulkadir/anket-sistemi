@@ -2,6 +2,11 @@
   "select": {
     "noMatch": "Eşleşen seçenek yok."
   },
+  "dateInput": {
+    "placeholder": "GG.AA.YYYY",
+    "open": "Takvimi aç",
+    "corrected": "{typed} geçerli değil, {date} olarak düzeltildi."
+  },
   "menu": {
     "dashboard": "Genel Bakış",
     "surveys": "Anketlerim",

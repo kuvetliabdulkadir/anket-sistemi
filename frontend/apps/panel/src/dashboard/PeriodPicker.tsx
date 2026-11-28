@@ -5,6 +5,7 @@ import { Select } from '../components/Select';
 import { useEffect, useState } from 'react';
 import type { DashPeriod } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
+import { DateInput } from '../components/DateInput';
 
 const GUN = 86400000;
 /** Sunucudaki sınırla aynı (dashboard-query.dto.ts) */
@@ -60,9 +61,9 @@ export function PeriodPicker({ value, onChange }: { value: DashPeriod; onChange:
       </Select>
       {custom && (
         <div className="period__range">
-          <input className="ui-input" type="date" aria-label={t('dash.period.from')} max={today()} value={from} onChange={(e) => dene(e.target.value, to)} />
+          <DateInput aria-label={t('dash.period.from')} max={today()} value={from} onChange={(e) => dene(e.target.value, to)} />
           <span aria-hidden="true">–</span>
-          <input className="ui-input" type="date" aria-label={t('dash.period.to')} max={today()} value={to} onChange={(e) => dene(from, e.target.value)} />
+          <DateInput aria-label={t('dash.period.to')} max={today()} value={to} onChange={(e) => dene(from, e.target.value)} />
           {(ters || uzun) && <span className="period__error" role="alert">{t(ters ? 'dash.period.invalid' : 'dash.period.tooLong')}</span>}
         </div>
       )}

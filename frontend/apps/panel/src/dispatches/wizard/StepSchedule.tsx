@@ -8,6 +8,7 @@ import { useTranslation } from '@anket/i18n';
 import { Field, Switch } from '@anket/ui';
 import { Note, RadioCard } from '../../components/formBits';
 import { repeatOf, type Repeat, type WizardState } from './state';
+import { DateInput } from '../../components/DateInput';
 
 interface Props {
   s: WizardState;
@@ -80,7 +81,7 @@ export function StepSchedule({ s, meta, errors, onChange }: Props) {
             </Field>
             {rp.end === 'date' && (
               <Field label={t('wizard.sch.endsOn')} htmlFor="wz-endson">
-                <input id="wz-endson" type="date" className="ui-input" value={rp.endsOn} onChange={(e) => setRp({ endsOn: e.target.value })} />
+                <DateInput id="wz-endson" value={rp.endsOn} onChange={(e) => setRp({ endsOn: e.target.value })} />
               </Field>
             )}
             {rp.end === 'count' && (

@@ -14,6 +14,7 @@ import { ConfirmDialog } from '../../surveys/list/ActionDialogs';
 import { useToast } from '../../toast';
 import { rqk, StatusBadge, useCadence } from './RecurringPage';
 import '../../actions/actions.css'; // ortak detay düzeni (actd__*)
+import { DateInput } from '../../components/DateInput';
 
 export function RecurringDrawer({ id, onClose }: { id: string | null; onClose: () => void }) {
   const { t } = useTranslation('panel');
@@ -125,7 +126,7 @@ function Detay({ r }: { r: RecurrenceDetail }) {
             </Field>
             {end === 'date' && (
               <Field label={t('wizard.sch.endsOn')} htmlFor="rc-endson">
-                <input id="rc-endson" type="date" className="ui-input" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} />
+                <DateInput id="rc-endson" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} />
               </Field>
             )}
             {end === 'count' && (

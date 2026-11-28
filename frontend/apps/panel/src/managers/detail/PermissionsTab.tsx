@@ -10,6 +10,7 @@ import { Button, Field, Modal } from '@anket/ui';
 import { Note } from '../../components/formBits';
 import { PermissionChecklist, type PermRow } from '../PermissionChecklist';
 import type { ManagerForm } from './useManagerForm';
+import { DateInput } from '../../components/DateInput';
 
 interface Props {
   f: ManagerForm;
@@ -70,7 +71,7 @@ export function PermissionsTab({ f, catalog, packages, errors }: Props) {
           <p className="modal-text"><strong>{ask && t(`perm.${ask}`)}</strong></p>
           <Note tone="warn">{t('mgr.perm.sensitiveText')}</Note>
           <Field label={t('mgr.perm.untilLabel')} htmlFor="mg-until" hint={t('mgr.perm.untilHint')}>
-            <input id="mg-until" className="ui-input" type="date" min={today()} value={until} onChange={(e) => setUntil(e.target.value)} />
+            <DateInput id="mg-until" min={today()} value={until} onChange={(e) => setUntil(e.target.value)} />
           </Field>
         </div>
       </Modal>

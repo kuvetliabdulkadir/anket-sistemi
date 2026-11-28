@@ -8,6 +8,7 @@ import type { AutomationMeta, RuleConfig } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Field, Switch } from '@anket/ui';
 import { Note, RadioCard } from '../../../components/formBits';
+import { DateInput } from '../../../components/DateInput';
 
 interface StepProps {
   c: RuleConfig;
@@ -69,10 +70,10 @@ export function StepTiming({ c, onChange, meta }: StepProps & { meta: Automation
       <h3 className="wz-sub">{t('auto.w.validity')}</h3>
       <div className="wz-row">
         <Field label={t('auto.w.validFrom')} htmlFor="rw-vf">
-          <input id="rw-vf" type="date" className="ui-input" value={c.validFrom ?? ''} onChange={(e) => onChange({ validFrom: e.target.value || null })} />
+          <DateInput id="rw-vf" value={c.validFrom ?? ''} onChange={(e) => onChange({ validFrom: e.target.value || null })} />
         </Field>
         <Field label={t('auto.w.validTo')} htmlFor="rw-vt">
-          <input id="rw-vt" type="date" className="ui-input" value={c.validTo ?? ''} onChange={(e) => onChange({ validTo: e.target.value || null })} />
+          <DateInput id="rw-vt" value={c.validTo ?? ''} onChange={(e) => onChange({ validTo: e.target.value || null })} />
         </Field>
       </div>
     </section>
