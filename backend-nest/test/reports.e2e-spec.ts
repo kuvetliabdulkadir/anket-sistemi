@@ -486,6 +486,30 @@ describe('GET /reports/:id (4.3b)', () => {
     });
   });
 
+  it('yeni sürüm "isimli" yapılsa da anonim gönderimin raporu anonim ve kilitli kalır', async () => {
+    const v2 = (
+      await pool.query(
+        `INSERT INTO survey.versions (survey_id, no, definition)
+         VALUES ($1, 2, $2) RETURNING id`,
+        [anketId, { settings: { privacy: 'named', threshold: 5 }, sections: [] }],
+      )
+    ).rows[0].id;
+    try {
+      expect(await ozet(IZLEYICI)).toMatchObject({
+        privacy: 'anonymous',
+        locked: true,
+        kpis: null,
+      });
+      const [x] = (await liste(IZLEYICI)).filter(
+        (i) => i.surveyId === String(anketId),
+      );
+      expect(x).toMatchObject({ privacy: 'anonymous', locked: true });
+      expect((await ozet(SAHIP)).canRespondents).toBe(false);
+    } finally {
+      await pool.query(`DELETE FROM survey.versions WHERE id=$1`, [v2]);
+    }
+  });
+
   it('kapanan ankette anlık görüntü yok (rapor canlı, K3)', async () => {
     await pool.query(`UPDATE survey.surveys SET state='closed' WHERE id=$1`, [
       anketId,

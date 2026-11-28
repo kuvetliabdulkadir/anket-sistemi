@@ -49,7 +49,13 @@ export class ReportSummaryRepository {
   ): Promise<AnketBasligi | null> {
     const { rows } = await sql<AnketBasligi>`
       SELECT s.id::text AS id, s.title, s.state::text AS state, (s.owner_id = ${userId}::bigint) AS sahip,
-             d.definition->>'subtitle' AS subtitle, d.definition->'settings'->>'privacy' AS privacy
+             d.definition->>'subtitle' AS subtitle,
+             -- Anonimlik gönderimden okunur: bir başlamış gönderim anonimse rapor anonimdir,
+             -- son sürüm sonradan "isimli" yapılsa da eski anonim cevapların kilidi kalkmaz.
+             CASE WHEN EXISTS (SELECT 1 FROM dist.waves x
+                                WHERE x.survey_id = s.id AND x.state NOT IN ${BASLAMIS}
+                                  AND x.privacy_mode = 'anonymous')
+                  THEN 'anonymous' ELSE d.definition->'settings'->>'privacy' END AS privacy
         FROM survey.surveys s
         LEFT JOIN LATERAL (
           SELECT v.definition FROM survey.versions v

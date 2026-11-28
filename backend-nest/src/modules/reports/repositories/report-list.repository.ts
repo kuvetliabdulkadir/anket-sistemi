@@ -35,9 +35,14 @@ export class ReportListRepository {
     const { rows } = await sql<ListeSatiri>`
       WITH a AS (
         SELECT s.id, s.title, s.category_id, s.state::text AS state, s.owner_id,
-               (SELECT v.definition->'settings'->>'privacy' FROM survey.versions v
-                 WHERE v.survey_id = s.id AND v.definition IS NOT NULL
-                 ORDER BY v.no DESC LIMIT 1) AS privacy
+               -- Bir başlamış gönderim anonimse rapor anonimdir (özetle aynı kural)
+               CASE WHEN EXISTS (SELECT 1 FROM dist.waves x
+                                  WHERE x.survey_id = s.id AND x.state NOT IN ${BASLAMIS}
+                                    AND x.privacy_mode = 'anonymous')
+                    THEN 'anonymous'
+                    ELSE (SELECT v.definition->'settings'->>'privacy' FROM survey.versions v
+                           WHERE v.survey_id = s.id AND v.definition IS NOT NULL
+                           ORDER BY v.no DESC LIMIT 1) END AS privacy
           FROM survey.surveys s
          WHERE s.tenant_id = ${tenantId}::bigint AND s.deleted_at IS NULL
            AND s.state::text IN (${sql.join(f.states)})
