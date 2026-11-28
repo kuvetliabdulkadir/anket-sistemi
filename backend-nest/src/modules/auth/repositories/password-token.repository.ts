@@ -131,7 +131,7 @@ export class PasswordTokenRepository {
   }
 
   /**
-   * Yeniden davet edilebilir mi: kullanıcı BU kiracıda, aktif ve temizlenmemiş olmalı.
+   * Yeniden davet edilebilir mi: kullanıcı BU kiracıda, aktif, temizlenmemiş ve parolasız olmalı.
    * id sayı değilse de false döner (bigint dönüşümü 500 üretmesin).
    */
   async invitable(tenantId: string, userId: string): Promise<boolean> {
@@ -143,6 +143,9 @@ export class PasswordTokenRepository {
       .where('id', '=', userId)
       .where('status', '=', 'active')
       .where('purged_at', 'is', null)
+      // Yalnız parolasını henüz kurmamış (bekleyen) hesap: parolası olana davet bağlantısı
+      // üretmek, çağıranın o hesabın parolasını değiştirip içine girmesi demekti
+      .where('password', 'is', null)
       .executeTakeFirst();
     return satir != null;
   }

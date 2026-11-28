@@ -13,6 +13,7 @@ import { AppModule } from '../src/app.module.js';
 import { ApiExceptionFilter } from '../src/common/http/api-exception.filter.js';
 import { LoginRateLimitGuard } from '../src/common/http/rate-limit.guard.js';
 import { hashPassword } from '../src/modules/auth/lib/password.js';
+import { PasswordTokenService } from '../src/modules/auth/services/password-token.service.js';
 
 const ADMIN = 'e2e-davet-admin@ozbag.local';
 const PAROLA = 'E2eParola123';
@@ -300,9 +301,10 @@ describe('parolamı unuttum', () => {
     const kullaniciCerez = cerez(giris);
     await sunucu.get('/api/me').set('Cookie', kullaniciCerez).expect(200);
 
-    const yeniDavet = await sunucu.post(`/api/users/${davet.body.userId}/invite`).set('Cookie', c).expect(200);
+    // Sıfırlama bağlantısı e-postayla gider; testte servisten alınır
+    const sifirla = await app.get(PasswordTokenService, { strict: false }).requestReset(email, null);
     await sunucu
-      .post(`/api/auth/password-token/${tokenOf(yeniDavet.body.link)}`)
+      .post(`/api/auth/password-token/${tokenOf(sifirla!.link)}`)
       .send({ password: 'UcuncuParola9' })
       .expect(204);
 
@@ -336,6 +338,25 @@ describe('denetim kaydı', () => {
 });
 
 describe('güvenlik düzeltmeleri', () => {
+  it('parolasını kurmuş hesaba yeniden davet üretilemez (hesabı ele geçirme yolu)', async () => {
+    const c = await adminGiris();
+    const davet = await sunucu
+      .post('/api/users/invite')
+      .set('Cookie', c)
+      .send({ name: 'Kurulu Kişi', email: yeniEposta() })
+      .expect(201);
+    const userId = davet.body.userId as string;
+    await sunucu
+      .post(`/api/auth/password-token/${tokenOf(davet.body.link)}`)
+      .send({ password: YENI_PAROLA })
+      .expect(204);
+    const once = await pool.query<{ n: string }>('SELECT count(*) AS n FROM iam.password_tokens WHERE user_id = $1', [userId]);
+    const res = await sunucu.post(`/api/users/${userId}/invite`).set('Cookie', c).expect(404);
+    expect(res.body.code).toBe('USER_NOT_FOUND');
+    const sonra = await pool.query<{ n: string }>('SELECT count(*) AS n FROM iam.password_tokens WHERE user_id = $1', [userId]);
+    expect(sonra.rows[0]!.n).toBe(once.rows[0]!.n);
+  });
+
   it('olmayan kullanıcıya yeniden davet 404 USER_NOT_FOUND', async () => {
     const c = await adminGiris();
     const res = await sunucu.post('/api/users/999999999/invite').set('Cookie', c).expect(404);
