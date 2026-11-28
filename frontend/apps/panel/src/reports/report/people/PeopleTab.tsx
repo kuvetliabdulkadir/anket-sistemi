@@ -53,7 +53,16 @@ function Answers({ surveyId, respondentId, access }: { surveyId: string; respond
 }
 
 export function PeopleTab({ r }: { r: ReportSummary }) {
-  const access = useSensitiveAccess(r.surveyId);
+  const [, setSp] = useSearchParams();
+  // Kod girilmeden kapatılırsa açık kişi çekmecesi de kapanır
+  const access = useSensitiveAccess(r.surveyId, {
+    onCancel: () =>
+      setSp((prev) => {
+        const n = new URLSearchParams(prev);
+        n.delete('kisi');
+        return n;
+      }, { replace: true }),
+  });
   return (
     <SensitiveGate access={access} what="people">
       {() => <PeopleList r={r} access={access} />}

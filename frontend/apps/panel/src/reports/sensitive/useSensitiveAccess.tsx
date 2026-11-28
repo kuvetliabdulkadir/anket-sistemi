@@ -5,6 +5,9 @@
 //   3. Sunucu gerekçeyi reddederse (422) gerekçe silinir, pencere yeniden sorar.
 //   4. run(..., { kod: true }) — ham indirme: bu sayfada son 5 dk içinde kod girilmediyse kod
 //      penceresi sunucuya sormadan açılır (girişteki kod sayılmaz; sunucu da code_stepup_at ile denetler).
+//   5. Kod penceresi kapatılırsa (kod girilmedi) gerekçe de silinir: kapılar yeniden "Gerekçe girip aç"
+//      kartına döner, arkada sonsuz yükleniyor görünen boş ekran kalmaz. onCancel ile çağıran taraf
+//      kendi penceresini/çekmecesini de kapatır (28 Kasım).
 //
 // Kullanım (tek seferlik işlem):
 //   const access = useSensitiveAccess(surveyId);
@@ -28,7 +31,7 @@ export interface SensitiveAccess {
   dialogs: React.ReactNode;
 }
 
-export function useSensitiveAccess(surveyId: string): SensitiveAccess {
+export function useSensitiveAccess(surveyId: string, opts?: { onCancel?: () => void }): SensitiveAccess {
   const justification = useSyncExternalStore(abone, () => gecerliGerekce(surveyId));
   const [asking, setAsking] = useState(false);
   const [stepUp, setStepUp] = useState(false);
@@ -81,6 +84,7 @@ export function useSensitiveAccess(surveyId: string): SensitiveAccess {
         onClose={() => {
           setAsking(false);
           bekleyen.current = null;
+          opts?.onCancel?.();
         }}
         onSubmit={(j) => {
           gerekceKaydet(surveyId, j);
@@ -97,6 +101,8 @@ export function useSensitiveAccess(surveyId: string): SensitiveAccess {
         onClose={() => {
           setStepUp(false);
           tekrar.current = [];
+          gerekceSil(surveyId);
+          opts?.onCancel?.();
         }}
         onDone={() => {
           setStepUp(false);

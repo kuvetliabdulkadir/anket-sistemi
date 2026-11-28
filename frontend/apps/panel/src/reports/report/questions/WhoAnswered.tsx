@@ -27,7 +27,8 @@ interface Props {
 
 export function WhoAnswered(props: Props) {
   const { t } = useTranslation('panel');
-  const access = useSensitiveAccess(props.surveyId);
+  // Gerekçe/kod penceresi kapatılınca bu pencere de kapanır (boş kalmasın)
+  const access = useSensitiveAccess(props.surveyId, { onCancel: props.onClose });
   return (
     <Modal open title={t('reports.who.title', { no: props.q.no })} onClose={props.onClose} closeLabel={t('actions.close', { ns: 'common' })} width={560}>
       <SensitiveGate access={access} what="who">
