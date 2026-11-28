@@ -69,7 +69,14 @@ export function PrintReport() {
     return () => window.clearTimeout(tm);
   }, [data, printed]);
 
-  if (ham && !access.justification) return <div className="print-root"><SensitiveGate access={access} what="raw">{() => null}</SensitiveGate></div>;
+  // Gerekçe kapısı: boş sayfanın tepesine yapışmasın, ortada kart olarak dursun (28 Kasım)
+  if (ham && !access.justification) {
+    return (
+      <div className="print-root print-gate">
+        <div className="print-gate__box"><SensitiveGate access={access} what="raw">{() => null}</SensitiveGate></div>
+      </div>
+    );
+  }
   if (isError && !kapida) return <ErrorState title={t('reports.loadReportError')} />;
   if (!data) return <div className="print-root"><Skeleton height={400} /></div>;
   const r = data.summary;

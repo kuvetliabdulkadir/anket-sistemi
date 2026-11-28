@@ -178,3 +178,6 @@
 .who__label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 6px; font-size: 14px; }
 .who__people { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .who__people li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+
+/* Gerekçe penceresi: açıklama ile alan arasında boşluk */
+.access-reason { display: flex; flex-direction: column; gap: 14px; }
