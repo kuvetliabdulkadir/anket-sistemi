@@ -3,7 +3,7 @@
 // Tanıtımda dosya tarayıcıda üretilir: Excel buildWorkbook ile, PDF baskı görünümünden (tarayıcının yazdırma penceresi).
 import { useCallback, useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { reportsApi, type ExportFormat, type ExportJob, type ExportPart } from '@anket/api';
+import { ApiError, reportsApi, type ExportFormat, type ExportJob, type ExportPart } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { downloadBlob } from '../../../lib/xlsx';
 import { gecerliGerekce } from '../../sensitive/accessStore';
@@ -38,8 +38,9 @@ export function useExport() {
     }
     try {
       downloadBlob(await buildWorkbook(job, t, j ?? undefined), job.fileName);
-    } catch {
-      toast(t('reports.export.failed'));
+    } catch (e) {
+      // "İndir"e geç basıldı, kod süresi (5 dk) doldu: genel hata yerine ne yapılacağını söyle
+      toast(t(e instanceof ApiError && e.code === 'STEPUP_REQUIRED' ? 'reports.export.codeExpired' : 'reports.export.failed'));
     }
   }, [t, toast]);
 

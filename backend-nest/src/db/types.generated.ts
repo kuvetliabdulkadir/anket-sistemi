@@ -491,6 +491,10 @@ export interface IamRoles {
 }
 
 export interface IamSessions {
+  /**
+   * kod penceresinden girilen son kod (girişteki kod sayılmaz); ham indirme 5 dk içinde ister
+   */
+  code_stepup_at: Timestamp | null;
   created_at: Generated<Timestamp>;
   expires_at: Timestamp;
   id: Generated<string>;

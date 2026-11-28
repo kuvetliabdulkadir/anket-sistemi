@@ -32,6 +32,7 @@ const kullanici = (ekler: Partial<SessionUser> = {}): SessionUser => ({
   isSuperAdmin: false,
   mustChangePassword: false,
   stepupAt: null,
+  codeStepupAt: null,
   totpConfirmed: false,
   totpPending: false,
   ...ekler,

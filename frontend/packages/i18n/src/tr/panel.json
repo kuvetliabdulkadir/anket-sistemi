@@ -1633,7 +1633,8 @@
       "namedNote": "Dosyaya kişi bazlı cevap sayfası eklenecek: her satır bir kişi ve verdiği cevaplar. Dosyayı yalnız yetkili kişilerle paylaşın. Bu çıktı işlem loguna ayrıca yazılır.",
       "raw": "Metinleri maskesiz (ham) aktar",
       "rawNote": "Dosyadaki yorumlar ve açık uçlu cevaplar maskesiz olacak: isim, telefon ve e-posta görünür. Bu çıktı işlem loguna ayrıca yazılır.",
-      "reasonExpired": "Gerekçe süresi doldu (5 dakika). Çıktıyı yeniden oluşturun."
+      "reasonExpired": "Gerekçe süresi doldu (5 dakika). Çıktıyı yeniden oluşturun.",
+      "codeExpired": "Doğrulama kodunun süresi doldu (5 dakika). Çıktıyı yeniden oluşturun."
     },
     "meta": {
       "participation": "{completed}/{invited} katılım",

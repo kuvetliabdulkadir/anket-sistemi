@@ -68,7 +68,7 @@ afterAll(async () => {
 beforeEach(async () => {
   hizSiniri.sifirla();
   await pool.query(
-    `UPDATE iam.sessions SET stepup_at = now() WHERE id = ANY($1::uuid[])`,
+    `UPDATE iam.sessions SET stepup_at = now(), code_stepup_at = now() WHERE id = ANY($1::uuid[])`,
     [Object.values(oturum).map((c) => c.split('=')[1])],
   );
 });
@@ -352,7 +352,7 @@ describe('POST /reports/:id/exports (4.8)', () => {
 
   it('ham: kod eskiyse STEPUP_REQUIRED; geçerse raw=true kaydı', async () => {
     await pool.query(
-      `UPDATE iam.sessions SET stepup_at = now() - interval '10 minutes' WHERE id = $1`,
+      `UPDATE iam.sessions SET stepup_at = now() - interval '10 minutes', code_stepup_at = now() - interval '10 minutes' WHERE id = $1`,
       [oturum.aktaran!.split('=')[1]],
     );
     const govde = {
@@ -362,8 +362,24 @@ describe('POST /reports/:id/exports (4.8)', () => {
       justification: 'Şikâyet',
     };
     expect((await olustur(isimli, govde, 403)).code).toBe('STEPUP_REQUIRED');
+    // Yalnız girişteki kod taze (stepup_at): indirme için sayılmaz (28 Kasım)
     await pool.query(
       `UPDATE iam.sessions SET stepup_at = now() WHERE id = $1`,
+      [oturum.aktaran!.split('=')[1]],
+    );
+    expect((await olustur(isimli, govde, 403)).code).toBe('STEPUP_REQUIRED');
+    expect(
+      (
+        await olustur(
+          isimli,
+          { format: 'xlsx', parts: ['respondents'], justification: 'x' },
+          403,
+        )
+      ).code,
+    ).toBe('STEPUP_REQUIRED');
+    // Kod penceresinden girilen kod (code_stepup_at) geçirir
+    await pool.query(
+      `UPDATE iam.sessions SET code_stepup_at = now() WHERE id = $1`,
       [oturum.aktaran!.split('=')[1]],
     );
     const j = await olustur(isimli, govde);

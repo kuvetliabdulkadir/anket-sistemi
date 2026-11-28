@@ -453,6 +453,12 @@ describe('step-up doğrulama', () => {
       .expect(200);
 
     const id = yeni.c.split('=')[1];
+    // Girişteki kod code_stepup_at yazmaz (ham indirme için sayılmaz, 28 Kasım)
+    const once = await pool.query<{ code_stepup_at: Date | null }>(
+      'SELECT code_stepup_at FROM iam.sessions WHERE id = $1',
+      [id],
+    );
+    expect(once.rows[0]!.code_stepup_at).toBeNull();
     await pool.query('UPDATE iam.sessions SET stepup_at = NULL WHERE id = $1', [id]);
 
     // Aynı kod tekrar kullanılamaz; bir sonraki zaman adımını beklemek yerine
@@ -464,11 +470,12 @@ describe('step-up doğrulama', () => {
       .send({ code: generateSync({ secret }) })
       .expect(204);
 
-    const satir = await pool.query<{ stepup_at: Date | null }>(
-      'SELECT stepup_at FROM iam.sessions WHERE id = $1',
+    const satir = await pool.query<{ stepup_at: Date | null; code_stepup_at: Date | null }>(
+      'SELECT stepup_at, code_stepup_at FROM iam.sessions WHERE id = $1',
       [id],
     );
     expect(satir.rows[0]!.stepup_at).not.toBeNull();
+    expect(satir.rows[0]!.code_stepup_at).not.toBeNull();
   });
 
   it('yanlış kod step-up yapmaz', async () => {

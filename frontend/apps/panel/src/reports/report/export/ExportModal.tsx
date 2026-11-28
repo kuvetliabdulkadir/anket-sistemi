@@ -1,7 +1,8 @@
 // "Excel" ve "PDF" düğmeleri bu pencereyi açar (format seçili gelir): biçim, içerik seçimi, gönderim.
 // Dosyada da ekrandaki gizlilik kuralları geçerlidir; yorumlar maskelidir. Kişi bazlı cevap sayfası yalnız isimli
 // ankette, Excel'de ve yetki varsa seçilebilir; varsayılan olarak KAPALI gelir (bilerek işaretlenir).
-// Kişiler sayfası ya da maskesiz metin seçilirse gerekçe + kod istenir (K6).
+// Kişiler sayfası ya da maskesiz metin seçilirse gerekçe + kod istenir (K6). Kod, bu rapor sayfasında son 5 dk
+// içinde ham görüntüleme için girildiyse yeniden sorulmaz; girişteki kod sayılmaz (28 Kasım).
 import { useState } from 'react';
 import { FileSpreadsheet, FileText } from 'lucide-react';
 import type { ExportFormat, ExportPart, ReportSummary } from '@anket/api';
@@ -46,7 +47,7 @@ export function ExportModal({ r, format, start, onClose }: { r: ReportSummary; f
       setBusy(false);
     }
   }
-  const create = () => (named || raw ? access.run((j) => void yap(j)) : void yap());
+  const create = () => (named || raw ? access.run((j) => void yap(j), { kod: true }) : void yap());
 
   return (
     <Modal open title={t('reports.export.title')} onClose={onClose} closeLabel={t('actions.close', { ns: 'common' })}

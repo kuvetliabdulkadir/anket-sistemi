@@ -35,6 +35,8 @@ export interface SessionUser {
   isSuperAdmin: boolean;
   mustChangePassword: boolean;
   stepupAt: Date | null;
+  /** Kod penceresinden girilen son kod (girişteki sayılmaz); ham indirme buna bakar. */
+  codeStepupAt: Date | null;
   /** TOTP kurulu ve onaylı mı. */
   totpConfirmed: boolean;
   /** Parola doğru ama kod bekleniyor: oturum henüz yetkili değil. */
@@ -177,6 +179,7 @@ export class AuthRepository {
         's.id as sessionId',
         's.user_id as userId',
         's.stepup_at as stepupAt',
+        's.code_stepup_at as codeStepupAt',
         's.totp_pending as totpPending',
       ])
       .executeTakeFirst();
@@ -212,6 +215,7 @@ export class AuthRepository {
       isSuperAdmin: kullanici.isSuperAdmin,
       mustChangePassword: kullanici.mustChangePassword,
       stepupAt: satir.stepupAt,
+      codeStepupAt: satir.codeStepupAt,
       totpConfirmed: kullanici.totpUserId != null,
       totpPending: satir.totpPending,
     };

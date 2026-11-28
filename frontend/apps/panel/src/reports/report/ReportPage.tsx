@@ -17,6 +17,7 @@ import { ExportModal } from './export/ExportModal';
 import { ExportReady } from './export/ExportReady';
 import { PeopleTab } from './people/PeopleTab';
 import { useExport } from './export/useExport';
+import { kodSil } from '../sensitive/accessStore';
 import { QuestionsTab } from './questions/QuestionsTab';
 import { SummaryTab } from './summary/SummaryTab';
 import '../../surveys/list/list.css';
@@ -36,6 +37,8 @@ export function ReportPage() {
   const { data: r, isLoading, error, refetch } = useReportSummary(id, waveId);
   const [exportFmt, setExportFmt] = useState<ExportFormat | null>(null);
   const exporter = useExport();
+  // Sayfadan çıkınca burada girilen kod ham indirme için geçersiz olur (28 Kasım)
+  useEffect(() => () => kodSil(id), [id]);
 
   // ?disa=excel: listeden "Excel'e aktar" ile gelindi → rapor yüklenince çıktı penceresi açılır (izin ve kilit kontrolüyle)
   useEffect(() => {

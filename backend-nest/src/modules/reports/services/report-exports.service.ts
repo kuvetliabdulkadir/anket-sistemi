@@ -65,6 +65,7 @@ export class ReportExportsService {
       anketId: b.anket.id,
       justification: body.justification,
       ip,
+      kodla: true, // ham indirmede girişteki kod sayılmaz (28 Kasım)
     };
     let gerekce: string | null = null;
     if (kisiler) {

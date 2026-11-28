@@ -32,6 +32,23 @@ export function gerekceSil(surveyId: string): void {
   bildir();
 }
 
+/* Bu rapor sayfasında kod penceresinden kod girildiği an (28 Kasım). Ham indirme yalnız bu sayfada,
+   son 5 dk içinde kod girildiyse kodsuz geçer; sayfadan çıkınca (ReportPage) silinir. Girişteki kod sayılmaz. */
+const kodlar = new Map<string, number>();
+
+export function kodKaydet(surveyId: string): void {
+  kodlar.set(surveyId, Date.now());
+}
+
+export function kodTaze(surveyId: string): boolean {
+  const an = kodlar.get(surveyId);
+  return an != null && Date.now() - an < SURE_MS;
+}
+
+export function kodSil(surveyId: string): void {
+  kodlar.delete(surveyId);
+}
+
 export function abone(f: () => void): () => void {
   dinleyiciler.add(f);
   return () => dinleyiciler.delete(f);

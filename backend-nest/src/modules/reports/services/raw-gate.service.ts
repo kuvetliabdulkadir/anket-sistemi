@@ -1,6 +1,7 @@
 // Ham (maskesiz) içerik kapısı (Faz 4, K6). Telefon açmayla aynı desen
 // (modules/people/services/phone-reveal.service.ts):
 //   izin → 2FA kurulu → gerekçe (zorunlu) → taze kod (step-up, 5 dk) → denetim kaydı.
+// İndirmede (kodla: true, 28 Kasım) girişteki kod sayılmaz: son 5 dk içinde kod penceresinden kod girilmiş olmalı.
 // Reddedilen deneme de kaydedilir ("kim denedi"); bu yüzden kontrol guard'da değil burada.
 // Gerekçe sunucuda saklanmaz: panel 5 dk içinde aynı gerekçeyi her istekte gönderir, böylece
 // her açılış kendi kaydını gerekçesiyle tutar. Ham metin kayda YAZILMAZ.
@@ -22,6 +23,8 @@ export interface KapiIstegi {
   anketId: string;
   justification: string | undefined;
   ip: string | null;
+  /** true: yalnız kod penceresinden girilen kod geçerli (code_stepup_at), girişteki kod sayılmaz */
+  kodla?: boolean;
 }
 
 @Injectable()
@@ -62,9 +65,8 @@ export class RawGateService {
       });
     }
     // Kod istemek bir ret değil, "şu an sen misin" sorusu: kayda yazılmaz.
-    const taze =
-      user.stepupAt != null &&
-      Date.now() - user.stepupAt.getTime() < STEPUP_PENCERE_MS;
+    const an = x.kodla ? user.codeStepupAt : user.stepupAt;
+    const taze = an != null && Date.now() - an.getTime() < STEPUP_PENCERE_MS;
     if (totp && !taze) {
       throw new ApiError(HttpStatus.FORBIDDEN, 'STEPUP_REQUIRED', {
         windowSeconds: String(STEPUP_PENCERE_MS / 1000),

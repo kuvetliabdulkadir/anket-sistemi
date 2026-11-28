@@ -205,11 +205,13 @@ export class TotpRepository {
       .execute();
   }
 
-  /** Hassas işlem öncesi yeniden doğrulama zamanını tazeler (Adım 9 bunu kullanacak). */
+  /** Hassas işlem öncesi yeniden doğrulama zamanını tazeler. Kod pencereden girildiği için
+   *  code_stepup_at da yazılır (ham indirme yalnız buna güvenir, girişteki kod sayılmaz). */
   async touchStepup(trx: Kysely<DB>, sessionId: string): Promise<void> {
+    const simdi = new Date();
     await trx
       .updateTable('iam.sessions')
-      .set({ stepup_at: new Date() })
+      .set({ stepup_at: simdi, code_stepup_at: simdi })
       .where('id', '=', sessionId)
       .execute();
   }

@@ -3,6 +3,8 @@
 //   2. İstek gerekçeyle gider. Sunucu 403 STEPUP_REQUIRED derse kod penceresi açılır,
 //      kod doğrulanınca istek yeniden denenir.
 //   3. Sunucu gerekçeyi reddederse (422) gerekçe silinir, pencere yeniden sorar.
+//   4. run(..., { kod: true }) — ham indirme: bu sayfada son 5 dk içinde kod girilmediyse kod
+//      penceresi sunucuya sormadan açılır (girişteki kod sayılmaz; sunucu da code_stepup_at ile denetler).
 //
 // Kullanım (tek seferlik işlem):
 //   const access = useSensitiveAccess(surveyId);
@@ -13,13 +15,13 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { ApiError } from '@anket/api';
 import { StepUpDialog } from '../../components/StepUpDialog';
 import { AccessReasonDialog } from './AccessReasonDialog';
-import { abone, gecerliGerekce, gerekceKaydet, gerekceSil } from './accessStore';
+import { abone, gecerliGerekce, gerekceKaydet, gerekceSil, kodKaydet, kodTaze } from './accessStore';
 
 export interface SensitiveAccess {
   /** Bu rapor için geçerli gerekçe; yoksa null. */
   justification: string | null;
-  /** Gerekçe varsa hemen, yoksa pencereden sonra çalıştırır. */
-  run: (action: (justification: string) => void) => void;
+  /** Gerekçe varsa hemen, yoksa pencereden sonra çalıştırır. kod: true → bu sayfada taze kod yoksa önce kod sorar. */
+  run: (action: (justification: string) => void, opts?: { kod?: boolean }) => void;
   /** Kod ya da gerekçe hatasını ele alır (true: ele alındı, kullanıcıya ayrıca hata gösterme).
    *  `again` geçerli gerekçeyle yeniden dener. */
   handleError: (err: unknown, again: (justification: string) => void) => boolean;
@@ -35,11 +37,18 @@ export function useSensitiveAccess(surveyId: string): SensitiveAccess {
   const tekrar = useRef<((j: string) => void)[]>([]);
 
   const run = useCallback(
-    (action: (j: string) => void) => {
+    (action: (j: string) => void, opts?: { kod?: boolean }) => {
+      // Kod gerekiyorsa gerekçeden sonra kod penceresi açılır; kod doğrulanınca işlem çalışır
+      const adim = (j: string) => {
+        if (opts?.kod && !kodTaze(surveyId)) {
+          tekrar.current.push(action);
+          setStepUp(true);
+        } else action(j);
+      };
       const j = gecerliGerekce(surveyId);
-      if (j) action(j);
+      if (j) adim(j);
       else {
-        bekleyen.current = action;
+        bekleyen.current = adim;
         setAsking(true);
       }
     },
@@ -91,6 +100,7 @@ export function useSensitiveAccess(surveyId: string): SensitiveAccess {
         }}
         onDone={() => {
           setStepUp(false);
+          kodKaydet(surveyId);
           const fs = tekrar.current;
           tekrar.current = [];
           // Kod girilirken gerekçe süresi dolduysa boş gider: sunucu 422 der, pencere yeniden sorar
