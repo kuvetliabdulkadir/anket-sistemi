@@ -45,10 +45,13 @@ export class DashboardController {
     return this.service.recentWaves(user, q);
   }
 
-  /** Gönderim karşılaştırması: son 6 elle gönderim, katılım + ortalama puan (eşik altı puan yok). */
+  /** Gönderim karşılaştırması: dönemdeki son 6 elle gönderim, katılım + ortalama puan (eşik altı puan yok). */
   @Get('compare')
-  compare(@CurrentUser() user: SessionUser) {
-    return this.service.compare(user);
+  compare(
+    @CurrentUser() user: SessionUser,
+    @Query() q: DashboardPeriodDto,
+  ) {
+    return this.service.compare(user, q);
   }
 
   @Get('automations')

@@ -1,5 +1,5 @@
-// Katılım eğilimi kartı (tasarım 7.1). Varsayılan görünüm "Gönderimler": son gönderimlerin
-// karşılaştırması (24 Kasım, A4). "Zaman içinde": kapsam (tüm anketlerim / otomatik / tek anket), zaman birimi
+// Katılım eğilimi kartı (tasarım 7.1). Varsayılan görünüm "Gönderimler": seçilen dönemdeki son gönderimlerin
+// karşılaştırması (24 Kasım, A4; dönem 28 Kasım'dan beri uygulanıyor). "Zaman içinde": kapsam (tüm anketlerim / otomatik / tek anket), zaman birimi
 // (haftalık / aylık; günlük yok), grafik ↔ tablo. Dönem üstteki dönem seçicisinden gelir.
 // Kilitli anket seçicide görünür ama seçilemez; grafik yalnız katılım sayısı/oranı gösterir, cevap içeriği yok.
 import { Select } from '../../components/Select';
@@ -23,7 +23,7 @@ export function TrendCard({ period }: { period: DashPeriod }) {
   const [asTable, setAsTable] = useState(false);
   const [view, setView] = useState<'waves' | 'time'>('waves');
   const { data, isLoading, isError, refetch } = useTrend(period, scope, unit);
-  const cmp = useCompare(view === 'waves');
+  const cmp = useCompare(period, view === 'waves');
   const { data: options = [] } = useTrendOptions();
   const { data: auto } = useAutomations();
 

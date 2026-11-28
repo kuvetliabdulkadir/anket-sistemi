@@ -128,7 +128,7 @@ export const dashboardApi = {
   trendOptions: () => apiFetch<TrendSurveyOption[]>('/dashboard/trend-options'),
   upcoming: () => apiFetch<UpcomingItem[]>('/dashboard/upcoming'),
   recentWaves: (p: DashPeriod) => apiFetch<RecentWave[]>(`/dashboard/recent-waves${qs(periodParams(p))}`),
-  compare: () => apiFetch<WaveCompare[]>('/dashboard/compare'),
+  compare: (p: DashPeriod) => apiFetch<WaveCompare[]>(`/dashboard/compare${qs(periodParams(p))}`),
   /** Otomatik gönderim kuralı yoksa null */
   automations: () => apiFetch<AutomationStats | null>('/dashboard/automations'),
   /** Yalnız admin */

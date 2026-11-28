@@ -75,10 +75,12 @@ export const dashboardHandlers = [
   }),
 
   // Gönderim karşılaştırması: sahte veride cevap puanı yok → puan hep boş, yalnız katılım
-  http.get('/api/dashboard/compare', async () => {
+  http.get('/api/dashboard/compare', async ({ request }) => {
     await delay(300);
+    const [from, to] = resolvePeriod(params(request.url));
     const list: WaveCompare[] = myWaves()
       .filter((w) => w.startAt && !['draft', 'scheduled'].includes(w.status))
+      .filter((w) => { const t = Date.parse(w.startAt!); return t >= from && t <= to; })
       .sort((a, b) => b.startAt!.localeCompare(a.startAt!))
       .slice(0, 6)
       .reverse()

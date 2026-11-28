@@ -175,13 +175,20 @@ export class DashboardService {
   }
 
   /**
-   * Gönderim karşılaştırması (24 Kasım, A4): elle yapılmış son 6 gönderim yan yana — katılım oranı
+   * Gönderim karşılaştırması (24 Kasım, A4): seçilen dönemde elle yapılmış son 6 gönderim yan yana — katılım oranı
    * ve ortalama puan (1–5, ölçek soruları; raporun "ortalama"sıyla aynı hesap). Anonim gönderimde
    * görünür cevap eşiğin altındaysa puan verilmez (lowSample). Otomatik gönderimler haftalık çizgide.
    */
-  async compare(user: SessionUser) {
+  async compare(user: SessionUser, q: DashboardPeriodDto) {
     const b = await this.bakan(user);
-    const dalgalar = await this.repo.karsilastirma(b, 6);
+    // Dönem üstteki seçiciden gelir (28 Kasım: kart önceden dönemi yok sayıyordu)
+    const aralik = donem(q.period, q.from, q.to, Date.now());
+    const dalgalar = await this.repo.karsilastirma(
+      b,
+      6,
+      new Date(aralik[0]),
+      new Date(aralik[1]),
+    );
     const satirlar = await this.repo.puanSatirlari(
       b,
       dalgalar.map((d) => d.id),

@@ -819,8 +819,8 @@
       "custom": "Özel aralık",
       "from": "Başlangıç",
       "to": "Bitiş",
-      "apply": "Uygula",
-      "invalid": "Bitiş tarihi başlangıçtan önce olamaz."
+      "invalid": "Bitiş tarihi başlangıçtan önce olamaz.",
+      "tooLong": "En fazla 3 yıllık aralık seçilebilir."
     },
     "kpi": {
       "label": "Özet",
@@ -864,8 +864,8 @@
       "compareRate": "%{rate} katılım ({completed}/{sent})",
       "compareScore": "{score} / 5",
       "compareLow": "Puan için cevap az",
-      "compareEmpty": "Karşılaştırma için en az bir gönderim gerekir.",
-      "compareNote": "Elle yapılan son 6 gönderim. Puan, ölçek sorularının 1–5 ortalamasıdır; cevap sayısı rapor eşiğinin altındaysa gösterilmez. Otomatik gönderimler \"Zaman içinde\" görünümünde."
+      "compareEmpty": "Bu dönemde elle yapılmış gönderim yok.",
+      "compareNote": "Seçilen dönemde elle yapılan son 6 gönderim. Puan, ölçek sorularının 1–5 ortalamasıdır; cevap sayısı rapor eşiğinin altındaysa gösterilmez. Otomatik gönderimler \"Zaman içinde\" görünümünde."
     },
     "active": {
       "title": "Aktif anketlerim",

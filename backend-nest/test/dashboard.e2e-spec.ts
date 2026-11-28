@@ -430,6 +430,11 @@ describe('Genel Bakış (4.10)', () => {
     const z = await govde(IZLEYICI, 'compare');
     expect(z).toHaveLength(1);
     expect(z[0]).toMatchObject({ sent: 4, completed: 2, score: null });
+    // Dönem uygulanır: gönderim olmayan eski bir aralıkta liste boş
+    expect(
+      await govde(SAHIP, 'compare?period=custom&from=2020-01-01&to=2020-01-31'),
+    ).toEqual([]);
+    expect(await govde(SAHIP, 'compare?period=30d')).toHaveLength(2);
   });
 
   it('kapsamı A olan izleyici: yalnız A davetleri; S2 yok', async () => {

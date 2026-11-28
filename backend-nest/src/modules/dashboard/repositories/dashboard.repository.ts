@@ -74,12 +74,14 @@ export class DashboardRepository {
   }
 
   /**
-   * Gönderim karşılaştırması (24 Kasım, A4): elle yapılmış son `limit` gönderim, eskiden yeniye.
+   * Gönderim karşılaştırması (24 Kasım, A4): [from, to] içinde elle yapılmış son `limit` gönderim, eskiden yeniye.
    * Sayılar dalgalar() ile aynı kapsamla; görünür cevap = raporda sayılan (release_no dolu).
    */
   async karsilastirma(
     b: Bakan,
     limit: number,
+    from: Date,
+    to: Date,
   ): Promise<
     (DalgaSayisi & { privacy: string; minGroup: number; visible: number })[]
   > {
@@ -103,6 +105,7 @@ export class DashboardRepository {
           ) c
          WHERE x.tenant_id = ${b.tenantId}::bigint AND NOT x.is_test AND x.state NOT IN ${BASLAMIS}
            AND x.automation_rule_id IS NULL
+           AND x.opens_at >= ${from} AND x.opens_at <= ${to}
            AND (${sahip(b, sql`x.survey_id`)} OR c.sent > 0)
          ORDER BY x.opens_at DESC, x.id DESC
          LIMIT ${limit}
