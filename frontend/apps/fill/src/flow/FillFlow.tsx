@@ -141,10 +141,17 @@ export function FillFlow({ token, backend, onAnswersChange }: Props) {
     load();
   }, [load]);
 
-  /* ---------- 2) Başla: tek cihaz kilidini al ---------- */
+  /* ---------- 2) Başla: linki bu cihaza bağla, sonra tek cihaz kilidini al ---------- */
+  // Bağ GET'te değil burada kurulur: e-posta tarayıcıları linki kişiden önce açsa da bağlayamaz
   async function start() {
     setStarting(true);
     try {
+      const acik = await api.open();
+      if (acik.status !== 'ok') {
+        setStatus(acik.status as StatusKind);
+        setPhase('status');
+        return;
+      }
       const { leaseId } = await api.acquireLease();
       leaseRef.current = leaseId;
       setPhase('questions');

@@ -5,6 +5,11 @@
 //   1. biçim → 2. token taze mi / harcanmış mı → 3. davetin durumu (bitti, başlamadı …)
 //   4. durum "ok" ise cihaz kararı: bağla / devam / başka cihazda → 5. anket görünümü
 // Durum "ok" değilse cihaz bağlanmaz (bitmiş ankete cihaz bağlamanın anlamı yok).
+//
+// Bağlama GET'te DEĞİL, POST /f/:token/open'da (28 Kasım): e-posta güvenlik tarayıcıları linki
+// kişiden önce açıp (JS çalıştırarak) cihaz bağını kendine alıyordu, asıl kişi ankete giremiyordu.
+// GET taze linkte anketi gösterir ama linki harcamaz, çerez vermez, "açıldı" saymaz; bağ
+// karşılama ekranındaki "Başla" ile kurulur.
 import { Injectable } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { tokenHash } from '../../messaging/lib/invite-link.js';
@@ -66,6 +71,7 @@ export class FillService {
     hamCerez: unknown,
     ip: string | null = null,
     deneme = 0,
+    bagla = false,
   ): Promise<CozumSonucu> {
     if (!TOKEN_BICIMI.test(token)) return { body: { status: 'invalid' } };
     const ozet = tokenHash(token);
@@ -83,6 +89,7 @@ export class FillService {
       hamCerez,
       ip,
       deneme,
+      bagla,
     );
     return {
       ...sonuc,
@@ -104,6 +111,7 @@ export class FillService {
     hamCerez: unknown,
     ip: string | null,
     deneme: number,
+    bagla: boolean,
   ): Promise<CozumSonucu> {
     const durum = linkDurumu(
       {
@@ -142,6 +150,8 @@ export class FillService {
         await this.repo.touchSession(karar.oturumId);
         break;
       case 'bagla': {
+        // Yalnız bakış (GET): bağ kurulmaz, link harcanmaz (e-posta tarayıcısı kişinin yerine geçmesin)
+        if (!bagla) return { body: await this.acik(davet) };
         // Cihazda çerez varsa (başka anketten) aynısı kullanılır: tek cihaz = tek gizli değer.
         const gizli = cerez ?? randomBytes(32).toString('base64url');
         const ok = await this.repo.transaction((trx) =>
@@ -159,7 +169,7 @@ export class FillService {
         // Aynı anda iki açılış: biri kazandı; kaybeden bir kez yeniden çözer (artık harcanmış token).
         if (!ok)
           return deneme === 0
-            ? this.resolve(token, gizli, ip, 1)
+            ? this.resolve(token, gizli, ip, 1, true)
             : { body: { status: 'invalid' } };
         await this.repo.markOpened(davet.invitation_id);
         // Link bu cihaza ilk kez bağlandı (aynı cihazdan yeniden açılış loga yazılmaz)
@@ -172,6 +182,11 @@ export class FillService {
     }
     await this.repo.markOpened(davet.invitation_id);
     return { body: await this.acik(davet) };
+  }
+
+  /** "Başla": linki bu cihaza bağlar (ilk kez) ya da aynı cihazda devam eder. Yanıt GET ile aynı. */
+  open(token: string, hamCerez: unknown, ip: string | null = null): Promise<CozumSonucu> {
+    return this.resolve(token, hamCerez, ip, 0, true);
   }
 
   /** Açık anket + varsa yarım cevap (kaldığı yerden devam). */

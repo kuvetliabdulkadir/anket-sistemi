@@ -231,7 +231,12 @@ async function davet(
   return { id, token: t.token, dalga };
 }
 
+/** "Başla" (POST open): bağlama burada; GET yalnız bakar (28 Kasım). */
 const ac = (token: string, cerez?: string) => {
+  const r = sunucu.post(`/api/f/${token}/open`);
+  return cerez ? r.set('Cookie', cerez) : r;
+};
+const bak = (token: string, cerez?: string) => {
   const r = sunucu.get(`/api/f/${token}`);
   return cerez ? r.set('Cookie', cerez) : r;
 };
@@ -317,6 +322,26 @@ describe('ilk açılış ve aynı cihaz', () => {
         [tenantId],
       );
     }
+  });
+
+  it('GET taze linki bağlamaz (e-posta tarayıcısı): anket gelir, çerez yok, link harcanmaz, açıldı sayılmaz', async () => {
+    const d = await davet();
+    for (let i = 0; i < 3; i++) {
+      const r = await bak(d.token).expect(200);
+      expect(r.body.status).toBe('ok');
+      expect(r.body.survey).toBeTruthy();
+      expect(cihazCerezi(r)).toBeNull();
+    }
+    const satir = await pool.query(
+      `SELECT progress_state::text AS p, opened_at FROM dist.invitations WHERE id=$1`,
+      [d.id],
+    );
+    expect(satir.rows[0].opened_at).toBeNull();
+    // Kişi "Başla"ya basınca bağ kurulur; sonra GET aynı cihazda devam eder, başka cihazda kilitli
+    const cerez = cihazCerezi(await ac(d.token).expect(200))!;
+    expect(cerez).toBeTruthy();
+    expect((await bak(d.token, cerez).expect(200)).body.status).toBe('ok');
+    expect((await bak(d.token).expect(200)).body.status).toBe('locked_elsewhere');
   });
 
   it('aynı cihaz aynı linki yeniden açar: anket gelir, yeni çerez verilmez', async () => {

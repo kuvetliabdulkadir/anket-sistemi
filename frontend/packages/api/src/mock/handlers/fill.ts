@@ -72,6 +72,12 @@ export const fillHandlers = [
     return HttpResponse.json(resolve(token));
   }),
 
+  // "Başla": bağlama (gerçek sunucuda GET bağlamaz)
+  http.post('/api/f/:token/open', async ({ params }) => {
+    await delay(150);
+    return HttpResponse.json(resolve(String(params.token)));
+  }),
+
   // Tek cihaz kilidi
   http.post('/api/f/:token/lease', async () => {
     await delay(150);

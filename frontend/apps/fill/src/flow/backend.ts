@@ -4,6 +4,8 @@ import { fillApi, type Answers, type FillResolveResponse, type FillSurvey, type 
 
 export interface FillBackend {
   resolve: () => Promise<FillResolveResponse>;
+  /** "Başla": linki bu cihaza bağlar (ilk kez) ya da aynı cihazda devam eder */
+  open: () => Promise<FillResolveResponse>;
   acquireLease: () => Promise<{ leaseId: string }>;
   heartbeat: (leaseId: string) => Promise<void>;
   saveDraft: (draft: { answers: Answers; other: OtherTexts; position: number }) => Promise<void>;
@@ -14,6 +16,7 @@ export interface FillBackend {
 export function httpBackend(token: string): FillBackend {
   return {
     resolve: () => fillApi.resolve(token),
+    open: () => fillApi.open(token),
     acquireLease: () => fillApi.acquireLease(token),
     heartbeat: (leaseId) => fillApi.heartbeat(token, leaseId),
     saveDraft: (draft) => fillApi.saveDraft(token, draft),
@@ -26,6 +29,7 @@ export function previewBackend(survey: FillSurvey): FillBackend {
   const ok = () => Promise.resolve();
   return {
     resolve: () => Promise.resolve({ status: 'ok', survey }),
+    open: () => Promise.resolve({ status: 'ok', survey }),
     acquireLease: () => Promise.resolve({ leaseId: 'preview' }),
     heartbeat: ok,
     saveDraft: ok,

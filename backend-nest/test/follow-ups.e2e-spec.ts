@@ -318,7 +318,7 @@ async function totpliGiris(): Promise<string> {
 /** Müşteri anketi açar (izin sorusu var mı) ve cevabı gönderir. */
 async function doldur(ad: string, answers: Record<string, unknown>) {
   const d = davetler[ad]!;
-  const ac = await sunucu.get(`/api/f/${d.token}`).expect(200);
+  const ac = await sunucu.post(`/api/f/${d.token}/open`).expect(200);
   const cihaz = ([] as string[])
     .concat(ac.headers['set-cookie'] ?? [])
     .find((x) => x.startsWith('anket_fill='))!

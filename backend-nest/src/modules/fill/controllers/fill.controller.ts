@@ -88,7 +88,7 @@ export class FillController {
     private readonly takeover: FillTakeoverService,
   ) {}
 
-  /** Linkin durumu ve anketi. İlk açılışta cihaza çerez verilir, link bu cihaza bağlanır. */
+  /** Linkin durumu ve anketi. Taze linkte cihaz BAĞLANMAZ (bkz. open); bağlı cihazda devam eder. */
   @Get(':token')
   async resolve(
     @Param('token') token: string,
@@ -97,6 +97,20 @@ export class FillController {
   ) {
     guvenliBasliklar(res);
     const sonuc = await this.service.resolve(token, cerezi(req), istekIp(req));
+    if (sonuc.yeniCerez) cerezYaz(res, sonuc.yeniCerez);
+    return sonuc.body;
+  }
+
+  /** "Başla": ilk açılışta cihaza çerez verilir, link bu cihaza bağlanır (e-posta tarayıcısı GET'le bağlayamaz). */
+  @Post(':token/open')
+  @HttpCode(HttpStatus.OK)
+  async open(
+    @Param('token') token: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    guvenliBasliklar(res);
+    const sonuc = await this.service.open(token, cerezi(req), istekIp(req));
     if (sonuc.yeniCerez) cerezYaz(res, sonuc.yeniCerez);
     return sonuc.body;
   }

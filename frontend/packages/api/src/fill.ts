@@ -18,6 +18,9 @@ export const fillApi = {
   /** Linkin durumunu ve anketi getirir */
   resolve: (token: string) => apiFetch<FillResolveResponse>(`/f/${token}`),
 
+  /** "Başla": linki bu cihaza bağlar (GET bağlamaz; e-posta tarayıcısı kişinin yerine geçmesin) */
+  open: (token: string) => apiFetch<FillResolveResponse>(`/f/${token}/open`, { method: 'POST' }),
+
   /** "Aynı anda tek cihaz" kilidini alır */
   acquireLease: (token: string) =>
     apiFetch<{ leaseId: string }>(`/f/${token}/lease`, { method: 'POST' }),
