@@ -298,7 +298,7 @@ export class SyncApplyService {
         externalRef: yaz.externalRef,
         // İzin kolonu yoksa ya da boşsa elle eklemenin varsayılanı (SMS açık, WhatsApp kapalı, e-posta açık).
         smsOk: yaz.smsOk ?? true,
-        waOk: yaz.waOk ?? false,
+        waOk: yaz.waOk ?? true, // 28 Kasım: üç izin de varsayılan açık
         emailOk: yaz.emailOk ?? true,
         phone: phoneWrite(this.crypto, yaz.phone!),
       },

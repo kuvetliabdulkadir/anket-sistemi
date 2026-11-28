@@ -14,7 +14,7 @@ import { DuplicateDialog } from './DuplicateDialog';
 import { HistoryList } from './HistoryList';
 import { PersonForm } from './PersonForm';
 
-const EMPTY: PersonBody = { type: 'employee', firstName: '', lastName: '', phone: '', email: '', externalRef: '', unitId: '', smsOk: true, whatsappOk: false, emailOk: true, groupIds: [] };
+const EMPTY: PersonBody = { type: 'employee', firstName: '', lastName: '', phone: '', email: '', externalRef: '', unitId: '', smsOk: true, whatsappOk: true, emailOk: true, groupIds: [] };
 
 const toBody = (p: PersonDetail): PersonBody => ({
   type: p.type, roles: p.roles, firstName: p.firstName, lastName: p.lastName, phone: '', email: p.email ?? '', externalRef: p.externalRef ?? '',
