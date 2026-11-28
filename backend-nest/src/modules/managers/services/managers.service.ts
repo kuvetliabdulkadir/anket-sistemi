@@ -133,6 +133,7 @@ export class ManagersService {
       surveys: await this.devir.counts(user.tenantId, id),
       transfers: await this.devir.history(user.tenantId, id),
       isSelf: row.id === user.userId,
+      totpEnabled: await this.repo.totpEnabled(id),
     };
   }
 

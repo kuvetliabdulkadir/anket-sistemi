@@ -313,6 +313,26 @@ a { text-decoration: none; }
   padding: 6px;
   z-index: 30;
 }
+.popover__warn {
+  margin: 0 0 4px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  border-left: 3px solid var(--warning);
+  color: var(--text);
+}
+/* Kurtarma kodu azaldı: avatarın köşesinde küçük nokta */
+.usermenu__btn { position: relative; }
+.usermenu__dot {
+  position: absolute;
+  top: 0;
+  left: 22px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warning);
+  box-shadow: 0 0 0 2px var(--sidebar);
+}
 .popover__head {
   display: flex;
   flex-direction: column;

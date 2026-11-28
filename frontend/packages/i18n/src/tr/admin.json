@@ -355,6 +355,14 @@
     }
   },
   "mgr": {
+    "totpReset": {
+      "button": "2FA'yı sıfırla",
+      "title": "İki adımlı doğrulama sıfırlansın mı?",
+      "text": "{name} için kayıtlı doğrulama uygulaması ve kurtarma kodları silinir, açık oturumları kapanır. Bir sonraki girişte 2FA'yı yeniden kurar. Telefonunu kaybeden kişi için kullanın; işlem günlüğe yazılır.",
+      "ok": "Sıfırla",
+      "done": "{name} için 2FA sıfırlandı.",
+      "failed": "2FA sıfırlanamadı. Tekrar deneyin."
+    },
     "title": "Yöneticiler ve Yetkiler",
     "tabsLabel": "Yönetici sekmeleri",
     "tab": {

@@ -4,13 +4,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CircleAlert, UserCheck, UserMinus, UserX } from 'lucide-react';
-import { ApiError, managersApi } from '@anket/api';
+import { ArrowLeft, CircleAlert, ShieldOff, UserCheck, UserMinus, UserX } from 'lucide-react';
+import { ApiError, authApi, managersApi } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, EmptyState, ErrorState, Skeleton } from '@anket/ui';
 import { useMe } from '../../auth';
 import { Note } from '../../components/formBits';
 import { PageNote } from '../../components/PageNote';
+import { StepUpDialog } from '../../components/StepUpDialog';
 import { ConfirmDialog } from '../../surveys/list/ActionDialogs';
 import { useToast } from '../../toast';
 import { StatusBadge } from '../list/ManagerTable';
@@ -51,6 +52,21 @@ export function ManagerDetailPage() {
   const [fail, setFail] = useState<string | null>(null);
   const [leave, setLeave] = useState(false);
   const [rejecting, setRejecting] = useState(false);
+  // Süper yönetici başkasının 2FA'sını sıfırlar (telefon kayboldu): onay → gerekirse kod → istek
+  const [sifirla, setSifirla] = useState(false);
+  const [kodSor, setKodSor] = useState(false);
+  const totpReset = useMutation({
+    mutationFn: () => authApi.totpReset(id),
+    onSuccess: () => {
+      setSifirla(false);
+      toast(t('mgr.totpReset.done', { name: d?.name ?? '' }));
+      refreshManagers(qc);
+    },
+    onError: (e) => {
+      if (e instanceof ApiError && e.code === 'STEPUP_REQUIRED') { setSifirla(false); setKodSor(true); }
+      else { setSifirla(false); toast(t('mgr.totpReset.failed')); }
+    },
+  });
   const reject = useMutation({
     mutationFn: () => managersApi.reject(id),
     onSuccess: () => {
@@ -112,6 +128,7 @@ export function ManagerDetailPage() {
           {pending && <Button variant="ghost" icon={UserX} onClick={() => setRejecting(true)}>{t('mgr.pending.reject')}</Button>}
           {d.status === 'active' && !d.isSelf && <Button variant="ghost" icon={UserMinus} onClick={() => actions.askDeactivate(d)}>{t('mgr.row.deactivate')}</Button>}
           {d.status === 'inactive' && <Button variant="secondary" icon={UserCheck} onClick={() => actions.reactivate(d)}>{t('mgr.row.reactivate')}</Button>}
+          {me?.isAdmin && !d.isSelf && d.totpEnabled && <Button variant="ghost" icon={ShieldOff} onClick={() => setSifirla(true)}>{t('mgr.totpReset.button')}</Button>}
         </div>
       </div>
       {pending && <PageNote tone="warn" title={t('mgr.pending.bandTitle')}>{t('mgr.pending.band')}</PageNote>}
@@ -153,6 +170,9 @@ export function ManagerDetailPage() {
       {actions.dialogs}
       <ConfirmDialog open={rejecting} title={t('mgr.pending.rejectTitle')} text={t('mgr.pending.rejectText', { name: d.name })} okLabel={t('mgr.pending.reject')} danger
         busy={reject.isPending} onClose={() => setRejecting(false)} onOk={() => reject.mutate()} />
+      <ConfirmDialog open={sifirla} title={t('mgr.totpReset.title')} text={t('mgr.totpReset.text', { name: d.name })} okLabel={t('mgr.totpReset.ok')} danger
+        busy={totpReset.isPending} onClose={() => setSifirla(false)} onOk={() => totpReset.mutate()} />
+      <StepUpDialog open={kodSor} askReason={false} onClose={() => setKodSor(false)} onDone={() => { setKodSor(false); totpReset.mutate(); }} />
       <ConfirmDialog open={leave} title={t('mgr.leave.title')} text={t('mgr.leave.text')} okLabel={t('mgr.leave.ok')} danger busy={false}
         onClose={() => setLeave(false)} onOk={() => { setLeave(false); f.reset(); navigate('/yoneticiler'); }} />
     </div>

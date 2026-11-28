@@ -85,6 +85,8 @@ export interface ManagerDetail extends ManagerListItem {
   /** Üst yöneticinin sınırları: bunların dışı seçilemez (üst yok/admin ise hepsi serbest) */
   parentLimit: { permissions: Permission[] | null; unitIds: string[] | null; types: string[] | null };
   children: { id: string; name: string; status: ManagerStatus }[];
+  /** 2FA kurulu mu (süper yönetici sıfırlayabilir). Sahte API'de olmayabilir. */
+  totpEnabled?: boolean;
   surveys: { total: number; active: number };
   transfers: { at: string; from: string; to: string; count: number }[];
   isSelf: boolean;

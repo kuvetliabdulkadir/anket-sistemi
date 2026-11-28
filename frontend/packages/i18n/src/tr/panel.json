@@ -2638,6 +2638,15 @@
       "show": "Parolayı göster",
       "hide": "Parolayı gizle"
     },
+    "recovery": {
+      "menu": "Kurtarma kodlarını yenile",
+      "title": "Kurtarma kodlarını yenile",
+      "intro": "Şu an {count} kullanılmamış kodunuz var. Yeni 8 kod üretilir; eski kodların hepsi hemen geçersiz olur. Önce doğrulama kodunuz sorulabilir.",
+      "generate": "Yeni kodları üret",
+      "saved": "Kaydettim, kapat",
+      "failed": "Kodlar üretilemedi. Tekrar deneyin.",
+      "low": "{count, plural, =0 {Kurtarma kodunuz kalmadı.} one {# kurtarma kodunuz kaldı.} other {# kurtarma kodunuz kaldı.}} Yenilemeniz önerilir."
+    },
     "stepup": {
       "title": "Kimliğinizi doğrulayın",
       "text": "Bu bilgiyi açmak için doğrulama kodunuzu yeniden yazmanız gerekiyor. Doğrulama 5 dakika geçerli olur.",

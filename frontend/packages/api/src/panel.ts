@@ -30,6 +30,7 @@ export interface Me {
   mustChangePassword: boolean; // geçici parola: önce parola değiştirilir
   totpRequired: boolean; // hassas izni var ama 2FA kurulu değil: kurulum zorunlu
   needsTotp: boolean; // giriş yarım: kod bekleniyor
+  recoveryCodesLeft?: number | null; // kalan kurtarma kodu; 2FA yoksa null (azalınca menü uyarır)
 }
 
 export interface Notification {
@@ -94,6 +95,13 @@ export const authApi = {
    * doğrulamadan sonra bu çağrı yeniden yapılır.
    */
   totpRemove: () => apiFetch<void>('/auth/totp', { method: 'DELETE' }),
+
+  /** Kurtarma kodlarını yeniler (eskiler geçersiz). Son 5 dk'da kod yoksa 403 STEPUP_REQUIRED. */
+  totpRecoveryCodes: () =>
+    apiFetch<{ recoveryCodes: string[] }>('/auth/totp/recovery-codes', { method: 'POST' }),
+
+  /** Süper yönetici: başka bir yöneticinin 2FA'sını sıfırlar (telefon kayboldu). 403 STEPUP_REQUIRED olabilir. */
+  totpReset: (userId: string) => apiFetch<void>(`/users/${userId}/totp/reset`, { method: 'POST' }),
 
   /** Hassas işlem öncesi yeniden doğrulama; gerekçe denetim kaydına yazılır. */
   stepUp: (code: string, reason?: string) =>

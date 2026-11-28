@@ -8,6 +8,7 @@ import { authApi, type Me } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { BrandLogo, useThemePref, type ThemePref } from '@anket/ui';
 import { findMenuItem } from '../menu';
+import { RecoveryCodesDialog } from '../auth/RecoveryCodesDialog';
 import { NotificationsDrawer, useNotifications } from './NotificationsDrawer';
 
 interface Props {
@@ -72,6 +73,10 @@ function UserMenu({ me, open, setOpen }: { me: Me; open: boolean; setOpen: (v: b
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const initials = me.name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+  const [kodlar, setKodlar] = useState(false);
+  // 2 ya da daha az kurtarma kodu kaldıysa menü uyarır
+  const kalan = me.recoveryCodesLeft ?? null;
+  const az = me.totpEnabled && kalan !== null && kalan <= 2;
 
   // Dışarı tıklayınca kapat
   useEffect(() => {
@@ -83,8 +88,10 @@ function UserMenu({ me, open, setOpen }: { me: Me; open: boolean; setOpen: (v: b
 
   return (
     <div className="usermenu" ref={ref}>
+      <RecoveryCodesDialog open={kodlar} left={kalan} onClose={() => setKodlar(false)} />
       <button type="button" className="usermenu__btn" aria-label={t('topbar.userMenu')} aria-expanded={open} onClick={() => setOpen(!open)}>
         <span className="avatar">{initials}</span>
+        {az && <span className="usermenu__dot" aria-hidden="true" />}
         <ChevronDown size={16} />
       </button>
       {open && (
@@ -93,7 +100,11 @@ function UserMenu({ me, open, setOpen }: { me: Me; open: boolean; setOpen: (v: b
             <strong>{me.name}</strong>
             {me.packageName && <span className="muted">{me.packageName}</span>}
           </div>
+          {az && <p className="popover__warn small">{t('auth.recovery.low', { count: kalan })}</p>}
           <button type="button" role="menuitem" className="popover__item" onClick={() => { setOpen(false); navigate('/etkinligim'); }}>{t('topbar.myActivity')}</button>
+          {me.totpEnabled && (
+            <button type="button" role="menuitem" className="popover__item" onClick={() => { setOpen(false); setKodlar(true); }}>{t('auth.recovery.menu')}</button>
+          )}
           <button
             type="button"
             role="menuitem"

@@ -87,5 +87,7 @@ export interface ManagerDetail extends ManagerListItem {
   surveys: { total: number; active: number };
   /** Anket devri Faz 2'de: şimdilik boş. */
   transfers: { at: string; from: string; to: string; count: number }[];
+  /** 2FA kurulu mu: süper yönetici sıfırlayabilsin (telefon kayboldu). */
+  totpEnabled: boolean;
   isSelf: boolean;
 }

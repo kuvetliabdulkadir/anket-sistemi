@@ -214,6 +214,17 @@ export class ManagersRepository {
     return rows;
   }
 
+  /** Onaylı 2FA kurulumu var mı. */
+  async totpEnabled(userId: string): Promise<boolean> {
+    const r = await this.db
+      .selectFrom('iam.user_totp')
+      .select('user_id')
+      .where('user_id', '=', userId)
+      .where('confirmed_at', 'is not', null)
+      .executeTakeFirst();
+    return !!r;
+  }
+
   /** Altındaki yöneticiler (hiyerarşi görünümü ve "üst yönetici silinemez" kuralı için). */
   async children(tenantId: string, userId: string): Promise<ManagerRow[]> {
     return this.list(tenantId, { parentId: userId, status: 'all' });
