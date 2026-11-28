@@ -83,17 +83,37 @@ export class TakeoverRepository {
     return rows[0] ?? null;
   }
 
-  /** Yanlış deneme: sayaç artar; hak bitince kod ölür. Kalan hakkı döner. */
-  async wrongAttempt(invitationId: string, hak: number): Promise<number> {
-    const { rows } = await sql<{ attempts: number }>`
-      UPDATE dist.takeover_codes
-         SET attempts = least(attempts + 1, ${hak}),
-             code_hash = CASE WHEN attempts + 1 >= ${hak} THEN NULL ELSE code_hash END,
-             expires_at = CASE WHEN attempts + 1 >= ${hak} THEN NULL ELSE expires_at END
-       WHERE invitation_id = ${invitationId}::bigint
-       RETURNING attempts
+  /**
+   * Deneme hakkı ayırır: karşılaştırmadan ÖNCE sayaç tek UPDATE ile artar. Aynı anda gelen
+   * istekler satır kilidinde sıraya girer; hak bitince satır dönmez (karşılaştırma yapılmaz).
+   * Önceden sayaç yanlış denemeden SONRA artıyordu: eşzamanlı istekler 5 hakkı aşabiliyordu.
+   */
+  async reserveAttempt(
+    invitationId: string,
+    hak: number,
+  ): Promise<{ code_hash: Buffer; attempts: number } | null> {
+    const { rows } = await sql<{ code_hash: Buffer; attempts: number }>`
+      UPDATE dist.takeover_codes SET attempts = attempts + 1
+       WHERE invitation_id = ${invitationId}::bigint AND code_hash IS NOT NULL
+         AND expires_at > now() AND attempts < ${hak}
+       RETURNING code_hash, attempts
     `.execute(this.db);
-    return Math.max(0, hak - (rows[0]?.attempts ?? hak));
+    return rows[0] ?? null;
+  }
+
+  /** Yanlış deneme sonrası: hak bittiyse kod ölür. Kalan hakkı döner. */
+  async wrongAttempt(
+    invitationId: string,
+    attempts: number,
+    hak: number,
+  ): Promise<number> {
+    if (attempts >= hak) {
+      await sql`
+        UPDATE dist.takeover_codes SET code_hash = NULL, expires_at = NULL
+         WHERE invitation_id = ${invitationId}::bigint AND attempts >= ${hak}
+      `.execute(this.db);
+    }
+    return Math.max(0, hak - attempts);
   }
 
   /**

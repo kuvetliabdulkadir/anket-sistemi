@@ -129,20 +129,23 @@ export class FillTakeoverService {
   ): Promise<{ leaseId: string; yeniCerez?: string }> {
     const c = await this.basaCihaz(token, cerez);
     const id = c.davet.invitation_id;
-    const satir = await this.repo.getCode(id);
-    if (!satir?.code_hash) {
-      throw satir && satir.attempts >= KOD.denemeHakki
+    // Hak karşılaştırmadan önce ayrılır (eşzamanlı istekler 5 hakkı aşamasın)
+    const satir = await this.repo.reserveAttempt(id, KOD.denemeHakki);
+    if (!satir) {
+      const durum = await this.repo.getCode(id);
+      throw durum && durum.attempts >= KOD.denemeHakki
         ? hata(HttpStatus.UNPROCESSABLE_ENTITY, 'TAKEOVER_LOCKED')
         : hata(HttpStatus.UNPROCESSABLE_ENTITY, 'TAKEOVER_CODE_EXPIRED');
-    }
-    if (!satir.expires_at || satir.expires_at <= new Date()) {
-      throw hata(HttpStatus.UNPROCESSABLE_ENTITY, 'TAKEOVER_CODE_EXPIRED');
     }
     if (
       !/^\d{6}$/.test(kod) ||
       !kodEsit(satir.code_hash, kodOzeti(this.kodAnahtari(), id, kod))
     ) {
-      const kalan = await this.repo.wrongAttempt(id, KOD.denemeHakki);
+      const kalan = await this.repo.wrongAttempt(
+        id,
+        satir.attempts,
+        KOD.denemeHakki,
+      );
       await this.denetim.yaz(c.davet, 'fill.takeoverFailed', ip, {
         result: 'denied',
         remaining: kalan,

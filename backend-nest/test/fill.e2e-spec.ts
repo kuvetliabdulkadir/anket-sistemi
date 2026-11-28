@@ -1001,6 +1001,28 @@ describe('başka cihazda devam — devralma (3.10a, K16)', () => {
     );
   });
 
+  it('aynı anda gönderilen denemeler 5 hakkı aşamaz (hak karşılaştırmadan önce ayrılır)', async () => {
+    const d = await telefonluDavet();
+    await ac(d.token).expect(200);
+    await istek(d.token).expect(204);
+    const kod = sonKod();
+    const yanlis = kod === '000000' ? '111111' : '000000';
+    const yanitlar = await Promise.all(
+      Array.from({ length: 12 }, () => dogrula(d.token, yanlis)),
+    );
+    expect(yanitlar.every((r) => r.status === 422)).toBe(true);
+    // Karşılaştırma yapılan her deneme loga düşer: tam 5 tane
+    const log = await pool.query(
+      `SELECT count(*)::int AS n FROM audit.log WHERE tenant_id=$1 AND action = 'fill.takeoverFailed'
+          AND subject_id IN ($2, $3)`,
+      [tenantId, d.id, d.dalga],
+    );
+    expect(log.rows[0].n).toBe(5);
+    expect((await dogrula(d.token, kod).expect(422)).body.code).toBe(
+      'TAKEOVER_LOCKED',
+    );
+  });
+
   it('süresi geçen kod geçmez', async () => {
     const d = await telefonluDavet();
     await ac(d.token).expect(200);
