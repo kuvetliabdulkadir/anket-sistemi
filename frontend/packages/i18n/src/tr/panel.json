@@ -2305,7 +2305,8 @@
         "invalid": "Alanlardan biri geçersiz ya da çok uzun. Ad, açıklama, koşul ve üye sayısını gözden geçirin.",
         "notStatic": "Dinamik grupta üye listesi elle değiştirilemez; üyeler kurala göre hesaplanır.",
         "save": "Kaydedilemedi. Tekrar deneyin.",
-        "version": "Bu grubu bu arada başka biri değiştirdi. Çekmeceyi kapatıp yeniden açın."
+        "version": "Bu grubu bu arada başka biri değiştirdi. Çekmeceyi kapatıp yeniden açın.",
+        "outOfScope": "Grupta kapsamınız dışındaki kişiler var; grubun adı, kuralı ve durumu değiştirilemez."
       },
       "toast": {
         "created": "Grup oluşturuldu.",
@@ -2350,7 +2351,7 @@
         "remove": "Çıkar: {name}",
         "selected": "{count, plural, one {# üye} other {# üye}} seçili"
       },
-      "readOnly": "Bu grubu düzenleme yetkiniz yok; yalnız görüntülüyorsunuz."
+      "readOnly": "Bu grubu düzenleyemezsiniz: yetkiniz yok ya da grupta kapsamınız dışındaki kişiler var. Yalnız görüntülüyorsunuz."
     },
     "reveal": {
       "title": "Telefonu göster",

@@ -12,6 +12,9 @@
 //     üyeler olduğu gibi korunur. Yoksa dar kapsamlı bir yönetici grubu kaydettiğinde
 //     görmediği üyeleri farkında olmadan atardı.
 //   - Üye olarak yalnız kapsam içindeki AKTİF kişiler kabul edilir; diğerleri atlanır.
+//   - Grubun KENDİSİNİ (ad, kural, aktif/pasif) yalnız tüm etkin üyelerini gören değiştirir.
+//     Grup kurumun ortak kaydı: dar kapsamlı yönetici başkalarının kullandığı grubu
+//     yeniden adlandırıp kapatamasın. Kendi kapsamındaki üyeleri ekleyip çıkarmak serbest.
 //   - Ad çakışması Türkçe harf duyarsız ve pasif gruplar dahil kontrol edilir
 //     (tablodaki UNIQUE (tenant_id, name) kısıtı da bunu bekliyor).
 import { HttpStatus, Injectable } from '@nestjs/common';
@@ -88,6 +91,8 @@ const groupErrors = {
   passive: () => new ApiError(HttpStatus.CONFLICT, 'GROUP_PASSIVE'),
   /** Kaydı bu arada başkası değiştirmiş: ekran yeniden yükleyip farkı gösterir. */
   version: () => new ApiError(HttpStatus.CONFLICT, 'GROUP_VERSION'),
+  /** Grubun kapsam dışı üyeleri var: grubun kendisi değiştirilemez. */
+  outOfScope: () => new ApiError(HttpStatus.FORBIDDEN, 'GROUP_OUT_OF_SCOPE'),
   /** Okuma izni yok; guard'ın yazma uçlarında verdiği hatanın aynısı. */
   forbidden: () =>
     new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN', { permission: MANAGE }),
@@ -176,7 +181,9 @@ export class GroupsService {
       memberRows: uyeler.map((u) => this.member(u)),
       // Gönderim modülü yazılana kadar boş (onaylandı); bkz. groups.types.ts.
       usedIn: [],
-      canEdit: yetki.permissions.includes(MANAGE),
+      canEdit:
+        yetki.permissions.includes(MANAGE) &&
+        (yetki.scope.unlimited || sayi.outOfScope === 0),
       // xmin bigint olarak geliyor (sürücü metin veriyor); sözleşme sayı istiyor.
       version: Number(g.version),
     };
@@ -272,6 +279,7 @@ export class GroupsService {
     const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
     const g = await this.repo.findById(user.tenantId, id);
     if (!g) throw groupErrors.notFound();
+    await this.tamaminiGoruyor(user.tenantId, g, yetki.scope);
 
     const ad = squash(dto.name);
     if (!ad) throw groupErrors.validation({ name: 'required' });
@@ -439,6 +447,8 @@ export class GroupsService {
     if (!g) throw groupErrors.notFound();
     // Zaten istenen durumdaysa sessizce başarı: ekranın iki kez tıklanması hata değil.
     if ((g.status === 'active') === aktif) return;
+    const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
+    await this.tamaminiGoruyor(user.tenantId, g, yetki.scope);
 
     await this.repo.transaction(async (trx) => {
       await this.repo.setStatus(trx, user.tenantId, g.id, aktif);
@@ -562,6 +572,19 @@ export class GroupsService {
   }
 
   /** jsonb kolonundaki kuralı diziye çevirir: {"all": [...]}. */
+  /** Grubun kendisini değiştirme şartı: kapsam dışı etkin üye yok (detaydaki canEdit ile aynı). */
+  private async tamaminiGoruyor(
+    tenantId: string,
+    g: GroupRow,
+    scope: Scope,
+  ): Promise<void> {
+    if (scope.unlimited) return;
+    const sayi = g.is_dynamic
+      ? await this.repo.ruleCount(tenantId, this.rulesOf(g), scope)
+      : (await this.repo.staticCounts(tenantId, [g.id], scope)).get(g.id);
+    if ((sayi?.outOfScope ?? 0) > 0) throw groupErrors.outOfScope();
+  }
+
   private rulesOf(g: GroupRow): GroupRule[] {
     return rulesOf(g);
   }

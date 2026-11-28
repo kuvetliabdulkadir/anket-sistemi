@@ -59,6 +59,7 @@ export function GroupDrawer({ id, open, onClose }: { id: string | null; open: bo
         : code === 'VALIDATION_FAILED' ? 'err.invalid' // Nest DTO sınırları (ad 100, açıklama 500, 10 koşul, 5000 üye)
         : code === 'GROUP_NOT_STATIC' ? 'err.notStatic'
         : code === 'GROUP_VERSION' ? 'err.version'
+        : code === 'GROUP_OUT_OF_SCOPE' ? 'err.outOfScope'
         : code === 'VALIDATION' ? (rules.startsWith('invalid') ? 'err.rulesInvalid' : 'err.required')
         : 'err.save';
       setErr(f(key));
