@@ -50,6 +50,14 @@ export class NotificationsRepository {
     return rows;
   }
 
+  /** Yalnız kişinin kendi bildirimi; zaten okunduysa dokunmaz. */
+  async okundu(userId: string, id: string): Promise<void> {
+    await sql`
+      UPDATE sys.notifications SET read_at = now()
+       WHERE id = ${id}::bigint AND user_id = ${userId}::bigint AND read_at IS NULL
+    `.execute(this.db);
+  }
+
   async hepsiOkundu(userId: string): Promise<void> {
     await sql`
       UPDATE sys.notifications SET read_at = now()

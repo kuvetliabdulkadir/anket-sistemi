@@ -142,5 +142,7 @@ export interface InviteResult {
 
 export const notificationsApi = {
   list: () => apiFetch<Notification[]>('/notifications'),
+  /** Tıklanan bildirim okundu */
+  markRead: (id: string) => apiFetch<void>(`/notifications/${encodeURIComponent(id)}/read`, { method: 'POST' }),
   markAllRead: () => apiFetch<void>('/notifications/read-all', { method: 'POST' }),
 };

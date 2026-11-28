@@ -74,6 +74,11 @@ export const panelExtraHandlers = [
     await delay(200);
     return HttpResponse.json(NOTIFS[role]);
   }),
+  http.post('/api/notifications/:id/read', ({ params }) => {
+    const n = NOTIFS[role].find((x) => x.id === params.id);
+    if (n) n.read = true;
+    return new HttpResponse(null, { status: 204 });
+  }),
   http.post('/api/notifications/read-all', () => {
     NOTIFS[role].forEach((n) => { n.read = true; });
     return new HttpResponse(null, { status: 204 });

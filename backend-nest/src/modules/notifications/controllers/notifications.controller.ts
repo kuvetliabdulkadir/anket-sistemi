@@ -1,9 +1,11 @@
-// Zil uçları: kendi bildirimlerin (son 50) ve hepsini okundu say. İzin gerekmez, oturum yeter.
+// Zil uçları: kendi bildirimlerin (son 50), tek bildirimi okundu say (tıklanınca) ve hepsini okundu say.
+// İzin gerekmez, oturum yeter.
 import {
   Controller,
   Get,
   HttpCode,
   HttpStatus,
+  Param,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -22,6 +24,16 @@ export class NotificationsController {
   @Get()
   list(@CurrentUser() user: SessionUser) {
     return this.service.liste(user.userId);
+  }
+
+  /** Tıklanan bildirim okundu (28 Kasım). Başkasının bildirimi ya da bilinmeyen kimlik: sessizce bir şey yapmaz. */
+  @Post(':id/read')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  readOne(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+  ): Promise<void> {
+    return this.service.okundu(user.userId, id);
   }
 
   @Post('read-all')

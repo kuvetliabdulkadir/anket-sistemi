@@ -215,7 +215,13 @@ const zil = async (kim: string) =>
       .get('/api/notifications')
       .set('Cookie', oturum[kim]!)
       .expect(200)
-  ).body as { kind: string; text: string; href?: string; read: boolean }[];
+  ).body as {
+    id: string;
+    kind: string;
+    text: string;
+    href?: string;
+    read: boolean;
+  }[];
 
 const govde = (o: Record<string, unknown> = {}) => ({
   title: 'Mola alanı iyileştirmesi',
@@ -598,6 +604,21 @@ describe('aksiyon bildirimleri (6.4)', () => {
     expect((await zil('yonetici')).map((n) => n.kind)).toEqual([
       'action_assigned',
     ]);
+    // Tek bildirim: başkası okundu yapamaz; sahibi tıklayınca okundu; geçersiz kimlik 204
+    await sunucu
+      .post(`/api/notifications/${z[0]!.id}/read`)
+      .set('Cookie', oturum.yonetici!)
+      .expect(204);
+    expect((await zil('sorumlu'))[0]!.read).toBe(false);
+    await sunucu
+      .post(`/api/notifications/${z[0]!.id}/read`)
+      .set('Cookie', oturum.sorumlu!)
+      .expect(204);
+    expect((await zil('sorumlu'))[0]!.read).toBe(true);
+    await sunucu
+      .post('/api/notifications/abc/read')
+      .set('Cookie', oturum.sorumlu!)
+      .expect(204);
     // Hepsini okundu say
     await sunucu
       .post('/api/notifications/read-all')

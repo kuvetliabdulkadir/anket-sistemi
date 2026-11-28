@@ -33,6 +33,11 @@ export class NotificationsService {
     }));
   }
 
+  async okundu(userId: string, id: string): Promise<void> {
+    if (!/^\d{1,18}$/.test(id)) return; // bigint'e çevrilemeyen kimlik 500 vermesin
+    await this.repo.okundu(userId, id);
+  }
+
   hepsiOkundu(userId: string): Promise<void> {
     return this.repo.hepsiOkundu(userId);
   }

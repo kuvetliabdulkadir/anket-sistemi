@@ -1,9 +1,10 @@
 // Bildirim çekmecesi (zil): sağdan açılır. Anonim ankette kişi bazlı doldurma bildirimi yoktur.
+// Bildirime tıklanınca o bildirim okundu sayılır (28 Kasım; önceden yalnız "hepsini okundu say" vardı).
 import { useEffect } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, X } from 'lucide-react';
-import { notificationsApi } from '@anket/api';
+import { notificationsApi, type Notification } from '@anket/api';
 import { formatDateTime, useTranslation } from '@anket/i18n';
 import { Button, EmptyState, Skeleton } from '@anket/ui';
 
@@ -16,6 +17,13 @@ export function NotificationsDrawer({ open, onClose }: { open: boolean; onClose:
   const { t } = useTranslation('panel');
   const qc = useQueryClient();
   const { data, isLoading } = useNotifications();
+  // Tıklanınca hemen okundu görünsün (sayaç düşsün), sonra sunucudan tazelensin
+  const markOne = useMutation({
+    mutationFn: notificationsApi.markRead,
+    onMutate: (id: string) =>
+      qc.setQueryData<Notification[]>(['notifications'], (l) => l?.map((n) => (n.id === id ? { ...n, read: true } : n))),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['notifications'] }),
+  });
   const markAll = useMutation({
     mutationFn: notificationsApi.markAllRead,
     onSuccess: () => qc.invalidateQueries({ queryKey: ['notifications'] }),
@@ -48,7 +56,7 @@ export function NotificationsDrawer({ open, onClose }: { open: boolean; onClose:
             <ul className="drawer__list">
               {data.map((n) => (
                 <li key={n.id} className={'notif' + (n.read ? '' : ' is-unread')}>
-                  <Link to={n.href ?? '#'} onClick={onClose} className="notif__link">
+                  <Link to={n.href ?? '#'} onClick={() => { if (!n.read) markOne.mutate(n.id); onClose(); }} className="notif__link">
                     <span>{n.text}</span>
                     <span className="notif__time">{formatDateTime(n.createdAt)}</span>
                   </Link>
