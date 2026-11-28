@@ -88,6 +88,9 @@ export class AuthService {
       // burada KAPATILMAZ, kod doğrulanınca kapatılır: yoksa yalnız parolayı bilen biri
       // asıl kullanıcıyı her denemede oturumdan atabilirdi.
       if (!needsTotp) await this.repo.revokeOtherSessions(trx, kullanici.id, id);
+      // Bekleyen tek oturum (28 Kasım güvenlik): parolayı bilen biri çok sayıda "kod bekliyor"
+      // oturumu toplayıp her birinde 5'er kod deneyemesin. Asıl kullanıcının açık oturumu kalır.
+      else await this.repo.revokeOtherPendingSessions(trx, kullanici.id, id);
       await this.audit.append(trx, {
         tenantId: kullanici.tenant_id,
         actorId: kullanici.id,

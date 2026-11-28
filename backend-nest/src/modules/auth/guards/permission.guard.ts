@@ -18,7 +18,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { ApiError } from '../../../common/http/api-error.js';
 import { isSensitive } from '../../../common/security/permissions.js';
-import { totpZorunluMu } from '../../../common/security/totp-enforce.js';
+import { superTotpZorunluMu, totpZorunluMu } from '../../../common/security/totp-enforce.js';
 import { PermissionsService } from '../services/permissions.service.js';
 import type { RequestWithUser } from './session.guard.js';
 
@@ -57,6 +57,11 @@ export class PermissionGuard implements CanActivate {
     // SessionGuard'ın önce çalışması gerekir; çalışmadıysa bu bir programlama hatasıdır.
     if (!user) throw new Error('PermissionGuard için SessionGuard önce çalışmalı');
     if (superGerekli && !user.isSuperAdmin) throw new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN');
+    // Süper yönetici uçları (ayarlar, kanal sırları, yöneticiler, paketler) 2FA kurmadan açılmaz
+    // (28 Kasım güvenlik): yalnız parolası ele geçen hesapla SMTP/SMS ayarı değiştirilemesin.
+    if (superGerekli && !user.totpConfirmed && superTotpZorunluMu()) {
+      throw new ApiError(HttpStatus.FORBIDDEN, 'TOTP_REQUIRED');
+    }
     if (!gerekli || gerekli.length === 0) return true;
 
     const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);

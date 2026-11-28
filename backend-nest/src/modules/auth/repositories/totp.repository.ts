@@ -28,6 +28,16 @@ export class TotpRepository {
     return rows[0]?.ad ?? null;
   }
 
+  /** Hesap kilidi (parola + yanlış kod sayacı). Kod adımları da buna uyar (28 Kasım güvenlik). */
+  async lockedUntil(userId: string): Promise<Date | null> {
+    const satir = await this.db
+      .selectFrom('iam.users')
+      .select('locked_until')
+      .where('id', '=', userId)
+      .executeTakeFirst();
+    return satir?.locked_until ?? null;
+  }
+
   async get(userId: string): Promise<TotpKayit | null> {
     const satir = await this.db
       .selectFrom('iam.user_totp')

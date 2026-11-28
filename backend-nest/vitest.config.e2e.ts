@@ -15,6 +15,8 @@ export default defineConfig({
       TOTP_ENFORCE: 'true',
       SCHEDULER_ENABLED: 'false',
       SMS_PROVIDER: 'fake',
+      // Süper yönetici uçlarında 2FA şartı: eski hesaplar 2FA'sız kurulu; kural test/superadmin-totp.e2e-spec.ts'te açılarak denenir
+      SUPERADMIN_TOTP_ENFORCE: 'false',
     },
   },
 });

@@ -66,8 +66,14 @@ describe('izin guard', () => {
 
   it('@RequireSuperAdmin: süper yönetici geçer', async () => {
     const guard = new PermissionGuard(perms([]), reflector(undefined, true));
-    const { ctx: c } = ctx(kullanici({ isSuperAdmin: true }));
+    const { ctx: c } = ctx(kullanici({ isSuperAdmin: true, totpConfirmed: true }));
     await expect(guard.canActivate(c)).resolves.toBe(true);
+  });
+
+  it('@RequireSuperAdmin: 2FA kurmamış süper yönetici TOTP_REQUIRED alır', async () => {
+    const guard = new PermissionGuard(perms([]), reflector(undefined, true));
+    const { ctx: c } = ctx(kullanici({ isSuperAdmin: true, totpConfirmed: false }));
+    await expect(guard.canActivate(c)).rejects.toThrow();
   });
 
   it('izni olan kullanıcı geçer', async () => {

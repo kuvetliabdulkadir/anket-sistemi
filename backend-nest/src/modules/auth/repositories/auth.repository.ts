@@ -232,6 +232,18 @@ export class AuthRepository {
   }
 
   /** Kullanıcının diğer bütün oturumlarını kapatır (parola değişiminde). */
+  /** Kullanıcının diğer "kod bekliyor" oturumlarını kapatır; tamamlanmış oturuma dokunmaz. */
+  async revokeOtherPendingSessions(trx: Kysely<DB>, userId: string, haricSessionId: string): Promise<void> {
+    await trx
+      .updateTable('iam.sessions')
+      .set({ revoked_at: new Date() })
+      .where('user_id', '=', userId)
+      .where('id', '!=', haricSessionId)
+      .where('totp_pending', '=', true)
+      .where('revoked_at', 'is', null)
+      .execute();
+  }
+
   async revokeOtherSessions(trx: Kysely<DB>, userId: string, haricSessionId: string): Promise<void> {
     await trx
       .updateTable('iam.sessions')

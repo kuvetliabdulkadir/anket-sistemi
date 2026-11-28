@@ -17,6 +17,7 @@ import type { Request } from 'express';
 import { ApiError } from '../../../common/http/api-error.js';
 import { LoginRateLimitGuard } from '../../../common/http/rate-limit.guard.js';
 import { istekIp } from '../../../common/http/request-ip.js';
+import { superTotpZorunluMu } from '../../../common/security/totp-enforce.js';
 import type { SessionUser } from '../repositories/auth.repository.js';
 import { CurrentUser } from '../guards/current-user.decorator.js';
 import { ForgotPasswordDto, InviteUserDto, SetPasswordDto } from '../dto/password-token.dto.js';
@@ -85,6 +86,7 @@ export class PasswordTokenController {
     // Kullanıcı yönetimi şimdilik yalnız süper adminde (Yöneticiler ekranı gelince
     // managers.* izinleriyle değişecek).
     if (!user.isSuperAdmin) throw new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN');
+    if (!user.totpConfirmed && superTotpZorunluMu()) throw new ApiError(HttpStatus.FORBIDDEN, 'TOTP_REQUIRED');
 
     const sonuc = await this.service.inviteNewUser(
       user.tenantId,
@@ -106,6 +108,7 @@ export class PasswordTokenController {
     @Req() req: Request,
   ): Promise<{ userId: string; link: string; expiresAt: string }> {
     if (!user.isSuperAdmin) throw new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN');
+    if (!user.totpConfirmed && superTotpZorunluMu()) throw new ApiError(HttpStatus.FORBIDDEN, 'TOTP_REQUIRED');
 
     const sonuc = await this.service.reinvite(id, user.tenantId, user.userId, istekIp(req));
     return { userId: sonuc.userId, link: sonuc.link, expiresAt: sonuc.expiresAt.toISOString() };

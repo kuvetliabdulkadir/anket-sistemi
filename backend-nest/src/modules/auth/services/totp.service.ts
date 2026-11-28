@@ -9,7 +9,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AuditService } from '../../../audit/audit.service.js';
-import { ApiError } from '../../../common/http/api-error.js';
+import { ApiError, errors } from '../../../common/http/api-error.js';
 import { decrypt, encrypt, loadKey } from '../../../common/security/crypto.js';
 import { SENSITIVE_CODES } from '../../../common/security/permissions.js';
 import { HATALI_DENEME_SINIRI, KILIT_DAKIKA } from './auth.service.js';
@@ -168,6 +168,7 @@ export class TotpService {
     kod: string,
     ip: string | null,
   ): Promise<{ usedRecoveryCode: boolean; remainingRecoveryCodes: number }> {
+    await this.kilitliyseDur(userId);
     const kayit = await this.repo.get(userId);
     if (!kayit?.confirmedAt) throw new ApiError(HttpStatus.BAD_REQUEST, 'TOTP_NOT_ENABLED');
 
@@ -208,6 +209,15 @@ export class TotpService {
 
     await this.yanlisKod(userId, tenantId, sessionId, 'auth.totp_failed', ip);
     throw new ApiError(HttpStatus.UNAUTHORIZED, 'TOTP_INVALID');
+  }
+
+  /**
+   * Hesap kilitliyken kod denenmez (28 Kasım güvenlik). Önceden kilit yalnız parola adımında
+   * bakılıyordu: kilitten önce açılmış "kod bekliyor" oturumlarıyla kod denemesi sürebiliyordu.
+   */
+  private async kilitliyseDur(userId: string): Promise<void> {
+    const kilit = await this.repo.lockedUntil(userId);
+    if (kilit && kilit > new Date()) throw errors.accountLocked(kilit);
   }
 
   /**
@@ -295,6 +305,7 @@ export class TotpService {
     ip: string | null,
     gerekce?: string,
   ): Promise<void> {
+    await this.kilitliyseDur(userId);
     const kayit = await this.repo.get(userId);
     if (!kayit?.confirmedAt) throw new ApiError(HttpStatus.BAD_REQUEST, 'TOTP_NOT_ENABLED');
 
