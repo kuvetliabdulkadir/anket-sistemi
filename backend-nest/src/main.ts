@@ -6,6 +6,7 @@ import { ValidationPipe, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
+import { json } from 'express';
 import { AppModule } from './app.module.js';
 import { ApiExceptionFilter } from './common/http/api-exception.filter.js';
 import { izinliKokenler, kokenDenetimi } from './common/http/origin-check.js';
@@ -26,10 +27,12 @@ async function bootstrap() {
   // SameSite=Lax aynı ana alan adının alt alanlarını ayırmaz; bkz. common/http/origin-check.ts.
   app.use(kokenDenetimi(izinliKokenler((k) => cfg.get<string>(k))));
 
-  // Gövde sınırı. Express varsayılanı 100 KB: ~500 satırı aşan Excel önizlemesi 413 alıyordu
-  // (18 Kasım'da 600 satırla doğrulandı). Panel en çok 10 MB / 20.000 satırlık dosya kabul
-  // ediyor (sheetReader.ts MAX_BYTES); satırlar JSON'a çevrilince bu sınırın altında kalır.
-  app.useBodyParser('json', { limit: '10mb' });
+  // Gövde sınırı. Excel içe aktarma uçları 10 MB (panel en çok 10 MB / 20.000 satır kabul
+  // ediyor, sheetReader.ts MAX_BYTES; 100 KB'ta ~500 satırı aşan önizleme 413 alıyordu).
+  // Geri kalan her uç 2 MB (en büyüğü logo, ~700 bin karakter): her istekte 10 MB kabul
+  // etmek, büyük gövdelerle sunucuyu yormayı kolaylaştırıyordu. İlk eşleşen ayrıştırıcı okur.
+  app.use(['/api/imports', '/api/settings/events/import'], json({ limit: '10mb' }));
+  app.useBodyParser('json', { limit: '2mb' });
   // Frontend bütün çağrıları /api altına yapıyor (packages/api/src/client.ts).
   app.setGlobalPrefix('api');
 
@@ -83,7 +86,9 @@ async function bootstrap() {
   const dokumanAcik = swaggerKur(app, uretim, cfg.get<string>('SWAGGER_UI') === 'true');
 
   const port = Number(cfg.get('PORT') ?? 3000);
-  await app.listen(port);
+  // Varsayılan yalnız bu makine: dışarıya Nginx açılır, API doğrudan erişilmez (TRUST_PROXY
+  // ancak böyle güvenli). Nginx başka makinedeyse HOST=0.0.0.0 ya da iç adres yazılır.
+  await app.listen(port, cfg.get<string>('HOST') || '127.0.0.1');
   new Logger('Bootstrap').log(`API ${port} portunda; izinli kökenler: ${origins.join(', ') || 'yok'}`);
   if (dokumanAcik) {
     new Logger('Bootstrap').log(`API dokümanı: http://localhost:${port}/api/dokuman`);
