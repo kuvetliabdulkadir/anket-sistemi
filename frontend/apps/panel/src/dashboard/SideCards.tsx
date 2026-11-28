@@ -65,7 +65,7 @@ export function AutomationCard() {
 }
 
 type Ton = 'success' | 'neutral' | 'info' | 'warning' | 'error';
-const KANAL_TON: Record<ChannelHealth['state'], Ton> = { connected: 'success', test: 'neutral', env: 'info', off: 'neutral', none: 'warning' };
+const KANAL_TON: Record<ChannelHealth['state'], Ton> = { connected: 'success', test: 'neutral', env: 'success', off: 'neutral', none: 'warning' };
 // Kapalı zamanlayıcıda planlı gönderim başlamaz, SMS gitmez: kırmızı
 const TUR_TON: Record<SchedulerHealth['state'], Ton> = { ok: 'success', waiting: 'info', late: 'error', error: 'error', off: 'error' };
 // Satıra tıklayınca ilgili ayar / liste

@@ -920,7 +920,7 @@
       "state": {
         "connected": "Bağlı",
         "test": "Deneme sürücüsü",
-        "env": ".env'den",
+        "env": "Bağlı",
         "off": "Kapalı",
         "none": "Bağlı değil"
       },

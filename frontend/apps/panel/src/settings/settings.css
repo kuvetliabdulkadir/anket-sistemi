@@ -30,6 +30,9 @@
 /* Yalnız sayı kutusu dar; yanındaki Ay/Yıl seçicisi yazısı ve oku sığacak genişlikte */
 .setnum > .ui-input { width: 88px; }
 .setnum .combo { width: 120px; flex-shrink: 0; }
+/* Sayı ve Ay/Yıl yazısı kutunun ortasında (oka yer bırakarak) */
+.setnum > .ui-input[type="number"] { text-align: center; }
+.setnum .combo__input { text-align: center; padding-left: 28px; }
 .setadd { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
 .setadd .ui-field { flex: 1; min-width: 200px; margin-bottom: 0; }
 .setadd > .ui-input { flex: 1; min-width: 200px; }
