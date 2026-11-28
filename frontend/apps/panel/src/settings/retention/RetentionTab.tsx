@@ -2,7 +2,8 @@
 // ay = 30, yıl = 365 gün; en az 1 ay, en çok 10 yıl, loglar en az 1 yıl) +
 // "Silinecekler" listesi: 30 gün içinde kalıcı silinecek kayıtlar. Kişi ve kullanıcılar silinmez, kimliksizleştirilir.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarClock } from 'lucide-react';
+import { Link } from 'react-router';
+import { CalendarClock, ChevronRight } from 'lucide-react';
 import { settingsApi, type RetentionKind, type RetentionSettings } from '@anket/api';
 import { formatDate, useTranslation } from '@anket/i18n';
 import { EmptyState, Skeleton } from '@anket/ui';
@@ -14,6 +15,8 @@ import { useSettingForm } from '../useSettingForm';
 const KINDS: RetentionKind[] = ['surveys', 'responses', 'people', 'users', 'audit'];
 const UPCOMING = ['settings', 'retention', 'upcoming'] as const;
 const nf = new Intl.NumberFormat('tr-TR');
+/** Satırdan ilgili listeye (pasif süzgeciyle): oradan yeniden etkinleştirilen kayıt silinmez */
+const LISTE: Record<string, string> = { people: '/kisiler?durum=pasif', users: '/yoneticiler?durum=inactive' };
 
 type Birim = 'month' | 'year';
 const GUN: Record<Birim, number> = { month: 30, year: 365 };
@@ -81,17 +84,23 @@ function UpcomingCard() {
       {q.isLoading ? <Skeleton height={100} /> : !q.data?.length ? (
         <EmptyState icon={CalendarClock} title={t('set.ret.none')} />
       ) : (
-        <ul className="setlist">
-          {q.data.map((x, i) => (
-            <li key={i} className="setlist__row">
-              <div className="setlist__main">
-                <strong>{x.label}</strong>
-                <span className="setlist__meta"><span>{t(`set.ret.kind.${x.kind}`)}</span><span>{t('set.ret.records', { n: nf.format(x.count) })}</span></span>
-              </div>
-              <span className="setpurge">{t('set.ret.on', { date: formatDate(x.purgeAt, { day: 'numeric', month: 'long' }) })}</span>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="setlist">
+            {q.data.map((x, i) => (
+              <li key={i}>
+                <Link className="setlist__row setlist__row--link" to={LISTE[x.kind] ?? '#'}>
+                  <div className="setlist__main">
+                    <strong>{x.label}</strong>
+                    <span className="setlist__meta"><span>{t(`set.ret.kind.${x.kind}`)}</span><span>{t('set.ret.records', { n: nf.format(x.count) })}</span></span>
+                  </div>
+                  <span className="setpurge">{t('set.ret.on', { date: formatDate(x.purgeAt, { day: 'numeric', month: 'long' }) })}</span>
+                  <ChevronRight size={16} aria-hidden="true" className="muted" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Note>{t('set.ret.keep')}</Note>
+        </>
       )}
     </SettingsCard>
   );

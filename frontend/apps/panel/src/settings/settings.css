@@ -149,3 +149,8 @@
   .setlist__row:has(> .cat-dot) > .ui-badge { margin-left: 20px; }
 }
 .setcard__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
+
+/* Silinecekler: satır ilgili listeye gider */
+.setlist__row--link { color: inherit; text-decoration: none; border-radius: 8px; border-top: none; padding: 12px 8px; }
+.setlist > li + li { border-top: 1px solid var(--border); }
+.setlist__row--link:hover { background: var(--row-hover); }

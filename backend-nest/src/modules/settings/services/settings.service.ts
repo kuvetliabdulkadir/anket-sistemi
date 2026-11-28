@@ -227,9 +227,11 @@ export class SettingsService {
   /** Yaklaşan kalıcı silmeler (silinmeden 30 gün önce uyarı). */
   async upcomingPurges(user: SessionUser): Promise<UpcomingPurge[]> {
     const gun = await this.saklamaOku(user.tenantId);
+    // Gece temizliğiyle aynı kural (settings.repository sureDolanlar: en az 365 gün); önceden kart
+    // ham ayarı kullanıp temizliğin hiç yapmayacağı bir tarihi gösterebiliyordu (28 Kasım).
     const rows = await this.repo.upcoming(user.tenantId, {
-      people: gun.people,
-      users: gun.users,
+      people: Math.max(365, gun.people),
+      users: Math.max(365, gun.users),
     });
 
     const etiket: Record<string, string> = {

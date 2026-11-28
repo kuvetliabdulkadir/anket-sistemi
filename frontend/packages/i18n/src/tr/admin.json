@@ -1010,7 +1010,8 @@
       "upcomingDesc": "Önümüzdeki 30 gün içinde kalıcı olarak silinecek kayıtlar.",
       "none": "30 gün içinde silinecek kayıt yok.",
       "records": "{n} kayıt",
-      "on": "{date} tarihinde silinecek"
+      "on": "{date} tarihinde silinecek",
+      "keep": "Silinmesini istemediğiniz kaydı satıra tıklayıp açılan listeden yeniden aktifleştirin; aktif kayıt silinmez. Tarih, gruptaki en eski kaydın silineceği gündür."
     },
     "tags": {
       "title": "Rapor etiketleri",
