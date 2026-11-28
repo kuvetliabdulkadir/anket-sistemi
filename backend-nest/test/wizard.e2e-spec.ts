@@ -707,7 +707,12 @@ describe('WhatsApp kanalı (5.9c)', () => {
       const ikisi = (
         await gonder(govde({ channels: ['whatsapp', 'sms'] })).expect(201)
       ).body.id;
-      // Yalnız WhatsApp: kişinin WhatsApp izni (wa_ok) gerekir; SMS izni yetmez
+      // Yalnız WhatsApp: kişinin WhatsApp izni (wa_ok) gerekir; SMS izni yetmez.
+      // Yeni kişide izin varsayılan açık (056), burada kapatılır.
+      await pool.query(
+        `UPDATE people.persons SET wa_ok = false WHERE tenant_id = $1`,
+        [tenantId],
+      );
       expect(
         (
           await gonder(
