@@ -110,10 +110,37 @@ export function WizardPage({ me }: { me: Me }) {
   const last = step === STEPS.length - 1;
   const blocked = blockers(s, m, preview).length > 0 || pv.isFetching || !preview || (s.privacy === 'anonymous' && !s.ack);
 
+  // Hatalı ilk adım (son adım hariç). Başlıktan ileri atlarken ve Başlat/Planla'da bakılır (28 Kasım):
+  // önceden yalnız "İleri" o anki adımı denetliyordu; taslaktan açılınca ya da başlığa tıklayınca
+  // boş adımlar atlanıp gönderim başlatılabiliyordu.
+  const hataliAdim = (kadar: number) =>
+    STEPS.slice(0, kadar).findIndex((k) => Object.keys(stepErrors(k, s!, m, preview)).length > 0);
+
   function go(i: number) {
+    if (i > step) {
+      const j = hataliAdim(i);
+      if (j >= 0 && j < i) {
+        setStep(j);
+        setShowErrors(true);
+        window.scrollTo({ top: 0 });
+        return;
+      }
+    }
     setStep(i);
     setShowErrors(false);
     window.scrollTo({ top: 0 });
+  }
+
+  /** Başlat/Planla: önce önceki adımlar; eksik varsa o adıma götürür, hatalar görünür. */
+  function baslat() {
+    const j = hataliAdim(STEPS.length - 1);
+    if (j >= 0) {
+      setStep(j);
+      setShowErrors(true);
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    setLaunchOpen(true);
   }
 
   function next() {
@@ -163,7 +190,7 @@ export function WizardPage({ me }: { me: Me }) {
           <Button variant="secondary" loading={test.isPending} onClick={() => (meta.data?.myPhoneLast4 ? test.mutate() : setPhoneOpen(true))}>{t('wizard.test')}</Button>
         )}
         {last ? (
-          <Button disabled={blocked} onClick={() => setLaunchOpen(true)}>
+          <Button disabled={blocked} onClick={baslat}>
             {s.startMode === 'later' ? t('wizard.schedule') : t('wizard.start')}
           </Button>
         ) : (
