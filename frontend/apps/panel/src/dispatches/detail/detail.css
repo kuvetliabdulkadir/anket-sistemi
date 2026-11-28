@@ -1,11 +1,18 @@
 /* Gönderim detayı: başlık, bantlar, iki sütun, teslim hunisi, katılım, listeler, zaman çizelgesi.
    Kart çerçevesi (.dcard) ve sütun yığını (.dash-grid__col) Genel Bakış'tan gelir. */
-.wave-head { align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+/* Başlık altındaki kartlara bitişmesin */
+.wave-head { align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
 .wave-head__main { display: flex; flex-direction: column; gap: 8px; min-width: 0; max-width: 100%; }
 /* Başlık altındaki durum satırı dar ekranda alt satıra geçsin (tablo hücresindeki .wstatus tek satır kalır) */
-.wave-head__main .wstatus { flex-wrap: wrap; white-space: normal; row-gap: 4px; }
+.wave-head__main .wstatus { flex-wrap: wrap; white-space: normal; row-gap: 8px; }
 .wave-head__main .page-title { margin: 0; }
-.wave-head__acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.wave-head__acts { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Mobil/tablet: düğmeler başlığın altında kendi satırında, aralıklı */
+@media (max-width: 899px) {
+  .wave-head__acts { width: 100%; }
+  .wave-head__acts .ui-btn { flex: 1 1 auto; }
+}
 
 .wave-band { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; padding: 10px 14px; border-radius: var(--radius-sm); background: rgba(122, 128, 144, 0.18); color: var(--text-2); }
 .wave-band.is-info { background: rgba(107, 155, 209, 0.15); color: var(--info); }
