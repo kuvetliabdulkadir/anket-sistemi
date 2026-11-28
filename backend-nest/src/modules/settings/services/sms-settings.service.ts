@@ -116,6 +116,8 @@ export class SmsSettingsService {
       secret,
       userId: user.userId,
       gizliSerbest: sahte,
+      // Anahtar bu adrese gider: adres değişirse anahtar yeniden girilir
+      hedefAlanlari: ['apiUrl', 'username'],
     });
     // Kuyruk, OTP ve test SMS'leri sonraki gönderimde yeni hesapla kurulur (5.3)
     this.router.unut(user.tenantId);

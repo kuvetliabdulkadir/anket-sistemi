@@ -128,6 +128,8 @@ export class EmailSettingsService {
       userId: user.userId,
       // Gönderme seçiliyse ya da kimliksiz SMTP ise parola gerekmez
       gizliSerbest: !smtp || !settings.username,
+      // Parola bu sunucuya bu kullanıcıyla gider: biri değişirse parola yeniden girilir
+      hedefAlanlari: ['host', 'port', 'username'],
     });
     this.posta.unut(user.tenantId);
     const yeni = await this.get(user);

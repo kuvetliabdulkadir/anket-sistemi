@@ -248,6 +248,24 @@ describe('Ayarlar → E-posta', () => {
     expect(JSON.stringify(k)).not.toContain(SMTP_PAROLA);
   });
 
+  it('sunucu, port ya da kullanıcı değişince parola yeniden istenir; yalnız gönderen değişince istenmez', async () => {
+    const o = await giris(ADMIN);
+    await sunucu.put('/api/settings/email').set('Cookie', o).send(govde()).expect(200);
+    for (const degisen of [{ host: 'smtp.kotu.ornek' }, { port: 2525 }, { username: 'baskasi' }]) {
+      const r = await sunucu
+        .put('/api/settings/email')
+        .set('Cookie', o)
+        .send(govde({ ...degisen, secret: '' }))
+        .expect(422);
+      expect(r.body.fields).toEqual({ secret: 'required' });
+    }
+    await sunucu
+      .put('/api/settings/email')
+      .set('Cookie', o)
+      .send(govde({ fromName: 'Yeni Ad', secret: '' }))
+      .expect(200);
+  });
+
   it('kimliksiz SMTP parolasız kaydedilir', async () => {
     const o = await giris(ADMIN);
     const r = await sunucu

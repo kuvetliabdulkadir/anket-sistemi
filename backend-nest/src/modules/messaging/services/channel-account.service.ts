@@ -86,8 +86,9 @@ export class ChannelAccountService {
   }
 
   /**
-   * Kaydeder. `secret` boşsa mevcut değer korunur; ilk kayıtta ya da sağlayıcı değişince
-   * zorunludur (başka sağlayıcının anahtarı yeni sağlayıcıda işe yaramaz).
+   * Kaydeder. `secret` boşsa mevcut değer korunur; ilk kayıtta, sağlayıcı değişince ya da
+   * anahtarın gittiği yer (`hedefAlanlari`: SMS adresi, SMTP sunucusu…) değişince zorunludur.
+   * Yoksa ayar yetkisi olan biri adresi kendi sunucusuna çevirip kayıtlı anahtarı ele geçirirdi.
    */
   async kaydet(v: {
     tenantId: string;
@@ -98,9 +99,15 @@ export class ChannelAccountService {
     userId: string;
     /** Gizli değeri olmayan sürücü (sahte): boş değer şifreli boş metin olarak yazılır. */
     gizliSerbest?: boolean;
+    /** Değişirse kayıtlı anahtarın yeniden girilmesi gereken ayar alanları. */
+    hedefAlanlari?: readonly string[];
   }): Promise<HesapGorunumu> {
     const gizli = v.secret.trim();
     const mevcut = await this.repo.bul(v.tenantId, v.kanal);
+    const eskiAyar = (mevcut?.settings ?? {}) as Record<string, unknown>;
+    const hedefDegisti = (v.hedefAlanlari ?? []).some(
+      (k) => String(eskiAyar[k] ?? '') !== String(v.settings[k] ?? ''),
+    );
     if (
       v.gizliSerbest &&
       !gizli &&
@@ -116,7 +123,10 @@ export class ChannelAccountService {
       });
       return (await this.gorunumu(v.tenantId, v.kanal))!;
     }
-    if (!gizli && (!mevcut || mevcut.provider !== v.provider)) {
+    if (
+      !gizli &&
+      (!mevcut || mevcut.provider !== v.provider || hedefDegisti)
+    ) {
       throw new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', {
         secret: 'required',
       });

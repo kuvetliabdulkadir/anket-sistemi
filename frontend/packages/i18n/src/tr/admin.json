@@ -688,7 +688,7 @@
       "secret": "Parola / API anahtarı",
       "secretNone": "Girilmedi",
       "secretChange": "Değiştir",
-      "secretHint": "Boş bırakırsanız mevcut değer korunur. Kayıtlı değer hiçbir zaman gösterilmez.",
+      "secretHint": "Boş bırakırsanız mevcut değer korunur; adres ya da kullanıcı adı değişirse yeniden girmeniz gerekir. Kayıtlı değer hiçbir zaman gösterilmez.",
       "sender": "SMS başlığı",
       "senderHint": "Sağlayıcıda onaylı başlık; 3–11 karakter, Türkçe karakter yok.",
       "lowBalance": "Düşük bakiye uyarısı",
@@ -699,7 +699,8 @@
         "apiUrl": "https:// ile başlayan geçerli bir adres yazın.",
         "username": "Kullanıcı adı gerekli.",
         "sender": "3–11 karakter; harf, rakam, boşluk, nokta veya tire.",
-        "lowBalanceAt": "0 veya daha büyük bir sayı girin."
+        "lowBalanceAt": "0 veya daha büyük bir sayı girin.",
+        "secret": "Anahtar gerekli: ilk kayıtta, sağlayıcı ya da adres veya kullanıcı adı değişince yeniden girilir."
       },
       "status": "Bağlantı durumu",
       "refresh": "Yenile",
@@ -779,7 +780,7 @@
       "username": "Kullanıcı adı",
       "usernameHint": "Kimliksiz sunucuda boş bırakın.",
       "secret": "Parola",
-      "secretHint": "Boş bırakılırsa eskisi korunur.",
+      "secretHint": "Boş bırakılırsa eskisi korunur; sunucu, port ya da kullanıcı adı değişirse yeniden girilmesi gerekir.",
       "secretChange": "Değiştir",
       "from": "Gönderen adresi",
       "fromName": "Gönderen adı",
@@ -790,7 +791,7 @@
         "security": "Seçin.",
         "from": "Geçerli bir e-posta adresi girin.",
         "fromName": "En çok 60 karakter.",
-        "secret": "Kullanıcı adı varken ilk kayıtta parola zorunlu."
+        "secret": "Parola gerekli: ilk kayıtta ya da sunucu, port veya kullanıcı adı değişince yeniden girilir."
       },
       "test": "Deneme e-postası",
       "testDesc": "Kayıtlı ayarla bir deneme e-postası gönderir. Geliştirme ortamında yalnız izinli adreslere gerçekten gider.",

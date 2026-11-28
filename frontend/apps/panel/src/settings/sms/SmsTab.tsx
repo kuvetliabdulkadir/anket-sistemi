@@ -32,6 +32,8 @@ function ProviderCard() {
   const d = f.draft;
   const fake = d?.driver === 'log';
   const err = (k: string) => (f.errors[k] ? t(`set.sms.err.${k}`) : undefined);
+  // Sunucu anahtarı istediyse (adres/kullanıcı değişti) kutu açılır, hata görünür
+  const secretOpen = editSecret || !!f.errors.secret;
 
   return (
     <SettingsCard title={t('set.sms.provider')} desc={t('set.sms.providerDesc')} loading={!d} form={{ ...f, reset: () => { f.reset(); setEditSecret(false); } }}>
@@ -50,8 +52,8 @@ function ProviderCard() {
             <Field label={t('set.sms.username')} htmlFor="ss-user" error={err('username')}>
               <input id="ss-user" className="ui-input" value={d.username} onChange={(e) => f.set({ username: e.target.value })} autoComplete="off" />
             </Field>
-            <Field label={t('set.sms.secret')} htmlFor="ss-secret" hint={editSecret ? t('set.sms.secretHint') : undefined}>
-              {editSecret ? (
+            <Field label={t('set.sms.secret')} htmlFor="ss-secret" hint={secretOpen ? t('set.sms.secretHint') : undefined} error={err('secret')}>
+              {secretOpen ? (
                 <input id="ss-secret" className="ui-input" type="password" value={d.secret} autoComplete="new-password" onChange={(e) => f.set({ secret: e.target.value })} />
               ) : (
                 <div className="setsecret">

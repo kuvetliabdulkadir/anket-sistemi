@@ -310,6 +310,28 @@ describe('Ayarlar → SMS', () => {
     });
   });
 
+  it('adres ya da kullanıcı adı değişince anahtar yeniden istenir (kayıtlı anahtar başka adrese gitmez)', async () => {
+    const o = await giris(ADMIN);
+    await sunucu.put('/api/settings/sms').set('Cookie', o).send(govde()).expect(200);
+    for (const degisen of [
+      { apiUrl: 'https://kotu.ornek.com/v1' },
+      { username: 'baskasi' },
+    ]) {
+      const r = await sunucu
+        .put('/api/settings/sms')
+        .set('Cookie', o)
+        .send(govde({ ...degisen, secret: '' }))
+        .expect(422);
+      expect(r.body.fields).toEqual({ secret: 'required' });
+    }
+    // Anahtarla birlikte verilince kaydedilir
+    await sunucu
+      .put('/api/settings/sms')
+      .set('Cookie', o)
+      .send(govde({ apiUrl: 'https://api2.iletimerkezi.com/v1' }))
+      .expect(200);
+  });
+
   it('.env yedeğindeki anahtar ilk kaydetmede tabloya taşınır', async () => {
     kurucu.ortam = {
       provider: 'iletimerkezi',
