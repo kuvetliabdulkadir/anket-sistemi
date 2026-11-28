@@ -25,7 +25,7 @@ export function StepRuleSurvey({ c, errors, onChange, surveys }: StepProps & { s
     <section className="st-card" aria-labelledby="rw-h1">
       <h2 id="rw-h1" className="st-card__title">{t('auto.step.survey')}</h2>
       <Field label={t('wizard.survey.pick')} htmlFor="rw-survey" hint={t('auto.w.surveyHint')} error={err('surveyId')}>
-        <Select id="rw-survey" className="ui-input" value={c.surveyId ?? ''} onChange={(e) => onChange({ surveyId: e.target.value || null })}>
+        <Select searchable id="rw-survey" className="ui-input" value={c.surveyId ?? ''} onChange={(e) => onChange({ surveyId: e.target.value || null })}>
           <option value="">{t('wizard.survey.placeholder')}</option>
           {published.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
         </Select>

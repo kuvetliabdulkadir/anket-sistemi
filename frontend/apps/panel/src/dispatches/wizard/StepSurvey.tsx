@@ -25,6 +25,7 @@ export function StepSurvey({ s, meta, errors, onChange }: Props) {
 
       <Field label={t('wizard.survey.pick')} htmlFor="wz-survey" error={errors.survey === 'surveyRequired' ? err('survey') : undefined}>
         <Select
+          searchable
           id="wz-survey"
           className="ui-input"
           value={s.surveyId ?? ''}

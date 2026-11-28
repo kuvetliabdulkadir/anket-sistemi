@@ -4,14 +4,12 @@
 //
 // Kullanım <select> ile aynı:
 //   <Select value={x} onChange={(e) => set(e.target.value)}> <option value="a">A</option> ... </Select>
-// Liste kısaysa (≤ 8 seçenek) yazma kutusu yok, normal açılır liste; uzunsa arama açılır.
+// Varsayılan: yazma YOK, yalnız açılır liste (28 Kasım; mobilde klavye açılıyordu). Yüzlerce kayıt
+// olabilecek listelerde (anket seçici) `searchable` verilir, o zaman yazarak aranır.
 // onChange, <select>'inki gibi `e.target.value` verir (değer her zaman metin).
 import { Children, Fragment, isValidElement, useMemo, type ReactNode } from 'react';
 import { useTranslation } from '@anket/i18n';
 import { SearchSelect, type SearchOption } from './SearchSelect';
-
-/** Bu sayıdan uzun listede arama kutusu açılır. */
-const ARAMA_ESIGI = 8;
 
 /** <option> içeriğini düz metne çevirir ({'  '.repeat(d)}{ad} gibi parçalı çocuklar dahil). */
 function metin(n: ReactNode): string {
@@ -42,9 +40,11 @@ interface Props {
   title?: string;
   children?: ReactNode;
   'aria-label'?: string;
+  /** Yazarak arama (yalnız çok uzun olabilen listeler) */
+  searchable?: boolean;
 }
 
-export function Select({ id, className = '', value, onChange, disabled, title, children, 'aria-label': ariaLabel }: Props) {
+export function Select({ id, className = '', value, onChange, disabled, title, children, searchable = false, 'aria-label': ariaLabel }: Props) {
   const { t } = useTranslation('panel');
   const options = useMemo(() => {
     const out: SearchOption[] = [];
@@ -63,7 +63,7 @@ export function Select({ id, className = '', value, onChange, disabled, title, c
       title={title}
       value={value === null || value === undefined ? '' : String(value)}
       options={options}
-      searchable={options.length > ARAMA_ESIGI}
+      searchable={searchable}
       noMatch={t('select.noMatch')}
       disabled={disabled}
       onChange={(v) => onChange?.({ target: { value: v } })}
