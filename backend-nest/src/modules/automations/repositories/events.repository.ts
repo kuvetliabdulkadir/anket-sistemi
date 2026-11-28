@@ -28,6 +28,9 @@ export interface IslenecekKural {
   survey_id: string;
   version_id: string | null;
   config: RuleConfig;
+  /** kural sahibi hâlâ anketin sahibi ve etkin kullanıcı mı (anket devredilmiş olabilir) */
+  owner_ok: boolean;
+  owner_super: boolean;
 }
 
 export interface Kisi {
@@ -110,13 +113,23 @@ export class EventsRepository {
     const { rows } = await sql<IslenecekKural>`
       SELECT k.id::text AS id, k.owner_id::text AS owner_id, k.status, k.survey_id::text AS survey_id,
              (SELECT v.id::text FROM survey.versions v WHERE v.survey_id = k.survey_id AND v.state = 'published'
-               ORDER BY v.no DESC LIMIT 1) AS version_id, k.config
+               ORDER BY v.no DESC LIMIT 1) AS version_id, k.config,
+             (s.owner_id = k.owner_id AND u.status = 'active') AS owner_ok, u.is_super_admin AS owner_super
         FROM dist.automation_rules k
+        JOIN iam.users u ON u.id = k.owner_id
+        LEFT JOIN survey.surveys s ON s.id = k.survey_id AND s.deleted_at IS NULL
        WHERE k.tenant_id = ${tenantId}::bigint AND k.event_type = ${eventType} AND k.status IN ('active', 'paused')
          AND (${sadeceKural ?? null}::bigint IS NULL OR k.id = ${sadeceKural ?? null}::bigint)
        ORDER BY k.id
     `.execute(this.db);
     return rows;
+  }
+
+  /** Kural sahibi yetkisini yitirdi: kural duraklatılır (sürdürmede yine denetlenir). */
+  async pauseRule(trx: Kysely<DB>, ruleId: string): Promise<void> {
+    await sql`
+      UPDATE dist.automation_rules SET status = 'paused' WHERE id = ${ruleId}::bigint AND status = 'active'
+    `.execute(trx);
   }
 
   /** Telefonla kişi (kör indeks). */

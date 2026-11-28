@@ -3,12 +3,15 @@
 // Planlanan gönderimi zamanı gelince zamanlayıcı başlatır (davet SMS'i, hatırlatma, süre dolumu).
 //
 // Sıra (ilk tutan sebep yazılır):
-//   kural duraklatılmış → paused        olay geçerlilik aralığı / birim / işlem türü dışında → filter
+//   kural duraklatılmış → paused        (sahibi anketin sahibi değil ya da isimli gönderim izni yok
+//                                         → kural kendiliğinden duraklatılır, paused)
+//   olay geçerlilik aralığı / birim / işlem türü dışında → filter
 //   olayda telefon yok → no_phone        kaçıncı tekrar aralık dışı (K17) → filter
 //   kişi yok ve "oluştur" kapalı → filter
 //   kişi kuralın kitlesinde değil → filter   kişi pasif ya da SMS izni yok → no_consent
 //   bu kuraldan son N günde davet aldı → frequency   son N günde başka anket aldı → recent
 import { Injectable, Logger } from '@nestjs/common';
+import { PermissionsService } from '../../auth/services/permissions.service.js';
 import {
   gecerliMi,
   gonderimAni,
@@ -30,7 +33,18 @@ export interface IslemSonucu {
 export class EventProcessorService {
   private readonly log = new Logger('Otomasyon');
 
-  constructor(private readonly repo: EventsRepository) {}
+  constructor(
+    private readonly repo: EventsRepository,
+    private readonly perms: PermissionsService,
+  ) {}
+
+  /** Kural sahibi bu kuralla isimli gönderim açabilir mi (anketin sahibi + dispatch.named). */
+  private async sahipYetkili(k: IslenecekKural): Promise<boolean> {
+    if (!k.owner_ok) return false;
+    if (k.owner_super) return true;
+    const y = await this.perms.forUser(k.owner_id, false);
+    return y.permissions.includes('dispatch.named');
+  }
 
   /** Olayı uygun kurallara uygular. `sadeceKural` verilirse yalnız o kural (test). */
   async process(
@@ -66,12 +80,17 @@ export class EventProcessorService {
   ): Promise<boolean> {
     const c: RuleConfig = k.config;
     const birimYollari = await this.repo.unitPaths(c.units ?? []);
+    const yetkili = k.status === 'active' && (await this.sahipYetkili(k));
     return this.repo.transaction(async (trx) => {
       const atla = async (sebep: string, kisi: string | null = null) => {
         await this.repo.skip(trx, k.id, e.id, kisi, sebep);
         return false;
       };
       if (k.status === 'paused') return atla('paused');
+      if (!yetkili) {
+        await this.repo.pauseRule(trx, k.id);
+        return atla('paused');
+      }
       if (!gecerliMi(e.occurred_on, c)) return atla('filter');
       if (
         birimYollari.length &&

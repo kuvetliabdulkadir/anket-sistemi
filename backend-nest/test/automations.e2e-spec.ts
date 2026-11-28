@@ -426,6 +426,38 @@ describe('kural yönetimi', () => {
       .expect(403);
     expect(r.body.code).toBe('TOTP_REQUIRED');
   });
+
+  it('isimli gönderim izni olmayan kural etkinleştiremez (otomatik gönderim isimlidir); taslak kaydedebilir', async () => {
+    const rol = (
+      await q(`SELECT role_id::text AS id FROM iam.role_assignments ra JOIN iam.users u ON u.id = ra.user_id
+                WHERE lower(u.email) = lower($1)`, [IZINSIZ])
+    ).id;
+    await pool.query(
+      `INSERT INTO iam.role_permissions (role_id, permission_id)
+       SELECT $1, id FROM iam.permissions WHERE name = 'automation.manage'`,
+      [rol],
+    );
+    try {
+      const o = await giris(IZINSIZ);
+      const r = await sunucu
+        .post('/api/automations')
+        .set('Cookie', o)
+        .send({ config: kural(), activate: true })
+        .expect(403);
+      expect(r.body.code).toBe('NAMED_NOT_ALLOWED');
+      await sunucu
+        .post('/api/automations')
+        .set('Cookie', o)
+        .send({ config: kural(), activate: false })
+        .expect(201);
+    } finally {
+      await pool.query(
+        `DELETE FROM iam.role_permissions WHERE role_id = $1
+           AND permission_id = (SELECT id FROM iam.permissions WHERE name = 'automation.manage')`,
+        [rol],
+      );
+    }
+  });
 });
 
 describe('olay içe aktarma ve işleme', () => {
@@ -557,6 +589,33 @@ describe('olay içe aktarma ve işleme', () => {
           x.skipReason ?? x.result,
       ),
     ).toEqual(['paused', 'frequency', 'planned']);
+  });
+
+  it('anket devredildiyse kural kendiliğinden duraklar, olay atlanır (eski sahip isimli gönderim açamaz)', async () => {
+    const kuralId = await olustur();
+    const sahip = (await q(`SELECT owner_id::text AS id FROM survey.surveys WHERE id=$1`, [anketId])).id;
+    const baska = (await q(`SELECT id::text AS id FROM iam.users WHERE lower(email)=lower($1)`, [IZINSIZ])).id;
+    await pool.query(`UPDATE survey.surveys SET owner_id=$2 WHERE id=$1`, [anketId, baska]);
+    try {
+      await iceAktar([
+        { phone: TEL_A, name: 'Ayla', dealer: 'KDK', date: bugun() },
+      ]).expect(200);
+    } finally {
+      await pool.query(`UPDATE survey.surveys SET owner_id=$2 WHERE id=$1`, [anketId, sahip]);
+    }
+    const log = (
+      await sunucu
+        .get(`/api/automations/${kuralId}/events`)
+        .set('Cookie', oturum)
+        .expect(200)
+    ).body;
+    expect(log.map((x: { skipReason: string }) => x.skipReason)).toEqual(['paused']);
+    expect(
+      (await q(`SELECT status::text AS s FROM dist.automation_rules WHERE id=$1`, [kuralId])).s,
+    ).toBe('paused');
+    expect(
+      (await q(`SELECT count(*)::int AS n FROM dist.waves WHERE automation_rule_id=$1`, [kuralId])).n,
+    ).toBe(0);
   });
 
   it('birim ve geçerlilik süzgeci: kapsam dışı bayi / tarih → filter', async () => {

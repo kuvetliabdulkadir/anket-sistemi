@@ -28,6 +28,8 @@ export const ruleErrors = {
   state: () => new ApiError(HttpStatus.CONFLICT, 'RULE_STATE'),
   validation: (f: Record<string, string>) =>
     new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', f),
+  // Otomatik gönderim isimlidir: isimli gönderim izni olmayan etkinleştiremez
+  named: () => new ApiError(HttpStatus.FORBIDDEN, 'NAMED_NOT_ALLOWED'),
 };
 
 const olayAdi = (t: string) => OLAYLAR.find((o) => o.type === t)?.label ?? t;
@@ -124,6 +126,10 @@ export class AutomationsService {
     const ad =
       !c.name.trim() || c.name.trim().length > 80 ? { name: 'required' } : null;
     if (ad) throw ruleErrors.validation(ad);
+    if (etkin && !user.isSuperAdmin) {
+      const y = await this.perms.forUser(user.userId, false);
+      if (!y.permissions.includes('dispatch.named')) throw ruleErrors.named();
+    }
     if (
       etkin &&
       (!c.surveyId ||
