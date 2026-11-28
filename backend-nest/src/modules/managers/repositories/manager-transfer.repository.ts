@@ -1,6 +1,6 @@
 // Anket devrinin SQL'i (Faz 2 kapanışı, 19 Kasım). Kurallar manager-transfer.service.ts'te.
 // Devredilen: kişinin silinmemiş anketleri (survey.surveys.owner_id). Gönderimlerin ayrı sahibi
-// yok, anketin sahibine bağlı. Devir geçmişi ayrı tabloda değil, işlem günlüğünde
+// yok, anketin sahibine bağlı; otomatik gönderim kuralları da anketle birlikte geçer. Devir geçmişi ayrı tabloda değil, işlem günlüğünde
 // (audit.log, action 'manager.surveysTransfer', meta: fromId, toId, from, to, count).
 import { Inject, Injectable } from '@nestjs/common';
 import { sql, type Kysely } from 'kysely';
@@ -78,8 +78,17 @@ export class ManagerTransferRepository {
     return r.rows;
   }
 
-  /** Anketlerin sahibini değiştirir; kaç anket geçtiğini döner. */
+  /**
+   * Anketlerin sahibini değiştirir; kaç anket geçtiğini döner. Bu anketlerin otomatik gönderim
+   * kuralları da yeni sahibe geçer (karar 28 Kasım); yeni sahipte isimli gönderim izni yoksa
+   * kural ilk tetiklenişte kendiliğinden duraklar (event-processor).
+   */
   async move(trx: Kysely<DB>, tenantId: string, fromId: string, toId: string): Promise<number> {
+    await sql`
+      UPDATE dist.automation_rules k SET owner_id = ${toId}
+        FROM survey.surveys s
+       WHERE s.id = k.survey_id AND k.tenant_id = ${tenantId} AND k.owner_id = ${fromId}
+         AND s.owner_id = ${fromId} AND s.deleted_at IS NULL`.execute(trx);
     const r = await sql`
       UPDATE survey.surveys SET owner_id = ${toId}
        WHERE tenant_id = ${tenantId} AND owner_id = ${fromId} AND deleted_at IS NULL`.execute(trx);

@@ -70,6 +70,7 @@ beforeEach(async () => {
 
 async function temizle(): Promise<void> {
   if (!tenantId) return;
+  await pool.query('DELETE FROM dist.automation_rules WHERE tenant_id = $1', [tenantId]);
   await pool.query('DELETE FROM survey.surveys WHERE tenant_id = $1', [tenantId]);
 }
 
@@ -193,6 +194,22 @@ describe('anket devri', () => {
     const kayit = { at: expect.any(String), from: 'E2E Ayşe Kaynak', to: 'E2E Bora Geniş', count: 2 };
     expect(kaynak.body.transfers[0]).toEqual(kayit);
     expect(genis.body.transfers[0]).toEqual(kayit);
+  });
+
+  it('devret: anketin otomatik gönderim kuralları da yeni sahibe geçer', async () => {
+    await anketKur();
+    const anket = (
+      await pool.query(`SELECT id FROM survey.surveys WHERE tenant_id=$1 AND title='E2E Yayında'`, [tenantId])
+    ).rows[0].id;
+    await pool.query(
+      `INSERT INTO dist.automation_rules (tenant_id, owner_id, survey_id, name, status, event_type, config)
+       VALUES ($1,$2,$3,'Devir kuralı','active','sale','{}')`,
+      [tenantId, k.kaynak, anket],
+    );
+    const oturum = await giris();
+    await sunucu.post(`/api/managers/${k.kaynak}/transfer`).set('Cookie', oturum).send({ toId: k.genis }).expect(200);
+    const kural = await pool.query(`SELECT owner_id::text AS owner FROM dist.automation_rules WHERE survey_id=$1`, [anket]);
+    expect(kural.rows).toEqual([{ owner: k.genis }]);
   });
 
   it('listede olmayana devredilemez: izinsiz, bekleyen, kendisi → 404', async () => {
