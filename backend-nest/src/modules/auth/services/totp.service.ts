@@ -16,7 +16,7 @@ import { ApiError, errors } from '../../../common/http/api-error.js';
 import { decrypt, encrypt, loadKey } from '../../../common/security/crypto.js';
 import { SENSITIVE_CODES } from '../../../common/security/permissions.js';
 import { superTotpZorunluMu } from '../../../common/security/totp-enforce.js';
-import type { SessionUser } from '../repositories/auth.repository.js';
+import { AuthRepository, type SessionUser } from '../repositories/auth.repository.js';
 import { HATALI_DENEME_SINIRI, KILIT_DAKIKA } from './auth.service.js';
 import { PermissionsService } from './permissions.service.js';
 import { STEPUP_PENCERE_MS } from '../guards/stepup.guard.js';
@@ -48,6 +48,7 @@ export interface ConfirmSonucu {
 export class TotpService {
   constructor(
     private readonly repo: TotpRepository,
+    private readonly authRepo: AuthRepository,
     private readonly perms: PermissionsService,
     private readonly audit: AuditService,
     private readonly cfg: ConfigService,
@@ -243,7 +244,7 @@ export class TotpService {
     kod: string,
     ip: string | null,
   ): Promise<{ usedRecoveryCode: boolean; remainingRecoveryCodes: number }> {
-    await this.kilitliyseDur(userId);
+    await this.kilitliyseDur(userId, tenantId, ip);
     const kayit = await this.repo.get(userId);
     if (!kayit?.confirmedAt) throw new ApiError(HttpStatus.BAD_REQUEST, 'TOTP_NOT_ENABLED');
 
@@ -290,9 +291,11 @@ export class TotpService {
    * Hesap kilitliyken kod denenmez (28 Kasım güvenlik). Önceden kilit yalnız parola adımında
    * bakılıyordu: kilitten önce açılmış "kod bekliyor" oturumlarıyla kod denemesi sürebiliyordu.
    */
-  private async kilitliyseDur(userId: string): Promise<void> {
+  private async kilitliyseDur(userId: string, tenantId: string, ip: string | null): Promise<void> {
     const kilit = await this.repo.lockedUntil(userId);
-    if (kilit && kilit > new Date()) throw errors.accountLocked(kilit);
+    // Parola adımındaki istisnanın aynısı: bilinen IP kilide takılmaz (auth.service)
+    if (kilit && kilit > new Date() && !(await this.authRepo.knownLoginIp(tenantId, userId, ip)))
+      throw errors.accountLocked(kilit);
   }
 
   /**
@@ -380,7 +383,7 @@ export class TotpService {
     ip: string | null,
     gerekce?: string,
   ): Promise<void> {
-    await this.kilitliyseDur(userId);
+    await this.kilitliyseDur(userId, tenantId, ip);
     const kayit = await this.repo.get(userId);
     if (!kayit?.confirmedAt) throw new ApiError(HttpStatus.BAD_REQUEST, 'TOTP_NOT_ENABLED');
 

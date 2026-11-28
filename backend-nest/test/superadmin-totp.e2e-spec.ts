@@ -49,6 +49,8 @@ beforeAll(async () => {
   const modul = await Test.createTestingModule({ imports: [AppModule] }).compile();
   app = modul.createNestApplication<NestExpressApplication>({ logger: false });
   app.use(cookieParser());
+  // Saldırganı başka IP'den göstermek için; başlıksız istek yine 127.0.0.1
+  app.set('trust proxy', 1);
   app.setGlobalPrefix('api');
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
   app.useGlobalFilters(new ApiExceptionFilter());
@@ -112,11 +114,19 @@ describe('süper yönetici ve kod adımı (28 Kasım güvenlik)', () => {
     await sunucu.get('/api/settings/general').set('Cookie', g.c).expect(200);
   });
 
-  it('hesap kilitliyken doğru kod da kabul edilmez', async () => {
+  it("hesap kilitliyken doğru kod da kabul edilmez (girişini hiç tamamlamadığı IP'den)", async () => {
     const secret = await totpKur();
-    const g = await giris();
+    const SALDIRGAN = '203.0.113.7';
+    const g = cerez(
+      await sunucu.post('/api/auth/login').set('X-Forwarded-For', SALDIRGAN).send({ email: ADMIN, password: PAROLA }).expect(200),
+    );
     await pool.query(`UPDATE iam.users SET locked_until = now() + interval '15 minutes' WHERE id = $1`, [adminId]);
-    const r = await sunucu.post('/api/auth/totp').set('Cookie', g.c).send({ code: generateSync({ secret }) }).expect(403);
+    const r = await sunucu
+      .post('/api/auth/totp')
+      .set('Cookie', g)
+      .set('X-Forwarded-For', SALDIRGAN)
+      .send({ code: generateSync({ secret }) })
+      .expect(403);
     expect(r.body.code).toBe('ACCOUNT_LOCKED');
   });
 

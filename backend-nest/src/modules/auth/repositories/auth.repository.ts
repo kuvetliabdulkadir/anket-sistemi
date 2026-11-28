@@ -307,6 +307,26 @@ export class AuthRepository {
       .execute();
   }
 
+  /**
+   * Bu IP'den son 90 günde bu hesapla başarılı (tamamlanmış) giriş yapılmış mı (işlem günlüğünden; oturumlar
+   * gece silinir). Kilitli hesapta bilinen ağdan gelen giriş kilide takılmaz (dışarıdan kilit DoS'u).
+   */
+  async knownLoginIp(tenantId: string, userId: string, ip: string | null): Promise<boolean> {
+    if (!ip) return false;
+    const { rows } = await sql<{ var: boolean }>`
+      SELECT EXISTS (
+        SELECT 1 FROM audit.log
+         WHERE tenant_id = ${tenantId}::bigint AND created_at > now() - interval '90 days'
+           AND actor_id = ${userId}::bigint AND ip = ${ip}::inet
+           -- Yalnız TAMAMLANMIŞ giriş: 2FA beklenen girişin parola adımı sayılmaz (yoksa parolayı
+           -- bilen biri kendi IP'sini "bilinen" yapıp kilide rağmen kod denemeye devam ederdi)
+           AND ((action = 'auth.login' AND coalesce(meta->>'pending', '') <> 'totp')
+                OR action IN ('auth.totp_verified', 'auth.totp_recovery_used'))
+      ) AS var
+    `.execute(this.db);
+    return rows[0]?.var ?? false;
+  }
+
   /** Kullanıcının kurumunda aksiyonlar kapatılmış mı (sys.settings features.actions = false). */
   async aksiyonKapali(userId: string): Promise<boolean> {
     const { rows } = await sql<{ kapali: boolean }>`

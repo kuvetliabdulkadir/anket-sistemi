@@ -57,6 +57,14 @@ async function bootstrap() {
   // bu yüzden vekil sayısı verilir: yalnız son vekilin eklediği adres kabul edilir.
   // Birden fazla vekil varsa sayı yazılır (TRUST_PROXY=2).
   const vekil = cfg.get<string>('TRUST_PROXY');
+  // Canlıda bilerek seçilmeli: Nginx arkasında yazılmazsa herkes 127.0.0.1 görünür; IP hız
+  // sınırı herkesi tek kişi sayar ve kilitte "bilinen IP" istisnası herkese açılırdı.
+  // Doğrudan erişilen (vekilsiz) sunucuda TRUST_PROXY=false yazılır.
+  if (cfg.get<string>('NODE_ENV') === 'production' && !vekil?.trim()) {
+    throw new Error(
+      'TRUST_PROXY yazılmamış. Nginx arkasında TRUST_PROXY=true (iki vekil varsa 2), vekilsiz sunucuda TRUST_PROXY=false yazın.',
+    );
+  }
   if (vekil === 'true') app.set('trust proxy', 1);
   else if (vekil && /^[1-9]\d?$/.test(vekil)) app.set('trust proxy', Number(vekil));
 
@@ -94,6 +102,17 @@ async function bootstrap() {
     new Logger('Bootstrap').log(`API dokümanı: http://localhost:${port}/api/dokuman`);
   }
   // NODE_ENV unutulursa sunucu sessizce geliştirme ayarlarıyla açılırdı; açılışta söylenir.
+  // Panel https adresindeyse (gerçek kurulum) bu büyük ihtimalle unutulmuş canlı ayarıdır.
+  const panelAdresi = cfg.get<string>('PANEL_URL') ?? '';
+  if (
+    cfg.get<string>('NODE_ENV') !== 'production' &&
+    /^https:\/\//.test(panelAdresi) &&
+    !/^https:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(panelAdresi)
+  ) {
+    new Logger('Bootstrap').error(
+      `PANEL_URL ${panelAdresi} (https) ama NODE_ENV=production değil: canlı sunucuda NODE_ENV=production yazın.`,
+    );
+  }
   if (cfg.get<string>('NODE_ENV') !== 'production') {
     new Logger('Bootstrap').warn(
       'NODE_ENV=production DEĞİL (geliştirme modu): oturum çerezi http üzerinden de gider' +

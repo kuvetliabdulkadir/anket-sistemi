@@ -62,8 +62,14 @@ export class AuthService {
       throw parolaDogru ? errors.accountDisabled() : errors.invalidCredentials();
     }
 
-    // Kilit sürüyor: parola doğru olsa bile denenmez.
-    if (kullanici.locked_until && kullanici.locked_until > new Date()) {
+    // Kilit sürüyor: parola doğru olsa bile denenmez. İstisna: bu hesabın son 90 günde başarıyla
+    // girdiği IP (ofis ağı). Yoksa e-postayı bilen biri 10 yanlış parolayla hesabı sürekli
+    // kilitleyip asıl kişiyi dışarıda bırakabilirdi; saldırganın IP'si kilide takılmaya devam eder.
+    if (
+      kullanici.locked_until &&
+      kullanici.locked_until > new Date() &&
+      !(await this.repo.knownLoginIp(kullanici.tenant_id, kullanici.id, ip))
+    ) {
       await this.basarisizKaydet(kullanici, ip, 'locked', false);
       throw errors.accountLocked(kullanici.locked_until);
     }

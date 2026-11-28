@@ -269,13 +269,21 @@ describe('giriş', () => {
     expect(res.body.code).toBe('ACCOUNT_DISABLED');
   });
 
-  it('10 hatalı denemede hesap kilitlenir ve doğru parola da geçmez', async () => {
+  it("10 hatalı denemede hesap kilitlenir ve doğru parola da geçmez (bu IP'den hiç girmemiş hesap)", async () => {
+    // İşlem günlüğü silinmediği için eski test kullanıcıları 127.0.0.1'den "bilinen" sayılır;
+    // her çalıştırmada hiç giriş yapmamış yeni bir hesap açılır.
+    const email = `e2e-kilit-${Date.now()}@ozbag.local`;
+    await pool.query(
+      `INSERT INTO iam.users (tenant_id, name, email, password, is_super_admin)
+       SELECT tenant_id, 'E2E Kilit', $1, password, false FROM iam.users WHERE lower(email) = lower($2)`,
+      [email, KULLANICI],
+    );
     for (let i = 0; i < 9; i++) {
-      await sunucu.post('/api/auth/login').send({ email: KULLANICI, password: 'yanlis' }).expect(401);
+      await sunucu.post('/api/auth/login').send({ email, password: 'yanlis' }).expect(401);
     }
     const onuncu = await sunucu
       .post('/api/auth/login')
-      .send({ email: KULLANICI, password: 'yanlis' })
+      .send({ email, password: 'yanlis' })
       .expect(403);
     expect(onuncu.body.code).toBe('ACCOUNT_LOCKED');
     expect(onuncu.body.fields.until).toBeTypeOf('string');
@@ -283,9 +291,18 @@ describe('giriş', () => {
     // Kilit sürerken doğru parola da reddedilmeli.
     const dogruyla = await sunucu
       .post('/api/auth/login')
-      .send({ email: KULLANICI, password: PAROLA })
+      .send({ email, password: PAROLA })
       .expect(403);
     expect(dogruyla.body.code).toBe('ACCOUNT_LOCKED');
+  });
+
+  it("kilitli hesap, son 90 günde başarıyla girdiği IP'den girebilir (dışarıdan kilit DoS'u)", async () => {
+    await sunucu.post('/api/auth/login').send({ email: KULLANICI, password: PAROLA }).expect(200);
+    await pool.query(
+      `UPDATE iam.users SET locked_until = now() + interval '15 minutes', failed_login_count = 10 WHERE lower(email) = lower($1)`,
+      [KULLANICI],
+    );
+    await sunucu.post('/api/auth/login').send({ email: KULLANICI, password: PAROLA }).expect(200);
   });
 });
 

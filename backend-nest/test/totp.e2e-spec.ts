@@ -90,6 +90,8 @@ beforeAll(async () => {
 
   app = modul.createNestApplication<NestExpressApplication>({ logger: false });
   app.use(cookieParser());
+  // Saldırganı başka IP'den göstermek için (kilit testleri); başlıksız istek yine 127.0.0.1
+  app.set('trust proxy', 1);
   app.setGlobalPrefix('api');
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
   app.useGlobalFilters(new ApiExceptionFilter());
@@ -607,17 +609,28 @@ describe('üçüncü tur düzeltmeleri', () => {
     const ilk = await giris(ADMIN);
     await totpKur(ilk.c);
 
-    // Her oturum 5 yanlışta kapanır; parolayı bilen biri yeniden girip devam eder.
+    // Her oturum 5 yanlışta kapanır; parolayı bilen biri (başka IP) yeniden girip devam eder.
+    const SALDIRGAN = '203.0.113.9';
     for (let tur = 0; tur < 2; tur++) {
-      const bekleyen = await giris(ADMIN);
-      for (let i = 0; i < 5; i++) await yanlisKod(bekleyen.c);
+      const res = await sunucu
+        .post('/api/auth/login')
+        .set('X-Forwarded-For', SALDIRGAN)
+        .send({ email: ADMIN, password: PAROLA })
+        .expect(200);
+      const c = cerez(res);
+      for (let i = 0; i < 5; i++)
+        await sunucu.post('/api/auth/totp').set('Cookie', c).set('X-Forwarded-For', SALDIRGAN).send({ code: '000000' }).expect(401);
     }
 
+    // Parola adımı geçse de (bekleyen giriş) saldırganın IP'si "bilinen" sayılmaz: kilit tutar
     const res = await sunucu
       .post('/api/auth/login')
+      .set('X-Forwarded-For', SALDIRGAN)
       .send({ email: ADMIN, password: PAROLA })
       .expect(403);
     expect(res.body.code).toBe('ACCOUNT_LOCKED');
+    // Asıl kullanıcı daha önce girişini tamamladığı IP'den girebilir
+    await sunucu.post('/api/auth/login').send({ email: ADMIN, password: PAROLA }).expect(200);
   });
 
   it('parola doğru girilince sayaç sıfırlanmaz, kod doğrulanınca sıfırlanır', async () => {
