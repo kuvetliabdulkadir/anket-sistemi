@@ -27,7 +27,9 @@
 
 /* Ortak parçalar */
 .setnum { display: flex; align-items: center; gap: 10px; }
-.setnum .ui-input { width: 96px; }
+/* Yalnız sayı kutusu dar; yanındaki Ay/Yıl seçicisi yazısı ve oku sığacak genişlikte */
+.setnum > .ui-input { width: 88px; }
+.setnum .combo { width: 120px; flex-shrink: 0; }
 .setadd { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
 .setadd .ui-field { flex: 1; min-width: 200px; margin-bottom: 0; }
 .setadd > .ui-input { flex: 1; min-width: 200px; }
@@ -78,6 +80,11 @@
 /* Süre: sayı + ay/yıl; hata yazısı altında, sağa yaslı */
 .setret__in { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .setret__in .ui-field__error { margin: 0; }
+/* Mobil: kayıt adı üstte, süre kutuları altında sola yaslı */
+@media (max-width: 599px) {
+  .setret li { flex-direction: column; align-items: stretch; gap: 8px; }
+  .setret__in { align-items: flex-start; }
+}
 
 /* Olay içe aktarma */
 .evmap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
