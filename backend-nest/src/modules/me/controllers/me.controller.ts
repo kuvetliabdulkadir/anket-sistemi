@@ -8,6 +8,7 @@ import { IsOptional, IsString, MaxLength } from 'class-validator';
 import { SENSITIVE_CODES } from '../../../common/security/permissions.js';
 import { totpZorunluMu } from '../../../common/security/totp-enforce.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
+import { TotpService } from '../../auth/services/totp.service.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { CurrentUser } from '../../auth/guards/current-user.decorator.js';
 import { AllowPasswordChange, AllowTotpPending, SessionGuard } from '../../auth/guards/session.guard.js';
@@ -34,6 +35,8 @@ interface Me {
   totpRequired: boolean;
   /** Giriş yarım: TOTP kodu bekleniyor. Ekran kod sayfasına yönlendirir. */
   needsTotp: boolean;
+  /** Kalan kurtarma kodu; 2FA kurulu değilse null. Azalınca ekran yenilemeyi önerir. */
+  recoveryCodesLeft: number | null;
 }
 
 @Controller('me')
@@ -42,6 +45,7 @@ export class MeController {
   constructor(
     private readonly perms: PermissionsService,
     private readonly phone: MePhoneService,
+    private readonly totp: TotpService,
   ) {}
 
   /** Kendi telefonunu yazar (test SMS'i bu numaraya gider — Faz 3, K3). */
@@ -72,6 +76,7 @@ export class MeController {
       // Hassas izni olup TOTP kurmamış kullanıcı o izinleri kullanamaz (permission.guard).
       totpRequired: totpZorunluMu() && hassasVarMi(yetki.permissions) && !user.totpConfirmed,
       needsTotp: user.totpPending,
+      recoveryCodesLeft: await this.totp.recoveryLeft(user.userId, user.totpConfirmed),
     };
   }
 }

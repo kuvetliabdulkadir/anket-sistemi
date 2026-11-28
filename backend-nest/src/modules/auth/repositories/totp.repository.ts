@@ -170,6 +170,40 @@ export class TotpRepository {
       .execute();
   }
 
+  /** Kullanılmamış kurtarma kodu sayısı. */
+  async recoveryLeft(userId: string): Promise<number> {
+    const r = await this.db
+      .selectFrom('iam.totp_recovery_codes')
+      .select((eb) => eb.fn.countAll<string>().as('n'))
+      .where('user_id', '=', userId)
+      .where('used_at', 'is', null)
+      .executeTakeFirst();
+    return Number(r?.n ?? 0);
+  }
+
+  /** Aynı kiracıdaki kullanıcı (yöneticinin 2FA sıfırlaması için); yoksa null. */
+  async tenantUser(tenantId: string, userId: string): Promise<{ id: string; name: string } | null> {
+    if (!/^\d{1,18}$/.test(userId)) return null;
+    const r = await this.db
+      .selectFrom('iam.users')
+      .select(['id', 'name'])
+      .where('tenant_id', '=', tenantId)
+      .where('id', '=', userId)
+      .where('purged_at', 'is', null)
+      .executeTakeFirst();
+    return r ? { id: String(r.id), name: r.name } : null;
+  }
+
+  /** Kullanıcının tüm açık oturumları kapanır (2FA sıfırlanınca). */
+  async revokeAllSessions(trx: Kysely<DB>, userId: string): Promise<void> {
+    await trx
+      .updateTable('iam.sessions')
+      .set({ revoked_at: new Date() })
+      .where('user_id', '=', userId)
+      .where('revoked_at', 'is', null)
+      .execute();
+  }
+
   /** Kullanılmamış kurtarma kodlarının özetleri. */
   async unusedRecoveryCodes(userId: string): Promise<{ id: string; codeHash: Buffer }[]> {
     return this.db

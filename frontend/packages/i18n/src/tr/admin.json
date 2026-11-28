@@ -97,6 +97,8 @@
         "totp_verified": "Doğrulama kodu onaylandı",
         "totp_failed": "Doğrulama kodu yanlış girildi",
         "totp_recovery_used": "Kurtarma kodu kullanıldı",
+        "totp_recovery_regenerated": "Kurtarma kodları yenilendi",
+        "totp_reset": "İki adımlı doğrulama yönetici tarafından sıfırlandı",
         "password_reset": "Parola sıfırlandı"
       },
       "user": {

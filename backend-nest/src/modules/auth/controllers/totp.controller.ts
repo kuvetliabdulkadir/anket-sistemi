@@ -5,6 +5,7 @@ import {
   Controller,
   Delete,
   HttpCode,
+  Param,
   Post,
   Req,
   UseGuards,
@@ -19,6 +20,24 @@ import { StepUpDto, TotpCodeDto } from '../dto/totp.dto.js';
 import { AllowPasswordChange, AllowTotpPending, SessionGuard } from '../guards/session.guard.js';
 import { TotpService } from '../services/totp.service.js';
 import { ApiTags } from '@nestjs/swagger';
+
+/** Süper yöneticinin başka bir yöneticinin 2FA'sını sıfırlaması (telefon kayboldu). */
+@Controller('users')
+@ApiTags('Kimlik')
+export class TotpAdminController {
+  constructor(private readonly totp: TotpService) {}
+
+  @Post(':id/totp/reset')
+  @HttpCode(204)
+  @UseGuards(SessionGuard)
+  async reset(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<void> {
+    await this.totp.adminReset(user, id, istekIp(req));
+  }
+}
 
 @Controller('auth/totp')
 @ApiTags('Kimlik')
@@ -102,6 +121,17 @@ export class TotpController {
       dto.code,
       istekIp(req),
     );
+  }
+
+  /** Kurtarma kodlarını yeniler; son 5 dk'da kod yoksa 403 STEPUP_REQUIRED. Yeni kodlar BİR KEZ döner. */
+  @Post('recovery-codes')
+  @HttpCode(200)
+  @UseGuards(SessionGuard)
+  async regenerate(
+    @CurrentUser() user: SessionUser,
+    @Req() req: Request,
+  ): Promise<{ recoveryCodes: string[] }> {
+    return this.totp.regenerateRecovery(user.userId, user.tenantId, user.stepupAt, istekIp(req));
   }
 
   /** Hassas işlem öncesi yeniden doğrulama (Adım 9'daki stepup.guard bunu ister). */

@@ -6,12 +6,17 @@
 // - Onayda 8 kurtarma kodu üretilir ve BİR KEZ gösterilir; veritabanında yalnız özetleri durur.
 // - Kabul edilen kodun zaman adımı saklanır: aynı kod ikinci kez geçmez.
 // - Hassas izni olan kullanıcı TOTP'sini kaldıramaz (o izni kullanamaz hâle gelirdi).
+// - Kurtarma kodları yenilenebilir (son 5 dk'da kod doğrulanmış oturumla); eskiler geçersizleşir.
+// - Telefonunu kaybeden yöneticinin 2FA'sını süper yönetici sıfırlar; kişinin oturumları kapanır,
+//   bir sonraki girişte 2FA'yı yeniden kurar.
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AuditService } from '../../../audit/audit.service.js';
 import { ApiError, errors } from '../../../common/http/api-error.js';
 import { decrypt, encrypt, loadKey } from '../../../common/security/crypto.js';
 import { SENSITIVE_CODES } from '../../../common/security/permissions.js';
+import { superTotpZorunluMu } from '../../../common/security/totp-enforce.js';
+import type { SessionUser } from '../repositories/auth.repository.js';
 import { HATALI_DENEME_SINIRI, KILIT_DAKIKA } from './auth.service.js';
 import { PermissionsService } from './permissions.service.js';
 import { STEPUP_PENCERE_MS } from '../guards/stepup.guard.js';
@@ -110,6 +115,76 @@ export class TotpService {
     });
 
     return { recoveryCodes: kodlar };
+  }
+
+  /** Son 5 dakikada kod doğrulanmamışsa 403 STEPUP_REQUIRED (ekran kod sorup yeniden dener). */
+  private tazeOlmali(stepupAt: Date | null): void {
+    const taze = stepupAt != null && Date.now() - stepupAt.getTime() < STEPUP_PENCERE_MS;
+    if (!taze) {
+      throw new ApiError(HttpStatus.FORBIDDEN, 'STEPUP_REQUIRED', {
+        windowSeconds: String(STEPUP_PENCERE_MS / 1000),
+      });
+    }
+  }
+
+  /** Kalan kurtarma kodu; 2FA kurulu değilse null. */
+  async recoveryLeft(userId: string, totpConfirmed: boolean): Promise<number | null> {
+    return totpConfirmed ? this.repo.recoveryLeft(userId) : null;
+  }
+
+  /** Yeni 8 kurtarma kodu (eskiler geçersiz). BİR KEZ gösterilir. */
+  async regenerateRecovery(
+    userId: string,
+    tenantId: string,
+    stepupAt: Date | null,
+    ip: string | null,
+  ): Promise<ConfirmSonucu> {
+    const kayit = await this.repo.get(userId);
+    if (!kayit?.confirmedAt) throw new ApiError(HttpStatus.CONFLICT, 'TOTP_NOT_ENABLED');
+    this.tazeOlmali(stepupAt);
+    const kodlar = createRecoveryCodes();
+    await this.repo.transaction(async (trx) => {
+      await this.repo.replaceRecoveryCodes(trx, userId, kodlar.map(hashRecoveryCode));
+      await this.audit.append(trx, {
+        tenantId,
+        actorId: userId,
+        action: 'auth.totp_recovery_regenerated',
+        subjectType: 'user',
+        subjectId: userId,
+        ip,
+      });
+    });
+    return { recoveryCodes: kodlar };
+  }
+
+  /**
+   * Süper yönetici başkasının 2FA'sını sıfırlar (telefon kayboldu). Kendi 2FA'sı kurulu ve son
+   * 5 dk'da doğrulanmış olmalı. Hedefin 2FA'sı ve kurtarma kodları silinir, oturumları kapanır.
+   */
+  async adminReset(actor: SessionUser, targetId: string, ip: string | null): Promise<void> {
+    if (!actor.isSuperAdmin) throw new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN');
+    if (!actor.totpConfirmed && superTotpZorunluMu())
+      throw new ApiError(HttpStatus.FORBIDDEN, 'TOTP_REQUIRED');
+    // Kendi 2FA'sı için kendi akışı var (kaldırma hassas izin kuralına bağlı)
+    if (targetId === actor.userId) throw new ApiError(HttpStatus.CONFLICT, 'TOTP_RESET_SELF');
+    const hedef = await this.repo.tenantUser(actor.tenantId, targetId);
+    if (!hedef) throw new ApiError(HttpStatus.NOT_FOUND, 'USER_NOT_FOUND');
+    if (!(await this.repo.get(hedef.id))?.confirmedAt)
+      throw new ApiError(HttpStatus.CONFLICT, 'TOTP_NOT_ENABLED');
+    this.tazeOlmali(actor.stepupAt);
+    await this.repo.transaction(async (trx) => {
+      await this.repo.remove(trx, hedef.id);
+      await this.repo.revokeAllSessions(trx, hedef.id);
+      await this.audit.append(trx, {
+        tenantId: actor.tenantId,
+        actorId: actor.userId,
+        action: 'auth.totp_reset',
+        subjectType: 'user',
+        subjectId: hedef.id,
+        meta: { name: hedef.name },
+        ip,
+      });
+    });
   }
 
   /**

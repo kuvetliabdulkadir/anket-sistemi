@@ -13,13 +13,13 @@ import { PermissionGuard } from './guards/permission.guard.js';
 import { PermissionsService } from './services/permissions.service.js';
 import { SessionGuard } from './guards/session.guard.js';
 import { StepUpGuard } from './guards/stepup.guard.js';
-import { TotpController } from './controllers/totp.controller.js';
+import { TotpAdminController, TotpController } from './controllers/totp.controller.js';
 import { TotpRepository } from './repositories/totp.repository.js';
 import { TotpService } from './services/totp.service.js';
 
 @Module({
   imports: [MailModule], // parola bağlantısı e-postası (Faz 5 / 5.7)
-  controllers: [AuthController, TotpController, PasswordTokenController],
+  controllers: [AuthController, TotpController, TotpAdminController, PasswordTokenController],
   providers: [
     AuthService,
     AuthRepository,

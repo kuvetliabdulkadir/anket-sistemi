@@ -22,7 +22,9 @@ export const AUDIT_ACTIONS = [
   'auth.totp_disabled',
   'auth.totp_enabled',
   'auth.totp_failed',
+  'auth.totp_recovery_regenerated',
   'auth.totp_recovery_used',
+  'auth.totp_reset',
   'auth.totp_setup_started',
   'auth.totp_verified',
 
