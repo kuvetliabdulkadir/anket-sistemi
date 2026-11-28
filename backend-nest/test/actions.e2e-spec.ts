@@ -662,4 +662,39 @@ describe('aksiyon bildirimleri (6.4)', () => {
     expect(await bildirim.gecikmeTuru(saat(1), tenantId)).toBe(1);
     expect(await gecikme()).toHaveLength(4);
   });
+
+  it('son güne 2 gün kala: sorumlu başına tek posta; aynı son tarih için bir daha yok; tarih değişince yeniden', async () => {
+    const yarin = await ac({ title: 'Yarın biten' });
+    const obur = await ac({ title: 'Öbür gün biten' });
+    const uzak = await ac({ title: 'Uzak iş' });
+    const yeni = await ac({ title: 'Bugün açılan' });
+    await pool.query(
+      `UPDATE act.actions SET created_at = now() - interval '3 days',
+              due_on = CASE id WHEN $1 THEN current_date + 1 WHEN $2 THEN current_date + 2 ELSE current_date + 5 END
+        WHERE id = ANY($3::bigint[])`,
+      [yarin.id, obur.id, [yarin.id, obur.id, uzak.id]],
+    );
+    await pool.query(`UPDATE act.actions SET due_on = current_date + 2 WHERE id = $1`, [yeni.id]);
+    await bildirim.sonPosta;
+    kurucu.giden = [];
+
+    expect(await bildirim.hatirlatmaTuru(saat(0, 5), tenantId)).toBe(0); // 08:00
+    expect(await bildirim.hatirlatmaTuru(saat(0), tenantId)).toBe(1);
+    expect(kurucu.giden).toHaveLength(1);
+    expect(kurucu.giden[0]).toMatchObject({
+      to: SORUMLU,
+      subject: expect.stringContaining('2 aksiyonun son tarihi yaklaşıyor'),
+    });
+    expect(kurucu.giden[0]!.text).toContain('Yarın biten');
+    expect(kurucu.giden[0]!.text).not.toContain('Uzak iş');
+    expect(kurucu.giden[0]!.text).not.toContain('Bugün açılan');
+
+    // Aynı son tarih için ikinci posta yok
+    expect(await bildirim.hatirlatmaTuru(saat(0, 12), tenantId)).toBe(0);
+    // Son tarih ileri alındı (yine 2 gün içinde): yeni tarih için bir kez daha
+    await pool.query(`UPDATE act.actions SET due_on = current_date + 2 WHERE id = $1`, [yarin.id]);
+    expect(await bildirim.hatirlatmaTuru(saat(0, 13), tenantId)).toBe(1);
+    expect(kurucu.giden.at(-1)!.text).toContain('Yarın biten');
+    expect(kurucu.giden.at(-1)!.text).not.toContain('Öbür gün biten');
+  });
 });

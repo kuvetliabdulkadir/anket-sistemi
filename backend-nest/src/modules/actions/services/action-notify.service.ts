@@ -1,5 +1,6 @@
 // Aksiyon bildirimleri (Faz 6 / 6.4, plan K9, G7): e-posta (Faz 5 SMTP) + panel zili (24 Kasım).
 //   - Atama: sorumlu değişince (kendine atamada değil) sorumluya bir posta — arka planda, isteği bekletmez.
+//   - Hatırlatma (057): son güne 2 gün kala, sorumlu başına tek posta; her son tarih için bir kez.
 //   - Gecikme: zamanlayıcı turunda, İstanbul 09:00'dan sonra; sorumlu başına GÜNDE BİR posta, gecikmiş
 //     bütün işleri tek postada. Gün `overdue_notified_on`'a önce yazılır (iki zamanlayıcı aynı postayı
 //     iki kez atmaz); posta gidemese de o gün yeniden denenmez (günlükte uyarı kalır).
@@ -13,6 +14,7 @@ import {
   aksiyonLinki,
   atamaPostasi,
   gecikmePostasi,
+  hatirlatmaPostasi,
   postaSaatiMi,
 } from '../lib/action-mail.js';
 import { bugunIstanbul } from '../lib/action-rules.js';
@@ -75,6 +77,44 @@ export class ActionNotifyService {
         );
       }
     })().catch((e) => this.log.warn(`Atama postası: ${(e as Error).message}`));
+  }
+
+  /** Zamanlayıcı adımı: hatırlatma postaları (son güne 2 gün kala). Döner: gönderilen posta sayısı. */
+  async hatirlatmaTuru(
+    simdi = new Date(),
+    kiraci: string | null = null,
+  ): Promise<number> {
+    if (!postaSaatiMi(simdi)) return 0;
+    const isler = await this.repo.hatirlatmaTalebi(bugunIstanbul(simdi), kiraci);
+    const sahibe = new Map<string, typeof isler>();
+    for (const x of isler)
+      sahibe.set(x.owner_id, [...(sahibe.get(x.owner_id) ?? []), x]);
+    let giden = 0;
+    for (const [sahip, liste] of sahibe) {
+      const k = await this.repo.postaAlicisi(sahip);
+      if (!k?.email) continue;
+      try {
+        await this.posta.send({
+          to: k.email,
+          tenantId: k.tenantId,
+          ...hatirlatmaPostasi({
+            ad: k.name.split(' ')[0] || k.name,
+            kurum: k.kurum,
+            isler: liste.map((x) => ({
+              baslik: x.title,
+              sonTarih: x.due_on,
+              link: aksiyonLinki(this.panelUrl(), x.id),
+            })),
+          }),
+        });
+        giden++;
+      } catch (e) {
+        this.log.warn(
+          `Hatırlatma postası gitmedi (${maskeliAdres(k.email)}): ${(e as Error).message}`,
+        );
+      }
+    }
+    return giden;
   }
 
   /** Zamanlayıcı adımı: gecikme postaları. Döner: gönderilen posta sayısı. */

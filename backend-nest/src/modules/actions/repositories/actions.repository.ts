@@ -365,6 +365,44 @@ export class ActionsRepository {
     return rows.sort((x, y) => x.due_on.localeCompare(y.due_on));
   }
 
+  /**
+   * Son güne 2 gün kala hatırlatılacak işler (057): son tarih yarın ya da öbür gün, açık, bu son
+   * tarih için henüz hatırlatılmamış. Bugün açılan iş atlanır (atama postası zaten gitti).
+   * Tarih önce yazılır: iki zamanlayıcı aynı postayı iki kez atmaz.
+   */
+  async hatirlatmaTalebi(
+    bugun: string,
+    kiraci: string | null,
+  ): Promise<
+    { id: string; title: string; due_on: string; owner_id: string }[]
+  > {
+    const { rows } = await sql<{
+      id: string;
+      title: string;
+      due_on: string;
+      owner_id: string;
+    }>`
+      WITH sec AS (
+        SELECT a.id FROM act.actions a
+          JOIN iam.users u ON u.id = a.owner_id
+         WHERE a.due_on > ${bugun}::date AND a.due_on <= ${bugun}::date + 2
+           AND a.state NOT IN ('done', 'cancelled')
+           AND a.due_reminded_for IS DISTINCT FROM a.due_on
+           AND (a.created_at AT TIME ZONE 'Europe/Istanbul')::date < ${bugun}::date
+           AND u.status = 'active'
+           AND (${kiraci}::bigint IS NULL OR a.tenant_id = ${kiraci}::bigint)
+           AND NOT EXISTS (SELECT 1 FROM sys.settings st WHERE st.tenant_id = a.tenant_id
+                            AND st.key = ${AKSIYON_AYARI} AND st.value = 'false'::jsonb)
+         ORDER BY a.owner_id, a.due_on
+         LIMIT 500
+           FOR UPDATE OF a SKIP LOCKED)
+      UPDATE act.actions a SET due_reminded_for = a.due_on
+        FROM sec WHERE a.id = sec.id
+      RETURNING a.id::text AS id, a.title, a.due_on::text AS due_on, a.owner_id::text AS owner_id
+    `.execute(this.db);
+    return rows.sort((x, y) => x.due_on.localeCompare(y.due_on));
+  }
+
   async isFollower(actionId: string, userId: string): Promise<boolean> {
     const { rows } = await sql`
       SELECT 1 FROM act.followers WHERE action_id = ${actionId}::bigint AND user_id = ${userId}::bigint

@@ -72,6 +72,38 @@ export function gecikmePostasi(v: {
   };
 }
 
+/** Son güne 2 gün kala hatırlatma (sorumlu başına tek posta, yaklaşan bütün işler). */
+export function hatirlatmaPostasi(v: {
+  ad: string;
+  kurum: string;
+  isler: { baslik: string; sonTarih: string; link: string }[];
+}): PostaMetni {
+  const kurum = v.kurum || 'Anket Sistemi';
+  const n = v.isler.length;
+  const giris =
+    n === 1
+      ? 'Son tarihi yaklaşan bir aksiyonunuz var:'
+      : `Son tarihi yaklaşan ${n} aksiyonunuz var:`;
+  const satir = (x: (typeof v.isler)[number]) =>
+    `- ${x.baslik} (son tarih ${trTarih(x.sonTarih)})\n  ${x.link}`;
+  return {
+    subject:
+      n === 1
+        ? `${kurum}: aksiyonun son tarihi yaklaşıyor`
+        : `${kurum}: ${n} aksiyonun son tarihi yaklaşıyor`,
+    text: `Merhaba ${v.ad},\n\n${giris}\n\n${v.isler.map(satir).join('\n')}\n`,
+    html:
+      `<p>Merhaba ${kacir(v.ad)},</p><p>${kacir(giris)}</p><ul>` +
+      v.isler
+        .map(
+          (x) =>
+            `<li><a href="${kacir(x.link)}">${kacir(x.baslik)}</a> — son tarih ${trTarih(x.sonTarih)}</li>`,
+        )
+        .join('') +
+      '</ul>',
+  };
+}
+
 /** Gecikme postası saati: İstanbul'da 09:00 ve sonrası (gece yarısı posta gitmesin). */
 export function postaSaatiMi(simdi: Date): boolean {
   const saat = Number(

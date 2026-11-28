@@ -50,7 +50,7 @@ export interface TurOzeti {
   /** iletildi raporu (Faz 5 / 5.5) */
   delivered: number;
   undelivered: number;
-  /** aksiyon gecikme postası (Faz 6 / 6.4) */
+  /** aksiyon gecikme + son gün hatırlatma postası (Faz 6 / 6.4, 057) */
   actionMails: number;
   /** tekrarlayan gönderimde açılan / atlanan dönem (Faz 6 / 6.6) */
   periods: number;
@@ -191,8 +191,11 @@ export class SchedulerService
     }
     // İletildi raporu: gönderilmiş mesajların sonucu sağlayıcıya sorulur (5.5)
     const rapor = await this.rapor.tur(100, kiraci);
-    // Aksiyon gecikme postaları: İstanbul 09:00'dan sonra, sorumlu başına günde bir (6.4)
-    const actionMails = await this.aksiyon.gecikmeTuru(simdi, kiraci);
+    // Aksiyon postaları: İstanbul 09:00'dan sonra; gecikme sorumlu başına günde bir (6.4),
+    // son güne 2 gün kala hatırlatma her son tarih için bir kez (057)
+    const actionMails =
+      (await this.aksiyon.gecikmeTuru(simdi, kiraci)) +
+      (await this.aksiyon.hatirlatmaTuru(simdi, kiraci));
     // Zil: gönderim tamamlandı / sonuçlar hazır (24 Kasım)
     const notifications = await this.zil.gonderimTaramasi(simdi, kiraci);
     // Saklama süresi dolan pasif kişi/kullanıcı: günde bir kez kimliksizleştirilir
