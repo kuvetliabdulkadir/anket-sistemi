@@ -72,6 +72,11 @@ import { ReportsService } from './services/reports.service.js';
     ReportsService,
   ],
   // pano: aynı anket kümesi ve kilit · aksiyonlar (Faz 6): soru puanı aynı gizlilik kuralıyla
-  exports: [ReleaseService, ReportListRepository, ReportBreakdownService],
+  exports: [
+    ReleaseService,
+    ReportListRepository,
+    ReportBreakdownService,
+    ReportContextService,
+  ],
 })
 export class ReportsModule {}

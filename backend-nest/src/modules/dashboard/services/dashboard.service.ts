@@ -20,6 +20,7 @@ import { raporEsigi } from '../../reports/lib/privacy-rules.js';
 import { olcekPuani } from '../../reports/lib/report-summary.js';
 import { listeOgesi } from '../../reports/lib/report-view.js';
 import { ReportListRepository } from '../../reports/repositories/report-list.repository.js';
+import { ReportContextService } from '../../reports/services/report-context.service.js';
 import type {
   DashboardPeriodDto,
   DashboardTrendDto,
@@ -59,7 +60,33 @@ export class DashboardService {
     private readonly zamanlayici: SchedulerService,
     private readonly cfg: ConfigService,
     private readonly smsKurucu: SmsDriverBuilder,
+    private readonly rapor: ReportContextService,
   ) {}
+
+  /**
+   * Gönderimin puanı panoda gösterilebilir mi: rapor o gönderimi TEK BAŞINA açabiliyorsa (kilitsiz,
+   * seçici açık ya da tek kaynak). Yoksa "rapor toplamı − bu gönderim" farkı eşik altındaki öteki
+   * gönderimi ele verirdi. Aksiyon puanındaki kuralla aynı (report-breakdown questionScore).
+   */
+  private async tekBasinaAcik(
+    user: SessionUser,
+    anketId: string,
+    waveId: string,
+  ): Promise<boolean> {
+    try {
+      const b = await this.rapor.baglam(user, anketId, waveId);
+      if (b.locked) return false;
+      return (
+        b.waveId === waveId ||
+        (b.secili.length === 1 &&
+          b.secili[0]!.dalgalar.length === 1 &&
+          b.secili[0]!.dalgalar[0] === waveId)
+      );
+    } catch (e) {
+      if (e instanceof ApiError) return false;
+      throw e;
+    }
+  }
 
   private async bakan(user: SessionUser): Promise<Bakan> {
     const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
@@ -198,10 +225,13 @@ export class DashboardService {
       const p = olcekPuani(r, r.value);
       if (p !== null) puan.set(r.waveId, [...(puan.get(r.waveId) ?? []), p]);
     }
-    return dalgalar.map((d) => {
+    const acik = await Promise.all(
+      dalgalar.map((d) => this.tekBasinaAcik(user, d.surveyId, d.id)),
+    );
+    return dalgalar.map((d, i) => {
       const esik = d.privacy === 'named' ? 1 : raporEsigi([d.minGroup]);
       const xs = puan.get(d.id) ?? [];
-      const yeterli = d.visible >= esik;
+      const yeterli = d.visible >= esik && acik[i]!;
       return {
         id: d.id,
         surveyId: d.surveyId,
