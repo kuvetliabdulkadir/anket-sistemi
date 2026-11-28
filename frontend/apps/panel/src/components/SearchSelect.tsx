@@ -140,7 +140,9 @@ export function SearchSelect({ id, value, options, onChange, emptyLabel, placeho
               className={'combo__opt' + (i === active ? ' is-active' : '') + (o.disabled ? ' is-disabled' : '')}
               style={o.indent ? { paddingLeft: 10 + o.indent * 16 } : undefined}
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => choose(o)}
+              // preventDefault: seçici bir <label> içindeyse tıklama etikete geçip kutuya yeni bir
+              // tıklama gönderiyor, liste seçimden hemen sonra yeniden açılıyordu (mobil Ayarlar sekmeleri).
+              onClick={(e) => { e.preventDefault(); choose(o); }}
               onMouseEnter={() => setActive(i)}
             >
               <span className="combo__label">{o.label}</span>
