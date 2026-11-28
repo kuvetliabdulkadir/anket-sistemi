@@ -293,12 +293,15 @@ export class AuthRepository {
       .execute();
   }
 
-  /** Süreli ek izinler (iam.special_grants). Süresi geçmiş olanlar atlanır. */
-  async getSpecialGrants(userId: string): Promise<{ kod: string; expiresAt: Date | null }[]> {
+  /** Kullanıcıya özel izinler (iam.special_grants): add = ek, remove = paketten çıkarılan.
+   *  Süresi geçmiş olanlar atlanır. */
+  async getSpecialGrants(
+    userId: string,
+  ): Promise<{ kod: string; mode: string; expiresAt: Date | null }[]> {
     return this.db
       .selectFrom('iam.special_grants as sg')
       .innerJoin('iam.permissions as p', 'p.id', 'sg.permission_id')
-      .select(['p.name as kod', 'sg.expires_at as expiresAt'])
+      .select(['p.name as kod', 'sg.mode as mode', 'sg.expires_at as expiresAt'])
       .where('sg.user_id', '=', userId)
       .where((eb) => eb.or([eb('sg.expires_at', 'is', null), eb('sg.expires_at', '>', new Date())]))
       .execute();

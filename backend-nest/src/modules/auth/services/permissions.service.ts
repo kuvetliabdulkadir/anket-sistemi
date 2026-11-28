@@ -3,7 +3,8 @@
 // Etkin izin üç yerden toplanır:
 //   1. Süper admin → kataloğun tamamı
 //   2. Rol atamaları (iam.role_assignments → role_permissions → permissions)
-//   3. Süreli ek izinler (iam.special_grants) — "bu kişiye bir süre şu izni ver" yolu
+//   3. Kullanıcıya özel izinler (iam.special_grants): mode='add' eklenir,
+//      mode='remove' (paketten çıkarılan) en sonda düşülür
 // Kurum aksiyonları kapattıysa (Ayarlar → Genel) action.* izinleri en sonda düşer.
 import { Injectable } from '@nestjs/common';
 import { aksiyonIzniMi } from '../../../common/security/feature-flags.js';
@@ -66,9 +67,12 @@ export class PermissionsService {
     // Ek izinler rol izinlerine eklenir; bitiş tarihi varsa not edilir.
     const sensitiveUntil: Record<string, string | null> = {};
     for (const g of ekIzinler) {
+      if (g.mode !== 'add') continue;
       kodlar.add(g.kod);
       sensitiveUntil[g.kod] = g.expiresAt ? g.expiresAt.toISOString() : null;
     }
+    // Paketten çıkarılanlar en sonda düşer (pakette olsa da verilmez).
+    for (const g of ekIzinler) if (g.mode === 'remove') kodlar.delete(g.kod);
 
     return {
       permissions: [...kodlar],
