@@ -205,6 +205,24 @@ describe('anket şablonları — kaydetme', () => {
     expect((await kaydet(kaydeden, anket, '   ', 422)).body.code).toBe('VALIDATION');
   });
 
+  it('kaydetme izni olmayan sahip şablonunu herkese açamaz ve düzenleyemez; gizleyip silebilir', async () => {
+    const kaydeden = await giris(KAYDEDEN);
+    const t = (await kaydet(kaydeden, await anketKur(kaydeden), `İzinsiz Sahip ${Date.now()}`)).body.id as string;
+    // Şablon izni olmayan kişiye geçer (ör. izni sonradan geri alındı)
+    await pool.query(
+      `UPDATE survey.templates SET created_by = (SELECT id FROM iam.users WHERE lower(email) = lower($2)) WHERE id = $1`,
+      [t, ANKETCI],
+    );
+    const anketci = await giris(ANKETCI);
+    expect((await sunucu.post(`/api/templates/${t}/promote`).set('Cookie', anketci).expect(403)).body.code).toBe('FORBIDDEN');
+    await sunucu
+      .put(`/api/templates/${t}`)
+      .set('Cookie', anketci)
+      .send({ name: 'Yeni ad', description: '', categoryId: null })
+      .expect(403);
+    await sunucu.delete(`/api/templates/${t}`).set('Cookie', anketci).expect(204);
+  });
+
   it('aynı kapsamda aynı ad 409 (Türkçe harf duyarsız); başka kişinin kapsamında serbest', async () => {
     const kaydeden = await giris(KAYDEDEN);
     const anket = await anketKur(kaydeden);

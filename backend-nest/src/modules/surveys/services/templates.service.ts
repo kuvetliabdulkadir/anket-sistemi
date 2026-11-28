@@ -8,7 +8,7 @@
 // Kurallar:
 //   1. Kaydetmek template.save ister (controller'da @RequirePermission). Yalnız KENDİ anketinden.
 //   2. Şablon anketin açık sürümünün belgesinin tamamını taşır (sorular, metinler, ayarlar).
-//   3. Bilgileri düzenlemek ve herkese açmak yalnız sahibinin işi.
+//   3. Bilgileri düzenlemek ve herkese açmak yalnız sahibinin işi ve template.save ister (28 Kasım).
 //   4. Gizlemek ve silmek: sahibi; herkese açık şablonda süper yönetici de (uygunsuz içeriği
 //      kaldırmak için). Görünür ama yetkisi yoksa 403.
 //   5. Ad 1–80 karakter, aynı kapsamda (sahibinin gizli şablonları / herkese açık şablonlar)

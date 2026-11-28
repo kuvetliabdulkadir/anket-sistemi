@@ -37,7 +37,10 @@ export class TemplatesController {
     return this.templates.save(user, dto, istekIp(req));
   }
 
+  // Düzenlemek ve herkese açmak da kaydetme izni ister: izni geri alınan kişi eski şablonunu
+  // kuruma açamasın (gizlemek ve silmek temizlik olduğu için izinsiz de serbest)
   @Put(':id')
+  @RequirePermission('template.save')
   update(
     @CurrentUser() user: SessionUser,
     @Param('id') id: string,
@@ -56,6 +59,7 @@ export class TemplatesController {
 
   /** Herkese açar (yalnız sahibi). */
   @Post(':id/promote')
+  @RequirePermission('template.save')
   @HttpCode(HttpStatus.OK)
   promote(@CurrentUser() user: SessionUser, @Param('id') id: string, @Req() req: Request): Promise<TemplateSummary> {
     return this.templates.promote(user, id, istekIp(req));
