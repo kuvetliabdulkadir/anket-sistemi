@@ -41,6 +41,8 @@ import {
 const GUN = 86_400_000;
 const BOS_KAPSAM: Scope = {
   unlimited: false,
+  allUnits: false,
+  types: null,
   subtreePaths: [],
   exactPaths: [],
 };

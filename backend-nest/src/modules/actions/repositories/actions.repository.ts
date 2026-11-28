@@ -102,7 +102,7 @@ export class ActionsRepository {
   private gorunur(userId: string, scope: Scope): RawBuilder<unknown> {
     return sql`(
       (a.unit_id IS NOT NULL AND ${kapsamSql(scope, 'u.path')})
-      OR (a.unit_id IS NULL AND ${scope.unlimited})
+      OR (a.unit_id IS NULL AND ${scope.allUnits})
       OR a.owner_id = ${userId}::bigint
       OR EXISTS (SELECT 1 FROM act.followers f WHERE f.action_id = a.id AND f.user_id = ${userId}::bigint)
     )`;

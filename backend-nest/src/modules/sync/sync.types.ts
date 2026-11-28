@@ -76,6 +76,8 @@ export interface SyncLookup {
   units: Map<string, { name: string; active: boolean }>;
   /** Yöneticinin kapsamındaki birim kimlikleri. */
   scope: Set<string>;
+  /** Yöneticinin kişi türü sınırı (rol kodları); yoksa/null sınır yok. */
+  types?: string[] | null;
   /** Sicil / cari kod (normalleştirilmiş) → eşleşen kayıt. */
   byRef: Map<string, ExistingRow>;
   /** Telefon kör indeksi (hex) → o numaraya sahip kayıtlar (pasifler dahil). */

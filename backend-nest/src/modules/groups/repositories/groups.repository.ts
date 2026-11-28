@@ -16,7 +16,7 @@ import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import type { DB } from '../../../db/types.generated.js';
 import type { Scope } from '../../auth/lib/scope.js';
-import { kapsamSql } from '../../auth/lib/scope-sql.js';
+import { kisiKapsamSql } from '../../auth/lib/scope-sql.js';
 import type { GroupKind, GroupRule } from '../groups.types.js';
 
 /** Grup kaydının ham hâli (üye sayıları ayrı sorgulardan gelir). */
@@ -431,7 +431,7 @@ export class GroupsRepository {
    * sayılmaz (FALSE) — people.repository'deki kuralın aynısı.
    */
   private scopeFragment(scope: Scope) {
-    // Kural tek yerde: auth/scope-sql.ts (güvenlik; kopyası tutulmaz).
-    return kapsamSql(scope, 'cu.path');
+    // Kural tek yerde: auth/scope-sql.ts (güvenlik; kopyası tutulmaz). Birim + kişi türü.
+    return kisiKapsamSql(scope);
   }
 }

@@ -121,6 +121,9 @@ export function buildPlan(
     // --- 3. Tür ---
     if (!r.type) {
       errors.push(hata('Tür', r.typeRaw, r.typeRaw ? `Tür tanınmadı: '${r.typeRaw}'` : 'Tür belirsiz'));
+    } else if (lookup.types && !lookup.types.includes(r.type)) {
+      // Kişi türü kapsamı: "yalnız bayi" yönetici çalışan yükleyemez (elle eklemedeki kuralla aynı)
+      errors.push(hata('Tür', r.typeRaw, 'Bu kişi türü yetkinizin dışında'));
     }
 
     // --- 3b. İletişim izinleri (kolon isteğe bağlı) ---
@@ -179,7 +182,8 @@ export function buildPlan(
       null;
 
     if (eslesen) {
-      if (!lookup.scope.has(eslesen.unit_id)) {
+      const turDisi = !!lookup.types && !eslesen.roles.some((x) => lookup.types!.includes(x));
+      if (!lookup.scope.has(eslesen.unit_id) || turDisi) {
         errors.push(hata('Sicil / cari', r.externalRef || r.phone, 'Kapsamınız dışındaki bir kayıtla eşleşiyor'));
       } else if (eslesen.source === 'integration') {
         errors.push(hata('Kaynak', '', 'Kayıt şirket sisteminden geliyor; buradan güncellenemez'));

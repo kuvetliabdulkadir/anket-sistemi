@@ -98,7 +98,9 @@ export function PersonDrawer({ id, open, startTab = 'form', onClose }: Props) {
       done(t(id ? 'people.toast.updated' : full.mergeInto ? 'people.toast.merged' : 'people.toast.created'));
     } catch (err) {
       const code = err instanceof ApiError ? err.code : '';
-      setProblem(t(code === 'PERSON_VERSION' ? 'people.err.version' : code === 'PERSON_CONFLICT' ? 'people.err.conflictGeneric' : 'people.err.save'));
+      // Kişi türü kapsamı: yönetici yalnız izinli türdeki rolleri ekleyip çıkarabilir
+      const rolKapsam = err instanceof ApiError && code === 'VALIDATION' && err.fields?.roles === 'scope';
+      setProblem(t(rolKapsam ? 'people.err.rolesScope' : code === 'PERSON_VERSION' ? 'people.err.version' : code === 'PERSON_CONFLICT' ? 'people.err.conflictGeneric' : 'people.err.save'));
     } finally {
       setBusy(false);
     }

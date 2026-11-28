@@ -323,7 +323,12 @@ export class AuthRepository {
     const satirlar = await this.db
       .selectFrom('iam.role_assignments as ra')
       .innerJoin('iam.roles as r', 'r.id', 'ra.role_id')
-      .select(['ra.unit_path as unitPath', 'ra.include_descendants as includeDescendants', 'ra.survey_scope as surveyScope'])
+      .select([
+        'ra.unit_path as unitPath',
+        'ra.include_descendants as includeDescendants',
+        'ra.survey_scope as surveyScope',
+        'ra.person_types as personTypes',
+      ])
       .where('ra.user_id', '=', userId)
       .where('r.status', '=', 'active')
       .where((eb) => eb.or([eb('ra.expires_at', 'is', null), eb('ra.expires_at', '>', new Date())]))
@@ -333,6 +338,7 @@ export class AuthRepository {
       unitPath: s.unitPath,
       includeDescendants: s.includeDescendants,
       surveyScope: s.surveyScope,
+      personTypes: (s.personTypes as string[] | null) ?? null,
     }));
   }
 }

@@ -73,7 +73,7 @@ export class ActionsService {
 
   /** Birim kapsamda mı (birimsiz = yalnız sınırsız kapsam). */
   private kapsamda(scope: Scope, unitPath: string | null): boolean {
-    return unitPath ? scopeCovers(scope, unitPath) : scope.unlimited;
+    return unitPath ? scopeCovers(scope, unitPath) : scope.allUnits;
   }
 
   /** G3: sorumlu / takipçi olabilir mi. */
@@ -487,7 +487,7 @@ export class ActionsService {
         unitPath = u.path;
         unitName = u.name;
       }
-    } else if (!k.scope.unlimited) {
+    } else if (!k.scope.allUnits) {
       // Kapsamı sınırlı yönetici birimsiz (şirket geneli) aksiyon açamaz (G4)
       f.unitId = 'required';
     }

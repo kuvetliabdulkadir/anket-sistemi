@@ -22,7 +22,7 @@ import { fold, squash } from '../../../common/text/text.js';
 import type { DB } from '../../../db/types.generated.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
-import { scopeCovers, type Scope } from '../../auth/lib/scope.js';
+import { scopeCoversPerson, typesAllow, type Scope } from '../../auth/lib/scope.js';
 import { PersonRolesRepository } from '../../person-roles/repositories/person-roles.repository.js';
 import { UnitsRepository } from '../../units/repositories/units.repository.js';
 import type { PeopleQueryDto } from '../dto/people-query.dto.js';
@@ -97,6 +97,7 @@ export class PeopleService {
     tenantId: string,
     dto: PersonBodyDto,
     mevcutKodlar: readonly string[] | null,
+    scope: Scope,
   ): Promise<{ ids: string[]; codes: string[] } | null> {
     let istenen: string[];
     if (dto.roles) {
@@ -107,6 +108,14 @@ export class PeopleService {
       istenen = [...new Set([...(mevcutKodlar ?? []), ...(dto.type ? [dto.type] : [])])];
     }
     if (istenen.length === 0) throw peopleErrors.validation({ roles: 'required' });
+    // Kişi türü kapsamı: eklenen ya da çıkarılan her rol yöneticinin türlerinde olmalı
+    // ("yalnız bayi" yönetici çalışan açamaz, kişinin çalışan rolünü de kaldıramaz)
+    const eski = mevcutKodlar ?? [];
+    const degisen = [
+      ...istenen.filter((r) => !eski.includes(r)),
+      ...eski.filter((r) => !istenen.includes(r)),
+    ];
+    if (!typesAllow(scope, degisen)) throw peopleErrors.validation({ roles: 'scope' });
 
     const bulunan = await this.roles.byCodes(tenantId, istenen);
     if (bulunan.length !== istenen.length) throw peopleErrors.validation({ roles: 'unknown' });
@@ -256,7 +265,7 @@ export class PeopleService {
     const gruplar = await this.repo.staticGroupIds(user.tenantId, dto.groupIds);
     const gerekce = squash(dto.reason ?? '') || null;
     const telefon = phoneWrite(this.crypto, n.phone!);
-    const rolYazimi = await this.rolKimlikleri(user.tenantId, dto, null);
+    const rolYazimi = await this.rolKimlikleri(user.tenantId, dto, null, yetki.scope);
 
     const id = await this.cakismayiCevir(() =>
       this.repo.transaction(async (trx) => {
@@ -467,7 +476,7 @@ export class PeopleService {
     const telefon = n.phone ? phoneWrite(this.crypto, n.phone) : undefined;
     const degisenler = personChanges(kendisi, n, birim, telefon);
     const mevcutRoller = await this.roles.personCodes(user.tenantId, kendisi.id);
-    const rolYazimi = await this.rolKimlikleri(user.tenantId, dto, mevcutRoller);
+    const rolYazimi = await this.rolKimlikleri(user.tenantId, dto, mevcutRoller, scope);
     if (rolYazimi) await this.rolCikarmaKurali(kendisi.id, mevcutRoller, rolYazimi.codes);
 
     await this.cakismayiCevir(() =>
@@ -585,7 +594,7 @@ export class PeopleService {
 
   /** Çakışma bildiriminde görünen kayıt; kapsam dışındaysa kimliği gizlenir. */
   private ref(r: PersonRefRow, scope: Scope): PersonRef {
-    const gorunur = scopeCovers(scope, r.unit_path);
+    const gorunur = scopeCoversPerson(scope, r.unit_path, r.roles);
     return {
       id: gorunur ? r.id : '',
       name: gorunur ? `${r.first_name} ${r.last_name}` : '',

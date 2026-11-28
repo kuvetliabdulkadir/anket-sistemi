@@ -540,7 +540,7 @@ export class UnitsService {
    * alt ağacıyla birlikte atanmış olması.
    */
   private async tumKurum(tenantId: string, scope: Scope): Promise<boolean> {
-    if (scope.unlimited) return true;
+    if (scope.allUnits) return true;
     const kokler = await this.repo.rootPaths(tenantId);
     return (
       kokler.length > 0 && kokler.every((k) => scope.subtreePaths.includes(k))

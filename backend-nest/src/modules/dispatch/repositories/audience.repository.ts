@@ -10,7 +10,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { sql, type RawBuilder } from 'kysely';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
-import { kapsamSql } from '../../auth/lib/scope-sql.js';
+import { kapsamSql, kisiKapsamSql } from '../../auth/lib/scope-sql.js';
 import type { Scope } from '../../auth/lib/scope.js';
 import { rulesOf } from '../../groups/lib/group-rules.js';
 import { GroupsRepository } from '../../groups/repositories/groups.repository.js';
@@ -76,7 +76,7 @@ export class AudienceRepository {
     tenantId: string,
     scope: Scope,
   ): Promise<{ total: number; byType: Record<string, number> }> {
-    const kapsam = kapsamSql(scope, 'cu.path');
+    const kapsam = kisiKapsamSql(scope);
     const { rows } = await sql<{ code: string | null; n: number }>`
       SELECT r.code, count(DISTINCT p.id)::int AS n
         FROM people.persons p
@@ -129,7 +129,7 @@ export class AudienceRepository {
     ) =>
       sql`SELECT ${key}::text AS key, ${ref}::text AS ref, (${label})::text AS label, p.id::text AS "personId"
             FROM people.persons p JOIN org.units cu ON cu.id = p.unit_id
-           WHERE p.tenant_id = ${tenantId}::bigint AND p.status = 'active' AND ${kapsamSql(scope, 'cu.path')}
+           WHERE p.tenant_id = ${tenantId}::bigint AND p.status = 'active' AND ${kisiKapsamSql(scope)}
              AND ${this.rolKosulu(spec.types)} AND ${kosul}`;
     const birimYolu = (id: string) =>
       sql`(SELECT su.path FROM org.units su WHERE su.id = ${id}::bigint AND su.tenant_id = ${tenantId}::bigint)`;

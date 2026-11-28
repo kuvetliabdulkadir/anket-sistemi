@@ -5,6 +5,8 @@
 //   unit_path = NULL                  → kapsam sınırı yok (tüm kurum)
 //   unit_path = 'merkez.uretim'       → o birim
 //   include_descendants = true        → o birim VE altındakiler
+//   person_types = NULL / ['dealer'…] → kişi türü sınırı (28 Kasım): kişinin rollerinden BİRİ
+//                                        listede olmalı; davet/cevapta anlık görüntüdeki tür
 //
 // ltree operatörleri: `<@` "şu yolun altında mı", `=` tam eşitlik.
 
@@ -14,12 +16,18 @@ export interface ScopeRow {
   includeDescendants: boolean;
   /** Anket kapsamı (jsonb): belirli anketlere sınırlı atamalarda dolu. */
   surveyScope: unknown | null;
+  /** Kişi türü sınırı; null = sınır yok. */
+  personTypes?: string[] | null;
 }
 
 /** Hesaplanmış kapsam. */
 export interface Scope {
-  /** true ise sınır yok: kullanıcı tüm kurumu görür. */
+  /** true ise HİÇ sınır yok: tüm birimler ve tüm kişi türleri. */
   unlimited: boolean;
+  /** Birim sınırı yok (kurum geneli); kişi türü sınırı yine olabilir. */
+  allUnits: boolean;
+  /** Görülen kişi türleri (rol kodu); null = tür sınırı yok. */
+  types: string[] | null;
   /** Alt birimleriyle birlikte görülen yollar. */
   subtreePaths: string[];
   /** Yalnız kendisi görülen (alt birimleri hariç) yollar. */
@@ -32,23 +40,29 @@ export interface Scope {
  * Hiç atama yoksa kapsam boştur — yani hiçbir şey görmez (sınırsız DEĞİL).
  */
 export function buildScope(rows: readonly ScopeRow[], isSuperAdmin = false): Scope {
-  if (isSuperAdmin) return { unlimited: true, subtreePaths: [], exactPaths: [] };
+  if (isSuperAdmin) return { unlimited: true, allUnits: true, types: null, subtreePaths: [], exactPaths: [] };
 
   const subtree = new Set<string>();
   const exact = new Set<string>();
-  let unlimited = false;
+  let allUnits = false;
+  // Türler birleşim; türsüz (NULL) tek atama bile varsa tür sınırı yok
+  let turSiniri = rows.length > 0;
+  const turler = new Set<string>();
 
   for (const r of rows) {
+    if (r.personTypes == null || r.personTypes.length === 0) turSiniri = false;
+    else r.personTypes.forEach((t) => turler.add(t));
     if (r.unitPath == null) {
       // Birimsiz atama = kurum geneli yetki.
-      unlimited = true;
+      allUnits = true;
       continue;
     }
     if (r.includeDescendants) subtree.add(r.unitPath);
     else exact.add(r.unitPath);
   }
+  const types = turSiniri ? [...turler].sort() : null;
 
-  if (unlimited) return { unlimited: true, subtreePaths: [], exactPaths: [] };
+  if (allUnits) return { unlimited: types === null, allUnits: true, types, subtreePaths: [], exactPaths: [] };
 
   // Bir yol zaten alt ağacıyla kapsanıyorsa, onu ayrıca "tam eşitlik" listesinde tutmak gereksiz.
   for (const p of exact) {
@@ -61,19 +75,31 @@ export function buildScope(rows: readonly ScopeRow[], isSuperAdmin = false): Sco
     if (hasStrictAncestorIn(p, subtree)) subtree.delete(p);
   }
 
-  return { unlimited: false, subtreePaths: [...subtree], exactPaths: [...exact] };
+  return { unlimited: false, allUnits: false, types, subtreePaths: [...subtree], exactPaths: [...exact] };
 }
 
 /** Kapsam hiçbir şeyi içermiyor mu? (atama yok → hiçbir kayıt görünmez) */
 export function isEmptyScope(s: Scope): boolean {
-  return !s.unlimited && s.subtreePaths.length === 0 && s.exactPaths.length === 0;
+  return !s.allUnits && s.subtreePaths.length === 0 && s.exactPaths.length === 0;
 }
 
-/** Verilen birim yolu bu kapsamın içinde mi? */
+/** Verilen birim yolu bu kapsamın içinde mi? (yalnız birim boyutu) */
 export function scopeCovers(s: Scope, unitPath: string): boolean {
-  if (s.unlimited) return true;
+  if (s.allUnits) return true;
   if (s.exactPaths.includes(unitPath)) return true;
   return s.subtreePaths.some((p) => unitPath === p || unitPath.startsWith(p + '.'));
+}
+
+/** Kişi görülebilir mi: birimi kapsamda VE (tür sınırı yoksa ya da) rollerinden biri izinli. */
+export function scopeCoversPerson(s: Scope, unitPath: string, roles: readonly string[]): boolean {
+  if (s.unlimited) return true;
+  if (!scopeCovers(s, unitPath)) return false;
+  return s.types == null || roles.some((r) => s.types!.includes(r));
+}
+
+/** Bu rol kümesiyle kişi yazılabilir mi (oluşturma/güncelleme): her rol izinli türlerde olmalı. */
+export function typesAllow(s: Scope, roles: readonly string[]): boolean {
+  return s.types == null || roles.every((r) => s.types!.includes(r));
 }
 
 function isCoveredBySubtree(path: string, subtree: ReadonlySet<string>): boolean {

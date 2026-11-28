@@ -18,6 +18,37 @@ export type YolKolonu =
 
 export function kapsamSql(scope: Scope, kolon: YolKolonu): RawBuilder<unknown> {
   if (scope.unlimited) return sql`TRUE`;
+  const birim = birimSql(scope, kolon);
+  // Kişi türü: davet ve cevapta anlık görüntüdeki tür; birim/kişi tablosunda burada eklenmez
+  // (kişi sorguları kisiKapsamSql kullanır, birim listelerinde tür yok).
+  const tur =
+    kolon === 'r.unit_path'
+      ? turSql(scope, sql.ref('r.person_type'))
+      : kolon === 'i.unit_path_snap'
+        ? turSql(scope, sql.ref('i.person_type_snap'))
+        : null;
+  return tur ? sql`(${birim} AND ${tur})` : birim;
+}
+
+/** Kişi sorgusu (people.persons p + org.units cu): birim VE kişinin rollerinden biri izinli türde. */
+export function kisiKapsamSql(scope: Scope): RawBuilder<unknown> {
+  if (scope.unlimited) return sql`TRUE`;
+  const birim = birimSql(scope, 'cu.path');
+  if (scope.types == null) return birim;
+  return sql`(${birim} AND EXISTS (
+    SELECT 1 FROM people.person_roles kpr JOIN people.roles kro ON kro.id = kpr.role_id
+     WHERE kpr.person_id = p.id AND kro.code = ANY(${scope.types}::text[])))`;
+}
+
+/** Tek bir tür sütunu (davet / cevap anlık görüntüsü) izinli türlerde mi. */
+function turSql(scope: Scope, kolon: RawBuilder<unknown>): RawBuilder<unknown> | null {
+  if (scope.types == null) return null;
+  return sql`${kolon}::text = ANY(${scope.types}::text[])`;
+}
+
+/** Yalnız birim boyutu. */
+function birimSql(scope: Scope, kolon: YolKolonu): RawBuilder<unknown> {
+  if (scope.allUnits) return sql`TRUE`;
   const yol = sql.ref(kolon);
   const parcalar = [
     ...scope.subtreePaths.map((p) => sql`${yol} <@ ${p}::ltree`),

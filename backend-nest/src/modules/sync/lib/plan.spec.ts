@@ -194,6 +194,21 @@ describe('buildPlan — eşleşen kayıt', () => {
     expect(plan.rows[0].warnings).toContain("Rol eklenecek: 'Müşteri'");
   });
 
+  it('kişi türü kapsamı: izinsiz türde satır ve izinsiz türdeki kayıtla eşleşme reddedilir', () => {
+    const tur = buildPlan([satir()], lookup({ types: ['customer'] }), bidxOf);
+    expect(tur.rows[0].errors[0].message).toBe('Bu kişi türü yetkinizin dışında');
+    const musteri = buildPlan([satir({ type: 'customer', typeRaw: 'Müşteri' })], lookup({ types: ['customer'] }), bidxOf);
+    expect(musteri.rows[0].status).toBe('new');
+    // Dosyada müşteri yazıyor ama eşleşen kişi yalnız çalışan: dokunulmaz
+    const calisan = kayit({ roles: ['employee'] });
+    const eslesme = buildPlan(
+      [satir({ type: 'customer', typeRaw: 'Müşteri' })],
+      lookup({ types: ['customer'], ...ile(calisan) }),
+      bidxOf,
+    );
+    expect(eslesme.rows[0].errors[0].message).toBe('Kapsamınız dışındaki bir kayıtla eşleşiyor');
+  });
+
   it('kapsam dışındaki bir kayıtla eşleşirse reddeder', () => {
     const disardaki = kayit({ unit_id: 'u9', unit_name: 'Bayi' });
     const plan = buildPlan([satir()], lookup({ ...ile(disardaki) }), bidxOf);

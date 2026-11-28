@@ -458,6 +458,26 @@ describe('liste ve okuma', () => {
     expect(b.body.items.some((p: { id: string }) => p.id === disKisiId)).toBe(true);
   });
 
+  it('kişi türü sınırı: "yalnız müşteri" yönetici yalnız müşterileri görür, çalışan açamaz', async () => {
+    const admin = await giris(ADMIN);
+    const calisan = await kisiEkle(admin, { phone: '0532 404 00 01', firstName: 'Tür', lastName: 'Çalışan' });
+    const musteri = await kisiEkle(admin, { type: 'customer', phone: '0532 404 00 02', firstName: 'Tür', lastName: 'Müşteri' });
+    const yoneticiId = (await pool.query(`SELECT id FROM iam.users WHERE lower(email) = lower($1)`, [YONETICI])).rows[0].id;
+    await pool.query(`UPDATE iam.role_assignments SET person_types = '{customer}' WHERE user_id = $1`, [yoneticiId]);
+    try {
+      const o = await giris(YONETICI);
+      const ids = (await sunucu.get('/api/people').set('Cookie', o).expect(200)).body.items.map((p: { id: string }) => p.id);
+      expect(ids).toContain(musteri);
+      expect(ids).not.toContain(calisan);
+      await sunucu.get(`/api/people/${calisan}`).set('Cookie', o).expect(404);
+      const r = await sunucu.post('/api/people').set('Cookie', o).send(govde({ phone: '0532 404 00 03' })).expect(422);
+      expect(r.body.fields).toEqual({ roles: 'scope' });
+      await kisiEkle(o, { type: 'customer', phone: '0532 404 00 04', firstName: 'Yeni', lastName: 'Müşteri' });
+    } finally {
+      await pool.query(`UPDATE iam.role_assignments SET person_types = NULL WHERE user_id = $1`, [yoneticiId]);
+    }
+  });
+
   it('kapsam dışı kişinin kartı 404 ("var ama göremiyorsun" denmez)', async () => {
     const oturum = await giris(YONETICI);
     const res = await sunucu.get(`/api/people/${disKisiId}`).set('Cookie', oturum).expect(404);

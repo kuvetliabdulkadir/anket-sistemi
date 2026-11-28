@@ -15,7 +15,7 @@ import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import type { DB } from '../../../db/types.generated.js';
 import type { Scope } from '../../auth/lib/scope.js';
-import { kapsamSql } from '../../auth/lib/scope-sql.js';
+import { kapsamSql, kisiKapsamSql } from '../../auth/lib/scope-sql.js';
 import type { PersonType } from '../../people/people.types.js';
 import type { CandidateRef, ExistingRow, SourceRow, SyncLookup } from '../sync.types.js';
 import type { ExistingUnit, MissingUnit, UnitLookup } from '../unit-sync.types.js';
@@ -112,7 +112,7 @@ export class SyncRepository {
 
     // Kapsam kümesi: sınırsız yetkide boş bırakılır, plan o zaman denetim yapmaz.
     const scopeIds = new Set<string>();
-    if (!scope.unlimited) {
+    if (!scope.allUnits) {
       for (const u of rows) {
         const altta = scope.subtreePaths.some((p) => u.path === p || u.path.startsWith(`${p}.`));
         const tam = scope.exactPaths.includes(u.path);
@@ -156,7 +156,7 @@ export class SyncRepository {
 
     return [...lookup.all.values()]
       .filter((u) => u.status === 'active' && u.depth > 0 && !esles.has(u.id))
-      .filter((u) => scope.unlimited || lookup.scope.has(u.id))
+      .filter((u) => scope.allUnits || lookup.scope.has(u.id))
       .map((u) => ({
         id: u.id,
         name: u.name,
@@ -191,7 +191,7 @@ export class SyncRepository {
     // çünkü eşleşen kaydın birimi dosyada geçmeyebilir (birim değişikliği uyarısı).
     void rows;
 
-    return { units: units.map, scope: units.scope, byRef, byPhone, sameName };
+    return { units: units.map, scope: units.scope, types: scope.types, byRef, byPhone, sameName };
   }
 
   /** Kiracının bütün birimleri + hangileri yöneticinin kapsamında. */
@@ -201,7 +201,7 @@ export class SyncRepository {
   ): Promise<{ map: SyncLookup['units']; scope: Set<string> }> {
     const { rows } = await sql<{ id: string; name: string; active: boolean; in_scope: boolean }>`
       SELECT cu.id::text AS id, cu.name, (cu.status = 'active') AS active,
-             ${this.kapsam(scope)} AS in_scope
+             ${this.birimKapsami(scope)} AS in_scope
         FROM org.units cu
        WHERE cu.tenant_id = ${tenantId}::bigint
     `.execute(this.db);
@@ -663,7 +663,12 @@ export class SyncRepository {
 
   /** people.repository'deki ile aynı kural; birim tablosu her sorguda cu diye bağlanır. */
   private kapsam(scope: Scope) {
-    // Kural tek yerde: auth/scope-sql.ts (güvenlik; kopyası tutulmaz).
+    // Kural tek yerde: auth/scope-sql.ts (güvenlik; kopyası tutulmaz). Birim + kişi türü.
+    return kisiKapsamSql(scope);
+  }
+
+  /** Yalnız birim tablosu (kişi yok): birim boyutu. */
+  private birimKapsami(scope: Scope) {
     return kapsamSql(scope, 'cu.path');
   }
 }

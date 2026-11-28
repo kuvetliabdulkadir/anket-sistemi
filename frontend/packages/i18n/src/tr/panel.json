@@ -2032,7 +2032,8 @@
       "version": "Bu kayıt siz düzenlerken değişti. Çekmeceyi kapatıp yeniden açın.",
       "conflictGeneric": "Bu bilgiler başka bir aktif kişide kayıtlı.",
       "save": "Kaydedilemedi. Tekrar deneyin.",
-      "lockedSource": "Bu kişi şirket sisteminden geliyor; kaynağında kapatılmalı.",
+        "rolesScope": "Bu rolü ekleme ya da kaldırma yetkiniz yok: yetkiniz yalnız belirli kişi türlerini kapsıyor.",
+        "lockedSource": "Bu kişi şirket sisteminden geliyor; kaynağında kapatılmalı.",
       "reactivateConflict": "Aktifleştirilemedi: numara başka bir aktif kişide kayıtlı.",
       "reveal": "Telefon açılamadı. Yetkiniz yoksa Admin ile görüşün.",
       "revealTotp": "Telefonu açmak için iki adımlı doğrulamayı kurmanız gerekiyor. Profil sayfasından kurabilirsiniz."

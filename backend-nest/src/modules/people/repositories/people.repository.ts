@@ -13,7 +13,7 @@ import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import type { DB } from '../../../db/types.generated.js';
 import type { Scope } from '../../auth/lib/scope.js';
-import { kapsamSql } from '../../auth/lib/scope-sql.js';
+import { kisiKapsamSql } from '../../auth/lib/scope-sql.js';
 import type { PersonSource, PersonType } from '../people.types.js';
 
 /** Liste ve detay sorgularının ortak satırı. */
@@ -58,6 +58,8 @@ export interface PersonRefRow {
   phone_last4: string | null;
   source: PersonSource;
   status: 'active' | 'passive';
+  /** rol kodları (kapsamın kişi türü boyutu için) */
+  roles: string[];
 }
 
 /** Geçmiş satırının ham hâli; alan kodu ve değerleri servis katmanında Türkçeye çevrilir. */
@@ -357,7 +359,9 @@ export class PeopleRepository {
     return sql<PersonRefRow>`
       SELECT p.id::text AS id, p.first_name, p.last_name,
              cu.name AS unit_name, cu.path::text AS unit_path,
-             p.phone_last4, p.source, p.status
+             p.phone_last4, p.source, p.status,
+             coalesce(ARRAY(SELECT ro.code FROM people.person_roles pr JOIN people.roles ro ON ro.id = pr.role_id
+                             WHERE pr.person_id = p.id), '{}') AS roles
         FROM people.persons p
         JOIN org.units cu ON cu.id = p.unit_id
        WHERE p.tenant_id = ${tenantId}::bigint AND ${kosul} ${haric}
@@ -659,7 +663,7 @@ export class PeopleRepository {
    * (FALSE) — units.repository'deki kuralın aynısı.
    */
   private scopeFragment(scope: Scope) {
-    // Kural tek yerde: auth/scope-sql.ts (güvenlik; kopyası tutulmaz).
-    return kapsamSql(scope, 'cu.path');
+    // Kural tek yerde: auth/scope-sql.ts (güvenlik; kopyası tutulmaz). Birim + kişi türü.
+    return kisiKapsamSql(scope);
   }
 }

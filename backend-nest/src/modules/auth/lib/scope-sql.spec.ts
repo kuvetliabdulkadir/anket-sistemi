@@ -2,7 +2,7 @@
 import { DummyDriver, Kysely, PostgresAdapter, PostgresIntrospector, PostgresQueryCompiler } from 'kysely';
 import { describe, expect, it } from 'vitest';
 import { buildScope } from './scope.js';
-import { kapsamSql } from './scope-sql.js';
+import { kapsamSql, kisiKapsamSql } from './scope-sql.js';
 
 const db = new Kysely<unknown>({
   dialect: {
@@ -37,5 +37,17 @@ describe('kapsamSql', () => {
     const c = derle(kapsamSql(scope, 'u.path'));
     expect(c.sql).toBe('("u"."path" <@ $1::ltree)');
     expect(c.parameters).toEqual(["u1'; DROP TABLE x; --"]);
+  });
+
+  it('kişi türü sınırı: cevapta r.person_type, davette i.person_type_snap, kişide rollerden biri; birimde yok', () => {
+    const scope = buildScope([{ unitPath: null, includeDescendants: true, surveyScope: null, personTypes: ['dealer'] }]);
+    const r = derle(kapsamSql(scope, 'r.unit_path'));
+    expect(r.sql).toBe('(TRUE AND "r"."person_type"::text = ANY($1::text[]))');
+    expect(r.parameters).toEqual([['dealer']]);
+    expect(derle(kapsamSql(scope, 'i.unit_path_snap')).sql).toContain('"i"."person_type_snap"');
+    expect(derle(kapsamSql(scope, 'u.path')).sql).toBe('TRUE');
+    const k = derle(kisiKapsamSql(scope));
+    expect(k.sql).toContain('kpr.person_id = p.id');
+    expect(k.parameters).toEqual([['dealer']]);
   });
 });
