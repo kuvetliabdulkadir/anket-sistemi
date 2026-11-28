@@ -85,3 +85,6 @@ export const SAKLAMA_VARSAYILAN: Record<RetentionKind, number> = {
 export const SAKLAMA_EN_AZ_GUN = 30;
 export const SAKLAMA_EN_FAZLA_GUN = 3650;
 export const SAKLAMA_LOG_EN_AZ_GUN = 365;
+/** En az 1 yıl saklanan türler: loglar (yasal) ve kişi/kullanıcı (gece temizliği zaten en az
+ *  365 gün bekliyor; ekran daha kısasını seçtirseydi verdiği söz tutulmazdı). */
+export const SAKLAMA_YIL_EN_AZ: readonly RetentionKind[] = ['audit', 'people', 'users'];

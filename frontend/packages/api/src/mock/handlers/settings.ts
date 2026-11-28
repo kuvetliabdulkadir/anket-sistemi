@@ -253,8 +253,9 @@ export const settingsCoreHandlers = [
     await delay(300);
     if (!isAdmin()) return forbidden();
     const b = (await request.json()) as RetentionSettings;
-    // Gün: 30–3650; loglar en az 365 (sunucuyla aynı)
-    const bad = (Object.keys(retention) as RetentionKind[]).find((k) => !Number.isInteger(b[k]) || b[k] < (k === 'audit' ? 365 : 30) || b[k] > 3650);
+    // Gün: 30–3650; loglar, kişiler, kullanıcılar en az 365 (sunucuyla aynı)
+    const yil = (k: RetentionKind) => k === 'audit' || k === 'people' || k === 'users';
+    const bad = (Object.keys(retention) as RetentionKind[]).find((k) => !Number.isInteger(b[k]) || b[k] < (yil(k) ? 365 : 30) || b[k] > 3650);
     if (bad) return invalid({ [bad]: 'range' });
     const before = { ...retention };
     Object.assign(retention, b);

@@ -991,6 +991,7 @@
       "unitLabel": "{kind} süre birimi",
       "range": "1 ay ile 10 yıl arasında bir süre girin.",
       "rangeAudit": "İşlem logları en az 1 yıl saklanır.",
+      "rangeYear": "En az 1 yıl, en çok 10 yıl girin (gece temizliği bu kayıtları 1 yıldan önce silmez).",
       "kind": {
         "surveys": "Anketler",
         "responses": "Cevaplar",

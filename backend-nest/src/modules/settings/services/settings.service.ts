@@ -35,6 +35,7 @@ import {
   SAKLAMA_EN_AZ_GUN,
   SAKLAMA_EN_FAZLA_GUN,
   SAKLAMA_LOG_EN_AZ_GUN,
+  SAKLAMA_YIL_EN_AZ,
   SAKLAMA_VARSAYILAN,
   type GeneralSettings,
   type RetentionKind,
@@ -194,7 +195,9 @@ export class SettingsService {
 
     for (const tur of Object.keys(SAKLAMA_ANAHTARLARI) as RetentionKind[]) {
       const gun = dto[tur];
-      const enAz = tur === 'audit' ? SAKLAMA_LOG_EN_AZ_GUN : SAKLAMA_EN_AZ_GUN;
+      const enAz = SAKLAMA_YIL_EN_AZ.includes(tur)
+        ? SAKLAMA_LOG_EN_AZ_GUN
+        : SAKLAMA_EN_AZ_GUN;
       if (gun < enAz || gun > SAKLAMA_EN_FAZLA_GUN) {
         throw settingsErrors.validation({ [tur]: 'range' });
       }

@@ -514,15 +514,20 @@ describe('ayarlar — saklama', () => {
     const res = await sunucu
       .put('/api/settings/retention')
       .set('Cookie', oturum)
-      .send(saklama({ people: 1095, users: 180, audit: 1825 }))
+      .send(saklama({ people: 1095, users: 730, surveys: 180, audit: 1825 }))
       .expect(200);
-    expect(res.body).toMatchObject({ people: 1095, users: 180, audit: 1825 });
+    expect(res.body).toMatchObject({
+      people: 1095,
+      users: 730,
+      surveys: 180,
+      audit: 1825,
+    });
 
     expect(await ayar('retention.person_days')).toBe('1095');
     expect(await ayar('retention.audit_days')).toBe('1825');
     // Bir tür birden fazla anahtarı sürüyor: kullanıcı süresi rolleri de kapsıyor.
-    expect(await ayar('retention.user_days')).toBe('180');
-    expect(await ayar('retention.role_days')).toBe('180');
+    expect(await ayar('retention.user_days')).toBe('730');
+    expect(await ayar('retention.role_days')).toBe('730');
 
     const geri = await sunucu
       .get('/api/settings/retention')
@@ -531,7 +536,7 @@ describe('ayarlar — saklama', () => {
     expect(geri.body.people).toBe(1095);
   });
 
-  it('1 aydan kısa / 10 yıldan uzun süre ve 1 yıldan kısa log süresi reddedilir', async () => {
+  it('1 aydan kısa / 10 yıldan uzun süre; logda, kişide, kullanıcıda 1 yıldan kısa süre reddedilir', async () => {
     const oturum = await giris(ADMIN);
     const put = (b: Record<string, number>) =>
       sunucu
@@ -542,6 +547,13 @@ describe('ayarlar — saklama', () => {
     await put({ people: 3651 }).expect(400);
     const r = await put({ audit: 180 }).expect(422);
     expect(r.body.fields).toEqual({ audit: 'range' });
+    // Gece temizliği kişi ve kullanıcıyı 1 yıldan önce silmez: ekran daha kısasını kabul etmez
+    for (const tur of ['people', 'users'] as const) {
+      expect((await put({ [tur]: 30 }).expect(422)).body.fields).toEqual({
+        [tur]: 'range',
+      });
+    }
+    await put({ surveys: 30 }).expect(200);
   });
 
   it('yaklaşan silmeler: süresi dolmak üzere olan pasif kişi listelenir', async () => {

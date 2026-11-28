@@ -1,5 +1,5 @@
 // Saklama süreleri sekmesi (tasarım 7.9-8): kayıt türüne göre süre (sayı + ay/yıl; sunucu gün tutar,
-// ay = 30, yıl = 365 gün; en az 1 ay, en çok 10 yıl, loglar en az 1 yıl) +
+// ay = 30, yıl = 365 gün; en az 1 ay, en çok 10 yıl; loglar, kişiler ve kullanıcılar en az 1 yıl) +
 // "Silinecekler" listesi: 30 gün içinde kalıcı silinecek kayıtlar. Kişi ve kullanıcılar silinmez, kimliksizleştirilir.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
@@ -39,7 +39,7 @@ function SureGirisi({ kind, gun, hata, onChange }: { kind: RetentionKind; gun: n
           <option value="year">{t('set.ret.unit.year')}</option>
         </Select>
       </div>
-      {hata && <p className="ui-field__error small">{t(kind === 'audit' ? 'set.ret.rangeAudit' : 'set.ret.range')}</p>}
+      {hata && <p className="ui-field__error small">{t(kind === 'audit' ? 'set.ret.rangeAudit' : kind === 'people' || kind === 'users' ? 'set.ret.rangeYear' : 'set.ret.range')}</p>}
     </div>
   );
 }
