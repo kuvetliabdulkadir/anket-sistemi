@@ -437,6 +437,17 @@ describe('Genel Bakış (4.10)', () => {
     expect(await govde(SAHIP, 'compare?period=30d')).toHaveLength(2);
   });
 
+  it('özel aralık denetimi: eksik, olmayan gün, ters sıra, 3 yıldan uzun → 400', async () => {
+    await govde(SAHIP, 'summary?period=custom', 400);
+    await govde(SAHIP, 'summary?period=custom&from=2026-01-01', 400);
+    await govde(SAHIP, 'summary?period=custom&from=2026-02-01&to=2026-02-31', 400);
+    await govde(SAHIP, 'summary?period=custom&from=2026-03-01&to=2026-02-01', 400);
+    await govde(SAHIP, 'trend?period=custom&from=2020-01-01&to=2026-01-01', 400);
+    // Tek gün ve tam 3 yıl geçer
+    await govde(SAHIP, 'summary?period=custom&from=2026-02-01&to=2026-02-01');
+    await govde(SAHIP, 'recent-waves?period=custom&from=2023-12-01&to=2026-11-28');
+  });
+
   it('kapsamı A olan izleyici: yalnız A davetleri; S2 yok', async () => {
     const s = await govde(IZLEYICI, 'summary');
     expect(s).toMatchObject({
