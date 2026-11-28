@@ -141,3 +141,41 @@
   .fbar__select { flex: 1 1 calc(50% - 4px); max-width: none; }
   .scards { grid-template-columns: 1fr; }
 }
+
+/* Mobil/tablet (28 Kasım): kartlar yerine sıkı liste satırı. Üstte başlık (+ seçim kutusu, menü),
+   altında rozetler, katılım ve bilgiler TEK sarmalı satırda küçük yazıyla. Bütün kart listeleri
+   (.scards) bu yapıyı paylaşır; kayıt arttıkça sayfa 4 kat uzamasın diye. Masaüstünde tablo değişmez. */
+@media (max-width: 999px) {
+  .scards {
+    display: block;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--card);
+    overflow: hidden;
+  }
+  .scard {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    padding: 10px 12px;
+    border: none;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    font-size: 13px;
+  }
+  .scard:first-child { border-top: none; }
+  .scard.is-selected { background: var(--row-hover); }
+  .scard__stripe { inset: 0 auto 0 0; width: 3px; height: auto; }
+  .scard__head { flex: 1 1 100%; align-items: center; }
+  .scard__badges { gap: 4px; }
+  /* Katılım: yalnız yazı, çubuk yok */
+  .scard .part { flex-direction: row; min-width: 0; }
+  .scard .part__bar { display: none; }
+  /* Bilgiler: "Başlık değer" yan yana */
+  .scard .wcard__facts { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; }
+  .scard .wcard__facts > div { display: flex; align-items: baseline; gap: 4px; }
+  .scard .wcard__facts dd { margin: 0; }
+  .scard__foot { gap: 10px; font-size: 12px; }
+  .scard > .ui-btn { margin-left: auto; }
+}
