@@ -493,6 +493,18 @@ describe('WhatsApp kuyruğu', () => {
     expect(wa.giden).toHaveLength(1);
   });
 
+  it('kişi engelledi (131050): WhatsApp izni kapanır, SMS yedeği gider', async () => {
+    const ilk = await kur();
+    wa.hata = new WaSendError('wa_blocked', false);
+    await worker.processBatch(50, tenantId);
+    expect((await mesajOku(ilk.mesaj)).error_reason).toBe('wa_blocked');
+    expect(
+      (await q(`SELECT wa_ok FROM people.persons WHERE id=$1`, [ilk.kisi])).wa_ok,
+    ).toBe(false);
+    await worker.processBatch(50, tenantId);
+    expect(sms.giden).toHaveLength(1);
+  });
+
   it('şablon reddi önce-WhatsApp kuralında SMS’e düşer, engel yazılmaz', async () => {
     const ilk = await kur();
     wa.hata = new WaSendError('template_rejected', false);

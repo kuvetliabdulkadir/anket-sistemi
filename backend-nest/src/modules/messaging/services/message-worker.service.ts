@@ -294,6 +294,8 @@ export class MessageWorkerService {
         hata.reason === 'temporary' ? 'operator_rejected' : hata.reason;
       if (sebep === 'not_on_whatsapp')
         await this.repo.suppressWhatsapp(m, WA_ENGEL_GUN);
+      // Kişi engelledi: izni kapanır (kişi kartında görünür; yeniden açmak yöneticinin işi)
+      if (sebep === 'wa_blocked') await this.repo.waIzniKapat(m);
       await this.repo.markFailed(m, sebep);
       await this.sonrakineGec(m, sebep);
       return 'failed';

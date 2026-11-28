@@ -1342,6 +1342,7 @@
       "no_consent": "İletişim izni yok",
       "no_phone": "Telefon yok",
       "not_on_whatsapp": "WhatsApp'ta yok",
+      "wa_blocked": "Kişi WhatsApp'ta mesajları engelledi (izni kapatıldı)",
       "template_rejected": "WhatsApp şablonu reddedildi",
       "no_email": "E-postası yok",
       "invalid_email": "Geçersiz e-posta",

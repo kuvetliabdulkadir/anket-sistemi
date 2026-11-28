@@ -67,6 +67,8 @@ export interface WaSonuc {
 /** not_on_whatsapp: numara WhatsApp kullanmıyor → kural izin veriyorsa SMS'e düşülür. */
 export type WaHataNedeni =
   | 'not_on_whatsapp'
+  /** kişi işletmeyi engelledi / mesajları durdurdu (131050): WhatsApp izni kapanır */
+  | 'wa_blocked'
   | 'invalid_number'
   | 'template_rejected'
   | 'operator_rejected'

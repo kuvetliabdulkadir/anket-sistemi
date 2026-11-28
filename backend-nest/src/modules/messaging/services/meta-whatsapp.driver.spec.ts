@@ -96,6 +96,7 @@ describe('Meta WhatsApp sürücüsü', () => {
 
   it('hata kodları doğru sebebe çevrilir', async () => {
     expect(await dene(metaHata(131026))).toBe('not_on_whatsapp/false');
+    expect(await dene(metaHata(131050))).toBe('wa_blocked/false'); // kişi engelledi
     expect(await dene(metaHata(132001))).toBe('template_rejected/false'); // şablon yok
     expect(await dene(metaHata(132000))).toBe('template_rejected/false'); // değişken sayısı
     expect(await dene(metaHata(132015))).toBe('template_rejected/false'); // duraklatıldı

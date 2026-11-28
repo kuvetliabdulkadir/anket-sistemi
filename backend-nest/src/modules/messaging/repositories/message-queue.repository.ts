@@ -247,6 +247,14 @@ export class MessageQueueRepository {
     `.execute(this.db);
   }
 
+  /** Kişi WhatsApp'ta işletmeyi engelledi (131050): WhatsApp izni kapanır, bir daha denenmez. */
+  async waIzniKapat(m: KuyrukMesaji): Promise<void> {
+    await sql`
+      UPDATE people.persons SET wa_ok = false
+       WHERE id = ${m.person_id}::bigint AND tenant_id = ${m.tenant_id}::bigint AND wa_ok
+    `.execute(this.db);
+  }
+
   /** Gönderim sonrası kalıcı hata (sequential) → aynı davet sıradaki kanaldan (retry_of ile bağlı; idem_key tekil). */
   async queueFallback(
     m: KuyrukMesaji,

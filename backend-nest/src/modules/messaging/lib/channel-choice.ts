@@ -88,7 +88,11 @@ export function siradakiKanal(
 /** Gönderim sonrası hata sıradaki kanala geçirir mi (yalnız sequential modda). */
 export function gecisGerekir(kanal: Kanal, sebep: string): boolean {
   if (kanal === 'whatsapp')
-    return sebep === 'not_on_whatsapp' || sebep === 'template_rejected';
+    return (
+      sebep === 'not_on_whatsapp' ||
+      sebep === 'template_rejected' ||
+      sebep === 'wa_blocked'
+    );
   if (kanal === 'sms')
     return sebep === 'invalid_number' || sebep === 'operator_rejected';
   return sebep === 'invalid_email' || sebep === 'smtp_rejected';

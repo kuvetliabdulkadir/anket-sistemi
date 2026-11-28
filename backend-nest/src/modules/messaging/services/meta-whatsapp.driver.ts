@@ -6,6 +6,7 @@
 //
 // Hata eşlemesi (error.code):
 //   131026 teslim edilemez (WhatsApp'ta yok / eski sürüm) → not_on_whatsapp (SMS'e düşülür)
+//   131050 kişi işletmenin mesajlarını durdurdu (engelledi) → wa_blocked (WhatsApp izni kapanır)
 //   132000–132069 şablon (yok, değişken sayısı, duraklatıldı, kapalı …) → template_rejected
 //   190 anahtar, 131042 ödeme, hız sınırları, 5xx, ağ → geçici (tekrar denenir; kod Ayarlar'a)
 //   131030 alıcı izinli listede değil (test hesabı), 368 / 131031 hesap engelli, diğerleri → operator_rejected
@@ -65,6 +66,7 @@ const ONAY: Record<string, SablonOnayi> = {
 };
 
 const NOT_ON_WHATSAPP = new Set([131026]);
+const ENGELLEDI = new Set([131050]);
 const GECICI = new Set([
   1, 2, 4, 80007, 130429, 131000, 131016, 131048, 131056, 133004,
 ]);
@@ -170,6 +172,7 @@ export class MetaWhatsappDriver implements WhatsappDriver {
     );
     if (NOT_ON_WHATSAPP.has(kod))
       return new WaSendError('not_on_whatsapp', false);
+    if (ENGELLEDI.has(kod)) return new WaSendError('wa_blocked', false);
     if (sablonHatasi(kod)) return new WaSendError('template_rejected', false);
     if (GECICI.has(kod) || AYAR_HATASI_GECICI.has(kod))
       return new WaSendError('temporary', true, META_HATA_KODU[kod]);
