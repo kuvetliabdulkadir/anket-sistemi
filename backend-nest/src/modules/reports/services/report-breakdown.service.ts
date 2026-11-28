@@ -1,12 +1,13 @@
 // Karşılaştırma sekmesi (Faz 4 / 4.5): birim ağacı, bayi, kişi türü. Kilitliyken 409.
 // Gizleme eşiği özetteki "threshold" ile aynı (isimlide kişi dökümü izniyle 0, K5).
-import { Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { ApiError } from '../../../common/http/api-error.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import type { BreakdownQueryDto } from '../dto/report-query.dto.js';
 import {
   altinda,
   birimGruplari,
+  inilebilir,
   olcuDegeri,
   olculer,
   olcuSorulari,
@@ -23,6 +24,8 @@ import { ReportQuestionsRepository } from '../repositories/report-questions.repo
 import { ReportContextService } from './report-context.service.js';
 
 type Boyut = 'unit' | 'dealer' | 'personType';
+
+const gizliBirim = () => new ApiError(HttpStatus.NOT_FOUND, 'BREAKDOWN_UNIT_HIDDEN');
 
 /** Aynı anahtarlı cevapları gruplar (bayi, kişi türü). */
 function anahtarla(
@@ -85,9 +88,15 @@ export class ReportBreakdownService {
     if (dim === 'unit') {
       // Tek kök birim varsa ondan başlanır (sahte API'deki gibi); yoksa kök düzeyi
       const kokler = birimler.filter((x) => !x.parentId);
-      const ust =
-        birimler.find((x) => x.id === q.parentId) ??
-        (kokler.length === 1 ? kokler[0]! : null);
+      const baslangic = kokler.length === 1 ? kokler[0]! : null;
+      const ust = birimler.find((x) => x.id === q.parentId) ?? baslangic;
+      // Gizli satırın içine adresle inilemez (farktan gizli grup bulunurdu)
+      if (
+        ust &&
+        ust !== baslangic &&
+        !inilebilir(birimler, baslangic, ust, cevaplar, b.gosterimEsigi)
+      )
+        throw gizliBirim();
       if (ust) {
         kapsam = cevaplar.filter((c) => altinda(c.path, ust.path));
         path = yolBul(birimler, ust.id);
@@ -111,7 +120,10 @@ export class ReportBreakdownService {
     }
 
     const esik = b.gosterimEsigi;
-    const azMi = kapsam.length < esik;
+    // Bayide toplam yalnız bayili cevaplar: bayisizler eşik altındaysa "genel − bayi toplamı"
+    // farkı onları ele verirdi, toplam gizlenir
+    const bayisiz = dim === 'dealer' ? cevaplar.length - kapsam.length : 0;
+    const azMi = kapsam.length < esik || (bayisiz > 0 && bayisiz < esik);
     const tum = new Set(kapsam.map((c) => c.responseId));
     return {
       dims,

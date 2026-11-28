@@ -203,3 +203,35 @@ export function yolBul(
   }
   return out;
 }
+
+/**
+ * Adresle doğrudan istenen birime inilebilir mi: başlangıçtan hedefe her düzeyde hedefin
+ * atası görünür satır olmalı. Gizli satırın (eşik altı / tamamlayıcı) içine inilirse toplamı
+ * görünür, üst toplamdan çıkarılınca gizli grubun puanı bulunurdu.
+ * `baslangic`: tek kök birim (o da yolun ilk elemanıdır); null ise kök düzeyi.
+ */
+export function inilebilir(
+  birimler: Birim[],
+  baslangic: Birim | null,
+  hedef: Birim,
+  cevaplar: { responseId: string; path: string }[],
+  esik: number,
+): boolean {
+  const byId = new Map(birimler.map((b) => [b.id, b]));
+  const zincir = yolBul(birimler, hedef.id).map((x) => byId.get(x.id)!);
+  let ust: Birim | null = null;
+  for (const b of zincir) {
+    if (b.id === baslangic?.id) {
+      ust = b;
+      continue;
+    }
+    const kapsam = ust ? cevaplar.filter((c) => altinda(c.path, ust!.path)) : cevaplar;
+    const satir = satirlar(birimGruplari(birimler, ust, kapsam), () => null, esik).find(
+      (r) => r.id === b.id,
+    );
+    // Cevapsız birim satırda yoktur; içinde gösterilecek bir şey de yoktur
+    if (satir?.hidden) return false;
+    ust = b;
+  }
+  return true;
+}

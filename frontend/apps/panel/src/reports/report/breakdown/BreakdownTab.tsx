@@ -2,7 +2,7 @@
 // (merkez → bina → departman), her seviyede aynı gizlilik kuralı. Eşik altı grup "Yetersiz yanıt" (sayı ve değer yok);
 // tamamlayıcı hücre gizlendiyse satırda "Gizlilik nedeniyle gizlendi" ipucu (tasarım 3.2).
 import { Select } from '../../../components/Select';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronRight, EyeOff, ListChecks } from 'lucide-react';
 import type { BreakdownDim, BreakdownRow, ReportSummary } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
@@ -26,6 +26,10 @@ export function BreakdownTab({ r }: { r: ReportSummary }) {
   const sorular = useQuestionResults(r.surveyId, r.waveId, canAction && !!soruOlcusu).data?.items ?? [];
   const soru = soruOlcusu ? sorular.find((x) => x.id === soruOlcusu) : undefined;
   const [prefill, setPrefill] = useState<ActionPrefill | null>(null);
+  // İnilen birim yeni seçimde gizli kalırsa (sunucu 404) kök düzeye dönülür; hata kutusunda takılmasın
+  useEffect(() => {
+    if (isError && parentId) setParentId(undefined);
+  }, [isError, parentId]);
 
   if (isLoading) return <Skeleton height={320} />;
   if (isError || !data) return <ErrorState title={t('reports.bd.loadError')} action={<Button variant="secondary" onClick={() => refetch()}>{t('error.retry')}</Button>} />;

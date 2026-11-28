@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   birimGruplari,
+  inilebilir,
   olcuDegeri,
   olculer,
   olcuSorulari,
@@ -153,5 +154,28 @@ describe('birim ağacı', () => {
       'A',
       'A1',
     ]);
+  });
+
+  it('gizli satırın içine adresle inilemez; görünen satıra inilir', () => {
+    // Kökte: A 6 cevap (görünür), B 6 (tamamlayıcı gizli), AB 1 (eşik altı); eşik 5
+    const cs = [
+      ...Array.from({ length: 6 }, (_, i) => cevap(`a${i}`, 'k.a.x')),
+      ...Array.from({ length: 6 }, (_, i) => cevap(`b${i}`, 'k.b')),
+      cevap('ab', 'k.ab'),
+    ];
+    const kok = birimler[0]!;
+    const byId = (id: string) => birimler.find((b) => b.id === id)!;
+    // Eşit boyda ilk sıradaki (A) tamamlayıcı gizlenir: B görünür kalır
+    const gizli = satirlar(birimGruplari(birimler, kok, cs), () => null, 5)
+      .filter((r) => r.hidden)
+      .map((r) => r.id)
+      .sort();
+    expect(gizli).toEqual(['2', '5']);
+    expect(inilebilir(birimler, kok, byId('2'), cs, 5)).toBe(false);
+    // Gizli A'nın altındaki A1'e de inilemez
+    expect(inilebilir(birimler, kok, byId('3'), cs, 5)).toBe(false);
+    expect(inilebilir(birimler, kok, byId('4'), cs, 5)).toBe(true);
+    // Eşik 0 (isimlide kişi dökümü izni): gizleme yok
+    expect(inilebilir(birimler, kok, byId('3'), cs, 0)).toBe(true);
   });
 });

@@ -319,6 +319,15 @@ describe('GET /reports/:id/breakdown (4.5)', () => {
     expect(b.total).toEqual({ n: 8, value: 5 });
   });
 
+  it('gizli satıra (B, tamamlayıcı; C, eşik altı) adresle inilemez: 404', async () => {
+    // B'nin toplamı görünseydi 17 kişilik toplamdan A ve B çıkarılıp C'nin puanı bulunurdu
+    for (const id of [birim.B, birim.C]) {
+      expect(
+        (await kirilim(SAHIP, `?dim=unit&parentId=${id}`, 404)).code,
+      ).toBe('BREAKDOWN_UNIT_HIDDEN');
+    }
+  });
+
   it('bayi: toplam yalnız bayili cevaplar; kişi türü: rol adıyla', async () => {
     const d = await kirilim(SAHIP, '?dim=dealer');
     expect(ozetle(d.rows)).toEqual([['D', 6, null]]);
