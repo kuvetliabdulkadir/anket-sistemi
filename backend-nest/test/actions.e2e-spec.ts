@@ -40,10 +40,13 @@ let bildirim: ActionNotifyService;
 /** Giden postaları kaydeden test kurucusu (gerçek SMTP'ye gidilmez). */
 const kurucu = {
   giden: [] as MailGonderim[],
+  /** true iken posta hata verir (SMTP kesintisi) */
+  kapali: false,
   kur() {
     return {
       name: 'test',
       send: async (m: MailGonderim) => {
+        if (kurucu.kapali) throw new Error('SMTP kapalı');
         kurucu.giden.push(m);
         return { messageId: 'x' };
       },
@@ -562,11 +565,12 @@ describe('aksiyon bildirimleri (6.4)', () => {
   });
 
   /** Bugün İstanbul 10:00 (09:00 sonrası), istenirse gün kaydırılarak. */
+  // Gün İstanbul'a göre alınır (kayıt tarihleri de öyle): gece 00–03 arası UTC günü bir geride kalır
   const saat = (gun = 0, utcSaat = 7) => {
-    const d = new Date();
-    d.setUTCDate(d.getUTCDate() + gun);
-    d.setUTCHours(utcSaat, 0, 0, 0);
-    return d;
+    const ist = new Date(Date.now() + 3 * 3600_000);
+    return new Date(
+      Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() + gun, utcSaat),
+    );
   };
 
   it('atama: sorumluya posta (bağlantılı); kendine atamada posta yok; sorumlu değişince yenisine', async () => {
@@ -679,6 +683,13 @@ describe('aksiyon bildirimleri (6.4)', () => {
     kurucu.giden = [];
 
     expect(await bildirim.hatirlatmaTuru(saat(0, 5), tenantId)).toBe(0); // 08:00
+    // SMTP kesintisi: posta gitmez, işaret geri alınır; sonraki turda yeniden denenir
+    kurucu.kapali = true;
+    try {
+      expect(await bildirim.hatirlatmaTuru(saat(0, 6), tenantId)).toBe(0);
+    } finally {
+      kurucu.kapali = false;
+    }
     expect(await bildirim.hatirlatmaTuru(saat(0), tenantId)).toBe(1);
     expect(kurucu.giden).toHaveLength(1);
     expect(kurucu.giden[0]).toMatchObject({

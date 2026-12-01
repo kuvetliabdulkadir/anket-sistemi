@@ -112,6 +112,7 @@ export class ActionNotifyService {
         this.log.warn(
           `Hatırlatma postası gitmedi (${maskeliAdres(k.email)}): ${(e as Error).message}`,
         );
+        await this.repo.hatirlatmaGeriAl(liste);
       }
     }
     return giden;

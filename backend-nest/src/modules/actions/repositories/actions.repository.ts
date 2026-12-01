@@ -403,6 +403,19 @@ export class ActionsRepository {
     return rows.sort((x, y) => x.due_on.localeCompare(y.due_on));
   }
 
+  /**
+   * Posta gidemediyse (SMTP kesintisi) işaret geri alınır: sonraki turda yeniden denenir.
+   * Yalnız bu tur yazdığı işaret silinir (son tarih arada değiştiyse dokunulmaz).
+   */
+  async hatirlatmaGeriAl(isler: { id: string; due_on: string }[]): Promise<void> {
+    if (!isler.length) return;
+    await sql`
+      UPDATE act.actions a SET due_reminded_for = NULL
+        FROM unnest(${isler.map((x) => x.id)}::bigint[], ${isler.map((x) => x.due_on)}::date[]) AS g(id, due)
+       WHERE a.id = g.id AND a.due_reminded_for = g.due
+    `.execute(this.db);
+  }
+
   async isFollower(actionId: string, userId: string): Promise<boolean> {
     const { rows } = await sql`
       SELECT 1 FROM act.followers WHERE action_id = ${actionId}::bigint AND user_id = ${userId}::bigint
