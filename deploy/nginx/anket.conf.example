@@ -7,6 +7,8 @@
 #   /      → panel (frontend/apps/panel/dist)
 #   /f/    → anket doldurma ekranı (frontend/apps/fill/dist, derlemede base=/f/)
 #   /api/  → backend (NestJS, 127.0.0.1:3000 — dışarıya kapalı)
+#   /api/webhook/whatsapp → Meta'nın WhatsApp durum bildirimleri (iletildi / okundu / DUR).
+#            Meta internetten gelir: panel iç ağda kalacaksa dosyanın sonundaki örneğe bakın.
 #
 # Backend .env (Nginx arkasında):
 #   TRUST_PROXY=true                       (gerçek istemci IP'si: işlem logu ve hız sınırı)
@@ -23,11 +25,15 @@
 #   giris  : dakikada 10 giriş/parola/2FA denemesi
 limit_req_zone $binary_remote_addr zone=api:10m   rate=30r/s;
 limit_req_zone $binary_remote_addr zone=giris:10m rate=10r/m;
+#   webhook: Meta bildirimleri toplu ve aynı birkaç IP'den gelir; ayrı ve geniş sınır
+limit_req_zone $binary_remote_addr zone=webhook:10m rate=50r/s;
 
 # Erişim günlüğüne linkteki gizli kod YAZILMAZ: /f/<kod>, /api/f/<kod>/…, /api/abonelik/<kod>
 # yerine *** yazılır (günlüğü okuyan kişi linkle ankete giremesin). Derlenmiş dosyalar olduğu gibi.
+# Webhook doğrulamasındaki sorgu dizisi (hub.verify_token = doğrulama kodu) de yazılmaz.
 map $request_uri $kayit_uri {
     "~^/f/assets/"                                    $request_uri;
+    "~^/api/webhook/whatsapp\?"                       "/api/webhook/whatsapp?***";
     "~^/(?<on>(api/)?f/|api/abonelik/)[^/?]+(?<son>.*)$" "/${on}***${son}";
     default                                           $request_uri;
 }
@@ -100,6 +106,21 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
+    # WhatsApp webhook (Meta): ayrı kural. İmza gövdenin ham hâliyle doğrulanır; Nginx gövdeyi
+    # değiştirmez, ek ayar gerekmez. Bildirim küçüktür: 1 MB yeter. Meta 200 alamazsa tekrar dener.
+    location = /api/webhook/whatsapp {
+        limit_req zone=webhook burst=200 nodelay;
+        limit_except GET POST { deny all; }
+        client_max_body_size 1m;
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 30s;
+    }
+
     # Swagger (API dokümanı: /api/dokuman ve /api/dokuman-json) dışarıya kapalı; backend'de de varsayılan kapalı
     location ^~ /api/dokuman { return 404; }
 
@@ -164,3 +185,48 @@ server {
         add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
     }
 }
+
+# -------------------------------------------------------------------------------------------------
+# ÖRNEK: panel yalnız iç ağda, dışarıya yalnız anket linki + webhook açık
+# -------------------------------------------------------------------------------------------------
+# Kişiler anketi telefondan (internetten) doldurur, Meta bildirimi internetten gönderir; panel ise
+# kurum içinden açılır. Bu durumda yukarıdaki server iç ağ adına (ör. anket.kurum.local) bağlanır,
+# dış alan adı için aşağıdaki gibi ikinci bir server açılır. Backend .env'de FILL_URL dış adres olur
+# (https://anket.ornek.com/f); PANEL_URL ve CORS_ORIGINS iç adres kalır.
+# Dışarıya açılanlar: /f/ (doldurma ekranı), /api/f/ ve /api/abonelik/ (doldurmanın API'si),
+# /api/branding (kurum adı / logo), /api/webhook/whatsapp. Geri kalan her şey 404.
+# Güvenlik başlıkları ve /f/ kuralları yukarıdaki server'dan aynen kopyalanır (kısaltıldı).
+#
+# server {
+#     listen 443 ssl http2;
+#     server_name anket.ornek.com;
+#     ssl_certificate     /etc/ssl/anket/fullchain.pem;
+#     ssl_certificate_key /etc/ssl/anket/privkey.pem;
+#     server_tokens off;
+#     access_log /var/log/nginx/anket-dis.access.log anket;
+#     client_max_body_size 2m;
+#
+#     location ~ ^/api/(f|abonelik)/ {
+#         limit_req zone=api burst=60 nodelay;
+#         proxy_pass http://127.0.0.1:3000;
+#         proxy_http_version 1.1;
+#         proxy_set_header Host              $host;
+#         proxy_set_header X-Real-IP         $remote_addr;
+#         proxy_set_header X-Forwarded-For   $remote_addr;
+#         proxy_set_header X-Forwarded-Proto $scheme;
+#     }
+#     location ^~ /api/branding {
+#         limit_req zone=api burst=60 nodelay;
+#         proxy_pass http://127.0.0.1:3000;
+#         proxy_set_header X-Forwarded-For   $remote_addr;
+#         proxy_set_header X-Forwarded-Proto $scheme;
+#     }
+#     location = /api/webhook/whatsapp { ... yukarıdaki webhook kuralının aynısı ... }
+#
+#     location /f/              { ... yukarıdaki /f/ kuralının aynısı ... }
+#     location ^~ /f/assets/    { ... yukarıdakinin aynısı ... }
+#     # Önizleme yalnız panelin içinde açılır: dışarıda yok
+#     location = /f/onizleme    { return 404; }
+#
+#     location / { return 404; }
+# }
