@@ -5,8 +5,10 @@
 // Yalnız şablonlu mesaj (onaylı şablon + sıralı gövde değişkenleri). Numara "+" olmadan.
 //
 // Hata eşlemesi (error.code):
-//   131026 teslim edilemez (WhatsApp'ta yok / eski sürüm) → not_on_whatsapp (SMS'e düşülür)
-//   131050 kişi işletmenin mesajlarını durdurdu (engelledi) → wa_blocked (WhatsApp izni kapanır)
+//   131026 teslim edilemez (birden çok sebep: WhatsApp'ta yok, eski sürüm …) → not_on_whatsapp
+//          (geçici engel + sıradaki kanal; izin kapanmaz)
+//   131050 kişi bu işletmenin pazarlama mesajlarını durdurdu → wa_blocked (bu mesaj başarısız,
+//          sıradaki kanal; genel engel değil, izin kapanmaz)
 //   132000–132069 şablon (yok, değişken sayısı, duraklatıldı, kapalı …) → template_rejected
 //   190 anahtar, 131042 ödeme, hız sınırları, 5xx, ağ → geçici (tekrar denenir; kod Ayarlar'a)
 //   131030 alıcı izinli listede değil (test hesabı), 368 / 131031 hesap engelli, diğerleri → operator_rejected

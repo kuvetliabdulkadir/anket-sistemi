@@ -248,7 +248,7 @@ async function kur(
     await q(
       // Eski kural adları (politika) 053'teki kanal sırasına çevrilir
       `INSERT INTO dist.waves (tenant_id, survey_id, version_id, name, opens_at, closes_at, state, channel_order, invite_template_id, created_by)
-       VALUES ($1,$2,$3,'E2E WA',now() - interval '1 minute','2026-12-01T09:00:00Z',$4,
+       VALUES ($1,$2,$3,'E2E WA',now() - interval '1 minute',now() + interval '30 days',$4,
                CASE $5::text WHEN 'whatsapp' THEN '{whatsapp}'::text[]
                              WHEN 'whatsapp_sms_fallback' THEN '{whatsapp,sms}'::text[]
                              WHEN 'sms_whatsapp' THEN '{sms,whatsapp}'::text[]
@@ -493,14 +493,14 @@ describe('WhatsApp kuyruğu', () => {
     expect(wa.giden).toHaveLength(1);
   });
 
-  it('kişi engelledi (131050): WhatsApp izni kapanır, SMS yedeği gider', async () => {
+  it('pazarlama mesajlarını durdurdu (131050): izin KAPANMAZ, mesaj başarısız, SMS yedeği gider', async () => {
     const ilk = await kur();
     wa.hata = new WaSendError('wa_blocked', false);
     await worker.processBatch(50, tenantId);
     expect((await mesajOku(ilk.mesaj)).error_reason).toBe('wa_blocked');
     expect(
       (await q(`SELECT wa_ok FROM people.persons WHERE id=$1`, [ilk.kisi])).wa_ok,
-    ).toBe(false);
+    ).toBe(true);
     await worker.processBatch(50, tenantId);
     expect(sms.giden).toHaveLength(1);
   });
