@@ -67,6 +67,10 @@ export interface ActActions {
   description: string | null;
   done_at: Timestamp | null;
   due_on: Timestamp | null;
+  /**
+   * son güne 2 gün kala hatırlatmanın gittiği son tarih (due_on); farklıysa yeniden hatırlatılır (057)
+   */
+  due_reminded_for: Timestamp | null;
   follow_up_wave_id: Int8 | null;
   id: Generated<Int8>;
   /**
@@ -178,6 +182,10 @@ export interface DistChannelAccounts {
   last_error_code: string | null;
   last_success_at: Timestamp | null;
   /**
+   * Meta'dan gelen son geçerli bildirim anı (058)
+   */
+  last_webhook_at: Timestamp | null;
+  /**
    * sürücü kimliği: iletimerkezi / meta / smtp (koddaki sürücü listesiyle aynı)
    */
   provider: string;
@@ -194,6 +202,18 @@ export interface DistChannelAccounts {
   tenant_id: Int8;
   updated_at: Generated<Timestamp>;
   updated_by: Int8 | null;
+  /**
+   * Meta uygulama anahtarı (App Secret), AES-GCM (channel-secret); webhook imzası için, geri okunmaz (058)
+   */
+  webhook_secret_enc: Buffer | null;
+  /**
+   * uygulama anahtarının son 4 hanesi (058)
+   */
+  webhook_secret_last4: string | null;
+  /**
+   * Meta webhook doğrulama kodu; sistem üretir, Meta paneline girilir (058)
+   */
+  webhook_verify_token: string | null;
 }
 
 export interface DistFillSessions {
