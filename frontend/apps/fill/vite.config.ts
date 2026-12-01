@@ -20,13 +20,40 @@ function sahteIsciyiCikar(canli: boolean): Plugin {
   };
 }
 
+/**
+ * Canlı derlemede VITE_PANEL_ORIGIN gerçek adres olmalı: .env.local'deki localhost değeri derlemeye de girer,
+ * çıktı canlıya kopyalanınca panel önizlemesi çalışmaz. Değer .env.production.local'e yazılır;
+ * bilerek yerel deneme derlemesi için VITE_YEREL_DERLEME=1.
+ */
+function adresDenetimi(deger: string | undefined, yerel: boolean): Plugin {
+  return {
+    name: 'adres-denetimi',
+    apply: 'build',
+    buildStart() {
+      if (yerel) return;
+      if (!deger || /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(deger))
+        throw new Error(
+          `VITE_PANEL_ORIGIN canlı adres değil (${deger ?? 'yazılmamış'}). .env.production.local dosyasına gerçek adresi yazın ` +
+            '(ör. https://anket.kurum.com) ya da yerel deneme derlemesi için VITE_YEREL_DERLEME=1 verin.',
+        );
+    },
+  };
+}
+
 export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   const API = env.VITE_API_PROXY ?? 'http://localhost:3000';
   return {
     base: env.VITE_BASE ?? (command === 'build' ? '/f/' : '/'),
     // Derlemede mod yazılmamışsa gerçek API (panel src/config.ts ile aynı kural)
-    plugins: [react(), sahteIsciyiCikar(env.VITE_API_MODE !== 'mock')],
+    plugins: [
+      react(),
+      sahteIsciyiCikar(env.VITE_API_MODE !== 'mock'),
+      adresDenetimi(
+        env.VITE_PANEL_ORIGIN,
+        env.VITE_API_MODE === 'mock' || (process.env.VITE_YEREL_DERLEME ?? env.VITE_YEREL_DERLEME) === '1',
+      ),
+    ],
     server: {
       port: 5174,
       strictPort: true,
