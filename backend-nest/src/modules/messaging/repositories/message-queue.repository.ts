@@ -274,6 +274,17 @@ export class MessageQueueRepository {
     `.execute(this.db);
   }
 
+  /**
+   * Kişinin GÜNCEL WhatsApp izni. claim() izni turun başında okur; tur 50 mesaja kadar sürer ve
+   * arada gelen "DUR" (webhook) o turdaki eski bilgiyi değiştirmez. Göndermeden hemen önce sorulur.
+   */
+  async waIzni(personId: string): Promise<boolean> {
+    const { rows } = await sql<{ wa_ok: boolean }>`
+      SELECT wa_ok FROM people.persons WHERE id = ${personId}::bigint
+    `.execute(this.db);
+    return rows[0]?.wa_ok ?? false;
+  }
+
   /** Artık gönderilmeyecek mesaj (gönderim durdu, anket dolduruldu) kuyruktan silinir. */
   async drop(id: string): Promise<void> {
     await sql`DELETE FROM dist.messages WHERE id = ${id}::bigint AND state = 'queued'`.execute(

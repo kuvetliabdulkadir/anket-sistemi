@@ -417,6 +417,23 @@ describe('WhatsApp kuyruğu', () => {
     expect((await mesajOku(mesaj)).error_reason).toBe('no_consent');
   });
 
+  it('işçi mesajı aldıktan sonra gelen DUR: WhatsApp gitmez, sıradaki kanal (SMS) gider', async () => {
+    const { mesaj, kisi } = await kur();
+    // Tur başladı (izin açık okundu), mesaj işlenmeden önce kişi DUR yazdı
+    const depo = (worker as unknown as { repo: { claim: (...a: unknown[]) => Promise<unknown> } }).repo;
+    const asil = depo.claim.bind(depo);
+    const casus = vi.spyOn(depo, 'claim').mockImplementationOnce(async (...a: unknown[]) => {
+      const alinan = await asil(...a);
+      await q(`UPDATE people.persons SET wa_ok=false WHERE id=$1`, [kisi]);
+      return alinan;
+    });
+    await worker.processBatch(50, tenantId);
+    casus.mockRestore();
+    expect(wa.giden).toHaveLength(0);
+    expect(sms.giden).toHaveLength(1);
+    expect(await mesajOku(mesaj)).toMatchObject({ channel: 'sms', state: 'sent' });
+  });
+
   it('WhatsApp’ta yok → 90 gün engel + SMS yedeği (retry_of); sonraki gönderim doğrudan SMS', async () => {
     const ilk = await kur();
     wa.hata = new WaSendError('not_on_whatsapp', false);

@@ -119,6 +119,10 @@ export class MessageWorkerService {
       return 'dropped';
     }
 
+    // WhatsApp izni turun başındaki bilgi değil, şimdiki: arada "DUR" gelmiş olabilir
+    if (m.channel_order.includes('whatsapp') && m.wa_ok)
+      m = { ...m, wa_ok: await this.repo.waIzni(m.person_id) };
+
     // 2. Kanal şimdi uygun mu? Değilse (sequential) aynı satır sıradaki uygun kanala çevrilir.
     const d = durumu(m, await this.posta.hazirMi(m.tenant_id));
     const engel = engelSebebi(m.channel, d);
