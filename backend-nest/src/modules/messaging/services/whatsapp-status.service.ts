@@ -1,9 +1,15 @@
 // WhatsApp webhook bildirimlerinin işlenişi (30 Kasım plan, 4–5. adım).
 // Durum: iletildi / okundu ileri yazılır; "gitmedi" ilk bildirimde mesajı başarısız yapar ve
 // "Sırayla" modunda aynı davet sıradaki kanaldan gider. Tekrar gelen bildirim hiçbir şey yapmaz.
-// Gelen mesaj: 5. adımda (DUR / İPTAL / STOP); diğer metinler saklanmaz.
+// Gelen mesaj: DUR / İPTAL / STOP → kişinin WhatsApp izni kapanır; diğer metinler saklanmaz, günlüğe yazılmaz.
 import { Injectable } from '@nestjs/common';
-import type { MetaDurum, MetaGelen } from '../lib/meta-webhook.js';
+import { normPhone } from '../../../common/text/phone.js';
+import { PeopleCryptoService } from '../../people/services/people-crypto.service.js';
+import {
+  durIstegi,
+  type MetaDurum,
+  type MetaGelen,
+} from '../lib/meta-webhook.js';
 import { WhatsappStatusRepository } from '../repositories/whatsapp-status.repository.js';
 import { MessageWorkerService } from './message-worker.service.js';
 import { sonradanSebep } from './meta-whatsapp.driver.js';
@@ -14,6 +20,7 @@ export class WhatsappStatusService {
   constructor(
     private readonly repo: WhatsappStatusRepository,
     private readonly worker: MessageWorkerService,
+    private readonly crypto: PeopleCryptoService,
   ) {}
 
   /** Döner: bir şey değiştiyse true. "gönderildi" bildirimi zaten bildiğimiz durum: yok sayılır. */
@@ -28,8 +35,13 @@ export class WhatsappStatusService {
     return true;
   }
 
-  /** 5. adımda doldurulur; şimdilik gelen mesajlar yok sayılır (saklanmaz). */
-  async gelenMesaj(_h: WebhookHesabi, _g: MetaGelen): Promise<boolean> {
-    return false;
+  /** Döner: bir kişinin izni kapandıysa true. Kişi numarasıyla, yalnız hesabın kurumunda aranır. */
+  async gelenMesaj(h: WebhookHesabi, g: MetaGelen): Promise<boolean> {
+    if (!durIstegi(g.metin)) return false;
+    const tel = normPhone(g.from); // Meta "905551112233" gönderir
+    if (!tel) return false;
+    return (
+      (await this.repo.waKapat(h.tenantId, this.crypto.phoneIndex(tel))) > 0
+    );
   }
 }

@@ -2,8 +2,10 @@
 // gönderildi < iletildi < okundu. Geç gelen "gönderildi" ya da okunduktan sonra gelen "iletildi"
 // hiçbir şeyi değiştirmez. "Gitmedi" yalnız henüz "gönderildi"deki mesaja yazılır.
 // Her gerçek değişiklik dist.message_events'e bir satır (Meta'nın zamanıyla).
+// Gelen "DUR": kişinin WhatsApp izni kapanır + denetim kaydı (5. adım).
 import { Inject, Injectable } from '@nestjs/common';
 import { sql, type RawBuilder } from 'kysely';
+import { AuditService } from '../../../audit/audit.service.js';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 
@@ -13,7 +15,10 @@ const SIRA = (s: RawBuilder<unknown>) => sql`
 
 @Injectable()
 export class WhatsappStatusRepository {
-  constructor(@Inject(DATABASE) private readonly db: Database) {}
+  constructor(
+    @Inject(DATABASE) private readonly db: Database,
+    private readonly audit: AuditService,
+  ) {}
 
   /**
    * İletildi / okundu. Döner: mesaj ilerlediyse true. Davetin teslim durumu da (geri düşmeden).
@@ -75,6 +80,32 @@ export class WhatsappStatusRepository {
            WHERE id = ${m.invitation_id}::bigint AND delivery_state = 'sent'
         `.execute(trx);
       return m.id;
+    });
+  }
+
+  /**
+   * Kişi WhatsApp'tan "DUR" yazdı: izni açık kişilerin izni kapanır, her biri için denetim kaydı
+   * (yapan yok: kişinin kendi tercihi; metin yazılmaz). Döner: kapanan kişi sayısı (tekrarında 0).
+   * Kuyrukta bekleyen WhatsApp mesajları ayrıca silinmez: işçi gönderirken izne bakar.
+   */
+  async waKapat(tenantId: string, telBidx: Buffer): Promise<number> {
+    return this.db.transaction().execute(async (trx) => {
+      const { rows } = await sql<{ id: string }>`
+        UPDATE people.persons SET wa_ok = false, updated_at = now()
+         WHERE tenant_id = ${tenantId}::bigint AND phone_bidx = ${telBidx}
+           AND wa_ok AND purged_at IS NULL
+        RETURNING id::text AS id
+      `.execute(trx);
+      for (const k of rows)
+        await this.audit.append(trx, {
+          tenantId,
+          actorId: null,
+          action: 'person.waOptout',
+          subjectType: 'person',
+          subjectId: k.id,
+          meta: { channel: 'whatsapp' },
+        });
+      return rows.length;
     });
   }
 }

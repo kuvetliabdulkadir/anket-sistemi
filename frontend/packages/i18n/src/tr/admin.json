@@ -124,6 +124,7 @@
         "deactivate": "Kişi pasife alındı",
         "reactivate": "Kişi aktifleştirildi",
         "unsubscribed": "Kişi e-posta davetlerinden çıktı (abonelik bağlantısı)",
+        "waOptout": "Kişi WhatsApp'tan DUR yazdı, WhatsApp izni kapandı",
         "import": "Kişiler dosyadan aktarıldı",
         "bulk": "Kişilerde toplu işlem yapıldı",
         "bulkDeactivate": "Kişiler toplu pasife alındı"

@@ -1,5 +1,6 @@
-// WhatsApp webhook uçtan uca (30 Kasım plan, 3–4. adım): Meta doğrulaması, imza, durumların
-// yalnız ileri gitmesi, sonradan "gitmedi" → sıradaki kanal; tekrar ve sıra dışı bildirim.
+// WhatsApp webhook uçtan uca (30 Kasım plan, 3–5. adım): Meta doğrulaması, imza, durumların
+// yalnız ileri gitmesi, sonradan "gitmedi" → sıradaki kanal; tekrar ve sıra dışı bildirim;
+// gelen "DUR" → WhatsApp izni kapanır.
 process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
 
 import { createHmac } from 'node:crypto';
@@ -33,7 +34,8 @@ let surumId: string;
 let dogrulamaKodu: string;
 let sayac = 0;
 
-const q = (s: string, p: unknown[] = []) => pool.query(s, p).then((r) => r.rows[0]);
+const q = (s: string, p: unknown[] = []) =>
+  pool.query(s, p).then((r) => r.rows[0]);
 
 /** Meta gövdesi: bir numaraya durumlar ve gelen mesajlar. */
 const govde = (
@@ -62,6 +64,34 @@ const govde = (
   ],
 });
 
+/** Meta gövdesi: kişilerden gelen metin mesajları. */
+const gelenGovde = (
+  mesajlar: { from: string; metin: string }[],
+  pid = NUMARA,
+) => ({
+  object: 'whatsapp_business_account',
+  entry: [
+    {
+      id: 'waba',
+      changes: [
+        {
+          field: 'messages',
+          value: {
+            metadata: { phone_number_id: pid },
+            messages: mesajlar.map((m, i) => ({
+              from: m.from,
+              id: `wamid.in.${i}`,
+              timestamp: String(Math.floor(Date.now() / 1000)),
+              type: 'text',
+              text: { body: m.metin },
+            })),
+          },
+        },
+      ],
+    },
+  ],
+});
+
 const imzala = (ham: string, anahtar = ANAHTAR) =>
   'sha256=' + createHmac('sha256', anahtar).update(ham).digest('hex');
 
@@ -75,8 +105,13 @@ const gonder = (g: unknown, imza?: string) => {
 };
 
 beforeAll(async () => {
-  const modul = await Test.createTestingModule({ imports: [AppModule] }).compile();
-  app = modul.createNestApplication<NestExpressApplication>({ logger: ['error'], rawBody: true });
+  const modul = await Test.createTestingModule({
+    imports: [AppModule],
+  }).compile();
+  app = modul.createNestApplication<NestExpressApplication>({
+    logger: ['error'],
+    rawBody: true,
+  });
   app.setGlobalPrefix('api');
   app.useGlobalFilters(new ApiExceptionFilter());
   await app.init();
@@ -106,7 +141,12 @@ beforeAll(async () => {
     )
   ).id;
   kullaniciId =
-    (await q(`SELECT id FROM iam.users WHERE tenant_id=$1 AND email='wh@e2e.local'`, [tenantId]))?.id ??
+    (
+      await q(
+        `SELECT id FROM iam.users WHERE tenant_id=$1 AND email='wh@e2e.local'`,
+        [tenantId],
+      )
+    )?.id ??
     (
       await q(
         `INSERT INTO iam.users (tenant_id, name, email, password) VALUES ($1,'WH','wh@e2e.local','x') RETURNING id`,
@@ -114,29 +154,44 @@ beforeAll(async () => {
       )
     ).id;
   anketId =
-    (await q(`SELECT id FROM survey.surveys WHERE tenant_id=$1 AND title='E2E WH Anketi'`, [tenantId]))?.id ??
     (
-      await q(`INSERT INTO survey.surveys (tenant_id, title, owner_id) VALUES ($1,'E2E WH Anketi',$2) RETURNING id`, [
-        tenantId,
-        kullaniciId,
-      ])
+      await q(
+        `SELECT id FROM survey.surveys WHERE tenant_id=$1 AND title='E2E WH Anketi'`,
+        [tenantId],
+      )
+    )?.id ??
+    (
+      await q(
+        `INSERT INTO survey.surveys (tenant_id, title, owner_id) VALUES ($1,'E2E WH Anketi',$2) RETURNING id`,
+        [tenantId, kullaniciId],
+      )
     ).id;
   surumId =
-    (await q(`SELECT id FROM survey.versions WHERE survey_id=$1`, [anketId]))?.id ??
-    (await q(`INSERT INTO survey.versions (survey_id, no) VALUES ($1,1) RETURNING id`, [anketId])).id;
+    (await q(`SELECT id FROM survey.versions WHERE survey_id=$1`, [anketId]))
+      ?.id ??
+    (
+      await q(
+        `INSERT INTO survey.versions (survey_id, no) VALUES ($1,1) RETURNING id`,
+        [anketId],
+      )
+    ).id;
 
   // Kurumun Meta hesabı (erişim anahtarı bu testte kullanılmaz) + webhook uygulama anahtarı
   // Önceki çalışmanın mesajları hesaba bağlı: hesap silinmez, yeniden kullanılır
   hesapId =
-    (await q(`SELECT id FROM dist.channel_accounts WHERE tenant_id=$1 AND channel='whatsapp' AND is_default`, [tenantId]))
-      ?.id ??
-  (
-    await q(
-      `INSERT INTO dist.channel_accounts (tenant_id, channel, provider, credentials_enc, is_default, settings)
+    (
+      await q(
+        `SELECT id FROM dist.channel_accounts WHERE tenant_id=$1 AND channel='whatsapp' AND is_default`,
+        [tenantId],
+      )
+    )?.id ??
+    (
+      await q(
+        `INSERT INTO dist.channel_accounts (tenant_id, channel, provider, credentials_enc, is_default, settings)
        VALUES ($1,'whatsapp','meta','\\x00'::bytea,true,$2::jsonb) RETURNING id`,
-      [tenantId, JSON.stringify({ phoneNumberId: NUMARA })],
-    )
-  ).id;
+        [tenantId, JSON.stringify({ phoneNumberId: NUMARA })],
+      )
+    ).id;
   await hesaplar.anahtarKaydet(tenantId, ANAHTAR, kullaniciId);
   dogrulamaKodu = (await hesaplar.gorunumu(tenantId))!.verifyToken!;
 });
@@ -154,12 +209,23 @@ beforeEach(async () => {
     `DELETE FROM dist.message_events WHERE message_id IN (SELECT id FROM dist.messages WHERE invitation_id IN (${d}))`,
     [tenantId],
   );
-  await pool.query(`DELETE FROM dist.messages WHERE retry_of IS NOT NULL AND invitation_id IN (${d})`, [tenantId]);
-  await pool.query(`DELETE FROM dist.messages WHERE invitation_id IN (${d})`, [tenantId]);
-  await pool.query(`DELETE FROM dist.invitations WHERE wave_id IN (${w})`, [tenantId]);
+  await pool.query(
+    `DELETE FROM dist.messages WHERE retry_of IS NOT NULL AND invitation_id IN (${d})`,
+    [tenantId],
+  );
+  await pool.query(`DELETE FROM dist.messages WHERE invitation_id IN (${d})`, [
+    tenantId,
+  ]);
+  await pool.query(`DELETE FROM dist.invitations WHERE wave_id IN (${w})`, [
+    tenantId,
+  ]);
   await pool.query(`DELETE FROM dist.waves WHERE tenant_id = $1`, [tenantId]);
-  await pool.query(`DELETE FROM dist.suppressions WHERE tenant_id = $1`, [tenantId]);
-  await pool.query(`DELETE FROM people.persons WHERE tenant_id = $1`, [tenantId]);
+  await pool.query(`DELETE FROM dist.suppressions WHERE tenant_id = $1`, [
+    tenantId,
+  ]);
+  await pool.query(`DELETE FROM people.persons WHERE tenant_id = $1`, [
+    tenantId,
+  ]);
 });
 
 /** Gönderim ("Sırayla": WhatsApp → SMS) + kişi + davet + Meta'ya gitmiş bir WhatsApp mesajı. */
@@ -176,7 +242,13 @@ async function kur(telefon = TELEFON) {
     await q(
       `INSERT INTO people.persons (tenant_id, first_name, last_name, unit_id, phone_enc, phone_bidx, phone_last4, sms_ok, wa_ok)
        VALUES ($1,'Ayşe','Kaya',$2,$3,$4,$5,true,true) RETURNING id`,
-      [tenantId, birimId, crypto.encryptPhone(telefon), crypto.phoneIndex(telefon), telefon.slice(-4)],
+      [
+        tenantId,
+        birimId,
+        crypto.encryptPhone(telefon),
+        crypto.phoneIndex(telefon),
+        telefon.slice(-4),
+      ],
     )
   ).id;
   const davet = (
@@ -197,30 +269,52 @@ async function kur(telefon = TELEFON) {
   return { davet, mesaj, wamid, kisi };
 }
 
-const mesajOku = (id: string) => q(`SELECT state, error_reason FROM dist.messages WHERE id=$1`, [id]);
+const mesajOku = (id: string) =>
+  q(`SELECT state, error_reason FROM dist.messages WHERE id=$1`, [id]);
 const davetDurumu = async (id: string) =>
-  (await q(`SELECT delivery_state FROM dist.invitations WHERE id=$1`, [id])).delivery_state;
+  (await q(`SELECT delivery_state FROM dist.invitations WHERE id=$1`, [id]))
+    .delivery_state;
 const olaylar = async (id: string) =>
-  (await pool.query(`SELECT state FROM dist.message_events WHERE message_id=$1 ORDER BY id`, [id])).rows.map(
-    (r) => r.state,
-  );
+  (
+    await pool.query(
+      `SELECT state FROM dist.message_events WHERE message_id=$1 ORDER BY id`,
+      [id],
+    )
+  ).rows.map((r) => r.state);
 const yedekler = async (id: string) =>
-  (await pool.query(`SELECT channel, state FROM dist.messages WHERE retry_of=$1`, [id])).rows;
+  (
+    await pool.query(
+      `SELECT channel, state FROM dist.messages WHERE retry_of=$1`,
+      [id],
+    )
+  ).rows;
 
 describe('WhatsApp webhook', () => {
   it('doğrulama: kod doğruysa challenge döner; yanlış kod / mod 403', async () => {
     const r = await sunucu
       .get('/api/webhook/whatsapp')
-      .query({ 'hub.mode': 'subscribe', 'hub.verify_token': dogrulamaKodu, 'hub.challenge': '12345' })
+      .query({
+        'hub.mode': 'subscribe',
+        'hub.verify_token': dogrulamaKodu,
+        'hub.challenge': '12345',
+      })
       .expect(200);
     expect(r.text).toBe('12345');
     await sunucu
       .get('/api/webhook/whatsapp')
-      .query({ 'hub.mode': 'subscribe', 'hub.verify_token': 'yanlis', 'hub.challenge': '1' })
+      .query({
+        'hub.mode': 'subscribe',
+        'hub.verify_token': 'yanlis',
+        'hub.challenge': '1',
+      })
       .expect(403);
     await sunucu
       .get('/api/webhook/whatsapp')
-      .query({ 'hub.mode': 'unsubscribe', 'hub.verify_token': dogrulamaKodu, 'hub.challenge': '1' })
+      .query({
+        'hub.mode': 'unsubscribe',
+        'hub.verify_token': dogrulamaKodu,
+        'hub.challenge': '1',
+      })
       .expect(403);
   });
 
@@ -228,9 +322,14 @@ describe('WhatsApp webhook', () => {
     const { mesaj, wamid } = await kur();
     const g = govde([{ id: wamid, status: 'delivered' }]);
     await gonder(g, 'yok').expect(403);
-    await gonder(g, imzala(JSON.stringify(g), 'baskaAnahtar0123456789')).expect(403);
+    await gonder(g, imzala(JSON.stringify(g), 'baskaAnahtar0123456789')).expect(
+      403,
+    );
     // İmza başka gövdenin
-    await gonder(g, imzala(JSON.stringify(govde([{ id: wamid, status: 'read' }])))).expect(403);
+    await gonder(
+      g,
+      imzala(JSON.stringify(govde([{ id: wamid, status: 'read' }]))),
+    ).expect(403);
     expect((await mesajOku(mesaj)).state).toBe('sent');
     await sunucu
       .post('/api/webhook/whatsapp')
@@ -247,9 +346,17 @@ describe('WhatsApp webhook', () => {
     expect(await davetDurumu(davet)).toBe('delivered');
     await gonder(govde([{ id: wamid, status: 'read' }])).expect(200);
     // Sıra dışı ve tekrar
-    await gonder(govde([{ id: wamid, status: 'sent' }, { id: wamid, status: 'delivered' }, { id: wamid, status: 'read' }])).expect(200);
+    await gonder(
+      govde([
+        { id: wamid, status: 'sent' },
+        { id: wamid, status: 'delivered' },
+        { id: wamid, status: 'read' },
+      ]),
+    ).expect(200);
     // okunduktan sonra gelen "gitmedi" de geri almaz
-    await gonder(govde([{ id: wamid, status: 'failed', code: 131026 }])).expect(200);
+    await gonder(govde([{ id: wamid, status: 'failed', code: 131026 }])).expect(
+      200,
+    );
     expect((await mesajOku(mesaj)).state).toBe('read');
     expect(await davetDurumu(davet)).toBe('read');
     expect(await olaylar(mesaj)).toEqual(['delivered', 'read']);
@@ -262,32 +369,88 @@ describe('WhatsApp webhook', () => {
     const g = govde([{ id: wamid, status: 'failed', code: 131026 }]);
     await gonder(g).expect(200);
     await gonder(g).expect(200);
-    expect(await mesajOku(mesaj)).toEqual({ state: 'failed', error_reason: 'not_on_whatsapp' });
+    expect(await mesajOku(mesaj)).toEqual({
+      state: 'failed',
+      error_reason: 'not_on_whatsapp',
+    });
     expect(await davetDurumu(davet)).toBe('failed');
     expect(await olaylar(mesaj)).toEqual(['failed']);
-    expect(await yedekler(mesaj)).toEqual([{ channel: 'sms', state: 'queued' }]);
+    expect(await yedekler(mesaj)).toEqual([
+      { channel: 'sms', state: 'queued' },
+    ]);
     expect(
-      (await q(`SELECT reason FROM dist.suppressions WHERE tenant_id=$1 AND channel='whatsapp'`, [tenantId])).reason,
+      (
+        await q(
+          `SELECT reason FROM dist.suppressions WHERE tenant_id=$1 AND channel='whatsapp'`,
+          [tenantId],
+        )
+      ).reason,
     ).toBe('not_on_whatsapp');
   });
 
   it('131050 (pazarlama durduruldu): izin kapanmaz, SMS yedeği; tanınmayan kod "undelivered" ve yine yedek', async () => {
     const a = await kur();
-    await gonder(govde([{ id: a.wamid, status: 'failed', code: 131050 }])).expect(200);
+    await gonder(
+      govde([{ id: a.wamid, status: 'failed', code: 131050 }]),
+    ).expect(200);
     expect((await mesajOku(a.mesaj)).error_reason).toBe('wa_blocked');
-    expect((await q(`SELECT wa_ok FROM people.persons WHERE id=$1`, [a.kisi])).wa_ok).toBe(true);
+    expect(
+      (await q(`SELECT wa_ok FROM people.persons WHERE id=$1`, [a.kisi])).wa_ok,
+    ).toBe(true);
     expect(await yedekler(a.mesaj)).toHaveLength(1);
 
     const b = await kur('+905559998866');
-    await gonder(govde([{ id: b.wamid, status: 'failed', code: 999999 }])).expect(200);
+    await gonder(
+      govde([{ id: b.wamid, status: 'failed', code: 999999 }]),
+    ).expect(200);
     expect((await mesajOku(b.mesaj)).error_reason).toBe('undelivered');
     expect(await yedekler(b.mesaj)).toHaveLength(1);
   });
 
   it('başka numaranın bildirimi ve tanınmayan mesaj kimliği yok sayılır (200)', async () => {
     const { mesaj, wamid } = await kur();
-    await gonder(govde([{ id: wamid, status: 'read' }], '1231231234')).expect(200);
-    await gonder(govde([{ id: 'wamid.bilinmeyen', status: 'read' }])).expect(200);
+    await gonder(govde([{ id: wamid, status: 'read' }], '1231231234')).expect(
+      200,
+    );
+    await gonder(govde([{ id: 'wamid.bilinmeyen', status: 'read' }])).expect(
+      200,
+    );
     expect((await mesajOku(mesaj)).state).toBe('sent');
+  });
+
+  it('gelen "DUR": izin kapanır + denetim kaydı (bir kez); başka metin, başka kurumun numarası yok sayılır', async () => {
+    const { kisi } = await kur();
+    const waOk = async () =>
+      (await q(`SELECT wa_ok FROM people.persons WHERE id=$1`, [kisi])).wa_ok;
+    const kayitlar = async () =>
+      (
+        await pool.query(
+          `SELECT actor_id, meta FROM audit.log WHERE tenant_id=$1 AND action='person.waOptout' AND subject_id=$2`,
+          [tenantId, String(kisi)],
+        )
+      ).rows;
+
+    await gonder(
+      gelenGovde([{ from: '905559998877', metin: 'merhaba' }]),
+    ).expect(200);
+    await gonder(
+      gelenGovde([{ from: '905559998877', metin: 'DUR' }], '1231231234'),
+    ).expect(200);
+    expect(await waOk()).toBe(true);
+
+    await gonder(
+      gelenGovde([{ from: '905559998877', metin: ' iptal. ' }]),
+    ).expect(200);
+    await gonder(gelenGovde([{ from: '905559998877', metin: 'STOP' }])).expect(
+      200,
+    );
+    expect(await waOk()).toBe(false);
+    expect(await kayitlar()).toEqual([
+      { actor_id: null, meta: { channel: 'whatsapp' } },
+    ]);
+    // SMS izni değişmez
+    expect(
+      (await q(`SELECT sms_ok FROM people.persons WHERE id=$1`, [kisi])).sms_ok,
+    ).toBe(true);
   });
 });

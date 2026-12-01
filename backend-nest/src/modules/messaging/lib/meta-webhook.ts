@@ -86,10 +86,26 @@ export function parcalar(govde: unknown): MetaParca[] {
         if (typeof x?.from !== 'string') continue;
         // Düğmeli cevap da olabilir: metin ya da düğme yazısı
         const metin = obj(x.text)?.body ?? obj(x.button)?.text;
-        gelenler.push({ from: x.from, metin: typeof metin === 'string' ? metin : '' });
+        gelenler.push({
+          from: x.from,
+          metin: typeof metin === 'string' ? metin : '',
+        });
       }
       sonuc.push({ phoneNumberId: pid, durumlar, gelenler });
     }
   }
   return sonuc;
+}
+
+// Kişinin "artık gönderme" isteği. Büyük/küçük harf, baştaki/sondaki boşluk ve nokta/ünlem fark etmez.
+const DUR_KELIMELERI = new Set(['DUR', 'İPTAL', 'IPTAL', 'STOP']);
+
+/** Gelen metin bir durdurma isteği mi? */
+export function durIstegi(metin: string): boolean {
+  const t = metin
+    .trim()
+    .replace(/[.!]+$/, '')
+    .trim()
+    .toLocaleUpperCase('tr-TR');
+  return DUR_KELIMELERI.has(t);
 }
