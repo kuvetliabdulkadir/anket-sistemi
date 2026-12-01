@@ -87,6 +87,17 @@ const AYAR_HATASI_GECICI = new Set([190, 131042]);
 
 const sablonHatasi = (kod: number) => kod >= 132000 && kod <= 132069;
 
+/**
+ * Webhook'la sonradan gelen "gitmedi" bildiriminin sebebi (gönderim anındaki eşlemeyle aynı kodlar).
+ * Tanınmayan kod 'undelivered': mesaj ulaşmadı, sıradaki kanal denenir.
+ */
+export function sonradanSebep(kod: number | null): string {
+  if (kod !== null && NOT_ON_WHATSAPP.has(kod)) return 'not_on_whatsapp';
+  if (kod !== null && ENGELLEDI.has(kod)) return 'wa_blocked';
+  if (kod !== null && sablonHatasi(kod)) return 'template_rejected';
+  return 'undelivered';
+}
+
 /** "+905551112233" → "905551112233". */
 export const waNumarasi = (n: string) => n.replace(/^\+/, '');
 

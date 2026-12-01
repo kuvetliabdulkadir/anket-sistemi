@@ -62,32 +62,8 @@ export interface KuyrukMesaji {
   wa_suppression: string | null;
 }
 
-/** Kira süresi: alınıp sonucu yazılmayan mesaj bu kadar sonra yeniden denenir. */
-const KIRA = sql`interval '10 minutes'`;
-
-@Injectable()
-export class MessageQueueRepository {
-  constructor(@Inject(DATABASE) private readonly db: Database) {}
-
-  /** Zamanı gelmiş en çok `adet` mesajı alır, deneme sayısını artırır. `kiraci` verilirse yalnız o kurum. */
-  async claim(
-    adet: number,
-    kiraci: string | null = null,
-  ): Promise<KuyrukMesaji[]> {
-    const { rows } = await sql<KuyrukMesaji>`
-      WITH alinan AS (
-        UPDATE dist.messages m
-           SET attempts = m.attempts + 1, next_attempt_at = now() + ${KIRA}
-         WHERE m.id IN (
-           SELECT q.id FROM dist.messages q
-             JOIN dist.invitations qi ON qi.id = q.invitation_id
-             JOIN dist.waves qw ON qw.id = qi.wave_id
-            WHERE q.state = 'queued' AND q.next_attempt_at <= now() AND q.kind IN ('invite', 'reminder')
-              AND (${kiraci}::bigint IS NULL OR qw.tenant_id = ${kiraci}::bigint)
-            ORDER BY q.next_attempt_at, q.id
-            LIMIT ${adet}
-            FOR UPDATE OF q SKIP LOCKED)
-        RETURNING m.*)
+/** Kuyruk mesajının bütün bağlamı (kişi, gönderim, şablon, engeller); kaynak `alinan a` CTE'si. */
+const KUYRUK_SECIMI = sql`
       SELECT a.id::text AS id, a.kind, a.attempts, a.idem_key, a.to_bidx,
              w.tenant_id::text AS tenant_id,
              i.id::text AS invitation_id, i.token_ver, i.progress_state::text AS progress_state,
@@ -154,10 +130,47 @@ export class MessageQueueRepository {
               AND (spw.expires_at IS NULL OR spw.expires_at > now())
         LEFT JOIN dist.suppressions spe
                ON spe.tenant_id = w.tenant_id AND spe.channel = 'email' AND spe.to_bidx = p.email_bidx
-              AND (spe.expires_at IS NULL OR spe.expires_at > now())
+              AND (spe.expires_at IS NULL OR spe.expires_at > now())`;
+
+/** Kira süresi: alınıp sonucu yazılmayan mesaj bu kadar sonra yeniden denenir. */
+const KIRA = sql`interval '10 minutes'`;
+
+@Injectable()
+export class MessageQueueRepository {
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  /** Zamanı gelmiş en çok `adet` mesajı alır, deneme sayısını artırır. `kiraci` verilirse yalnız o kurum. */
+  async claim(
+    adet: number,
+    kiraci: string | null = null,
+  ): Promise<KuyrukMesaji[]> {
+    const { rows } = await sql<KuyrukMesaji>`
+      WITH alinan AS (
+        UPDATE dist.messages m
+           SET attempts = m.attempts + 1, next_attempt_at = now() + ${KIRA}
+         WHERE m.id IN (
+           SELECT q.id FROM dist.messages q
+             JOIN dist.invitations qi ON qi.id = q.invitation_id
+             JOIN dist.waves qw ON qw.id = qi.wave_id
+            WHERE q.state = 'queued' AND q.next_attempt_at <= now() AND q.kind IN ('invite', 'reminder')
+              AND (${kiraci}::bigint IS NULL OR qw.tenant_id = ${kiraci}::bigint)
+            ORDER BY q.next_attempt_at, q.id
+            LIMIT ${adet}
+            FOR UPDATE OF q SKIP LOCKED)
+        RETURNING m.*)
+      ${KUYRUK_SECIMI}
        ORDER BY a.next_attempt_at, a.id
     `.execute(this.db);
     return rows;
+  }
+
+  /** Tek mesajın bağlamı, kuyruktan almadan (webhook: sonradan gelen "gitmedi" bildirimi). */
+  async tekMesaj(id: string): Promise<KuyrukMesaji | null> {
+    const { rows } = await sql<KuyrukMesaji>`
+      WITH alinan AS (SELECT * FROM dist.messages WHERE id = ${id}::bigint)
+      ${KUYRUK_SECIMI}
+    `.execute(this.db);
+    return rows[0] ?? null;
   }
 
   /** Linkin özeti gönderimden ÖNCE yazılır: SMS gittiğinde link zaten geçerli olsun. */

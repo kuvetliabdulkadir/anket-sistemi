@@ -91,7 +91,9 @@ export function gecisGerekir(kanal: Kanal, sebep: string): boolean {
     return (
       sebep === 'not_on_whatsapp' ||
       sebep === 'template_rejected' ||
-      sebep === 'wa_blocked'
+      sebep === 'wa_blocked' ||
+      // webhook: gönderildikten sonra "ulaşmadı" bildirimi
+      sebep === 'undelivered'
     );
   if (kanal === 'sms')
     return sebep === 'invalid_number' || sebep === 'operator_rejected';

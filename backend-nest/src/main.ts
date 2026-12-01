@@ -13,7 +13,11 @@ import { izinliKokenler, kokenDenetimi } from './common/http/origin-check.js';
 import { swaggerKur } from './common/http/swagger.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bufferLogs: true,
+    // WhatsApp webhook imzası ham gövdeden doğrulanır (req.rawBody)
+    rawBody: true,
+  });
   const cfg = app.get(ConfigService);
 
   // Güvenlik başlıkları. CSP burada kapalı: panel ve anket statiklerini Nginx servis ediyor,

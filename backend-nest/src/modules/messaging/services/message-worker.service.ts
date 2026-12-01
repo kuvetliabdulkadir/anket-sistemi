@@ -84,6 +84,18 @@ export class MessageWorkerService {
     private readonly abonelik: UnsubscribeService,
   ) {}
 
+  /**
+   * Webhook: gönderilmiş WhatsApp mesajı sonradan "gitmedi" bildirildi (durum zaten 'failed' yazıldı).
+   * Numara WhatsApp'ta yoksa geçici engel; "Sırayla" modunda aynı davet sıradaki kanaldan gider
+   * (queueFallback idem_key tekil: aynı bildirim iki kez gelse de ikinci mesaj oluşmaz).
+   */
+  async sonradanBasarisiz(mesajId: string, sebep: string): Promise<void> {
+    const m = await this.repo.tekMesaj(mesajId);
+    if (!m) return;
+    if (sebep === 'not_on_whatsapp') await this.repo.suppressWhatsapp(m, WA_ENGEL_GUN);
+    await this.sonrakineGec(m, sebep);
+  }
+
   /** Bir tur: en çok `adet` mesaj. `kiraci` yalnız testlerde (başka kurumun kuyruğuna dokunmasın). */
   async processBatch(
     adet = 50,

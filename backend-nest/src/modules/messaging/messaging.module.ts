@@ -42,6 +42,13 @@ import { ChannelAccountsModule } from './channel-accounts.module.js';
 import { SmsDriverBuilder } from './services/sms-driver.builder.js';
 import { InviteTokenService } from './services/invite-token.service.js';
 import { MessageWorkerService } from './services/message-worker.service.js';
+import { WhatsappStatusRepository } from './repositories/whatsapp-status.repository.js';
+import { WhatsappStatusService } from './services/whatsapp-status.service.js';
+import { WhatsappWebhookService } from './services/whatsapp-webhook.service.js';
+import {
+  WebhookRateLimitGuard,
+  WhatsappWebhookController,
+} from './controllers/whatsapp-webhook.controller.js';
 import { DeliveryReportRepository } from './repositories/delivery-report.repository.js';
 import { DeliveryReportService } from './services/delivery-report.service.js';
 import { SmsBalanceService } from './services/sms-balance.service.js';
@@ -52,8 +59,12 @@ import { SmsRouter } from './services/sms-router.service.js';
   // MailModule: anket daveti e-posta kanalı (çok kanallı 3. adım)
   imports: [PeopleModule, ChannelAccountsModule, MailModule],
   // Abonelikten çık (e-posta daveti altındaki bağlantı; girişsiz)
-  controllers: [UnsubscribeController],
+  controllers: [UnsubscribeController, WhatsappWebhookController],
   providers: [
+    WhatsappStatusRepository,
+    WhatsappStatusService,
+    WhatsappWebhookService,
+    WebhookRateLimitGuard,
     UnsubscribeService,
     UnsubscribeRateLimitGuard,
     MessageQueueRepository,
