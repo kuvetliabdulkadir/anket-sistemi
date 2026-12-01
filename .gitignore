@@ -27,6 +27,7 @@ backend-nest/.db-doc.json
 
 # Belgeler depoya girmez (18 Kasım 2026 kararı; geçmişten de ayıklandı). Yalnız yerelde.
 docs/
+deliverables/
 
 # Office'in açık dosya kilitleri (~$Dosya.xlsx)
 ~$*

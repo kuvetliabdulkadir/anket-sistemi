@@ -9,8 +9,8 @@
 //   2. commit  — plan YENİDEN kurulur (arada veri değişmiş olabilir) ve tek transaction'da
 //      uygulanır. Parti state='applied' olur.
 //
-// Önizleme onaylanmazsa parti 'ready' durumunda kalır; gece temizliği
-// (retention.import_days = 30) süresi geçenleri siler.
+// Önizleme onaylanmazsa parti 'ready' durumunda kalır. Ham satırlar otomatik
+// silinmez; yalnız kişi kalıcı silinince (purge_person) o kişinin satırı boşaltılır.
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { AuditService } from '../../../audit/audit.service.js';
