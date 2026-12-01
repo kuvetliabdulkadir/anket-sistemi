@@ -20,6 +20,17 @@ export interface SmtpAyarlari {
   fromName: string;
 }
 
+/** Aynı makinedeki posta aktarıcısı: trafik ağa çıkmaz, şifresiz bağlanılabilir. */
+export const yerelSunucu = (host: string) =>
+  /^(localhost|127\.0\.0\.1|::1)$/i.test(host.trim());
+
+/**
+ * Canlıda şifresiz SMTP yasak (parola sıfırlama bağlantıları da bu kanaldan gider); yalnız
+ * aynı makinedeki aktarıcıya izin var. Ayarlar ekranı kaydetmez, sürücü de şifre ister.
+ */
+export const sifresizYasak = (a: Pick<SmtpAyarlari, 'security' | 'host'>) =>
+  process.env.NODE_ENV === 'production' && a.security === 'none' && !yerelSunucu(a.host);
+
 export function smtpAyarlari(v: Record<string, unknown>): SmtpAyarlari {
   const g = String(v.security ?? 'starttls');
   return {
@@ -88,8 +99,9 @@ export class SmtpMailDriver implements MailDriver {
       host: ayar.host,
       port: ayar.port,
       secure: ayar.security === 'tls',
-      requireTLS: ayar.security === 'starttls',
-      ignoreTLS: ayar.security === 'none',
+      // .env yedeğinden ya da eski kayıttan "şifresiz" gelse de canlıda STARTTLS zorunlu
+      requireTLS: ayar.security === 'starttls' || sifresizYasak(ayar),
+      ignoreTLS: ayar.security === 'none' && !sifresizYasak(ayar),
       auth: ayar.username ? { user: ayar.username, pass: parola } : undefined,
       connectionTimeout: 10_000,
       greetingTimeout: 10_000,

@@ -6,10 +6,26 @@ import {
   ortamSmtp,
   postaIzinListesi,
   PostaIzinListesiDriver,
+  sifresizYasak,
   smtpAyarlari,
 } from './mail-drivers.js';
 
 describe('e-posta sürücü yardımcıları', () => {
+  it('canlıda şifresiz SMTP yalnız aynı makinedeki aktarıcıya', () => {
+    const eski = process.env.NODE_ENV;
+    try {
+      process.env.NODE_ENV = 'production';
+      expect(sifresizYasak({ security: 'none', host: 'smtp.kurum.com' })).toBe(true);
+      expect(sifresizYasak({ security: 'none', host: 'localhost' })).toBe(false);
+      expect(sifresizYasak({ security: 'none', host: '127.0.0.1' })).toBe(false);
+      expect(sifresizYasak({ security: 'starttls', host: 'smtp.kurum.com' })).toBe(false);
+      process.env.NODE_ENV = 'test';
+      expect(sifresizYasak({ security: 'none', host: 'smtp.kurum.com' })).toBe(false);
+    } finally {
+      process.env.NODE_ENV = eski;
+    }
+  });
+
   it('nodemailer hata kodları ekrandaki koda çevrilir', () => {
     expect(hataKodu({ code: 'EAUTH' })).toBe('AUTH_FAILED');
     expect(hataKodu({ code: 'ETIMEDOUT' })).toBe('CONNECTION_FAILED');

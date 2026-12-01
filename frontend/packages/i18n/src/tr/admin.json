@@ -816,6 +816,7 @@
         "host": "Sunucu adresi gerekli.",
         "port": "1–65535 arası.",
         "security": "Seçin.",
+        "insecure": "Canlı ortamda şifresiz bağlantı kullanılamaz (parola sıfırlama bağlantıları da bu kanaldan gider). TLS ya da STARTTLS seçin.",
         "from": "Geçerli bir e-posta adresi girin.",
         "fromName": "En çok 60 karakter.",
         "secret": "Parola gerekli: ilk kayıtta ya da sunucu, port veya kullanıcı adı değişince yeniden girilir."

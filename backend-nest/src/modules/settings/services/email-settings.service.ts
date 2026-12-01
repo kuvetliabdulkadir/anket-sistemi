@@ -13,6 +13,7 @@ import { MailSendError } from '../../mail/mail.types.js';
 import {
   maskeliAdres,
   ortamSmtp,
+  sifresizYasak,
   smtpAyarlari,
   type SmtpAyarlari,
 } from '../../mail/services/mail-drivers.js';
@@ -103,6 +104,8 @@ export class EmailSettingsService {
         f.port = 'range';
       if (!['tls', 'starttls', 'none'].includes(b.security))
         f.security = 'required';
+      else if (sifresizYasak({ security: b.security, host: b.host }))
+        f.security = 'insecure';
       if (!EPOSTA.test(b.from.trim())) f.from = 'email';
     }
     if (b.fromName.length > 60) f.fromName = 'length';

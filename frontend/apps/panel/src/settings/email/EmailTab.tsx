@@ -26,7 +26,8 @@ function ProviderCard() {
   });
   const d = f.draft;
   const smtp = d?.driver === 'smtp';
-  const err = (k: string) => (f.errors[k] ? t(`set.email.err.${k}`) : undefined);
+  const err = (k: string) =>
+    f.errors[k] ? t(f.errors[k] === 'insecure' ? 'set.email.err.insecure' : `set.email.err.${k}`) : undefined;
   // Sunucu parolayı istediyse (sunucu/port/kullanıcı değişti) kutu açılır, hata görünür
   const secretOpen = editSecret || (d ? !d.secretSet : false) || !!f.errors.secret;
 
