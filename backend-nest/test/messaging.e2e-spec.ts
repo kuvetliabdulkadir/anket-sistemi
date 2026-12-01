@@ -149,7 +149,7 @@ async function kur(
   const dalga = (
     await pool.query(
       `INSERT INTO dist.waves (tenant_id, survey_id, version_id, name, opens_at, closes_at, state, sms_text, created_by)
-       VALUES ($1,$2,$3,'E2E',now(),'2026-12-01T09:00:00Z',$4,$5,$6) RETURNING id`,
+       VALUES ($1,$2,$3,'E2E',now(),'2099-12-01T09:00:00Z',$4,$5,$6) RETURNING id`,
       [
         tenantId,
         anketId,
@@ -217,7 +217,7 @@ describe('mesaj kuyruğu', () => {
     const sms = surucu.giden[0]!;
     expect(sms.to).toBe('+905551112233');
     expect(sms.text).toMatch(
-      /^Merhaba Ayşe, E2E Mesaj Anketi son gün 01\.12\.2026: http/,
+      /^Merhaba Ayşe, E2E Mesaj Anketi son gün 01\.12\.2099: http/,
     );
     const token = sms.text.split('/').pop()!;
     const d = (
