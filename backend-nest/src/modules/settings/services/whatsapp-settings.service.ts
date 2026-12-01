@@ -12,6 +12,10 @@ import {
   WhatsappDriverBuilder,
   waAyarlari,
 } from '../../messaging/services/whatsapp-driver.builder.js';
+import {
+  WebhookAccountService,
+  type WebhookGorunumu,
+} from '../../messaging/services/webhook-account.service.js';
 import { WhatsappRouter } from '../../messaging/services/whatsapp-router.service.js';
 import {
   WA_AYAR_ANAHTARI,
@@ -31,6 +35,8 @@ export interface WhatsappView {
   tokenLast4: string | null;
   lastSuccessAt: string | null;
   lastErrorCode: string | null;
+  /** Webhook (058): adres, doğrulama kodu, uygulama anahtarı durumu. Meta hesabı yoksa null. */
+  webhook: WebhookGorunumu | null;
 }
 
 export interface WhatsappBody {
@@ -40,10 +46,13 @@ export interface WhatsappBody {
   wabaId?: string;
   /** Boşsa mevcut anahtar korunur; ilk kayıtta zorunlu. */
   token?: string;
+  /** Meta uygulama anahtarı (webhook imzası). Boşsa mevcut korunur. */
+  appSecret?: string;
 }
 
 const NUMARA_KIMLIGI = /^\d{5,20}$/;
 const SURUM = /^v\d{1,2}\.\d$/;
+const UYGULAMA_ANAHTARI = /^[A-Za-z0-9]{16,128}$/;
 const gecersiz = (f: Record<string, string>) =>
   new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', f);
 
@@ -54,6 +63,7 @@ export class WhatsappSettingsService {
     private readonly hesaplar: ChannelAccountService,
     private readonly builder: WhatsappDriverBuilder,
     private readonly router: WhatsappRouter,
+    private readonly webhook: WebhookAccountService,
     private readonly repo: SettingsRepository,
     private readonly audit: AuditService,
   ) {}
@@ -75,6 +85,7 @@ export class WhatsappSettingsService {
       tokenLast4: meta ? (h?.secretLast4 ?? null) : null,
       lastSuccessAt: h?.lastSuccessAt ?? null,
       lastErrorCode: h?.lastErrorCode ?? null,
+      webhook: meta ? await this.webhook.gorunumu(user.tenantId) : null,
     };
   }
 
@@ -95,6 +106,9 @@ export class WhatsappSettingsService {
         f.wabaId = 'format';
       if (Object.keys(f).length) throw gecersiz(f);
     }
+    const yeniAnahtar = b.appSecret?.trim() ?? '';
+    if (yeniAnahtar && !UYGULAMA_ANAHTARI.test(yeniAnahtar))
+      throw gecersiz({ appSecret: 'format' });
 
     const eski = await this.get(user);
     if (hesapVar) {
@@ -113,6 +127,9 @@ export class WhatsappSettingsService {
       // Kuyruk sonraki gönderimde yeni hesapla kurulur
       this.router.unut(user.tenantId);
     }
+    // Uygulama anahtarı Meta hesabına bağlı: hesap yoksa yazılamaz
+    if (yeniAnahtar && !(await this.webhook.anahtarKaydet(user.tenantId, yeniAnahtar, user.userId)))
+      throw gecersiz({ appSecret: 'noAccount' });
     if (eski.enabled !== b.enabled) {
       await this.repo.transaction((trx) =>
         this.repo.set(trx, user.tenantId, { [WA_AYAR_ANAHTARI]: b.enabled }),
@@ -134,6 +151,12 @@ export class WhatsappSettingsService {
       diff.push({
         field: 'token',
         before: eski.tokenSet ? '••••' : null,
+        after: 'yeni',
+      });
+    if (yeniAnahtar)
+      diff.push({
+        field: 'appSecret',
+        before: eski.webhook?.appSecretSet ? '••••' : null,
         after: 'yeni',
       });
     if (diff.length) {

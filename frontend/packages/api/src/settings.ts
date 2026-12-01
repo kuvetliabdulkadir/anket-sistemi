@@ -103,6 +103,16 @@ export interface WhatsappSettings {
   tokenLast4: string | null;
   lastSuccessAt: string | null;
   lastErrorCode: string | null;
+  /** Webhook (Meta durum bildirimleri). Meta hesabı yoksa null. */
+  webhook: WhatsappWebhook | null;
+}
+/** Uygulama anahtarı geri okunmaz, yalnız son 4 hanesi. url null = site adresi ayarlı değil. */
+export interface WhatsappWebhook {
+  url: string | null;
+  verifyToken: string | null;
+  appSecretSet: boolean;
+  appSecretLast4: string | null;
+  lastWebhookAt: string | null;
 }
 /** Kaydetme: phoneNumberId verilmezse yalnız aç/kapa; token boşsa eskisi korunur */
 export interface WhatsappBody {
@@ -111,6 +121,8 @@ export interface WhatsappBody {
   apiVersion?: string;
   wabaId?: string;
   token?: string;
+  /** Meta uygulama anahtarı; boşsa eskisi korunur */
+  appSecret?: string;
 }
 /** Bağlantı denemesi (mesaj göndermez) */
 export type WhatsappTestResult =

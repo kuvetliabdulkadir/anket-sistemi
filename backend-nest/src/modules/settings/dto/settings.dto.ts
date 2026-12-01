@@ -118,4 +118,6 @@ export class WhatsappDto {
   @IsOptional() @IsString() @MaxLength(20) wabaId?: string;
   /** Boşsa mevcut anahtar korunur. */
   @IsOptional() @IsString() @MaxLength(1000) token?: string;
+  /** Meta uygulama anahtarı (webhook imzası, 058). Boşsa mevcut korunur. */
+  @IsOptional() @IsString() @MaxLength(200) appSecret?: string;
 }

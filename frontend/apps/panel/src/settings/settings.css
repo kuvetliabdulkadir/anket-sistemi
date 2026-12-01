@@ -40,6 +40,8 @@
 .setbtns > a { text-decoration: none; }
 .setsecret { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 0 4px 0 12px;
   border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--field); }
+/* Kopyalanacak uzun değer (webhook adresi, doğrulama kodu): taşmasın, kırılsın */
+.setcopy { min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
 .setstat { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0; }
 .setstat > div { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: var(--radius-sm); background: var(--field); }
 .setstat dt { color: var(--text-2); font-size: 12px; }

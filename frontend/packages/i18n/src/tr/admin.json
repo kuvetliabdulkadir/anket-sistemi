@@ -752,7 +752,24 @@
         "phoneNumberId": "Yalnız rakam (5–20 hane).",
         "wabaId": "Yalnız rakam (5–20 hane).",
         "apiVersion": "Biçim: v21.0",
-        "secret": "İlk kayıtta erişim anahtarı zorunlu."
+        "secret": "İlk kayıtta erişim anahtarı zorunlu.",
+        "appSecret": "Uygulama anahtarı 16–128 harf ya da rakam olmalı.",
+        "appSecretNoAccount": "Önce Meta hesabını kaydedin."
+      },
+      "hook": {
+        "title": "Durum bildirimleri (webhook)",
+        "desc": "Meta, gönderilen mesajın iletildiğini, okunduğunu ya da gitmediğini bu adrese bildirir. Meta panelinde WhatsApp → Yapılandırma → Webhook bölümüne adresi ve doğrulama kodunu girin, \"messages\" alanına abone olun.",
+        "needAccount": "Önce Meta hesabını kaydedin; adres ve doğrulama kodu sonra görünür.",
+        "url": "Webhook adresi",
+        "noUrl": "Site adresi ayarlanmamış; kurulumu yapan kişiye sorun.",
+        "verifyToken": "Doğrulama kodu",
+        "copy": "Kopyala",
+        "copied": "Kopyalandı",
+        "appSecret": "Uygulama anahtarı (App Secret)",
+        "appSecretHint": "Meta panelinde Uygulama ayarları → Temel bölümünde. Gelen bildirimin gerçekten Meta'dan geldiği bununla doğrulanır.",
+        "appSecretMissing": "Uygulama anahtarı girilmeden gelen bildirimler kabul edilmez.",
+        "lastWebhook": "Son bildirim",
+        "never": "Henüz gelmedi"
       },
       "status": "Bağlantı durumu",
       "statusDesc": "Deneme mesaj göndermez; Meta'dan numaranın adını ve kalite durumunu ister.",

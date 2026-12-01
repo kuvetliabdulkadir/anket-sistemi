@@ -3,6 +3,7 @@
 // (mesaj şablonları, WhatsApp) değerleri buradan okur; Ayarlar'da yapılan değişiklik o ekranlara yansır.
 import type {
   EmailSettings, FillScreenSettings, GeneralSettings, MessageTemplateFull, ReportTag, RetentionSettings, SmsDriver, SmsSettings,
+  WhatsappWebhook,
 } from '../../settings';
 import { CATEGORY_COLORS, type Category } from '../../surveys';
 import { seedCategories } from './surveys';
@@ -46,6 +47,7 @@ export const whatsapp = {
   tokenLast4: null as string | null,
   lastSuccessAt: null as string | null,
   lastErrorCode: null as string | null,
+  webhook: null as WhatsappWebhook | null,
 };
 
 export const fillScreen: FillScreenSettings = {

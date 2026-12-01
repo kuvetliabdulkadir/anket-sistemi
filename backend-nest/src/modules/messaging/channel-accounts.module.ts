@@ -4,9 +4,16 @@
 import { Module } from '@nestjs/common';
 import { ChannelAccountRepository } from './repositories/channel-account.repository.js';
 import { ChannelAccountService } from './services/channel-account.service.js';
+import { WebhookAccountRepository } from './repositories/webhook-account.repository.js';
+import { WebhookAccountService } from './services/webhook-account.service.js';
 
 @Module({
-  providers: [ChannelAccountRepository, ChannelAccountService],
-  exports: [ChannelAccountService],
+  providers: [
+    ChannelAccountRepository,
+    ChannelAccountService,
+    WebhookAccountRepository,
+    WebhookAccountService,
+  ],
+  exports: [ChannelAccountService, WebhookAccountService],
 })
 export class ChannelAccountsModule {}

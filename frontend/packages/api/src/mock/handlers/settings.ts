@@ -121,7 +121,7 @@ export const settingsHandlers = [
   http.put('/api/settings/whatsapp', async ({ request }) => {
     await delay(250);
     if (!isAdmin()) return forbidden();
-    const b = (await request.json()) as { enabled: boolean; phoneNumberId?: string; apiVersion?: string; wabaId?: string; token?: string };
+    const b = (await request.json()) as { enabled: boolean; phoneNumberId?: string; apiVersion?: string; wabaId?: string; token?: string; appSecret?: string };
     const once = { ...whatsapp };
     if (b.phoneNumberId !== undefined) {
       const f: Record<string, string> = {};
@@ -129,6 +129,7 @@ export const settingsHandlers = [
       if (b.apiVersion && !/^v\d{1,2}\.\d$/.test(b.apiVersion.trim())) f.apiVersion = 'format';
       if (b.wabaId && !/^\d{5,20}$/.test(b.wabaId.trim())) f.wabaId = 'format';
       if (!whatsapp.tokenSet && !b.token?.trim()) f.secret = 'required';
+      if (b.appSecret?.trim() && !/^[A-Za-z0-9]{16,128}$/.test(b.appSecret.trim())) f.appSecret = 'format';
       if (Object.keys(f).length) return invalid(f);
       Object.assign(whatsapp, {
         connected: true,
@@ -138,6 +139,18 @@ export const settingsHandlers = [
         tokenSet: true,
         tokenLast4: b.token?.trim() ? b.token.trim().slice(-4) : whatsapp.tokenLast4,
       });
+      // Webhook: doğrulama kodu bir kez üretilir, uygulama anahtarı yalnız son 4 hane
+      const w = whatsapp.webhook ?? {
+        url: `${location.origin}/api/webhook/whatsapp`,
+        verifyToken: 'ornek-dogrulama-kodu-1234567890ab',
+        appSecretSet: false,
+        appSecretLast4: null,
+        lastWebhookAt: null,
+      };
+      if (b.appSecret?.trim()) Object.assign(w, { appSecretSet: true, appSecretLast4: b.appSecret.trim().slice(-4) });
+      whatsapp.webhook = w;
+    } else if (b.appSecret?.trim()) {
+      return invalid({ appSecret: 'noAccount' });
     }
     whatsapp.enabled = b.enabled;
     log('WhatsApp', diff(once, whatsapp));

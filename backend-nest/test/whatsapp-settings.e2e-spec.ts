@@ -242,6 +242,13 @@ describe('Ayarlar → WhatsApp', () => {
       tokenLast4: '1234',
       lastSuccessAt: null,
       lastErrorCode: null,
+      webhook: {
+        url: expect.toSatisfy((u: unknown) => u === null || String(u).endsWith('/api/webhook/whatsapp')),
+        verifyToken: expect.stringMatching(/^[\w-]{32}$/),
+        appSecretSet: false,
+        appSecretLast4: null,
+        lastWebhookAt: null,
+      },
     });
     expect(JSON.stringify(v)).not.toContain(META_ANAHTAR);
 
@@ -255,6 +262,37 @@ describe('Ayarlar → WhatsApp', () => {
     expect(rows.at(-1).meta.diff).toEqual([
       { field: 'apiVersion', before: 'v21.0', after: 'v22.0' },
     ]);
+  });
+
+  it('webhook: doğrulama kodu bir kez üretilir; uygulama anahtarı şifreli, geri okunmaz, hesapsız yazılamaz', async () => {
+    const o = await giris(ADMIN);
+    const put = (b: Record<string, unknown>) =>
+      sunucu.put('/api/settings/whatsapp').set('Cookie', o).send({ enabled: true, ...b });
+    const ANAHTAR = 'abcdef0123456789abcdef0123456789';
+
+    // Meta hesabı yokken: webhook bilgisi yok, anahtar yazılamaz
+    expect((await sunucu.get('/api/settings/whatsapp').set('Cookie', o)).body.webhook).toBeNull();
+    expect((await put({ appSecret: ANAHTAR }).expect(422)).body.fields).toEqual({ appSecret: 'noAccount' });
+
+    const ilk = (await put({ phoneNumberId: '1234567890', token: META_ANAHTAR }).expect(200)).body.webhook;
+    expect(
+      (await put({ phoneNumberId: '1234567890', appSecret: 'kısa' }).expect(422)).body.fields,
+    ).toEqual({ appSecret: 'format' });
+    const v = (await put({ phoneNumberId: '1234567890', appSecret: ANAHTAR }).expect(200)).body;
+    expect(v.webhook).toMatchObject({ verifyToken: ilk.verifyToken, appSecretSet: true, appSecretLast4: '6789' });
+    expect(JSON.stringify(v)).not.toContain(ANAHTAR);
+
+    // Kod değişmez; anahtarsız kayıt eskisini korur
+    await put({ phoneNumberId: '1234567890', apiVersion: 'v22.0' }).expect(200);
+    const son = (await sunucu.get('/api/settings/whatsapp').set('Cookie', o)).body.webhook;
+    expect(son).toMatchObject({ verifyToken: ilk.verifyToken, appSecretSet: true });
+
+    const { rows } = await pool.query(
+      `SELECT meta FROM audit.log WHERE tenant_id=$1 AND id > $2::bigint AND action='setting.whatsapp' ORDER BY id`,
+      [tenantId, ilkKayit],
+    );
+    expect(JSON.stringify(rows)).not.toContain(ANAHTAR);
+    expect(rows.some((r) => r.meta.diff.some((d: { field: string }) => d.field === 'appSecret'))).toBe(true);
   });
 
   it('kuyruk kurumun Meta hesabıyla gönderir; kaydedince yeni hesap hemen devreye girer', async () => {

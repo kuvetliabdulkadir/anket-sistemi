@@ -1,20 +1,22 @@
-// WhatsApp sekmesi (tasarım 7.9-3, Faz 5 / 5.11): Kanal aç/kapa · Meta hesabı · Bağlantı durumu + deneme.
+// WhatsApp sekmesi (tasarım 7.9-3, Faz 5 / 5.11): Kanal aç/kapa · Meta hesabı · Webhook · Bağlantı durumu + deneme.
 // Erişim anahtarı hiç gösterilmez (SMS'teki gibi): "Değiştir" ile yeni değer girilir, boşsa eskisi korunur.
 // İki kart aynı kaydı paylaşır (useSettingForm fields): biri kaydedince diğerindeki düzenleme kaybolmaz.
 // Canlıda Meta hesabı yoksa WhatsApp kullanılmaz, mesajlar SMS'e düşer (sunucu kuralı).
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CircleCheck, CircleX, KeyRound, PlugZap } from 'lucide-react';
+import { CircleCheck, CircleX, Copy, KeyRound, PlugZap } from 'lucide-react';
 import { settingsApi, type WhatsappSettings } from '@anket/api';
 import { formatRelative, useTranslation } from '@anket/i18n';
 import { Badge, Button, Field, Skeleton, Switch } from '@anket/ui';
 import { Note } from '../../components/formBits';
 import { SettingsCard } from '../SettingsCard';
 import { useSettingForm } from '../useSettingForm';
+import { useToast } from '../../toast';
 
-type WaForm = WhatsappSettings & { token: string };
+type WaForm = WhatsappSettings & { token: string; appSecret: string };
 const KEY = ['settings', 'whatsapp'] as const;
-const load = () => settingsApi.whatsapp().then((s) => ({ ...s, token: '' }));
+const bos = (s: WhatsappSettings): WaForm => ({ ...s, token: '', appSecret: '' });
+const load = () => settingsApi.whatsapp().then(bos);
 
 /** Sunucunun hata kodu → ekrandaki metin; bilinmeyen kod olduğu gibi gösterilir. */
 function useKod() {
@@ -29,7 +31,7 @@ function SwitchCard() {
     queryKey: KEY,
     load,
     fields: ['enabled'],
-    save: (d) => settingsApi.saveWhatsapp({ enabled: d.enabled }).then((s) => ({ ...s, token: '' })),
+    save: (d) => settingsApi.saveWhatsapp({ enabled: d.enabled }).then(bos),
     // Mesaj şablonları sekmesindeki "WhatsApp açık mı" özeti de yenilensin
     onSaved: () => void qc.invalidateQueries({ queryKey: [...KEY, 'summary'] }),
   });
@@ -57,7 +59,7 @@ function AccountCard() {
     save: (d) =>
       settingsApi
         .saveWhatsapp({ enabled: d.enabled, phoneNumberId: d.phoneNumberId, wabaId: d.wabaId, apiVersion: d.apiVersion, token: d.token })
-        .then((s) => ({ ...s, token: '' })),
+        .then(bos),
     onSaved: () => { setEditToken(false); void qc.invalidateQueries({ queryKey: ['settings', 'templates'] }); },
   });
   const d = f.draft;
@@ -103,6 +105,85 @@ function AccountCard() {
   );
 }
 
+/** Salt okunur değer + kopyala düğmesi (adres, doğrulama kodu). */
+function CopyValue({ id, value }: { id: string; value: string }) {
+  const { t } = useTranslation('admin');
+  const toast = useToast();
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast(t('set.wa.hook.copied'));
+    } catch {
+      // Pano izni yoksa değer ekranda duruyor; elle seçilebilir.
+    }
+  }
+  return (
+    <div className="setsecret">
+      <span id={id} className="table__num setcopy">{value}</span>
+      <Button variant="secondary" size="sm" icon={Copy} onClick={copy}>{t('set.wa.hook.copy')}</Button>
+    </div>
+  );
+}
+
+// Webhook kartı (göç 058): Meta durum bildirimleri. Adres ve doğrulama kodu salt okunur (Meta paneline
+// girilir); uygulama anahtarı erişim anahtarı gibi geri okunmaz, "Değiştir" ile yeni değer girilir.
+function WebhookCard() {
+  const { t } = useTranslation('admin');
+  const [editSecret, setEditSecret] = useState(false);
+  const f = useSettingForm<WaForm>({
+    queryKey: KEY,
+    load,
+    fields: ['appSecret'],
+    save: (d) =>
+      settingsApi
+        .saveWhatsapp({ enabled: d.enabled, phoneNumberId: d.phoneNumberId, wabaId: d.wabaId, apiVersion: d.apiVersion, appSecret: d.appSecret })
+        .then(bos),
+    onSaved: () => setEditSecret(false),
+  });
+  const d = f.draft;
+  const w = d?.webhook ?? null;
+  const hata = f.errors.appSecret;
+  const err = hata ? t(hata === 'noAccount' ? 'set.wa.err.appSecretNoAccount' : 'set.wa.err.appSecret') : undefined;
+  const secretOpen = editSecret || (w ? !w.appSecretSet : false);
+
+  return (
+    <SettingsCard title={t('set.wa.hook.title')} desc={t('set.wa.hook.desc')} loading={!d}
+      form={{ ...f, reset: () => { f.reset(); setEditSecret(false); } }}>
+      {d && !w && <Note tone="info">{t('set.wa.hook.needAccount')}</Note>}
+      {d && w && (
+        <div className="pform">
+          <Field label={t('set.wa.hook.url')} htmlFor="wa-hook-url">
+            {w.url ? <CopyValue id="wa-hook-url" value={w.url} /> : <Note tone="warn">{t('set.wa.hook.noUrl')}</Note>}
+          </Field>
+          {w.verifyToken && (
+            <Field label={t('set.wa.hook.verifyToken')} htmlFor="wa-hook-token">
+              <CopyValue id="wa-hook-token" value={w.verifyToken} />
+            </Field>
+          )}
+          <Field label={t('set.wa.hook.appSecret')} htmlFor="wa-hook-secret" hint={secretOpen ? t('set.wa.hook.appSecretHint') : undefined} error={err}>
+            {secretOpen ? (
+              <input id="wa-hook-secret" className="ui-input" type="password" value={d.appSecret} autoComplete="new-password"
+                onChange={(e) => f.set({ appSecret: e.target.value.trim() })} />
+            ) : (
+              <div className="setsecret">
+                <span className="table__num">{`•••• ${w.appSecretLast4 ?? ''}`}</span>
+                <Button variant="secondary" size="sm" icon={KeyRound} onClick={() => setEditSecret(true)}>{t('set.wa.tokenChange')}</Button>
+              </div>
+            )}
+          </Field>
+          {!w.appSecretSet && <Note tone="warn">{t('set.wa.hook.appSecretMissing')}</Note>}
+          <dl className="setstat">
+            <div>
+              <dt>{t('set.wa.hook.lastWebhook')}</dt>
+              <dd>{w.lastWebhookAt ? formatRelative(w.lastWebhookAt) : t('set.wa.hook.never')}</dd>
+            </div>
+          </dl>
+        </div>
+      )}
+    </SettingsCard>
+  );
+}
+
 function StatusCard() {
   const { t } = useTranslation('admin');
   const kod = useKod();
@@ -139,6 +220,7 @@ export function WhatsappTab() {
     <>
       <SwitchCard />
       <AccountCard />
+      <WebhookCard />
       <StatusCard />
     </>
   );
