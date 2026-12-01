@@ -8,10 +8,11 @@ import { Test } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Pool } from 'pg';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { ApiExceptionFilter } from '../src/common/http/api-exception.filter.js';
 import { WebhookAccountService } from '../src/modules/messaging/services/webhook-account.service.js';
+import { MessageWorkerService } from '../src/modules/messaging/services/message-worker.service.js';
 import { WaveReadRepository } from '../src/modules/dispatch/repositories/wave-read.repository.js';
 import { ChannelAccountService } from '../src/modules/messaging/services/channel-account.service.js';
 import { WebhookRateLimitGuard } from '../src/modules/messaging/controllers/whatsapp-webhook.controller.js';
@@ -26,6 +27,7 @@ let sunucu: ReturnType<typeof request>;
 let pool: Pool;
 let hesaplar: WebhookAccountService;
 let dalgalar: WaveReadRepository;
+let isci: MessageWorkerService;
 let kanalHesaplari: ChannelAccountService;
 let crypto: PeopleCryptoService;
 let hizSiniri: { sifirla(): void };
@@ -122,6 +124,7 @@ beforeAll(async () => {
   sunucu = request(app.getHttpServer());
   hesaplar = modul.get(WebhookAccountService, { strict: false });
   dalgalar = modul.get(WaveReadRepository, { strict: false });
+  isci = modul.get(MessageWorkerService, { strict: false });
   kanalHesaplari = modul.get(ChannelAccountService, { strict: false });
   crypto = modul.get(PeopleCryptoService, { strict: false });
   hizSiniri = modul.get(WebhookRateLimitGuard, { strict: false });
@@ -404,6 +407,22 @@ describe('WhatsApp webhook', () => {
         )
       ).reason,
     ).toBe('not_on_whatsapp');
+  });
+
+  it('"gitmedi" yazıldı ama yedek kuyruğa alınamadan kesildi: 500, Meta tekrarlayınca yedek bir kez oluşur', async () => {
+    const { mesaj, wamid } = await kur();
+    const g = govde([{ id: wamid, status: 'failed', code: 131026 }]);
+    const casus = vi
+      .spyOn(isci, 'sonradanBasarisiz')
+      .mockRejectedValueOnce(new Error('kesinti'));
+    await gonder(g).expect(500);
+    casus.mockRestore();
+    expect((await mesajOku(mesaj)).state).toBe('failed');
+    expect(await yedekler(mesaj)).toEqual([]);
+    await gonder(g).expect(200);
+    await gonder(g).expect(200);
+    expect(await yedekler(mesaj)).toEqual([{ channel: 'sms', state: 'queued' }]);
+    expect(await olaylar(mesaj)).toEqual(['failed']);
   });
 
   it('131050 (pazarlama durduruldu): izin kapanmaz, SMS yedeği; tanınmayan kod "undelivered" ve yine yedek', async () => {

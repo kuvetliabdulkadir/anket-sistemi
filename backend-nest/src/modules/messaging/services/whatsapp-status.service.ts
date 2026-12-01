@@ -1,6 +1,7 @@
 // WhatsApp webhook bildirimlerinin işlenişi (30 Kasım plan, 4–5. adım).
 // Durum: iletildi / okundu ileri yazılır; "gitmedi" ilk bildirimde mesajı başarısız yapar ve
-// "Sırayla" modunda aynı davet sıradaki kanaldan gider. Tekrar gelen bildirim hiçbir şey yapmaz.
+// "Sırayla" modunda aynı davet sıradaki kanaldan gider. Tekrar gelen bildirim durumu değiştirmez;
+// "gitmedi"nin tekrarında yalnız yedek kanal yeniden denenir (önceki işlem yarıda kaldıysa).
 // Gelen mesaj: DUR / İPTAL / STOP → kişinin WhatsApp izni kapanır; diğer metinler saklanmaz, günlüğe yazılmaz.
 import { Injectable } from '@nestjs/common';
 import { normPhone } from '../../../common/text/phone.js';
@@ -29,10 +30,11 @@ export class WhatsappStatusService {
       return this.repo.ilerlet(h.id, d.wamid, d.durum, d.zaman);
     if (d.durum !== 'failed') return false;
     const sebep = sonradanSebep(d.hataKodu);
-    const id = await this.repo.basarisiz(h.id, d.wamid, sebep, d.zaman);
-    if (!id) return false;
-    await this.worker.sonradanBasarisiz(id, sebep);
-    return true;
+    const r = await this.repo.basarisiz(h.id, d.wamid, sebep, d.zaman);
+    if (!r) return false;
+    // Tekrar bildirimde de çalışır: yedek kaydı ve engel tekrara dayanıklı (ikinci mesaj oluşmaz)
+    await this.worker.sonradanBasarisiz(r.id, sebep);
+    return r.yeni;
   }
 
   /** Döner: bir kişinin izni kapandıysa true. Kişi numarasıyla, yalnız hesabın kurumunda aranır. */

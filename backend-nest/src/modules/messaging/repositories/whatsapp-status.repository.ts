@@ -54,13 +54,18 @@ export class WhatsappStatusRepository {
     });
   }
 
-  /** Gitmedi. Döner: yazıldıysa mesaj kimliği (yalnız ilk bildirimde; tekrarında null). */
+  /**
+   * Gitmedi. Döner: mesaj kimliği + bu bildirimde mi yazıldı (yeni). Mesaj zaten "gitmedi" ise
+   * (tekrar bildirim) de kimlik döner: önceki işlemde başarısızlık yazılıp sıradaki kanal kuyruğa
+   * alınamadan kesinti olduysa, Meta'nın tekrarında yedek yeniden denenir (yedek kaydı tekildir).
+   * Mesaj başka bir durumdaysa (iletildi / okundu) null.
+   */
   async basarisiz(
     hesapId: string,
     wamid: string,
     sebep: string,
     zaman: Date,
-  ): Promise<string | null> {
+  ): Promise<{ id: string; yeni: boolean } | null> {
     return this.db.transaction().execute(async (trx) => {
       const { rows } = await sql<{ id: string; invitation_id: string | null }>`
         UPDATE dist.messages m SET state = 'failed', error_reason = ${sebep}
@@ -69,7 +74,14 @@ export class WhatsappStatusRepository {
         RETURNING m.id::text AS id, m.invitation_id::text AS invitation_id
       `.execute(trx);
       const m = rows[0];
-      if (!m) return null;
+      if (!m) {
+        const { rows: once } = await sql<{ id: string }>`
+          SELECT m.id::text AS id FROM dist.messages m
+           WHERE m.channel_account_id = ${hesapId}::bigint AND m.provider_msg_id = ${wamid}
+             AND m.channel = 'whatsapp' AND m.state = 'failed'
+        `.execute(trx);
+        return once[0] ? { id: once[0].id, yeni: false } : null;
+      }
       await sql`
         INSERT INTO dist.message_events (message_id, state, occurred_at)
         VALUES (${m.id}::bigint, 'failed', ${zaman})
@@ -79,7 +91,7 @@ export class WhatsappStatusRepository {
           UPDATE dist.invitations SET delivery_state = 'failed'
            WHERE id = ${m.invitation_id}::bigint AND delivery_state = 'sent'
         `.execute(trx);
-      return m.id;
+      return { id: m.id, yeni: true };
     });
   }
 
