@@ -23,6 +23,8 @@ export interface HesapGorunumu {
   lastErrorCode: string | null;
   balance: number | null;
   balanceAt: string | null;
+  webhookSet: boolean;
+  lastWebhookAt: string | null;
 }
 
 /** Sürücüye giden: açık gizli değerle. */
@@ -62,6 +64,8 @@ export class ChannelAccountService {
       lastErrorCode: s.last_error_code,
       balance: s.balance,
       balanceAt: iso(s.balance_at),
+      webhookSet: s.webhook_secret_last4 !== null,
+      lastWebhookAt: iso(s.last_webhook_at),
     };
   }
 

@@ -35,6 +35,7 @@ const d = (o: Partial<DalgaSatiri> = {}): DalgaSatiri => ({
   queued: 0,
   sent: 10,
   delivered: 0,
+  read: 0,
   failed: 0,
   completed: 3,
   ...o,

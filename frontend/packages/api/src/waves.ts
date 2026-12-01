@@ -54,6 +54,8 @@ export interface DeliveryStats {
   queued: number;
   sent: number; // operatöre verildi, iletim bekleniyor
   delivered: number;
+  /** okundu: iletildi içinde sayılır; yalnız WhatsApp bildirir (webhook) */
+  read?: number;
   failed: number;
 }
 

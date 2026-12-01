@@ -12,6 +12,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { ApiExceptionFilter } from '../src/common/http/api-exception.filter.js';
 import { WebhookAccountService } from '../src/modules/messaging/services/webhook-account.service.js';
+import { WaveReadRepository } from '../src/modules/dispatch/repositories/wave-read.repository.js';
+import { ChannelAccountService } from '../src/modules/messaging/services/channel-account.service.js';
 import { WebhookRateLimitGuard } from '../src/modules/messaging/controllers/whatsapp-webhook.controller.js';
 import { PeopleCryptoService } from '../src/modules/people/services/people-crypto.service.js';
 
@@ -23,6 +25,8 @@ let app: NestExpressApplication;
 let sunucu: ReturnType<typeof request>;
 let pool: Pool;
 let hesaplar: WebhookAccountService;
+let dalgalar: WaveReadRepository;
+let kanalHesaplari: ChannelAccountService;
 let crypto: PeopleCryptoService;
 let hizSiniri: { sifirla(): void };
 let tenantId: string;
@@ -117,6 +121,8 @@ beforeAll(async () => {
   await app.init();
   sunucu = request(app.getHttpServer());
   hesaplar = modul.get(WebhookAccountService, { strict: false });
+  dalgalar = modul.get(WaveReadRepository, { strict: false });
+  kanalHesaplari = modul.get(ChannelAccountService, { strict: false });
   crypto = modul.get(PeopleCryptoService, { strict: false });
   hizSiniri = modul.get(WebhookRateLimitGuard, { strict: false });
   pool = new Pool({ connectionString: process.env.DATABASE_URL });
@@ -266,7 +272,7 @@ async function kur(telefon = TELEFON) {
       [davet, crypto.phoneIndex(telefon), `invite:${davet}`, wamid, hesapId],
     )
   ).id;
-  return { davet, mesaj, wamid, kisi };
+  return { dalga, davet, mesaj, wamid, kisi };
 }
 
 const mesajOku = (id: string) =>
@@ -362,6 +368,18 @@ describe('WhatsApp webhook', () => {
     expect(await olaylar(mesaj)).toEqual(['delivered', 'read']);
     expect(await yedekler(mesaj)).toEqual([]);
     expect((await hesaplar.gorunumu(tenantId))!.lastWebhookAt).not.toBeNull();
+  });
+
+  it('panel (6/8): gönderim raporunda okundu sayılır (iletildi içinde), Sistem kartına son bildirim gider', async () => {
+    const { dalga, wamid } = await kur();
+    await gonder(govde([{ id: wamid, status: 'read' }])).expect(200);
+    const d = (await dalgalar.one(tenantId, kullaniciId, dalga))!;
+    expect([d.delivered, d.read]).toEqual([1, 1]);
+    const wa = (await dalgalar.byChannel(dalga)).find((k) => k.channel === 'whatsapp')!;
+    expect([wa.sent, wa.delivered, wa.read]).toEqual([1, 1, 1]);
+    const h = (await kanalHesaplari.gorunumu(tenantId, 'whatsapp'))!;
+    expect(h.webhookSet).toBe(true);
+    expect(h.lastWebhookAt).not.toBeNull();
   });
 
   it('sonradan "gitmedi" (131026): başarısız, geçici engel, SMS yedeği bir kez (tekrar bildirim ikinci SMS üretmez)', async () => {

@@ -508,6 +508,7 @@ describe('Genel Bakış (4.10)', () => {
         'lastErrorCode',
         'lastSuccessAt',
         'state',
+        'webhook',
       ]);
     // Testte zamanlayıcı kendiliğinden başlamaz
     expect(s.scheduler).toMatchObject({ state: 'off', lastRunAt: null });

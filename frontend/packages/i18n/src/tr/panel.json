@@ -925,6 +925,8 @@
         "none": "Bağlı değil"
       },
       "lastError": "Son deneme hatalı",
+      "hookLast": "Son bildirim: {when}",
+      "hookNever": "Meta'dan bildirim gelmedi",
       "scheduler": "Zamanlayıcı",
       "sched": {
         "ok": "Çalışıyor",
@@ -1308,6 +1310,7 @@
       "queued": "Kuyrukta",
       "sent": "Gönderildi",
       "delivered": "İletildi",
+      "read": "Okundu (WhatsApp)",
       "failed": "Başarısız",
       "live": "Canlı: 5 saniyede bir yenilenir",
       "stoppedNote": "Durdurulduğu için kuyruktaki mesajlar gönderilmedi.",

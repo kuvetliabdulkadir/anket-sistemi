@@ -34,6 +34,8 @@ export interface DalgaSatiri {
   queued: number;
   sent: number;
   delivered: number;
+  /** okundu (iletildi içinde; yalnız WhatsApp bildirir) */
+  read: number;
   failed: number;
   completed: number;
 }

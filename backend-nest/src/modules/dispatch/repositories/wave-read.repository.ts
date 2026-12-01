@@ -1,6 +1,7 @@
 // Gönderimler ekranının okuma SQL'i (Faz 3 / Adım 3.6): liste, detay, başarısızlar, alıcılar, teslimler.
 // Erişim: yalnız kişinin KENDİ gönderimleri (created_by), sahte API ile aynı (K2).
-// Teslim sayıları davetlerin delivery_state'inden; "okundu" iletildi sayılır.
+// Teslim sayıları davetlerin delivery_state'inden; "okundu" iletildi sayılır, ayrıca da sayılır
+// (yalnız WhatsApp okundu bildirir, webhook 6/8).
 import { Inject, Injectable } from '@nestjs/common';
 import { sql } from 'kysely';
 import { DATABASE } from '../../../db/db.module.js';
@@ -17,14 +18,15 @@ const DALGA_SELECT = sql`
          w.recurrence_id::text AS recurrence_id, w.period_no,
          w.reminder_every_days, w.reminder_max,
          coalesce(i.queued, 0)::int AS queued, coalesce(i.sent, 0)::int AS sent,
-         coalesce(i.delivered, 0)::int AS delivered, coalesce(i.failed, 0)::int AS failed,
-         coalesce(i.completed, 0)::int AS completed
+         coalesce(i.delivered, 0)::int AS delivered, coalesce(i.read, 0)::int AS read,
+         coalesce(i.failed, 0)::int AS failed, coalesce(i.completed, 0)::int AS completed
     FROM dist.waves w
     JOIN survey.surveys s ON s.id = w.survey_id
     LEFT JOIN LATERAL (
       SELECT count(*) FILTER (WHERE delivery_state = 'queued') AS queued,
              count(*) FILTER (WHERE delivery_state = 'sent') AS sent,
              count(*) FILTER (WHERE delivery_state IN ('delivered', 'read')) AS delivered,
+             count(*) FILTER (WHERE delivery_state = 'read') AS read,
              count(*) FILTER (WHERE delivery_state = 'failed') AS failed,
              count(*) FILTER (WHERE progress_state = 'completed') AS completed
         FROM dist.invitations WHERE wave_id = w.id) i ON true`;
@@ -98,6 +100,7 @@ export class WaveReadRepository {
       queued: number;
       sent: number;
       delivered: number;
+      read: number;
       failed: number;
     }[]
   > {
@@ -106,12 +109,14 @@ export class WaveReadRepository {
       queued: number;
       sent: number;
       delivered: number;
+      read: number;
       failed: number;
     }>`
       SELECT m.channel::text AS channel,
              count(*) FILTER (WHERE m.state = 'queued')::int AS queued,
              count(*) FILTER (WHERE m.state IN ('sent', 'delivered', 'read'))::int AS sent,
              count(*) FILTER (WHERE m.state IN ('delivered', 'read'))::int AS delivered,
+             count(*) FILTER (WHERE m.state = 'read')::int AS read,
              count(*) FILTER (WHERE m.state = 'failed')::int AS failed
         FROM dist.messages m JOIN dist.invitations i ON i.id = m.invitation_id
        WHERE i.wave_id = ${id}::bigint AND m.kind = 'invite'

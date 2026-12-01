@@ -332,6 +332,7 @@ describe('liste ve detay', () => {
       queued: 6,
       sent: 0,
       delivered: 0,
+      read: 0,
       failed: 0,
     });
     await zaman.tick(new Date(), tenantId);
@@ -342,7 +343,7 @@ describe('liste ve detay', () => {
       reminder: null,
       daily: null,
     });
-    expect(d.delivery).toEqual({ queued: 0, sent: 6, delivered: 0, failed: 0 });
+    expect(d.delivery).toEqual({ queued: 0, sent: 6, delivered: 0, read: 0, failed: 0 });
     expect(
       (await al(`/${id}`, await giris(BASKASI)).expect(404)).body.code,
     ).toBe('WAVE_NOT_FOUND');

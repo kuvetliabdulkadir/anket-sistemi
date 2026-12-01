@@ -18,6 +18,9 @@ export interface HesapSatiri {
   balance: number | null;
   balance_at: Date | null;
   updated_at: Date;
+  /** webhook (058): uygulama anahtarı girilmiş mi + Meta'dan son bildirim */
+  webhook_secret_last4: string | null;
+  last_webhook_at: Date | null;
 }
 
 @Injectable()
@@ -27,7 +30,8 @@ export class ChannelAccountRepository {
   async bul(tenantId: string, kanal: Kanal): Promise<HesapSatiri | null> {
     const { rows } = await sql<HesapSatiri>`
       SELECT id::text AS id, provider, settings, credentials_enc, secret_last4,
-             last_success_at, last_error_code, balance, balance_at, updated_at
+             last_success_at, last_error_code, balance, balance_at, updated_at,
+             webhook_secret_last4, last_webhook_at
         FROM dist.channel_accounts
        WHERE tenant_id = ${tenantId}::bigint AND channel = ${kanal}::dist.channel
          AND is_default AND status = 'active'

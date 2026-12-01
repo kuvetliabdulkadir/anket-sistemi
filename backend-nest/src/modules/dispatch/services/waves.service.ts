@@ -103,6 +103,7 @@ export class WavesService {
           queued: 0,
           sent: 0,
           delivered: 0,
+          read: 0,
           failed: 0,
         },
     );
@@ -116,6 +117,7 @@ export class WavesService {
         queued: d.queued,
         sent: d.sent,
         delivered: d.delivered,
+        read: d.read,
         failed: d.failed,
       },
       sendMode: d.send_mode,

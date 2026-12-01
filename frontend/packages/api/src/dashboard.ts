@@ -102,6 +102,8 @@ export interface ChannelHealth {
   state: 'connected' | 'test' | 'env' | 'off' | 'none';
   lastSuccessAt: string | null;
   lastErrorCode: string | null;
+  /** WhatsApp webhook kuruluysa Meta'dan son bildirim anı (null: hiç gelmedi); kurulu değilse null */
+  webhook?: { lastAt: string | null } | null;
 }
 
 /** Zamanlayıcı (dakikada bir tur): ok · late (5 dk'dan uzun tur yok) · error (son tur hatalı) · off · waiting (ilk tur bekleniyor) */

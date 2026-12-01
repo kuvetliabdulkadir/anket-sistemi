@@ -2,7 +2,7 @@
 import { Link } from 'react-router';
 import { CalendarClock, ChevronRight, CircleAlert, Hourglass, TriangleAlert } from 'lucide-react';
 import type { ChannelHealth, SchedulerHealth } from '@anket/api';
-import { formatDateTime, useTranslation } from '@anket/i18n';
+import { formatDateTime, formatRelative, useTranslation } from '@anket/i18n';
 import { Badge } from '@anket/ui';
 import { DashCard } from './DashCard';
 import { useAutomations, useSystem, useUpcoming } from './queries';
@@ -105,6 +105,12 @@ export function SystemCard() {
                 <Badge tone={KANAL_TON[c.state]}>{t(`dash.system.state.${c.state}`)}</Badge>
                 {c.lastErrorCode && (
                   <span title={c.lastErrorCode}><Badge tone="error"><CircleAlert size={12} aria-hidden="true" />{t('dash.system.lastError')}</Badge></span>
+                )}
+                {/* WhatsApp webhook: Meta'dan son bildirim; hiç gelmediyse adres Meta'da eksik ya da kapalı */}
+                {c.webhook && (
+                  <span className="muted small">
+                    {c.webhook.lastAt ? t('dash.system.hookLast', { when: formatRelative(c.webhook.lastAt) }) : t('dash.system.hookNever')}
+                  </span>
                 )}
               </dd>
             </div>

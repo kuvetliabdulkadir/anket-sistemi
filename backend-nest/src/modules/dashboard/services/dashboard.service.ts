@@ -314,6 +314,11 @@ export class DashboardService {
       state,
       lastSuccessAt: h?.lastSuccessAt ?? null,
       lastErrorCode: h?.lastErrorCode ?? null,
+      // WhatsApp webhook: kuruluysa Meta'dan son bildirim (boşsa Meta bize hiç ulaşmadı)
+      webhook:
+        channel === 'whatsapp' && h?.webhookSet
+          ? { lastAt: h.lastWebhookAt }
+          : null,
     });
     const gercek = (h: typeof sms, saglayici: string) =>
       h ? (h.provider === saglayici ? 'connected' : 'test') : 'none';

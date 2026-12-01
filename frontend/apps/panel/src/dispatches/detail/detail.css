@@ -29,6 +29,7 @@
 .funnel__row--queued .funnel__track > span { background: var(--text-3); }
 .funnel__row--sent .funnel__track > span { background: var(--info); }
 .funnel__row--delivered .funnel__track > span { background: var(--success); }
+.funnel__row--read .funnel__track > span { background: var(--success); opacity: .6; }
 .funnel__row--failed .funnel__track > span { background: var(--error); }
 @media (prefers-reduced-motion: reduce) { .funnel__track > span { transition: none; } }
 
