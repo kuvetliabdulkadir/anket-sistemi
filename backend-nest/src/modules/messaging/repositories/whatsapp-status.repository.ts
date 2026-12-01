@@ -8,8 +8,9 @@ import { sql, type RawBuilder } from 'kysely';
 import { AuditService } from '../../../audit/audit.service.js';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
+import { davetDurumunuHesapla } from '../lib/invitation-state.js';
 
-// queued/failed 0 sayılır: davet başka kanaldan sonradan iletilmiş olabilir
+// Mesajın durumu yalnız ileri gider (queued/failed 0: bu sorgularda zaten elenir)
 const SIRA = (s: RawBuilder<unknown>) => sql`
   CASE ${s} WHEN 'sent' THEN 1 WHEN 'delivered' THEN 2 WHEN 'read' THEN 3 ELSE 0 END`;
 
@@ -44,12 +45,7 @@ export class WhatsappStatusRepository {
         INSERT INTO dist.message_events (message_id, state, occurred_at)
         VALUES (${m.id}::bigint, ${durum}::dist.delivery_state, ${zaman})
       `.execute(trx);
-      if (m.invitation_id)
-        await sql`
-          UPDATE dist.invitations i SET delivery_state = ${durum}::dist.delivery_state
-           WHERE i.id = ${m.invitation_id}::bigint
-             AND ${SIRA(sql`i.delivery_state::text`)} < ${SIRA(sql`${durum}::text`)}
-        `.execute(trx);
+      if (m.invitation_id) await davetDurumunuHesapla(trx, m.invitation_id);
       return true;
     });
   }
@@ -86,11 +82,8 @@ export class WhatsappStatusRepository {
         INSERT INTO dist.message_events (message_id, state, occurred_at)
         VALUES (${m.id}::bigint, 'failed', ${zaman})
       `.execute(trx);
-      if (m.invitation_id)
-        await sql`
-          UPDATE dist.invitations SET delivery_state = 'failed'
-           WHERE id = ${m.invitation_id}::bigint AND delivery_state = 'sent'
-        `.execute(trx);
+      // Öteki kanal iletildiyse davet "iletildi" kalır (hepsine birden)
+      if (m.invitation_id) await davetDurumunuHesapla(trx, m.invitation_id);
       return { id: m.id, yeni: true };
     });
   }

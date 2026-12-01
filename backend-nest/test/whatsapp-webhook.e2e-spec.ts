@@ -13,6 +13,7 @@ import { AppModule } from '../src/app.module.js';
 import { ApiExceptionFilter } from '../src/common/http/api-exception.filter.js';
 import { WebhookAccountService } from '../src/modules/messaging/services/webhook-account.service.js';
 import { MessageWorkerService } from '../src/modules/messaging/services/message-worker.service.js';
+import { DeliveryReportRepository } from '../src/modules/messaging/repositories/delivery-report.repository.js';
 import { WaveReadRepository } from '../src/modules/dispatch/repositories/wave-read.repository.js';
 import { ChannelAccountService } from '../src/modules/messaging/services/channel-account.service.js';
 import { WebhookRateLimitGuard } from '../src/modules/messaging/controllers/whatsapp-webhook.controller.js';
@@ -28,6 +29,7 @@ let pool: Pool;
 let hesaplar: WebhookAccountService;
 let dalgalar: WaveReadRepository;
 let isci: MessageWorkerService;
+let smsRaporu: DeliveryReportRepository;
 let kanalHesaplari: ChannelAccountService;
 let crypto: PeopleCryptoService;
 let hizSiniri: { sifirla(): void };
@@ -125,6 +127,7 @@ beforeAll(async () => {
   hesaplar = modul.get(WebhookAccountService, { strict: false });
   dalgalar = modul.get(WaveReadRepository, { strict: false });
   isci = modul.get(MessageWorkerService, { strict: false });
+  smsRaporu = modul.get(DeliveryReportRepository, { strict: false });
   kanalHesaplari = modul.get(ChannelAccountService, { strict: false });
   crypto = modul.get(PeopleCryptoService, { strict: false });
   hizSiniri = modul.get(WebhookRateLimitGuard, { strict: false });
@@ -423,6 +426,53 @@ describe('WhatsApp webhook', () => {
     await gonder(g).expect(200);
     expect(await yedekler(mesaj)).toEqual([{ channel: 'sms', state: 'queued' }]);
     expect(await olaylar(mesaj)).toEqual(['failed']);
+  });
+
+  describe('hepsine birden: davet sonucu kanalların en iyisi (bildirim sırası fark etmez)', () => {
+    /** Aynı davete ayrıca Meta'ya gitmiş SMS (sağlayıcı raporu bekleniyor). */
+    const hepsineBirden = async () => {
+      const k = await kur();
+      const dalga = (await q(`SELECT wave_id FROM dist.invitations WHERE id=$1`, [k.davet])).wave_id;
+      await q(`UPDATE dist.waves SET send_mode='all' WHERE id=$1`, [dalga]);
+      const sms = (
+        await q(
+          `INSERT INTO dist.messages (invitation_id, kind, channel, to_bidx, idem_key, state, sent_at, provider_msg_id)
+           VALUES ($1,'invite','sms',$2,$3,'sent',now(),$4) RETURNING id`,
+          [k.davet, crypto.phoneIndex(TELEFON), `invite:${k.davet}:sms`, `sms-${k.wamid}`],
+        )
+      ).id;
+      const rapor = { id: sms, provider_msg_id: `sms-${k.wamid}`, invitation_id: k.davet, account_id: hesapId, tenant_id: tenantId };
+      return { ...k, rapor };
+    };
+
+    it('önce WhatsApp "gitmedi", sonra SMS iletildi → iletildi', async () => {
+      const { davet, wamid, rapor } = await hepsineBirden();
+      await gonder(govde([{ id: wamid, status: 'failed', code: 131026 }])).expect(200);
+      expect(await davetDurumu(davet)).toBe('sent'); // SMS hâlâ yolda
+      await smsRaporu.yaz(rapor, 'delivered');
+      expect(await davetDurumu(davet)).toBe('delivered');
+    });
+
+    it('önce SMS iletildi, sonra WhatsApp "gitmedi" → iletildi', async () => {
+      const a = await hepsineBirden();
+      await smsRaporu.yaz(a.rapor, 'delivered');
+      await gonder(govde([{ id: a.wamid, status: 'failed', code: 131026 }])).expect(200);
+      expect(await davetDurumu(a.davet)).toBe('delivered');
+    });
+
+    it('iki kanal da gitmedi → başarısız', async () => {
+      const b = await hepsineBirden();
+      await gonder(govde([{ id: b.wamid, status: 'failed', code: 131026 }])).expect(200);
+      await smsRaporu.yaz(b.rapor, 'failed');
+      expect(await davetDurumu(b.davet)).toBe('failed');
+    });
+
+    it('WhatsApp okundu, SMS sonradan gitmedi → okundu kalır', async () => {
+      const { davet, wamid, rapor } = await hepsineBirden();
+      await gonder(govde([{ id: wamid, status: 'read' }])).expect(200);
+      await smsRaporu.yaz(rapor, 'failed');
+      expect(await davetDurumu(davet)).toBe('read');
+    });
   });
 
   it('131050 (pazarlama durduruldu): izin kapanmaz, SMS yedeği; tanınmayan kod "undelivered" ve yine yedek', async () => {

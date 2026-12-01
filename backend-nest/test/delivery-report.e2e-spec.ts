@@ -265,8 +265,14 @@ describe('iletildi raporu (5.5)', () => {
     expect(kurucu.sorulan).toEqual([]);
   });
 
-  it('iletildi bilgisi geriye düşmez: rapor yalnız "gönderildi" durumundaki daveti değiştirir', async () => {
+  it('iletildi bilgisi geriye düşmez: davetin öteki kanalı okunduysa SMS raporu onu indirmez', async () => {
     const d = await gonderilmis();
+    // Aynı davetin WhatsApp mesajı okundu (davet sonucu kanalların en iyisi)
+    await pool.query(
+      `INSERT INTO dist.messages (invitation_id, kind, channel, to_bidx, idem_key, state, sent_at)
+       VALUES ($1,'invite','whatsapp','\\x01',$2,'read',now())`,
+      [d.davet, `dr-${d.davet}:whatsapp`],
+    );
     await pool.query(
       `UPDATE dist.invitations SET delivery_state = 'read' WHERE id=$1`,
       [d.davet],

@@ -5,6 +5,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { sql } from 'kysely';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
+import { davetDurumunuHesapla } from '../lib/invitation-state.js';
 
 export interface RaporMesaji {
   id: string;
@@ -42,7 +43,7 @@ export class DeliveryReportRepository {
     return rows;
   }
 
-  /** Sonucu yazar: mesaj, olay kaydı ve davetin teslim durumu (yalnız "gönderildi"den ileri). */
+  /** Sonucu yazar: mesaj, olay kaydı ve davetin teslim durumu (kanalların en iyi sonucu). */
   async yaz(m: RaporMesaji, durum: 'delivered' | 'failed'): Promise<void> {
     await this.db.transaction().execute(async (trx) => {
       const { rows } = await sql<{ id: string }>`
@@ -57,12 +58,8 @@ export class DeliveryReportRepository {
         INSERT INTO dist.message_events (message_id, state, occurred_at)
         VALUES (${m.id}::bigint, ${durum}::dist.delivery_state, now())
       `.execute(trx);
-      if (m.invitation_id) {
-        await sql`
-          UPDATE dist.invitations SET delivery_state = ${durum}::dist.delivery_state
-           WHERE id = ${m.invitation_id}::bigint AND delivery_state = 'sent'
-        `.execute(trx);
-      }
+      // Davet: mesajlarının en iyi sonucu (WhatsApp önce "gitmedi" dese de SMS iletildiyse iletildi)
+      if (m.invitation_id) await davetDurumunuHesapla(trx, m.invitation_id);
     });
   }
 }
