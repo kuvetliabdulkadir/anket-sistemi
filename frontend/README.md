@@ -1,17 +1,18 @@
 # Özbağ Anket Sistemi — Arayüz
 
-Tasarım belgesi: `../docs/Anket Sistemi — Frontend Tasarımı.md` (sürüm 1.0).
-Ekran tasarımları: `../docs/Anket Sistemi — Frontend Tasarımı.md`.
+İki bağımsız React 19 + TypeScript + Vite uygulaması ve dört ortak paket (`npm workspaces`).
+Güncel kurulum ve teslim belgeleri: `../docs/Teslim Belgesi/`.
 
 ## Klasörler
 
 | Klasör | Ne var |
 | --- | --- |
-| `apps/panel` | Yönetim paneli + Bekleyen Anketlerim |
-| `apps/fill` | Anket doldurma uygulaması (anket.ozbag.com) |
-| `packages/api` | Uçların sözleşmesi (türler + çağrılar) ve sahte API (MSW) |
-| `packages/i18n` | Ekran metinleri |
-| `packages/ui` | Renkler, yazı tipi, ortak bileşenler |
+| `apps/panel` | Yönetim paneli (`/`) |
+| `apps/fill` | Anket doldurma uygulaması (`/f/`) |
+| `packages/api` | Uçların sözleşmesi (türler + çağrılar) ve geliştirme/tanıtım için sahte API (MSW) |
+| `packages/survey-renderer` | 16 soru tipi, doldurma bileşenleri, doğrulama ve koşullu mantık (doldurma + önizleme ortak kullanır) |
+| `packages/i18n` | Ekran metinleri ve hata kodu çevirileri (`i18next`) |
+| `packages/ui` | Renk token'ları, yazı tipi, marka bileşenleri, ortak arayüz bileşenleri |
 
 ## Çalıştırma
 
@@ -29,15 +30,22 @@ Ayarlar her uygulamanın `.env.local` dosyasında durur (örnek: `apps/panel/.en
 | --- | --- |
 | `VITE_API_MODE=mock` | Uçlara tarayıcıdaki sahte API cevap verir. `npm run dev` için varsayılan. |
 | `VITE_API_MODE=live` | Her istek gerçek backend'e gider. Derlenmiş sürümde (`npm run build`) varsayılan. |
-| `VITE_LIVE_GROUPS=me,units` | mock modunda yalnız bu uç grupları gerçek backend'e bırakılır. |
+| `VITE_LIVE_GROUPS=...` | mock modunda yalnız bu uç grupları gerçek backend'e bırakılır. |
 | `VITE_API_PROXY` | Backend adresi (varsayılan `http://localhost:3000`). |
 
 Giriş, 2FA ve parola uçları (`/api/auth/*`) hiç sahtelenmez; her zaman backend'e gider.
 Tanıtım sürümünü derlemek için `VITE_API_MODE=mock` açıkça yazılır.
 
+## Canlı derleme
+
+Canlı (`VITE_API_MODE=live`) derlemede `apps/panel/.env.production.local` içinde `VITE_FILL_URL`
+(`https://<alan-adı>/f`) ve `apps/fill/.env.production.local` içinde `VITE_PANEL_ORIGIN`
+(`https://<alan-adı>`) tanımlı olmalıdır. Adres boşsa ya da `localhost` içeriyorsa derleme bilerek
+durur (yerel deneme derlemesi için: `VITE_YEREL_DERLEME=1`).
+
 ## Denetimler
 
 ```powershell
-npm run typecheck    # tür kontrolü (iki uygulama)
-npm run build        # derleme
+npm run typecheck    # tür kontrolü (tüm workspace'ler)
+npm run build        # derleme (apps/panel/dist + apps/fill/dist)
 ```

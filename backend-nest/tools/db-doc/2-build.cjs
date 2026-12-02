@@ -73,13 +73,13 @@ const FUNC_NOTE = {
 const ENUM_NOTE = {
   'act.action_state': 'Aksiyon durumu: planlandı · sürüyor · engellendi · bitti',
   'act.priority': 'Aksiyon önceliği: düşük · orta · yüksek',
-  'dist.channel': 'Mesaj kanalı: SMS · WhatsApp',
+  'dist.channel': 'Mesaj kanalı: SMS · WhatsApp · E-posta',
   'dist.delivery_state': 'Mesaj durumu: kuyrukta · gönderildi · ulaştı · okundu · başarısız',
   'dist.progress_state': 'Davetin ilerlemesi: hiç · açıldı · başladı · tamamlandı · süresi geçti',
-  'dist.wave_state': 'Gönderim durumu: planlandı · gönderiliyor · tamamlandı · durduruldu',
-  'people.person_type': 'Kişi türü: çalışan · müşteri · paydaş',
+  'dist.wave_state': 'Gönderim durumu: taslak · planlandı · gönderiliyor · tamamlandı · durduruldu',
+  'people.person_type': 'Kişi türü (eski; yerini çoklu kişi rolleri aldı)',
   'survey.privacy_mode': 'Gizlilik modu: anonim · isimli (yalnız bu iki mod var)',
-  'survey.question_type': 'Soru türü: tek seçim · çok seçim · 5\'li ölçek · NPS · evet/hayır · kısa metin · uzun metin · tarih · açılır liste · matris · semantik fark · çoklu metin',
+  'survey.question_type': 'Soru türü (16 tip): tek seçim · çok seçim · 5\'li ölçek · NPS · yıldız · evet/hayır · kısa metin · uzun metin · sayı · tarih · açılır liste · matris · semantik fark · sıralama · çoklu metin · tekrarlı liste',
   'survey.survey_state': 'Anket durumu: taslak · planlandı · yayında · kapandı · arşivlendi',
   'survey.version_state': 'Sürüm durumu: taslak · yayınlandı · kullanımdan çıktı',
   'sys.record_status': 'Kayıt durumu: aktif · pasif (kayıt silinmez, pasife alınır)',
@@ -116,7 +116,7 @@ w('3. [Enum tipleri](#3-enum-tipleri)');
 w('4. [Şemalar ve tablolar](#4-şemalar-ve-tablolar)');
 w('5. [Fonksiyonlar ve tetikleyiciler](#5-fonksiyonlar-ve-tetikleyiciler)');
 w('6. [Veritabanının kendiliğinden engellediği şeyler](#6-veritabanının-kendiliğinden-engellediği-şeyler)');
-w('7. [Faz 1 şema değişiklikleri](#7-faz-1-şema-değişiklikleri)');
+w('7. [Şema değişiklikleri (001–058)](#7-şema-değişiklikleri-faz-1--faz-6-ve-teslim-sertleştirmeleri)');
 w('8. [Migration düzeni ve komutlar](#8-migration-düzeni-ve-komutlar)');
 w();
 

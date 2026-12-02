@@ -39,7 +39,7 @@ Bunlar NestJS tarafında yazılır; veritabanı tek başına engelleyemez:
 
 ---
 
-## 7. Şema değişiklikleri (Faz 1 ve Faz 2)
+## 7. Şema değişiklikleri (Faz 1 – Faz 6 ve teslim sertleştirmeleri)
 
 Şemanın ilk hâli `001`–`013` dosyalarında duruyor ve **değiştirilmiyor**. 2026-11-05/06
 tarihlerinde alınan kararların şemaya yansıması üç ayrı dosyayla yapıldı:
@@ -89,8 +89,6 @@ yukarıdaki 4. bölümde.
 
 ### `032`–`037` — Faz 2, anket oluşturucu
 
-Plan: `docs/Faz 2 Planı — Anket Oluşturucu.md` (kararlar K1–K6).
-
 | Dosya | Ne değişti | Neden |
 | --- | --- | --- |
 | `032_survey_builder.sql` | Soru tipi enum'una `star`, `ranking`, `repeat_list`, `number`; seçenek ve matris satırı kilidi; kategoride renk ve aktiflik; ankette `deleted_at` (yumuşak silme); şablonda `is_corporate` | Arayüz 16 tip çiziyordu, enum'da 12 vardı. Yayındaki sorunun seçenekleri değiştirilebiliyordu (açık). |
@@ -99,6 +97,52 @@ Plan: `docs/Faz 2 Planı — Anket Oluşturucu.md` (kararlar K1–K6).
 | `035_threshold_range.sql` | `waves_min_group_check` → 5–1000 | Karar 18 Kasım: en az 5, üst sınırı anketi hazırlayan seçer. |
 | `036_survey_templates.sql` | `survey.templates.updated_at` + liste indeksi | Şablon bilgisi sonradan değişebiliyor. `is_corporate` = **herkese açık** (19 Kasım kararı: sahibi açar/gizler); açıklama `purpose` sütununda. |
 | `037_report_tags.sql` | Yeni tablo `survey.report_tags`; soru bankası liste indeksi | Ayarlar → Rapor etiketleri. Soruda ad olarak tutulur (`questions.dimension`); yayındaki soru kilitli olduğu için etiketin adı değişince eski soruların boyutu **değişmez**. |
+
+### `038`–`042` — Faz 3, gönderim, doldurma ve otomasyon
+
+| Dosya | Ne değişti | Neden |
+| --- | --- | --- |
+| `038_wave_draft_state.sql` | `dist.waves` taslak durumu ve sihirbaz veri alanı | Yarıda bırakılan gönderim taslak olarak kaydedilsin. |
+| `039_dispatch.sql` | Gönderim kitle tanımı, hatırlatma ve mesaj kuyruğu alanları | Sihirbaz, planlama, hatırlatma ve SMS kuyruğu. |
+| `040_fill_sessions.sql` | Doldurma oturum çerezi özeti, tek cihaz kirası ve SMS devralma OTP tablosu | Linkin cihaza bağlanması ve SMS koduyla güvenli devralma. |
+| `041_automations.sql` | Otomatik gönderim kuralları ve tetikleyici olay alanları | Olay bazlı otomatik anket gönderimi. |
+| `042_event_history.sql` | Olay içe aktarma geçmişi | Excel ile gelen olayların izlenmesi ve tekrar engeli. |
+
+### `043`–`044` — Faz 4, raporlar ve müşteri takip listesi
+
+| Dosya | Ne değişti | Neden |
+| --- | --- | --- |
+| `043_report_release.sql` | Anonim cevaplarda parti açma (eşik + adım) alanları | Kimlik çıkarımını önlemek için sonuçlar tek tek değil partiyle görünür olur. |
+| `044_follow_ups.sql` | Müşteri takip listesi tablosu | "İletişime geçelim mi?" → Evet yanıtlarının takibi. |
+
+### `045`–`047` — Faz 5, gerçek SMS, e-posta ve WhatsApp
+
+| Dosya | Ne değişti | Neden |
+| --- | --- | --- |
+| `045_channel_accounts.sql` | Kurum bazlı şifreli kanal hesapları (SMS / SMTP / WhatsApp) | Sağlayıcı parolaları panelden girilip AES-256-GCM ile saklanır. |
+| `046_delivery_report.sql` | Mesaj teslim raporu sorgulama alanları | İleti Merkezi teslim durumlarının zamanlayıcıyla çekilmesi. |
+| `047_whatsapp.sql` | Kişide `wa_ok`, şablonlarda `wa_approval` ve WhatsApp gönderim alanları | Meta WhatsApp Cloud API desteği ve yedek kanal geçişi. |
+
+### `048`–`050` — Faz 6, aksiyonlar, tekrarlayan anketler ve bildirimler
+
+| Dosya | Ne değişti | Neden |
+| --- | --- | --- |
+| `048_actions.sql` | Aksiyon takibi alanları (puan bağlantısı, iptal sebebi, gecikme hatırlatması) | Rapor bulgularının sorumlulara atanıp kapanışının izlenmesi. |
+| `049_recurrences.sql` | Tekrarlayan gönderim tanımları ve dönem kayıtları | Aylık/çeyreklik otomatik yeni gönderim açma ve dönem karşılaştırması. |
+| `050_notifications.sql` | `sys.notifications` tablosu ve `dedupe_key` | Panel içi zil bildirimleri (gönderim tamamlandı, sonuçlar hazır, aksiyon). |
+
+### `051`–`058` — Çok kanallı gönderim, sertleştirmeler ve WhatsApp webhook
+
+| Dosya | Ne değişti | Neden |
+| --- | --- | --- |
+| `051_wave_wizard_state.sql` | Planlı gönderimde de `wizard_state` saklanır | Planlı gönderim iptal → taslak düzenlemede sihirbaz tam dolu açılır. |
+| `052_wa_approval_not_found.sql` | `wa_approval` kısıtına `not_found` eklendi | Meta'da bulunamayan şablon "Reddedildi" ile karışmasın. |
+| `053_multichannel_email.sql` | Kişide e-posta izni + kör indeks; gönderimde `channel_order` ve `send_mode` | E-posta anket daveti ve SMS/WhatsApp/E-posta sıralı veya eşzamanlı gönderim. |
+| `054_drop_channel_policy.sql` | Eski `waves.channel_policy` kolonu kaldırıldı | Yerini `053`'teki `channel_order` + `send_mode` aldı. |
+| `055_session_code_stepup.sql` | `iam.sessions.code_stepup_at` kolonu | Ham veri indirmede girişteki 2FA sayılmaz, taze kod penceresi istenir. |
+| `056_wa_ok_default_true.sql` | `people.persons.wa_ok` varsayılan `true` | Yeni eklenen kişilerde WhatsApp izni de SMS ve e-posta gibi varsayılan açık. |
+| `057_action_due_reminder.sql` | `act.actions.due_reminded_for` kolonu | Son güne 2 gün kala tek hatırlatma e-postası (tarih ertelenirse yeniden). |
+| `058_whatsapp_webhook.sql` | Hesapta şifreli Meta App Secret, doğrulama kodu ve son bildirim anı | `/api/webhook/whatsapp` imza doğrulama, iletildi/okundu/gitmedi ve `DUR` işlemesi. |
 
 ---
 

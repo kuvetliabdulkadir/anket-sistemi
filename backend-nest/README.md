@@ -1,19 +1,24 @@
 # Özbağ Anket Sistemi — Backend (NestJS)
 
-NestJS modüler monolit + PostgreSQL. Kod haritası: `../docs/Anket Sistemi — Kod Haritası.md`.
+NestJS modüler monolit + PostgreSQL. Mimari özeti: `../docs/Teslim Belgesi/02-Mimari-ve-Klasor-Yapisi.md`.
 Uçların sözleşmesi frontend tarafında durur: `../frontend/packages/api/src/`.
 
-## Şu an gerçek olan uçlar
+## Gerçek uçlar (Faz 1–6 + WhatsApp webhook)
+
+Tüm ana modüller gerçek PostgreSQL veritabanı üzerinde çalışır (`src/modules/` altında 24 klasör,
+`src/db/sql/` altında 58 göç dosyası `001` → `058`):
 
 | Alan | Ne var |
 | --- | --- |
-| Giriş / oturum | `/api/auth/login`, `logout`, parola değiştirme, `/api/me` |
-| 2FA (TOTP) | kurulum, onay, girişte kod, kurtarma kodları, hassas işlem öncesi yeniden doğrulama |
-| Parola bağlantıları | davet, parolamı unuttum, yeniden davet |
-| Birimler | ağaç, kart, ekleme/düzenleme/taşıma/pasife alma, birim türleri |
+| Giriş / oturum / 2FA | `/api/auth/login`, `logout`, parola değiştirme/sıfırlama/davet, TOTP kurulum/onay/kurtarma, hassas işlemlerde step-up, `/api/me` |
+| Rehber ve kurum | Birimler (`/api/units`, ağaç, taşıma, Excel aktarımı), Kişiler (`/api/people`, şifreli telefon/e-posta, gerekçeli telefon açma), Roller (`/api/person-roles`), Gruplar (`/api/groups`, sabit + kurallı), Excel içe aktarma (`/api/imports`) |
+| Yöneticiler ve ayarlar | Yönetici ve yetki paketleri (`/api/managers`, 25 izin / 8 hassas), genel/marka/logo/saklama/kanal ayarları ve mesaj şablonları (`/api/settings/*`) |
+| Anket oluşturucu | Anketler, taslak/yayın/sürüm kilidi, şablonlar, soru bankası, kategoriler, rapor etiketleri (`/api/surveys/*`, `/api/templates/*`, `/api/library/*`) |
+| Gönderim ve doldurma | Çok kanallı gönderim sihirbazı (SMS/WhatsApp/E-posta), tekrarlayan dönemler, otomatik gönderim kuralları, girişsiz doldurma (`/api/f/*`, cihaz kilidi, SMS koduyla devralma) |
+| Mesajlaşma ve webhook | İleti Merkezi SMS, Meta WhatsApp Cloud API, SMTP e-posta + abonelikten çık (`/api/abonelik/*`), Meta WhatsApp webhook'u (`/api/webhook/whatsapp`) |
+| Raporlar, pano, aksiyonlar | Raporlar (anonim eşik, adımlı görünürlük, maskeli/ham yorumlar, dışa aktarma, takip listesi), Genel Bakış panosu, aksiyon takibi, bildirimler, değiştirilemez denetim kaydı |
 
-Diğer ekranlar (anketler, gönderim, raporlar, kişiler ...) henüz yalnız frontend'deki sahte
-API ile çalışır.
+Ayrıntılı dosya dosya rehber: `../docs/Teslim Belgesi/09-Backend-Kod-Rehberi.md`.
 
 ## Kurulum
 
@@ -50,12 +55,17 @@ Uygulanmış bir SQL dosyası sonradan DEĞİŞTİRİLMEZ; değişiklik yeni num
 
 ## Canlıya alırken
 
-- `NODE_ENV=production` yazılmalı. Yazılmazsa oturum çerezi http üzerinden de gider (sunucu
-  açılışta uyarır). `LOG_RESET_LINKS` canlıda yazılmaz; yalnız geliştirmede sıfırlama
-  bağlantısını günlükte görmek içindir.
-- `PANEL_URL` panelin gerçek adresi olmalı: çerezli isteğe yalnız bu köken izinlidir.
-- Nginx arkasında `TRUST_PROXY=true`; doğrudan erişilen sunucuda boş bırakılır.
+- `NODE_ENV=production` yazılmalı. Yazılmazsa oturum çerezi http üzerinden de gider ve 2FA
+  kapatılabilir (sunucu açılışta uyarır). `LOG_RESET_LINKS`, `LOG_SMS`, `TOTP_ENFORCE`,
+  `MAIL_ALLOWLIST`, `SMS_ALLOWLIST`, `SWAGGER_UI` canlıda yazılmaz.
+- `PANEL_URL`, `FILL_URL` (`https://<alan-adı>/f`) ve `CORS_ORIGINS` canlı adresi göstermeli:
+  çerezli isteğe yalnız `PANEL_URL` kökeni izinlidir; CSRF köken denetimi bu üç adrese bakar.
+- **`TRUST_PROXY` canlıda zorunludur** (boş bırakılırsa sunucu açılmaz): Nginx arkasında
+  `TRUST_PROXY=true` (iki vekil varsa `2`), doğrudan erişilen vekilsiz sunucuda `TRUST_PROXY=false`.
+- `HOST` varsayılan olarak `127.0.0.1`'dir (Nginx aynı makinede); Nginx başka makinedeyse iç IP
+  veya `0.0.0.0` yazılır.
 - Veritabanına süper kullanıcıyla (`postgres`) değil, yalnız bu veritabanına yetkili ayrı bir
-  kullanıcıyla bağlanılmalı.
-- Giriş hız sınırı süreç belleğinde tutulur; birden fazla süreç çalışacaksa Nginx `limit_req`
-  eklenmeli. İçerik güvenlik politikası (CSP) da Nginx'te tanımlanır.
+  kullanıcıyla bağlanılmalı. Göçlerden sonra bir kez `npm run db:backfill-email-bidx` çalıştırılır.
+- Giriş hız sınırı ve zamanlayıcı durumu süreç belleğinde tutulur; canlıda **yalnız bir API
+  süreci** çalıştırılmalıdır (bkz. `../docs/Teslim Belgesi/08-BT-Kurulum-ve-Link-Guvenligi.md`).
+- İçerik güvenlik politikası (CSP) ve HTTPS başlıkları Nginx'te tanımlanır (`../deploy/nginx/anket.conf.example`).
