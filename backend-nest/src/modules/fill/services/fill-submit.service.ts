@@ -1,13 +1,11 @@
 // Cevabı gönderme (Faz 3 / 3.9d + 3.9e). Sözleşme: fill.ts (submit, Idempotency-Key).
 //
 // Sıra: aynı anahtar daha önce başarılıysa → 204 (ağ kopmasında tekrar deneme çift kayıt açmaz);
-// yetki (token + çerez) → cevaplar yayındaki tablolara eşlenir (lib/answer-rows) → metinler
-// maskelenir (lib/mask, K14) ve asılları şifrelenir → tek işlemde yazılır.
+// yetki (token + çerez) → yayın belgesine göre görünürlük + zorunluluk + tip doğrulaması
+// (lib/submit-validate) → görünür cevaplar yayındaki tablolara eşlenir (lib/answer-rows) →
+// metinler maskelenir (lib/mask, K14) ve asılları şifrelenir → tek işlemde yazılır.
 // Metnin ASLI yalnız şifreli durur ('comment-text' anahtarı; "ham yorum gör" izni Faz 4).
-//
-// Bilinen sınır: zorunlu soru ve görünürlük mantığı sunucuda yeniden denetlenmiyor (doldurma
-// ekranı denetliyor); tanınmayan / bozuk değerler atlanıyor.
-import { Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiError } from '../../../common/http/api-error.js';
 import { encrypt, loadKey } from '../../../common/security/crypto.js';
@@ -21,6 +19,7 @@ import {
 } from '../lib/answer-rows.js';
 import { takipAyari, takipKarari } from '../lib/follow-up.js';
 import { katla, maskele, type MaskeSozlugu } from '../lib/mask.js';
+import { gonderimiDogrula } from '../lib/submit-validate.js';
 import { FillRepository } from '../repositories/fill.repository.js';
 import { FillAuditService } from './fill-audit.service.js';
 import { FillAuthService, fillErrors } from './fill-auth.service.js';
@@ -84,6 +83,16 @@ export class FillSubmitService {
     const { davet } = await this.yetkiYaDaTekrar(token, cerez, anahtar);
     if (!davet) return;
 
+    const diger = body.other ?? {};
+    const dogrulama = gonderimiDogrula(davet.definition, body.answers, diger);
+    if (Object.keys(dogrulama.hatalar).length > 0) {
+      throw new ApiError(
+        HttpStatus.BAD_REQUEST,
+        'VALIDATION_FAILED',
+        dogrulama.hatalar,
+      );
+    }
+
     const esleme = new Map<string, SoruEslemesi>();
     for (const q of await this.repo.questionMap(davet.version_id)) {
       esleme.set(q.client_id, {
@@ -94,24 +103,30 @@ export class FillSubmitService {
       });
     }
     const sozluk = await this.sozluk(davet.tenant_id);
-    const satirlar = cevapSatirlari(body.answers, body.other ?? {}, esleme).map(
-      (s) => {
-        if (!s.text) return s;
-        const m = maskele(s.text, sozluk);
-        return {
-          ...s,
-          yorum: {
-            ct: encrypt(s.text, this.yorumAnahtari()),
-            masked: m.masked,
-            entities: { ...m.entities, ...(s.field ? { field: s.field } : {}) },
-          },
-        };
-      },
-    );
+    const satirlar = cevapSatirlari(
+      dogrulama.gorunurCevaplar,
+      diger,
+      esleme,
+    ).map((s) => {
+      if (!s.text) return s;
+      const m = maskele(s.text, sozluk);
+      return {
+        ...s,
+        yorum: {
+          ct: encrypt(s.text, this.yorumAnahtari()),
+          masked: m.masked,
+          entities: { ...m.entities, ...(s.field ? { field: s.field } : {}) },
+        },
+      };
+    });
 
     // Otomatik gönderimde "İletişime geçelim mi?" → Evet ise takip satırı (Faz 4 / 4.11)
     const karar = davet.rule_id
-      ? takipKarari(takipAyari(davet.follow_cfg), body.answers, esleme)
+      ? takipKarari(
+          takipAyari(davet.follow_cfg),
+          dogrulama.gorunurCevaplar,
+          esleme,
+        )
       : null;
 
     const ok = await this.repo.submit({
