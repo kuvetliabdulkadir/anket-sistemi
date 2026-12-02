@@ -58,7 +58,12 @@ export function watchErrors(
     if (ignore422 && /status of 422/i.test(text)) return;
     consoleErrors.push(text);
   });
+  // Logo yüklenmemişken /api/branding/logo bilerek 404 döner (varsayılan amblem gösterilir).
+  // MSW (service worker) cevabı page.route'u atladığı için tarayıcı bunu console.error yazar;
+  // bu beklenen 404'ler hata sayılmaz. Konsol mesajında adres olmadığından sayıyla düşülür.
+  let logo404 = 0;
   page.on('response', (res) => {
+    if (res.status() === 404 && /\/api\/branding\/logo(\?|$)/.test(res.url())) logo404++;
     if (!ignoreServerErrors && res.status() >= 500) {
       serverErrors.push(`${res.status()} ${res.url()}`);
     }
@@ -70,7 +75,15 @@ export function watchErrors(
     serverErrors,
     assertClean(context: string) {
       expect(pageErrors, `${context}: beklenmeyen sayfa hatası (pageerror)`).toEqual([]);
-      expect(consoleErrors, `${context}: beklenmeyen console.error`).toEqual([]);
+      let dusulecek = logo404;
+      const kalan = consoleErrors.filter((t) => {
+        if (dusulecek > 0 && /status of 404/i.test(t)) {
+          dusulecek--;
+          return false;
+        }
+        return true;
+      });
+      expect(kalan, `${context}: beklenmeyen console.error`).toEqual([]);
       expect(serverErrors, `${context}: beklenmeyen 5xx API hatası`).toEqual([]);
     },
   };
