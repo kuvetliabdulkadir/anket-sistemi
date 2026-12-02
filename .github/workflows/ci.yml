@@ -23,10 +23,17 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: backend-nest/package-lock.json
+          cache-dependency-path: |
+            backend-nest/package-lock.json
+            frontend/package-lock.json
 
       - name: Bağımlılıkları kur
         run: npm ci
+
+      # Parite testleri (validate-parity, sms-parity) frontend kaynaklarını içe aktarır
+      - name: Frontend bağımlılıklarını kur (parite testleri için)
+        run: npm ci
+        working-directory: frontend
 
       - name: Tip kontrolü
         run: npm run typecheck
