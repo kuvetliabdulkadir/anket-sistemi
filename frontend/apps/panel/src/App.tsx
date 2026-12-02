@@ -43,7 +43,7 @@ import { SettingsPage } from './settings/SettingsPage';
 import { LogsPage } from './logs/LogsPage';
 import { Shell } from './layout/Shell';
 import { MENU } from './menu';
-import { Guard, NotFound, Placeholder } from './pages/SimplePages';
+import { Guard, NotFound } from './pages/SimplePages';
 import { SurveyDetailPage } from './surveys/detail/SurveyDetailPage';
 import { SurveysPage } from './surveys/list/SurveysPage';
 import { SurveyEditorPage } from './surveys/SurveyEditorPage';
@@ -118,8 +118,6 @@ export function App() {
     return <TotpSetupPage required onCancel={() => setSetupErtelendi(true)} />;
   }
 
-  // Menüdeki yönetim sayfaları (henüz yapılmayanlar yer tutucu)
-  const managed = MENU.filter((m) => !['/', '/anketler', '/sablonlar', '/gonderimler', '/raporlar', '/aksiyonlar', '/kisiler', '/birimler', '/yoneticiler', '/ayarlar', '/loglar'].includes(m.to));
   const surveysItem = MENU.find((m) => m.to === '/anketler')!;
   const dispatchItem = MENU.find((m) => m.to === '/gonderimler')!;
   const reportItem = MENU.find((m) => m.to === '/raporlar')!;
@@ -185,17 +183,6 @@ export function App() {
         {/* İşlem Logları (Adım 8c, yalnız admin) + Etkinliğim (herkes, yalnız kendi işlemleri; kullanıcı menüsünden) */}
         <Route path="loglar" element={<Guard me={me} allow={(m) => m.isAdmin}><LogsPage /></Guard>} />
         <Route path="etkinligim" element={<LogsPage mine />} />
-        {managed.map((m) => (
-          <Route
-            key={m.key}
-            path={m.to.slice(1) + '/*'}
-            element={
-              <Guard me={me} allow={m.visible}>
-                <Placeholder titleKey={m.key} />
-              </Guard>
-            }
-          />
-        ))}
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

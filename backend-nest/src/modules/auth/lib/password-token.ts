@@ -2,7 +2,7 @@
 //
 // Bağlantıdaki değer veritabanında SAKLANMAZ, yalnız sha256 özeti tutulur. Böylece
 // veritabanını okuyan biri (yedek dosyası, sızıntı) kimsenin hesabını ele geçiremez.
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 
 /** Bağlantının geçerlilik süresi: 24 saat (kullanıcı kararı, 2026-11-06). */
 export const TOKEN_OMRU_MS = 24 * 60 * 60 * 1000;
@@ -30,12 +30,6 @@ export function createPasswordToken(simdi = new Date()): UretilenToken {
 
 export function hashToken(token: string): Buffer {
   return createHash('sha256').update(token, 'utf8').digest();
-}
-
-/** Özet karşılaştırması: zamanlama sızdırmasın. */
-export function tokenMatches(token: string, saklananOzet: Buffer): boolean {
-  const ozet = hashToken(token);
-  return ozet.length === saklananOzet.length && timingSafeEqual(ozet, saklananOzet);
 }
 
 /**

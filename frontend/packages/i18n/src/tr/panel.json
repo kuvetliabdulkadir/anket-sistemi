@@ -42,10 +42,6 @@
     "markAllRead": "Tümünü okundu işaretle",
     "empty": "Yeni bildiriminiz yok."
   },
-  "placeholder": {
-    "title": "Bu ekran hazırlanıyor",
-    "text": "Bu bölüm sonraki sürümde eklenecek."
-  },
   "forbidden": {
     "title": "Bu sayfayı görme yetkiniz yok",
     "text": "Yetkiniz olması gerekiyorsa admin ile görüşün."
