@@ -1,6 +1,8 @@
-// Saklama süresi dolan kayıtların gece temizliği (24 Kasım). Ayarlar → Saklama'daki süre dolunca
-// pasif kişi ve kullanıcılar kimliksizleştirilir: satır kalır (geçmiş cevaplar, loglar bağlı),
-// ad "Silinmiş kişi #12" olur, telefon / e-posta / dış kod silinir. Geri alınamaz.
+// Saklama süresi dolan kayıtların gece temizliği (24 Kasım; 2 Aralık: ham Excel satırları eklendi).
+// Ayarlar → Saklama'daki süre dolunca pasif kişi ve kullanıcılar kimliksizleştirilir: satır kalır
+// (geçmiş cevaplar, loglar bağlı), ad "Silinmiş kişi #12" olur, telefon / e-posta / dış kod silinir.
+// Ayrıca `retention.import_days` (varsayılan 30 gün) süresini aşan Excel içe aktarma partilerinin
+// şifresiz ham satırları (`people.import_rows.raw`) boşaltılır (`'{}'`); parti özeti korunur.
 //
 // Zamanlayıcı turunda çalışır ama günde bir kez: İstanbul saatiyle 03:00'ten sonra. Kurum başına
 // işlem loguna tek satır (kaç kayıt). Anket, cevap ve log saklama süreleri burada UYGULANMAZ.
@@ -46,28 +48,52 @@ export class RetentionPurgeService {
     this.sonGun.set(anahtar, gun);
 
     const satirlar = await this.repo.sureDolanlar(simdi, kiraci);
-    const kurumlar = new Map<string, { people: string[]; users: string[] }>();
-    for (const r of satirlar) {
-      const k = kurumlar.get(r.tenantId) ?? { people: [], users: [] };
-      k[r.kind].push(r.id);
-      kurumlar.set(r.tenantId, k);
-    }
+    const importPartileri = await this.repo.sureDolanImportPartileri(
+      simdi,
+      kiraci,
+    );
+    const kurumlar = new Map<
+      string,
+      { people: string[]; users: string[]; importBatches: string[] }
+    >();
+    const kurumAl = (tenantId: string) => {
+      let k = kurumlar.get(tenantId);
+      if (!k) {
+        k = { people: [], users: [], importBatches: [] };
+        kurumlar.set(tenantId, k);
+      }
+      return k;
+    };
+    for (const r of satirlar) kurumAl(r.tenantId)[r.kind].push(r.id);
+    for (const b of importPartileri) kurumAl(b.tenantId).importBatches.push(b.batchId);
 
     let toplam = 0;
     for (const [tenantId, k] of kurumlar) {
       try {
-        await this.repo.transaction(async (trx) => {
+        const silinen = await this.repo.transaction(async (trx) => {
           await this.repo.kimliksizlestir(trx, k.people, k.users);
-          await this.audit.append(trx, {
-            tenantId,
-            actorId: null,
-            action: 'retention.purge',
-            subjectType: 'setting',
-            subjectId: 'retention',
-            meta: { people: k.people.length, users: k.users.length },
-          });
+          const importRows = await this.repo.hamImportSatirlariniTemizle(
+            trx,
+            k.importBatches,
+          );
+          const adet = k.people.length + k.users.length + importRows;
+          if (adet > 0) {
+            await this.audit.append(trx, {
+              tenantId,
+              actorId: null,
+              action: 'retention.purge',
+              subjectType: 'setting',
+              subjectId: 'retention',
+              meta: {
+                people: k.people.length,
+                users: k.users.length,
+                ...(importRows > 0 ? { importRows } : {}),
+              },
+            });
+          }
+          return adet;
         });
-        toplam += k.people.length + k.users.length;
+        toplam += silinen;
       } catch (e) {
         this.log.error(
           `Kurum ${tenantId} temizlenemedi: ${(e as Error).message}`,

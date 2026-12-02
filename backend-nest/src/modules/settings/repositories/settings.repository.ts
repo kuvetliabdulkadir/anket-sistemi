@@ -108,6 +108,53 @@ export class SettingsRepository {
   }
 
   /**
+   * Saklama süresi dolan Excel içe aktarma partileri: varsayılan 30 gün (`retention.import_days`,
+   * en az 1 gün). Yalnız uygulanmış/başarısız partiler; bekleyenlere dokunulmaz. Yalnız hâlâ ham veri (`raw <> '{}'`) barındıran partiler döner.
+   */
+  async sureDolanImportPartileri(
+    simdi: Date,
+    kiraci: string | null,
+  ): Promise<{ tenantId: string; batchId: string }[]> {
+    const { rows } = await sql<{ tenantId: string; batchId: string }>`
+      WITH ayar AS (
+        SELECT t.id AS tenant_id,
+               greatest(1, coalesce(
+                 (SELECT (s.value #>> '{}')::numeric::int FROM sys.settings s
+                   WHERE s.tenant_id = t.id AND s.key = 'retention.import_days'), 30)) AS gun
+          FROM sys.tenants t
+         WHERE (${kiraci}::bigint IS NULL OR t.id = ${kiraci}::bigint)
+      )
+      SELECT b.tenant_id::text AS "tenantId", b.id::text AS "batchId"
+        FROM people.import_batches b
+        JOIN ayar a ON a.tenant_id = b.tenant_id
+       WHERE b.created_at <= ${simdi}::timestamptz - make_interval(days => a.gun)
+         AND b.state IN ('applied', 'failed') -- bekleyen (validating/ready) parti hâlâ uygulanabilir: ham satırı gerekli
+         AND EXISTS (
+           SELECT 1 FROM people.import_rows r
+            WHERE r.batch_id = b.id AND r.raw <> '{}'::jsonb
+         )
+       ORDER BY b.id
+       LIMIT 200
+    `.execute(this.db);
+    return rows;
+  }
+
+  /** Verilen partilerin ham Excel satırlarını (`raw`) boşaltır; parti geçmişi ve sayılar kalır. */
+  async hamImportSatirlariniTemizle(
+    trx: Kysely<DB>,
+    batchIds: string[],
+  ): Promise<number> {
+    if (batchIds.length === 0) return 0;
+    const r = await sql`
+      UPDATE people.import_rows
+         SET raw = '{}'::jsonb
+       WHERE batch_id = ANY(${batchIds}::bigint[])
+         AND raw <> '{}'::jsonb
+    `.execute(trx);
+    return Number(r.numAffectedRows ?? 0);
+  }
+
+  /**
    * Yaklaşan kalıcı silmeler: pasife alınmış kayıtlardan süresi dolmak üzere olanlar.
    * "Üzere" = saklama süresi + 30 günlük uyarı penceresi (tasarım: silinmeden 30 gün
    * önce panelde uyarı listesi).
