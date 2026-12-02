@@ -14,7 +14,7 @@ export type GonderimKanali = Kanal;
 export const VARSAYILAN_SIRA: readonly Kanal[] = ['sms', 'whatsapp', 'email'];
 
 /** not_on_whatsapp engeli kaç gün tutulur (sonra WhatsApp yeniden denenir). */
-export const WA_ENGEL_GUN = 90;
+export const WA_ENGEL_GUN = 14;
 
 /** Telefon kullanan kanallar: numara geçersizse hepsi atlanır. */
 const TELEFONLU: readonly Kanal[] = ['sms', 'whatsapp'];
@@ -96,7 +96,12 @@ export function gecisGerekir(kanal: Kanal, sebep: string): boolean {
       sebep === 'undelivered'
     );
   if (kanal === 'sms')
-    return sebep === 'invalid_number' || sebep === 'operator_rejected';
+    return (
+      sebep === 'invalid_number' ||
+      sebep === 'operator_rejected' ||
+      // teslim raporu: telefon kapalı / çekmiyor → sıradaki kanala (WhatsApp / E-posta) geç
+      sebep === 'undelivered'
+    );
   return sebep === 'invalid_email' || sebep === 'smtp_rejected';
 }
 

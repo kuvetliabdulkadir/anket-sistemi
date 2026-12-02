@@ -49,7 +49,7 @@ describe('Meta WhatsApp sürücüsü', () => {
     const r = await new MetaWhatsappDriver(AYAR, f.fn).send(MESAJ);
     expect(r.providerMsgId).toBe('wamid.ABC');
     const i = f.istekler[0]!;
-    expect(i.url).toBe('https://graph.facebook.com/v21.0/1234567890/messages');
+    expect(i.url).toBe('https://graph.facebook.com/v25.0/1234567890/messages');
     expect(i.init.method).toBe('POST');
     expect((i.init.headers as Record<string, string>).Authorization).toBe(
       'Bearer TOKEN-x',
@@ -155,7 +155,7 @@ describe('Meta WhatsApp sürücüsü', () => {
     const d = new MetaWhatsappDriver(AYAR, f.fn);
     expect(await d.templateStatus('999', 'anket_davet', 'tr')).toBe('approved');
     expect(f.istekler[0]!.url).toBe(
-      'https://graph.facebook.com/v21.0/999/message_templates?name=anket_davet&fields=name,language,status&limit=100',
+      'https://graph.facebook.com/v25.0/999/message_templates?name=anket_davet&fields=name,language,status&limit=100',
     );
     expect(await d.templateStatus('999', 'anket_davet', 'en_US')).toBe(
       'rejected',

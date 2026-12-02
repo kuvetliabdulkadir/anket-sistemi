@@ -23,7 +23,7 @@ import {
 } from '../messaging.types.js';
 
 export const META_TABAN = 'https://graph.facebook.com';
-export const META_SURUM = 'v21.0';
+export const META_SURUM = 'v25.0';
 const ZAMAN_ASIMI_MS = 10_000;
 
 export interface MetaAyar {

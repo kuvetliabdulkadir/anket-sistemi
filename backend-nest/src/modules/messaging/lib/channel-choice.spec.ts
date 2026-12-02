@@ -1,6 +1,7 @@
 // Kanal seçimi birim testleri (5.9a; çok kanallı 27 Kasım).
 import { describe, expect, it } from 'vitest';
 import {
+  WA_ENGEL_GUN,
   engelSebebi,
   gecisGerekir,
   siraSec,
@@ -84,9 +85,11 @@ describe('siradakiKanal', () => {
 
 describe('gecisGerekir / siraSec', () => {
   it('yalnız kalıcı teslim hataları sıradakine geçirir', () => {
+    expect(WA_ENGEL_GUN).toBe(14);
     expect(gecisGerekir('whatsapp', 'not_on_whatsapp')).toBe(true);
     expect(gecisGerekir('whatsapp', 'template_rejected')).toBe(true);
     expect(gecisGerekir('sms', 'invalid_number')).toBe(true);
+    expect(gecisGerekir('sms', 'undelivered')).toBe(true);
     expect(gecisGerekir('sms', 'no_consent')).toBe(false);
     expect(gecisGerekir('email', 'smtp_rejected')).toBe(true);
   });

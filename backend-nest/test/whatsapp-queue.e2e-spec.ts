@@ -434,7 +434,7 @@ describe('WhatsApp kuyruğu', () => {
     expect(await mesajOku(mesaj)).toMatchObject({ channel: 'sms', state: 'sent' });
   });
 
-  it('WhatsApp’ta yok → 90 gün engel + SMS yedeği (retry_of); sonraki gönderim doğrudan SMS', async () => {
+  it('WhatsApp’ta yok → 14 gün engel + SMS yedeği (retry_of); sonraki gönderim doğrudan SMS', async () => {
     const ilk = await kur();
     wa.hata = new WaSendError('not_on_whatsapp', false);
     expect((await worker.processBatch(50, tenantId)).failed).toBe(1);
@@ -449,8 +449,8 @@ describe('WhatsApp kuyruğu', () => {
     expect(engel.reason).toBe('not_on_whatsapp');
     const gun =
       (new Date(engel.expires_at).getTime() - Date.now()) / 86_400_000;
-    expect(gun).toBeGreaterThan(89.9);
-    expect(gun).toBeLessThan(90.1);
+    expect(gun).toBeGreaterThan(13.9);
+    expect(gun).toBeLessThan(14.1);
 
     // Yedek SMS sıradaki turda gider; davet "gönderildi" olur
     expect((await worker.processBatch(50, tenantId)).sent).toBe(1);

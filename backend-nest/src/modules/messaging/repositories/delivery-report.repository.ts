@@ -43,9 +43,9 @@ export class DeliveryReportRepository {
     return rows;
   }
 
-  /** Sonucu yazar: mesaj, olay kaydı ve davetin teslim durumu (kanalların en iyi sonucu). */
-  async yaz(m: RaporMesaji, durum: 'delivered' | 'failed'): Promise<void> {
-    await this.db.transaction().execute(async (trx) => {
+  /** Sonucu yazar: mesaj, olay kaydı ve davetin teslim durumu. Durum gerçekten değiştiyse true. */
+  async yaz(m: RaporMesaji, durum: 'delivered' | 'failed'): Promise<boolean> {
+    return this.db.transaction().execute(async (trx) => {
       const { rows } = await sql<{ id: string }>`
         UPDATE dist.messages
            SET state = ${durum}::dist.delivery_state,
@@ -53,13 +53,14 @@ export class DeliveryReportRepository {
          WHERE id = ${m.id}::bigint AND state = 'sent'
         RETURNING id::text AS id
       `.execute(trx);
-      if (!rows.length) return;
+      if (!rows.length) return false;
       await sql`
         INSERT INTO dist.message_events (message_id, state, occurred_at)
         VALUES (${m.id}::bigint, ${durum}::dist.delivery_state, now())
       `.execute(trx);
       // Davet: mesajlarının en iyi sonucu (WhatsApp önce "gitmedi" dese de SMS iletildiyse iletildi)
       if (m.invitation_id) await davetDurumunuHesapla(trx, m.invitation_id);
+      return true;
     });
   }
 }

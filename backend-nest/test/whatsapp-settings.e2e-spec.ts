@@ -236,7 +236,7 @@ describe('Ayarlar → WhatsApp', () => {
       enabled: true,
       connected: true,
       phoneNumberId: '1234567890',
-      apiVersion: 'v21.0',
+      apiVersion: 'v25.0',
       wabaId: '',
       tokenSet: true,
       tokenLast4: '1234',
@@ -260,7 +260,7 @@ describe('Ayarlar → WhatsApp', () => {
     );
     expect(JSON.stringify(rows)).not.toContain(META_ANAHTAR);
     expect(rows.at(-1).meta.diff).toEqual([
-      { field: 'apiVersion', before: 'v21.0', after: 'v22.0' },
+      { field: 'apiVersion', before: 'v25.0', after: 'v22.0' },
     ]);
   });
 

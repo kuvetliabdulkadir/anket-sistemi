@@ -3,12 +3,13 @@
 //
 // Mesaj gönderildiği hesapla sorulur. Hesap o arada değiştiyse (yeni sağlayıcı / anahtar) eski
 // mesaj sorulamaz: "gönderildi" olarak kalır. Sahte sürücüyle gidenler hiç sorulmaz.
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import {
   DeliveryReportRepository,
   type RaporMesaji,
 } from '../repositories/delivery-report.repository.js';
 import { ChannelAccountService } from './channel-account.service.js';
+import { MessageWorkerService } from './message-worker.service.js';
 import { SmsDriverBuilder, smsAyarlari } from './sms-driver.builder.js';
 
 export interface RaporTuru {
@@ -19,10 +20,13 @@ export interface RaporTuru {
 
 @Injectable()
 export class DeliveryReportService {
+  private readonly log = new Logger('IletildiRaporu');
+
   constructor(
     private readonly repo: DeliveryReportRepository,
     private readonly hesaplar: ChannelAccountService,
     private readonly builder: SmsDriverBuilder,
+    private readonly worker: MessageWorkerService,
   ) {}
 
   /** Bir tur: en çok `adet` mesaj. `kiraci` yalnız testlerde. */
@@ -47,9 +51,21 @@ export class DeliveryReportService {
         t.asked++;
         const durum = await rapor(m.provider_msg_id);
         if (!durum) continue;
-        await this.repo.yaz(m, durum);
-        if (durum === 'delivered') t.delivered++;
-        else t.undelivered++;
+        const degisti = await this.repo.yaz(m, durum);
+        if (durum === 'delivered') {
+          t.delivered++;
+        } else {
+          t.undelivered++;
+          // Hat kapalı / çekmiyor (SMS ulaşmadı): "Sırayla" modunda sıradaki kanala (WhatsApp / E-posta) geç
+          if (degisti) {
+            // Geçiş hata verirse tur yarıda kalmasın; diğer mesajlar işlenmeye devam eder
+            try {
+              await this.worker.sonradanBasarisiz(m.id, 'undelivered');
+            } catch (e) {
+              this.log.error(`Yedek kanala geçilemedi (mesaj ${m.id}): ${(e as Error).message}`);
+            }
+          }
+        }
       }
     }
     return t;

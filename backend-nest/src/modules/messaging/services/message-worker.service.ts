@@ -7,7 +7,7 @@
 //      sequential modda aynı satır sıradaki uygun kanala çevrilir; yoksa / all modda başarısız.
 //   3. Link özeti yazılır, metin üretilir, sürücüye verilir.
 //   4. Geçici hata → artan aralıkla tekrar (en çok 3 deneme); kalıcı hata → başarısız.
-//      WhatsApp'ta yok → numara 90 gün WhatsApp'a kapanır. Sequential modda kalıcı teslim hatası
+//      WhatsApp'ta yok → numara 14 gün WhatsApp'a kapanır. Sequential modda kalıcı teslim hatası
 //      (gecisGerekir) sıradaki uygun kanala yeni mesaj olarak geçer (retry_of).
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { MailSendError } from '../../mail/mail.types.js';
