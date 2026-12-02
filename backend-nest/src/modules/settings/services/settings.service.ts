@@ -98,12 +98,6 @@ export class SettingsService {
       actionsEnabled: dto.actionsEnabled ?? eski.actionsEnabled,
     };
 
-    // Kayıtlı şirket adı boşaltılamaz (sekme başlığı, giriş ekranı, e-postalar onu kullanır).
-    // Hiç girilmemişse (yeni kurulum) diğer kartlar boş adla kaydedebilir.
-    if (!yeni.companyName && eski.companyName) {
-      throw settingsErrors.validation({ companyName: 'required' });
-    }
-
     // Eşik alt sınırı rapor gizliliğini belirliyor: en az 5 (common/security/privacy-limits.ts).
     if (yeni.thresholdFloor < ESIK_EN_AZ || yeni.thresholdFloor > ESIK_TAVANI) {
       throw settingsErrors.validation({ thresholdFloor: 'range' });

@@ -315,7 +315,6 @@ textarea.ui-input {
 .logo svg { height: 1.75rem; width: auto; display: block; }
 /* Kurum logosu (yüklenen resim): Özbağ logosuyla aynı yükseklik, en çok 200px genişlik */
 .brand-logo img { height: 1.75rem; width: auto; max-width: 200px; object-fit: contain; display: block; }
-/* Logo yüklenmemişse: şirket adı yazısı / nötr amblem */
-.brand-logo--text { font-weight: 600; font-size: 1.05rem; color: var(--primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+/* Varsayılan Özbağ amblemi (logo yüklenmemişken): tek renk SVG, var(--primary) ile boyanır */
 .brand-logo--mark { color: var(--primary); }
 .brand-logo--mark svg { height: 1.75rem; width: auto; display: block; }

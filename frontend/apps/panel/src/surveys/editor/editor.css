@@ -54,20 +54,21 @@
 /* --- Üst bar (tek sıra: sol | sekmeler | eylemler) --- */
 .ed-top {
   flex-shrink: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  display: flex;
   align-items: center;
-  gap: 16px;
+  justify-content: space-between;
+  gap: 12px;
   height: 60px;
   padding: 0 16px 0 8px;
   background: var(--card);
   border-bottom: 1px solid var(--border);
 }
-.ed-top__left { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.ed-top__left { flex: 1 1 0; display: flex; align-items: center; gap: 4px; min-width: 0; }
 .ed-top__titles { display: flex; flex-direction: column; min-width: 0; }
 .ed-top__meta { display: flex; align-items: center; gap: 10px; padding-left: 8px; }
 .ed-top__meta .ui-badge { height: 18px; font-size: 11px; }
-.ed-top__actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
+.ed-top__tabs { flex-shrink: 0; }
+.ed-top__actions { flex-shrink: 0; display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 .ed-back {
   flex-shrink: 0;
   display: inline-flex;

@@ -169,7 +169,7 @@ describe('ayarlar — genel', () => {
     expect(res.body.code).toBe('FORBIDDEN');
   });
 
-  it('kayıtlı şirket adı boşaltılamaz', async () => {
+  it('kayıtlı şirket adı boşaltılabilir', async () => {
     const oturum = await giris(ADMIN);
     const genel = (
       await sunucu.get('/api/settings/general').set('Cookie', oturum)
@@ -180,9 +180,7 @@ describe('ayarlar — genel', () => {
         .set('Cookie', oturum)
         .send({ ...genel, companyName });
     await kaydet('Deneme A.Ş.').expect(200);
-    expect((await kaydet('  ').expect(422)).body.fields).toEqual({
-      companyName: 'required',
-    });
+    expect((await kaydet('  ').expect(200)).body.companyName).toBe('');
     await pool.query(
       "DELETE FROM sys.settings WHERE tenant_id = $1 AND key = 'general.company_name'",
       [tenantId],

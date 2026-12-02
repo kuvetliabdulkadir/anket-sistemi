@@ -748,11 +748,11 @@
       "tokenHint": "Kalıcı (sistem kullanıcısı) anahtar önerilir. Boş bırakılırsa eskisi korunur.",
       "tokenChange": "Değiştir",
       "apiVersion": "API sürümü",
-      "apiVersionHint": "Boşsa v21.0.",
+      "apiVersionHint": "Boşsa v25.0.",
       "err": {
         "phoneNumberId": "Yalnız rakam (5–20 hane).",
         "wabaId": "Yalnız rakam (5–20 hane).",
-        "apiVersion": "Biçim: v21.0",
+        "apiVersion": "Biçim: v25.0",
         "secret": "İlk kayıtta erişim anahtarı zorunlu.",
         "appSecret": "Uygulama anahtarı 16–128 harf ya da rakam olmalı.",
         "appSecretNoAccount": "Önce Meta hesabını kaydedin."

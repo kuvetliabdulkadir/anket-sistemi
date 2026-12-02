@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ImageUp, Trash2 } from 'lucide-react';
 import { settingsApi, type GeneralSettings } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
-import { Button, Field, Switch, logoYenile } from '@anket/ui';
+import { Button, Field, OzbagAmblem, Switch, logoYenile } from '@anket/ui';
 import { Note } from '../../components/formBits';
 import { SettingsCard } from '../SettingsCard';
 import { useSettingForm } from '../useSettingForm';
@@ -52,7 +52,7 @@ function CompanyCard() {
           <Field label={t('set.gen.logo')} hint={logoErr ? undefined : t('set.gen.logoHint')} error={logoErr ?? (f.errors.logo ? t('set.gen.logoSize') : undefined)}>
             <div className="setlogo">
               <div className="setlogo__preview" aria-label={t('set.gen.logoPreview')}>
-                {d.logo ? <img src={d.logo} alt={t('set.gen.logoAlt', { name: d.companyName })} /> : <span>{d.companyName}</span>}
+                {d.logo ? <img src={d.logo} alt={t('set.gen.logoAlt', { name: d.companyName })} /> : <OzbagAmblem label={d.companyName} />}
               </div>
               <div className="setlogo__acts">
                 <input ref={file} type="file" accept="image/png,image/svg+xml" hidden onChange={(e) => { pickLogo(e.target.files?.[0]); e.target.value = ''; }} />

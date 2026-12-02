@@ -38,10 +38,23 @@ const NOTIFS: Record<MockRole, Notification[]> = {
 };
 
 let role: MockRole = 'ik';
+let mockAuthOverride: { unauthenticated?: boolean; needsTotp?: boolean; mustChangePassword?: boolean } = {};
+
+function readMockSession(): { role: MockRole; unauthenticated?: boolean; needsTotp?: boolean; mustChangePassword?: boolean } {
+  try {
+    const raw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('anket_e2e_mock') : null;
+    if (raw) {
+      const p = JSON.parse(raw) as { role?: MockRole; unauthenticated?: boolean; needsTotp?: boolean; mustChangePassword?: boolean };
+      const r = p.role && ['admin', 'ik', 'birim', 'calisan'].includes(p.role) ? p.role : role;
+      return { role: r, unauthenticated: p.unauthenticated, needsTotp: p.needsTotp, mustChangePassword: p.mustChangePassword };
+    }
+  } catch { /* yoksay */ }
+  return { role, ...mockAuthOverride };
+}
 
 /** Diğer sahte işleyiciler için: şu anki tanıtım kişisi (anket sahipliği buna göre) */
 export function currentUser() {
-  return roleUser(role);
+  return roleUser(readMockSession().role);
 }
 
 /** Şu anki tanıtım kişisine bildirim ekler (ör. "Excel çıktınız hazır") */
@@ -60,27 +73,72 @@ export const panelHandlers = [
   }),
 
   http.get('/api/me', async () => {
-    await delay(250);
-    return HttpResponse.json(roleUser(role));
+    await delay(100);
+    const s = readMockSession();
+    if (s.unauthenticated) {
+      return HttpResponse.json({ code: 'UNAUTHENTICATED' }, { status: 401 });
+    }
+    return HttpResponse.json({
+      ...roleUser(s.role),
+      ...(s.needsTotp ? { needsTotp: true } : {}),
+      ...(s.mustChangePassword ? { mustChangePassword: true } : {}),
+    });
   }),
 
   http.post('/api/auth/logout', () => new HttpResponse(null, { status: 204 })),
+  http.post('/api/auth/login', async ({ request }) => {
+    const b = (await request.json().catch(() => ({}))) as { email?: string; password?: string };
+    await delay(100);
+    if (b.password === 'yanlis-parola') {
+      return HttpResponse.json({ code: 'INVALID_CREDENTIALS' }, { status: 401 });
+    }
+    mockAuthOverride = {};
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem('anket_e2e_mock', JSON.stringify({ role: 'admin' }));
+      }
+    } catch { /* yoksay */ }
+    return HttpResponse.json(roleUser('admin'));
+  }),
+  http.post('/api/auth/forgot-password', async () => {
+    await delay(100);
+    return new HttpResponse(null, { status: 204 });
+  }),
+  // Yalnız sahte API / E2E testleri için rol ve oturum durumu değiştirici
+  http.post('/api/__mock/role', async ({ request }) => {
+    const b = (await request.json()) as {
+      role?: MockRole;
+      unauthenticated?: boolean;
+      needsTotp?: boolean;
+      mustChangePassword?: boolean;
+    };
+    if (b.role && ['admin', 'ik', 'birim', 'calisan'].includes(b.role)) role = b.role;
+    mockAuthOverride = {
+      unauthenticated: Boolean(b.unauthenticated),
+      needsTotp: Boolean(b.needsTotp),
+      mustChangePassword: Boolean(b.mustChangePassword),
+    };
+    return HttpResponse.json({ role, ...mockAuthOverride });
+  }),
 ];
 
 // Bildirimler: backend'de HENÜZ YOK, ayrı grup ('meExtras').
 // 'me' canlıya alınınca bunlar sahte kalmalı; yoksa istek gerçek backend'e gidip 404 alır.
 export const panelExtraHandlers = [
   http.get('/api/notifications', async () => {
-    await delay(200);
-    return HttpResponse.json(NOTIFS[role]);
+    await delay(150);
+    const r = readMockSession().role;
+    return HttpResponse.json(NOTIFS[r]);
   }),
   http.post('/api/notifications/:id/read', ({ params }) => {
-    const n = NOTIFS[role].find((x) => x.id === params.id);
+    const r = readMockSession().role;
+    const n = NOTIFS[r].find((x) => x.id === params.id);
     if (n) n.read = true;
     return new HttpResponse(null, { status: 204 });
   }),
   http.post('/api/notifications/read-all', () => {
-    NOTIFS[role].forEach((n) => { n.read = true; });
+    const r = readMockSession().role;
+    NOTIFS[r].forEach((n) => { n.read = true; });
     return new HttpResponse(null, { status: 204 });
   }),
 ];

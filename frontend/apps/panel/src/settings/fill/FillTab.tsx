@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ShieldCheck, UserRound } from 'lucide-react';
 import { settingsApi, type FillScreenSettings } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
-import { Field } from '@anket/ui';
+import { Field, OzbagAmblem } from '@anket/ui';
 import { Note, RadioCard } from '../../components/formBits';
 import { SettingsCard } from '../SettingsCard';
 import { useSettingForm } from '../useSettingForm';
@@ -55,7 +55,7 @@ export function FillTab() {
           <div className="fillprev">
             {d.logoPosition !== 'hidden' && (
               <div className={'fillprev__logo is-' + d.logoPosition}>
-                {general?.logo ? <img src={general.logo} alt="" /> : <span>{general?.companyName}</span>}
+                {general?.logo ? <img src={general.logo} alt="" /> : <OzbagAmblem label={general?.companyName || undefined} />}
               </div>
             )}
             <p className="fillprev__welcome">{d.welcome}</p>

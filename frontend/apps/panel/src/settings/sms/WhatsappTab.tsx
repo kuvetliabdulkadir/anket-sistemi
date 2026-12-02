@@ -95,7 +95,7 @@ function AccountCard() {
               )}
             </Field>
             <Field label={t('set.wa.apiVersion')} htmlFor="wa-ver" hint={t('set.wa.apiVersionHint')} error={err('apiVersion')}>
-              <input id="wa-ver" className="ui-input table__num" value={d.apiVersion} placeholder="v21.0" autoComplete="off"
+              <input id="wa-ver" className="ui-input table__num" value={d.apiVersion} placeholder="v25.0" autoComplete="off"
                 onChange={(e) => f.set({ apiVersion: e.target.value.trim() })} />
             </Field>
           </div>

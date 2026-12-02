@@ -12,4 +12,3 @@ yüklenen logo temaya göre renk değiştiremez.
 | `ozbag-amblem-kahverengi.svg` | Yazısız amblem, açık tema |
 | `ozbag-amblem-beyaz.svg` | Yazısız amblem, yalnız koyu tema |
 
-Kaynak: `frontend/packages/ui/src/ozbag-logo.svg` ve `ozbag-emblem.svg` (tek renk `currentColor`; doğrudan yüklenirse siyah görünür).

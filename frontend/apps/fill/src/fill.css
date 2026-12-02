@@ -622,9 +622,16 @@ html[data-logo='hidden'] .fill-header .fill-logo { display: none; }
   inset: auto 0 0 0;
   padding: 6px 12px;
   font-size: 12px;
+  line-height: 16px;
   text-align: center;
   background: var(--warning-bg, #fff4d6);
   color: var(--warning-fg, #6b4e00);
   border-top: 1px solid var(--warning-border, #f0d48a);
   z-index: 50;
+}
+body:has(.demo-band) .fill-footer {
+  padding-bottom: 88px;
+}
+body:has(.demo-band) .fill-main.has-footer {
+  padding-bottom: 240px;
 }

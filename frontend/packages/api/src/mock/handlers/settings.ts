@@ -134,7 +134,7 @@ export const settingsHandlers = [
       Object.assign(whatsapp, {
         connected: true,
         phoneNumberId: b.phoneNumberId.trim(),
-        apiVersion: b.apiVersion?.trim() || 'v21.0',
+        apiVersion: b.apiVersion?.trim() || 'v25.0',
         wabaId: b.wabaId?.trim() ?? '',
         tokenSet: true,
         tokenLast4: b.token?.trim() ? b.token.trim().slice(-4) : whatsapp.tokenLast4,
@@ -247,7 +247,6 @@ export const settingsCoreHandlers = [
     if (!isAdmin()) return forbidden();
     const b = (await request.json()) as GeneralSettings;
     const f: Record<string, string> = {};
-    if (!b.companyName.trim()) f.companyName = 'required';
     if (!Number.isInteger(b.thresholdFloor) || b.thresholdFloor < 5 || b.thresholdFloor > 1000) f.thresholdFloor = 'range';
     if (b.logo && !/^data:image\/(png|svg\+xml);/.test(b.logo)) f.logo = 'type';
     if (Object.keys(f).length) return invalid(f);
@@ -256,8 +255,23 @@ export const settingsCoreHandlers = [
     log('Genel', diff(before, general));
     return HttpResponse.json(general);
   }),
-  // Girişsiz marka ucu: şirket adı (Ayarlar → Genel)
+  // Girişsiz marka ucu: şirket adı ve logo (Ayarlar → Genel)
   http.get('/api/branding', () => HttpResponse.json({ companyName: general.companyName })),
+  http.get('/api/branding/logo', () => {
+    if (!general.logo) return new HttpResponse(null, { status: 404 });
+    const m = /^data:(image\/(?:png|svg\+xml));base64,(.+)$/.exec(general.logo);
+    if (!m) return new HttpResponse(null, { status: 404 });
+    const bytes = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
+    return new HttpResponse(bytes, { status: 200, headers: { 'Content-Type': m[1] } });
+  }),
+  // Kişi rolleri (çoklu rol): sistem rolleri
+  http.get('/api/person-roles', () =>
+    HttpResponse.json([
+      { id: 'r-emp', code: 'employee', name: 'Çalışan', isSystem: true, sort: 1, status: 'active', personCount: 120 },
+      { id: 'r-cust', code: 'customer', name: 'Müşteri', isSystem: true, sort: 2, status: 'active', personCount: 45 },
+      { id: 'r-stk', code: 'stakeholder', name: 'Paydaş', isSystem: true, sort: 3, status: 'active', personCount: 12 },
+    ]),
+  ),
   http.get('/api/settings/retention', async () => {
     await delay(200);
     return isAdmin() ? HttpResponse.json(retention) : forbidden();

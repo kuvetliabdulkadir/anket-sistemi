@@ -41,7 +41,7 @@ export const whatsapp = {
   enabled: false,
   connected: false,
   phoneNumberId: '',
-  apiVersion: 'v21.0',
+  apiVersion: 'v25.0',
   wabaId: '',
   tokenSet: false,
   tokenLast4: null as string | null,
