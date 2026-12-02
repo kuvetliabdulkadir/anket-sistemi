@@ -1,0 +1,112 @@
+import { expect, test } from '@playwright/test';
+import { PANEL_URL, assertHealthyScreen, setMockSession, watchErrors } from './helpers';
+
+test.describe('07 · Sistem Ayarları (12 Sekme) — Etkileşimli Kayıt ve Doğrulama E2E', () => {
+  test.beforeEach(async ({ page }) => {
+    await setMockSession(page, { role: 'admin' });
+  });
+
+  test('Genel ayarlar: kurum adı, destek iletişimi ve gizlilik eşiği güncellenip kaydedilir', async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    await page.goto(`${PANEL_URL}/ayarlar/genel`);
+    await assertHealthyScreen(page, 'ayarlar-genel');
+
+    // Kurum adını değiştir ve karttaki Kaydet butonuna bas
+    const nameInput = page.locator('#sg-name');
+    await expect(nameInput).toBeVisible();
+    await nameInput.fill('Özbağ Holding A.Ş.');
+    const saveCompany = nameInput
+      .locator('xpath=ancestor::section[1]')
+      .getByRole('button', { name: /Kaydet/i });
+    await expect(saveCompany).toBeEnabled();
+    await saveCompany.click();
+    await page.waitForTimeout(300);
+
+    // Gizlilik eşiği alt sınırı (min 5) güncelle
+    const thInput = page.locator('#sg-th');
+    await expect(thInput).toBeVisible();
+    await thInput.fill('7');
+    const saveTh = thInput
+      .locator('xpath=ancestor::section[1]')
+      .getByRole('button', { name: /Kaydet/i });
+    await expect(saveTh).toBeEnabled();
+    await saveTh.click();
+    await page.waitForTimeout(300);
+
+    // Destek iletişim bilgisi güncelle
+    const supInput = page.locator('#sg-sup');
+    await expect(supInput).toBeVisible();
+    await supInput.fill('destek@ozbag.com');
+    const saveSup = supInput
+      .locator('xpath=ancestor::section[1]')
+      .getByRole('button', { name: /Kaydet/i });
+    await expect(saveSup).toBeEnabled();
+    await saveSup.click();
+    await page.waitForTimeout(300);
+
+    errs.assertClean('ayarlar genel kayıt');
+  });
+
+  test('SMS, WhatsApp (v25.0 + webhook) ve E-posta sekmeleri alanları doğrular', async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+
+    // SMS
+    await page.goto(`${PANEL_URL}/ayarlar/sms`);
+    await assertHealthyScreen(page, 'ayarlar-sms');
+    await expect(page.locator('main')).toContainText(/SMS/i);
+
+    // WhatsApp: v25.0 placeholder ve webhook bölümü
+    await page.goto(`${PANEL_URL}/ayarlar/whatsapp`);
+    await assertHealthyScreen(page, 'ayarlar-whatsapp');
+    const verInput = page.locator('#wa-ver');
+    if ((await verInput.count()) > 0) {
+      await expect(verInput).toHaveAttribute('placeholder', 'v25.0');
+    }
+    await expect(page.locator('main')).toContainText(/WhatsApp|webhook/i);
+
+    // E-posta
+    await page.goto(`${PANEL_URL}/ayarlar/e-posta`);
+    await assertHealthyScreen(page, 'ayarlar-eposta');
+    await expect(page.locator('main')).toContainText(/SMTP|E-posta/i);
+
+    errs.assertClean('ayarlar sms whatsapp eposta');
+  });
+
+  test('Mesaj şablonları, Doldurma, Saklama ve Katalog sekmeleri (Roller/Etiketler/Kategoriler)', async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+
+    // Mesaj şablonları: bir şablon çekmecesini aç
+    await page.goto(`${PANEL_URL}/ayarlar/mesaj-sablonlari`);
+    await assertHealthyScreen(page, 'ayarlar-mesaj-sablonlari');
+    const editTpl = page.locator('main button.link-btn, main table tbody button').first();
+    if ((await editTpl.count()) > 0) {
+      await editTpl.click();
+      await page.waitForTimeout(200);
+      if ((await page.getByRole('dialog').count()) > 0) {
+        await page.keyboard.press('Escape');
+      }
+    }
+
+    // Doldurma, Saklama, Kişi rolleri, Rapor etiketleri, Kategoriler, Kaynaklar
+    for (const slug of [
+      'doldurma',
+      'saklama',
+      'kisi-rolleri',
+      'rapor-etiketleri',
+      'kategoriler',
+      'kisi-kaynagi',
+      'olay-kaynagi',
+    ]) {
+      await page.goto(`${PANEL_URL}/ayarlar/${slug}`);
+      await assertHealthyScreen(page, `ayarlar-${slug}`);
+    }
+
+    errs.assertClean('ayarlar diğer sekmeler');
+  });
+});

@@ -1,0 +1,136 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master, projeler]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-check:
+    name: Backend (typecheck · lint · unit · build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend-nest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: backend-nest/package-lock.json
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      - name: Tip kontrolü
+        run: npm run typecheck
+
+      - name: Lint (oxlint)
+        run: npm run lint
+
+      - name: Birim testleri (sözleşme / i18n / hata kodları dahil)
+        run: npm test
+
+      - name: Derleme
+        run: npm run build
+
+  backend-e2e:
+    name: Backend E2E (PostgreSQL 16)
+    runs-on: ubuntu-latest
+    needs: backend-check
+    defaults:
+      run:
+        working-directory: backend-nest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_postgres_password
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: backend-nest/package-lock.json
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      - name: CI test ortam dosyalarını oluştur
+        run: |
+          KEY=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")
+          cat > .env <<EOF
+          PORT=3000
+          DATABASE_URL=postgres://postgres:ci_postgres_password@127.0.0.1:5432/anket_test
+          APP_ENCRYPTION_KEY=${KEY}
+          PANEL_URL=http://localhost:5173
+          FILL_URL=http://localhost:5174
+          CORS_ORIGINS=http://localhost:5173,http://localhost:5174
+          SCHEDULER_ENABLED=false
+          EOF
+          cat > .env.test <<EOF
+          DATABASE_URL=postgres://postgres:ci_postgres_password@127.0.0.1:5432/anket_test
+          EOF
+
+      - name: Test veritabanını sıfırdan kur (tüm göçler + izinler)
+        run: npm run db:test:prepare
+
+      - name: Uçtan uca testleri çalıştır
+        run: npm run test:e2e
+
+  frontend-check:
+    name: Frontend (typecheck · canlı build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      - name: Tip kontrolü (tüm workspace paketleri)
+        run: npm run typecheck
+
+      - name: Canlı derleme doğrulaması (panel + fill)
+        env:
+          VITE_API_MODE: live
+          VITE_FILL_URL: https://anket.ci.example/f
+          VITE_PANEL_ORIGIN: https://anket.ci.example
+        run: npm run build
+
+      - name: Canlı çıktıda MSW sahte işçisi olmadığını doğrula
+        run: |
+          test ! -f apps/panel/dist/mockServiceWorker.js
+          test ! -f apps/fill/dist/mockServiceWorker.js
+
+      - name: Playwright Chromium kur
+        run: npx playwright install --with-deps chromium
+
+      - name: Frontend Playwright E2E testleri (Panel + Doldurma)
+        run: npm run test:e2e
+

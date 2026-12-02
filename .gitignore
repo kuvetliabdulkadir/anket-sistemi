@@ -35,3 +35,8 @@ deliverables/
 # test kapsam çıktısı (vitest --coverage)
 backend-nest/.cov/
 backend-nest/coverage/
+
+# frontend ara çıktıları (frontend/.gitignore buraya taşındı)
+.vite/
+playwright-report/
+test-results/

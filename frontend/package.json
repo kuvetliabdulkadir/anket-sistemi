@@ -13,12 +13,18 @@
     "dev:panel": "npm run dev --workspace @anket/panel",
     "dev:fill": "npm run dev --workspace @anket/fill",
     "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:ui": "playwright test --ui"
   },
   "msw": {
     "workerDirectory": [
       "apps\\fill\\public",
       "apps\\panel\\public"
     ]
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
   }
 }

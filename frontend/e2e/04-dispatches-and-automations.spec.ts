@@ -1,0 +1,174 @@
+import { expect, test } from '@playwright/test';
+import { PANEL_URL, assertHealthyScreen, setMockSession, watchErrors } from './helpers';
+
+test.describe('04 · Gönderim Sihirbazı, Tekrarlayan ve Otomatik Kurallar — Derin E2E', () => {
+  test.beforeEach(async ({ page }) => {
+    await setMockSession(page, { role: 'admin' });
+  });
+
+  test('Gönderim sihirbazı (5 adım): doğrulama → anket → hedef kitle → kanal → zamanlama → özet → başlatma', async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    const errs = watchErrors(page);
+    // Yayındaki örnek anketler İK kullanıcısına ait olduğu için İK rolüyle tam 5 adımlı sihirbaz testi
+    await setMockSession(page, { role: 'ik' });
+
+    await page.goto(`${PANEL_URL}/gonderimler/yeni`);
+    await assertHealthyScreen(page, 'sihirbaz-adim1');
+
+    await test.step('Adım 1 (Anket): boşken Devam basılırsa hata çıkar, sonra yayındaki anket seçilir', async () => {
+      await page.getByRole('button', { name: /Devam/i }).click();
+      await expect(page.locator('.ui-field__error, .form-error').first()).toBeVisible();
+
+      // Custom searchable Select: #wz-survey düğmesine tıkla ve ilk yayındaki (taslak olmayan) anketi seç
+      const selectTrigger = page.locator('#wz-survey');
+      await selectTrigger.click();
+      const options = page.locator('[role="option"]');
+      const optCount = await options.count();
+      expect(optCount).toBeGreaterThan(0);
+
+      let picked = false;
+      for (let i = 0; i < optCount; i++) {
+        const text = (await options.nth(i).innerText()).trim();
+        if (text && !/Seç|Taslak/i.test(text)) {
+          await options.nth(i).click();
+          picked = true;
+          break;
+        }
+      }
+      expect(picked, 'Yayında anket seçilemedi').toBe(true);
+
+      // Gönderim adı dolu gelir; özelleştir
+      const nameInput = page.locator('#wz-name');
+      await expect(nameInput).toBeEnabled();
+      await nameInput.fill('E2E Tam Akış Gönderimi');
+      await page.getByRole('button', { name: /Devam/i }).click();
+    });
+
+    await test.step('Adım 2 (Hedef kitle): kitle sekmelerini gez ve "Herkes" seç', async () => {
+      await expect(page.locator('#wz-h2')).toBeVisible();
+      // Sekmeler arasında gez: Gruplar -> Herkes
+      await page.locator('#wz-tab-groups').click();
+      await page.locator('#wz-tab-everyone').click();
+      await page.locator('.wz-everyone input[type="checkbox"]').check();
+
+      // Özet panelinde kişi sayısının hesaplanmasını bekle
+      await page.waitForTimeout(500);
+      await page.getByRole('button', { name: /Devam/i }).click();
+    });
+
+    await test.step('Adım 3 (Kanal & Mesaj): kanal seçenekleri görünür ve sonraki adıma geçilir', async () => {
+      await expect(page.locator('#wz-h3, .wz-main h2').first()).toBeVisible();
+      await page.getByRole('button', { name: /Devam/i }).click();
+    });
+
+    await test.step('Adım 4 (Zamanlama & Gizlilik): varsayılan tarih/gizlilik ile özete geç', async () => {
+      await expect(page.locator('#wz-h4, .wz-main h2').first()).toBeVisible();
+      await page.getByRole('button', { name: /Devam/i }).click();
+    });
+
+    await test.step('Adım 5 (Özet ve Onay): anonim onay kutusu → Başlat → Onay penceresi → Gönderim detayı', async () => {
+      await expect(page.locator('#wz-h5')).toBeVisible();
+      await expect(page.locator('.wz-rcards')).toContainText('E2E Tam Akış Gönderimi');
+
+      // Anonim gönderimde onay kutusu zorunludur
+      const ack = page.locator('.wz-ack input[type="checkbox"]');
+      if ((await ack.count()) > 0) {
+        await ack.check();
+      }
+
+      // Taslak olarak kaydetmeyi de test et
+      const draftBtn = page.getByRole('button', { name: /Taslak/i });
+      if ((await draftBtn.count()) > 0 && (await draftBtn.isEnabled())) {
+        await draftBtn.click();
+        await page.waitForTimeout(300);
+      }
+
+      // Gönderimi başlat
+      const startBtn = page.locator('.wz-foot').getByRole('button', { name: /Başlat|Planla/i });
+      await expect(startBtn).toBeEnabled({ timeout: 10_000 });
+      await startBtn.click();
+
+      // Onay modalı açılır
+      const modal = page.getByRole('dialog');
+      await expect(modal).toBeVisible();
+      await modal.getByRole('button', { name: /Başlat|Planla/i }).click();
+
+      // Gönderim detay sayfasına yönlendirilmeli
+      await page.waitForURL(/\/gonderimler\/(?!yeni)[^/]+/, { timeout: 15_000 });
+      await assertHealthyScreen(page, 'yeni-gonderim-detay');
+    });
+
+    errs.assertClean('gönderim sihirbazı 5 adım');
+  });
+
+  test('Gönderimler listesi filtreleme ve gönderim detayındaki tüm kart/sekmeler çalışır', async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    await page.goto(`${PANEL_URL}/gonderimler`);
+    await assertHealthyScreen(page, 'gonderimler-liste');
+
+    // Arama / durum filtresi
+    const search = page.locator('input[type="search"], input[placeholder*="Ara"]').first();
+    if ((await search.count()) > 0) {
+      await search.fill('Bağlılık');
+      await page.waitForTimeout(300);
+      await search.fill('');
+      await page.waitForTimeout(200);
+    }
+
+    // İlk gönderim detayına gir
+    const firstWave = page
+      .locator('main a[href^="/gonderimler/"]')
+      .filter({ hasNotText: /Yeni|Tekrarlayan|Otomatik/i })
+      .first();
+    await expect(firstWave).toBeVisible();
+    await firstWave.click();
+    await assertHealthyScreen(page, 'gonderim-detay');
+
+    // Detaydaki sekmeler (Kişiler, Başarısızlar, Hatırlatmalar vb.)
+    const tabs = page.locator('main [role="tab"]');
+    const count = await tabs.count();
+    for (let i = 0; i < count; i++) {
+      await tabs.nth(i).click();
+      await page.waitForTimeout(200);
+    }
+
+    errs.assertClean('gönderim detay ve sekmeler');
+  });
+
+  test('Tekrarlayan gönderimler ve Otomatik gönderim kuralları (liste + detay + yeni kural)', async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+
+    // Tekrarlayan gönderimler
+    await page.goto(`${PANEL_URL}/gonderimler/tekrarlayan`);
+    await assertHealthyScreen(page, 'tekrarlayan-liste');
+    const firstRec = page.locator('main table tbody button.link-btn, main a[href^="/gonderimler/tekrarlayan/"]').first();
+    if ((await firstRec.count()) > 0) {
+      await firstRec.click();
+      await page.waitForTimeout(300);
+    }
+
+    // Otomatik gönderimler
+    await page.goto(`${PANEL_URL}/gonderimler/otomatik`);
+    await assertHealthyScreen(page, 'otomatik-liste');
+    const firstRule = page
+      .locator('main a[href^="/gonderimler/otomatik/"]')
+      .filter({ hasNotText: /Yeni/i })
+      .first();
+    if ((await firstRule.count()) > 0) {
+      await firstRule.click();
+      await assertHealthyScreen(page, 'otomatik-detay');
+    }
+
+    // Yeni otomatik kural sihirbazı
+    await page.goto(`${PANEL_URL}/gonderimler/otomatik/yeni`);
+    await assertHealthyScreen(page, 'otomatik-yeni');
+
+    errs.assertClean('tekrarlayan ve otomatik kurallar');
+  });
+});

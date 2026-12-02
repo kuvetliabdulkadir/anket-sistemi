@@ -21,8 +21,14 @@ import { ToastProvider } from './toast';
  * /api/me kendiliğinden yenilenince gelir. ['me'] sorgusunun kendi 401'i hariç tutulur:
  * onu geçersiz kılmak sonsuz döngü olur, App zaten o durumda giriş ekranını çizer.
  */
-const oturumDustu = (hata: unknown) => hata instanceof ApiError && hata.status === 401;
-const meyiYenile = () => void queryClient.invalidateQueries({ queryKey: ['me'] });
+const oturumDustu = (hata: unknown) =>
+  hata instanceof ApiError && hata.status === 401 && hata.code !== 'INVALID_CREDENTIALS';
+const meyiYenile = () => {
+  // Yalnız oturum açıkken 401 geldiyse yenile; giriş ekranında yenilemek formu sıfırlar.
+  if (queryClient.getQueryData(['me'])) {
+    void queryClient.invalidateQueries({ queryKey: ['me'] });
+  }
+};
 
 // Sunucu verisi önbelleği: sekmeye dönünce veriler yenilenir
 const queryClient = new QueryClient({
