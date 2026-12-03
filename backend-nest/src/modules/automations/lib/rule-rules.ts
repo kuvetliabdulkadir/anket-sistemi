@@ -1,5 +1,6 @@
 // Otomatik gönderim kurallarının saf kısmı (Faz 3 / 3.11): katalog, varsayılanlar, doğrulama,
 // gönderim zamanı, çakışma. Sözleşme: frontend/packages/api/src/automations.ts. Birim testli.
+import { epostaMetniHatasi } from '../../messaging/lib/email-override.js';
 
 /** Olay kataloğu. Şimdilik yalnız Excel ile içe aktarılan olaylar; kişinin tarih alanına dayalı
  *  olaylar (işe başladı, yıl dönümü) Kişiler'de işe giriş tarihi alanı olmadığı için yok. */
@@ -53,6 +54,9 @@ export const KITLELER = [
 
 export const SINIRLAR = { delayDaysMax: 365 } as const;
 
+export type KuralKanali = 'sms' | 'whatsapp' | 'email';
+const KANALLAR: readonly string[] = ['sms', 'whatsapp', 'email'];
+
 export interface RuleConfig {
   name: string;
   surveyId: string | null;
@@ -75,7 +79,16 @@ export interface RuleConfig {
   linkDays: number;
   reminder: { enabled: boolean; afterDays: number };
   smsText: string;
-  whatsapp: boolean;
+  /** Kanallar; sıra = gönderim sırası (planlı gönderimle aynı). */
+  channels: KuralKanali[];
+  sendMode: 'sequential' | 'all';
+  /** UI şablon seçimi; yalnız saklanır ('' olabilir) */
+  smsTemplateId: string;
+  waTemplateId: string | null;
+  emailTemplateId: string | null;
+  /** Bu kuralda şablon yerine kullanılacak e-posta metni (yalnız e-posta kanalıyla; ikisi birlikte) */
+  emailSubject: string | null;
+  emailBody: string | null;
   followUp: { enabled: boolean; npsMax: number; scaleMax: number };
   /**
    * Olayın kişideki kaçıncı tekrarı (K17): null = hepsi. min/max dahil (max null = üst sınır yok).
@@ -109,9 +122,31 @@ export function varsayilanKural(): RuleConfig {
     reminder: { enabled: true, afterDays: 2 },
     smsText:
       'Merhaba {ad}, alışverişiniz için kısa anketimize katılır mısınız? {link}',
-    whatsapp: false,
+    channels: ['sms'],
+    sendMode: 'sequential',
+    smsTemplateId: '',
+    waTemplateId: null,
+    emailTemplateId: null,
+    emailSubject: null,
+    emailBody: null,
     followUp: { enabled: true, npsMax: 6, scaleMax: 2 },
     occurrence: null,
+  };
+}
+
+/** Kayıtlı ya da gelen config'i güncel biçime getirir: eski kayıtta yeni alanlar yok, `whatsapp` atılır. */
+export function kuralNormalle(ham: RuleConfig): RuleConfig {
+  const c = { ...ham } as RuleConfig & { whatsapp?: unknown };
+  delete c.whatsapp;
+  return {
+    ...c,
+    channels: c.channels === undefined ? ['sms'] : c.channels,
+    sendMode: c.sendMode ?? 'sequential',
+    smsTemplateId: c.smsTemplateId ?? '',
+    waTemplateId: c.waTemplateId ?? null,
+    emailTemplateId: c.emailTemplateId ?? null,
+    emailSubject: c.emailSubject ?? null,
+    emailBody: c.emailBody ?? null,
   };
 }
 
@@ -123,11 +158,13 @@ const tamSayi = (v: unknown, en: number, cok: number) =>
  * Biçim ve aralık denetimi; ilk hatalı alan → kod. Etkinleştirmede ayrıca anket yayında olmalı ve
  * metinde {link} bulunmalı (bunlar serviste/burada `etkin` ile). Sahte API'deki sıra: ad → anket → metin.
  * `ozelKodlar`: kurumun özel olay türü kodları (işlem türü yoktur, category verilirse hata).
+ * `waSablonVar`: kurumda onaylı WhatsApp şablonu var mı (serviste sorgulanır; WhatsApp seçiliyse bakılır).
  */
 export function kuralHatasi(
   c: RuleConfig,
   etkin: boolean,
   ozelKodlar: readonly string[] = [],
+  waSablonVar = true,
 ): Record<string, string> | null {
   if (!c.name?.trim() || c.name.trim().length > 80) return { name: 'required' };
   const hazir = OLAYLAR.find((o) => o.type === c.eventType);
@@ -179,7 +216,25 @@ export function kuralHatasi(
       typeof o.sameCategory === 'boolean';
     if (!ok) return { occurrence: 'range' };
   }
-  if (etkin && !c.smsText?.includes('{link}')) return { smsText: 'link' };
+  if (
+    !Array.isArray(c.channels) ||
+    !c.channels.length ||
+    c.channels.some((k) => !KANALLAR.includes(k)) ||
+    new Set(c.channels).size !== c.channels.length
+  )
+    return { channels: 'channelRequired' };
+  if (c.sendMode !== 'sequential' && c.sendMode !== 'all')
+    return { sendMode: 'invalid' };
+  if (c.channels.includes('whatsapp') && !waSablonVar)
+    return { waTemplateId: 'waNoTemplate' };
+  // E-posta metni yalnız e-posta kanalı seçiliyse denetlenir (aksi halde yok sayılır; planlı gönderimle aynı kural)
+  if (c.channels.includes('email')) {
+    const epHata = epostaMetniHatasi(c.emailSubject, c.emailBody);
+    if (epHata) return epHata;
+  }
+  // Metin yalnız SMS kanalında zorunlu
+  if (etkin && c.channels.includes('sms') && !c.smsText?.includes('{link}'))
+    return { smsText: 'link' };
   return null;
 }
 

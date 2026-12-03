@@ -17,6 +17,10 @@ import {
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
 import { siraSec } from '../../messaging/lib/channel-choice.js';
+import {
+  epostaMetni,
+  epostaMetniHatasi,
+} from '../../messaging/lib/email-override.js';
 import { davetPostasi } from '../../messaging/lib/invite-mail.js';
 import { MailSendError } from '../../mail/mail.types.js';
 import { MailService } from '../../mail/services/mail.service.js';
@@ -81,6 +85,8 @@ export interface HazirGonderim {
   /** kanal başına davet şablonu (6. adım); kanal seçilmediyse null */
   waSablon: string | null;
   epostaSablon: string | null;
+  /** bu gönderimde şablon yerine kullanılacak e-posta metni (yalnız e-posta kanalıyla) */
+  epostaMetni: { subject: string; body: string } | null;
 }
 
 const istanbul = (d: Date, o: Intl.DateTimeFormatOptions) =>
@@ -201,12 +207,15 @@ export class WizardService {
         id: t.id,
         name: t.name,
         isDefault: t.is_default,
+        subject: t.subject,
+        body: t.body,
       })),
       emailTemplates: epSablonlar.map((t) => ({
         id: t.id,
         name: t.name,
         subject: t.subject,
         isDefault: t.is_default,
+        body: t.body,
       })),
       // Geliştirmede sahte sürücü de "bağlı" sayılır (yoksa sihirbaz SMS kanalını kapatır).
       features: {
@@ -295,6 +304,11 @@ export class WizardService {
       ))
     )
       throw hatalar.validation({ emailTemplateId: 'template' });
+    // E-posta metni gönderim bazında: yalnız e-posta kanalıyla, konu + gövde birlikte
+    const epostaMetniHata = em
+      ? epostaMetniHatasi(b.emailSubject, b.emailBody)
+      : null;
+    if (epostaMetniHata) throw hatalar.validation(epostaMetniHata);
     araDenetim?.();
     const hatirlatma = b.privacy === 'named' ? (b.reminder ?? null) : null;
     const hHata = hatirlatmaDenetle(hatirlatma);
@@ -342,6 +356,7 @@ export class WizardService {
       sms,
       waSablon,
       epostaSablon,
+      epostaMetni: em ? epostaMetni(b.emailSubject, b.emailBody) : null,
     };
   }
 
@@ -382,6 +397,8 @@ export class WizardService {
       wizardState: v.recurrence ? null : (b.wizardState ?? null),
       waTemplateId: h.waSablon,
       emailTemplateId: h.epostaSablon,
+      emailSubject: h.epostaMetni?.subject ?? null,
+      emailBody: h.epostaMetni?.body ?? null,
     });
   }
 
@@ -680,8 +697,14 @@ export class WizardService {
     if (!user.email) throw hatalar.validation({ email: 'missing' });
     if (!(await this.posta.hazirMi(user.tenantId)))
       throw hatalar.validation({ channels: 'email_disabled' });
-    let sablon: { subject: string; body: string } | null = null;
-    if (b.emailTemplateId) {
+    const metinHata = epostaMetniHatasi(b.emailSubject, b.emailBody);
+    if (metinHata) throw hatalar.validation(metinHata);
+    // Gönderim bazında düzenlenen metin varsa şablonun yerine geçer
+    let sablon: { subject: string; body: string } | null = epostaMetni(
+      b.emailSubject,
+      b.emailBody,
+    );
+    if (!sablon && b.emailTemplateId) {
       if (
         !(await this.repo.channelTemplateOk(
           user.tenantId,

@@ -64,6 +64,8 @@ export const messageTemplates: (MessageTemplateFull & { ownerId: string })[] = [
   { id: 'mt-2', name: 'Kısa davet', kind: 'invite', channel: 'sms', text: '{anket_adi}: {link}', corporate: true, isDefault: false, updatedAt: ago(24 * 12), updatedBy: 'Ayşe Kaya', ownerId: 'u-ik' },
   { id: 'mt-3', name: 'Standart hatırlatma', kind: 'reminder', channel: 'sms', text: 'Hatırlatma: {anket_adi} anketi {son_tarih} tarihinde kapanıyor. {link}', corporate: true, isDefault: true, updatedAt: ago(24 * 30), updatedBy: 'Abdulkadir K.', ownerId: 'u-admin' },
   { id: 'mt-4', name: 'Devralma kodu', kind: 'takeover', channel: 'sms', text: 'Anketinize başka cihazdan devam etmek için kodunuz: {kod}. Kodu kimseyle paylaşmayın.', corporate: true, isDefault: true, updatedAt: ago(24 * 60), updatedBy: 'Abdulkadir K.', ownerId: 'u-admin' },
+  { id: 'mt-5', name: 'E-posta daveti', kind: 'invite', channel: 'email', subject: '{anket_adi} anketine katılın', text: 'Merhaba {ad},\n\n{anket_adi} anketimize görüşlerinizle katkı vermenizi rica ederiz. Anket {son_tarih} tarihine kadar açıktır.\n\nAnkete ulaşmak için: {link}\n\nTeşekkürler.', corporate: true, isDefault: true, updatedAt: ago(24 * 20), updatedBy: 'Abdulkadir K.', ownerId: 'u-admin' },
+  { id: 'mt-6', name: 'WhatsApp daveti', kind: 'invite', channel: 'whatsapp', text: 'Merhaba {{1}}, {{2}} anketimize katılmanızı rica ederiz. Anket {{4}} tarihine kadar açık: {{3}}', waTemplateName: 'anket_daveti', waLang: 'tr', waApproval: 'approved', corporate: true, isDefault: true, updatedAt: ago(24 * 15), updatedBy: 'Abdulkadir K.', ownerId: 'u-admin' },
 ];
 
 const TAGS = ['Bağlılık', 'Yönetici', 'Çalışma ortamı', 'Yan haklar', 'İletişim', 'Eğitim', 'İş güvenliği'];

@@ -30,7 +30,7 @@ const channelTemplatesFor = (me: string, kanal: 'whatsapp' | 'email'): WizardMet
     .filter((t) => t.channel === kanal && t.kind === 'invite' && (t.corporate || t.ownerId === me))
     .filter((t) => kanal !== 'whatsapp' || t.waApproval === 'approved')
     .sort((a, b) => Number(b.isDefault) - Number(a.isDefault))
-    .map((t) => ({ id: t.id, name: t.name, isDefault: t.isDefault, subject: t.subject ?? null }));
+    .map((t) => ({ id: t.id, name: t.name, isDefault: t.isDefault, subject: t.subject ?? null, body: t.text }));
 
 const bad = (code: string, status = 422, fields?: Record<string, string>) => HttpResponse.json({ code, fields }, { status });
 const canNamed = () => currentUser().isAdmin || currentUser().permissions.includes('dispatch.named');

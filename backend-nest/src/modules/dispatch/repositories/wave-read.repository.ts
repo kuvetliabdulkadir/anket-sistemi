@@ -14,7 +14,7 @@ const ID = /^\d{1,18}$/;
 const DALGA_SELECT = sql`
   SELECT w.id::text AS id, w.name, w.survey_id::text AS survey_id, s.title AS survey_title,
          w.state::text AS state, w.privacy_mode::text AS privacy_mode, w.min_group, w.recipient_ct,
-         w.opens_at, w.closes_at, w.stopped_at, w.updated_at, w.sms_text, w.channel_order, w.send_mode,
+         w.opens_at, w.closes_at, w.stopped_at, w.updated_at, w.sms_text, w.email_subject, w.email_body, w.channel_order, w.send_mode,
          w.recurrence_id::text AS recurrence_id, w.period_no,
          w.reminder_every_days, w.reminder_max,
          coalesce(i.queued, 0)::int AS queued, coalesce(i.sent, 0)::int AS sent,

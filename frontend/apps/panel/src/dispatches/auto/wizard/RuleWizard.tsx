@@ -9,13 +9,14 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ApiError, automationsApi, type RuleConfig } from '@anket/api';
+import { ApiError, automationsApi, type Me, type RuleConfig, type WizardMeta } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, ErrorState, Skeleton } from '@anket/ui';
 import { Note } from '../../../components/formBits';
 import { useToast } from '../../../toast';
 import { useScope, useWizardMeta } from '../../queries';
 import { Stepper } from '../../wizard/Stepper';
+import { channelErrors } from '../../wizard/state';
 import { aqk, useAutoMeta, useRule } from '../queries';
 import { StepMessage, StepRuleSummary } from './StepsMessage';
 import { StepTiming, StepRules } from './StepsTiming';
@@ -27,8 +28,22 @@ import '../auto.css';
 
 const STEPS = ['survey', 'trigger', 'timing', 'rules', 'message', 'summary'] as const;
 
-/** Adım hataları (çeviri anahtarı: auto.err.* ; SMS için wizard.err.*) */
-function stepErrors(i: number, c: RuleConfig): Record<string, string> {
+/** Eski kayıtlarda yeni kanal alanları olmayabilir: varsayılanla doldurulur */
+function withChannelDefaults(c: RuleConfig): RuleConfig {
+  return {
+    ...c,
+    channels: c.channels?.length ? c.channels : ['sms'],
+    sendMode: c.sendMode ?? 'sequential',
+    smsTemplateId: c.smsTemplateId ?? '',
+    waTemplateId: c.waTemplateId ?? null,
+    emailTemplateId: c.emailTemplateId ?? null,
+    emailSubject: c.emailSubject ?? null,
+    emailBody: c.emailBody ?? null,
+  };
+}
+
+/** Adım hataları (çeviri anahtarı: auto.err.* ; kanal/SMS için wizard.err.*) */
+function stepErrors(i: number, c: RuleConfig, wm: WizardMeta): Record<string, string> {
   const e: Record<string, string> = {};
   if (i === 0) {
     if (!c.surveyId) e.surveyId = 'surveyRequired';
@@ -40,14 +55,11 @@ function stepErrors(i: number, c: RuleConfig): Record<string, string> {
     if (c.linkDays < 1) e.linkDays = 'min1';
     if (c.reminder.enabled && c.reminder.afterDays < 1) e.reminder = 'min1';
   }
-  if (i === 4) {
-    if (!c.smsText.trim()) e.smsText = 'smsRequired';
-    else if (!c.smsText.includes('{link}')) e.smsText = 'smsNoLink';
-  }
+  if (i === 4) Object.assign(e, channelErrors(c, wm));
   return e;
 }
 
-export function RuleWizard() {
+export function RuleWizard({ me }: { me: Me }) {
   const { t } = useTranslation('panel');
   const { id } = useParams();
   const navigate = useNavigate();
@@ -65,8 +77,8 @@ export function RuleWizard() {
   // Başlangıç: düzenlemede kuralın ayarları, yenide sunucunun varsayılanları
   useEffect(() => {
     if (c) return;
-    if (id && rule.data) setC(structuredClone(rule.data.config));
-    if (!id && meta.data) setC(structuredClone(meta.data.defaults));
+    if (id && rule.data) setC(withChannelDefaults(structuredClone(rule.data.config)));
+    if (!id && meta.data) setC(withChannelDefaults(structuredClone(meta.data.defaults)));
   }, [rule.data, meta.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = useMutation({
@@ -89,7 +101,7 @@ export function RuleWizard() {
   }
   if (!c || !meta.data || !wmeta.data) return <div className="list-skeleton"><Skeleton height={40} /><Skeleton height={360} /></div>;
 
-  const errors = stepErrors(step, c);
+  const errors = stepErrors(step, c, wmeta.data);
   const shown = show ? errors : {};
   const patch = (p: Partial<RuleConfig>) => setC({ ...c, ...p });
   const survey = wmeta.data.surveys.find((s) => s.id === c.surveyId);
@@ -105,7 +117,7 @@ export function RuleWizard() {
     setReached((r) => Math.max(r, step + 1));
   };
   // Etkinleştirmeden önce tüm adımlar geçerli olmalı
-  const allValid = STEPS.every((_, i) => Object.keys(stepErrors(i, c)).length === 0);
+  const allValid = STEPS.every((_, i) => Object.keys(stepErrors(i, c, wmeta.data!)).length === 0);
   const apiErr = save.error instanceof ApiError ? save.error : null;
   // Etkin/duraklatılmış kural düzenlenirken durumu değişmez: yalnız "Kaydet"
   const live = !!id && rule.data?.status !== 'draft';
@@ -115,7 +127,7 @@ export function RuleWizard() {
     <StepTrigger key="t" c={c} errors={shown} onChange={patch} meta={meta.data} scope={scope.data} />,
     <StepTiming key="ti" c={c} errors={shown} onChange={patch} meta={meta.data} />,
     <StepRules key="r" c={c} errors={shown} onChange={patch} meta={meta.data} />,
-    <StepMessage key="m" c={c} errors={shown} onChange={patch} surveyTitle={survey?.title ?? ''} />,
+    <StepMessage key="m" c={c} errors={shown} onChange={patch} surveyTitle={survey?.title ?? ''} meta={wmeta.data} me={me} />,
     <StepRuleSummary key="su" c={c} meta={meta.data} surveyTitle={survey?.title} />,
   ][step];
 

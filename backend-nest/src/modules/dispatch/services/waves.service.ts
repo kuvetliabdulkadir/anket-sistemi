@@ -112,6 +112,8 @@ export class WavesService {
       ...ozet(d),
       threshold: d.min_group,
       smsText: d.sms_text,
+      emailSubject: d.email_subject,
+      emailBody: d.email_body,
       reminder: hatirlatmaKurali(d),
       delivery: {
         queued: d.queued,

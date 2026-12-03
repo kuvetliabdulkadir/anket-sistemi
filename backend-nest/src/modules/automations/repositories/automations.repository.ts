@@ -6,7 +6,7 @@ import { sql, type Kysely, type RawBuilder } from 'kysely';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import type { DB } from '../../../db/types.generated.js';
-import type { RuleConfig } from '../lib/rule-rules.js';
+import { kuralNormalle, type RuleConfig } from '../lib/rule-rules.js';
 
 export interface KuralSatiri {
   id: string;
@@ -80,7 +80,9 @@ export class AutomationsRepository {
       ${KURAL_SELECT}
        WHERE k.id = ${id}::bigint AND k.tenant_id = ${tenantId}::bigint AND k.owner_id = ${ownerId}::bigint
     `.execute(this.db);
-    return rows[0] ?? null;
+    // Eski kayıtta kanal alanları yok: güncel biçime getirilir
+    const k = rows[0];
+    return k ? { ...k, config: kuralNormalle(k.config) } : null;
   }
 
   /** Çakışma denetimi için sahibin diğer kuralları. */

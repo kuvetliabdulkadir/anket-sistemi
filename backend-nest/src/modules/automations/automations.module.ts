@@ -17,6 +17,8 @@
 //   lib/event-types.ts                         tür adı eşleştirme (fold), kod üretimi
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
+import { DispatchModule } from '../dispatch/dispatch.module.js';
+import { MailModule } from '../mail/mail.module.js';
 import { MessagingModule } from '../messaging/messaging.module.js';
 import { PeopleModule } from '../people/people.module.js';
 import { AutomationsController } from './controllers/automations.controller.js';
@@ -33,7 +35,13 @@ import { AutomationActivityService } from './services/automation-activity.servic
 import { AutomationsService } from './services/automations.service.js';
 
 @Module({
-  imports: [AuthModule, MessagingModule, PeopleModule],
+  imports: [
+    AuthModule,
+    DispatchModule,
+    MailModule,
+    MessagingModule,
+    PeopleModule,
+  ],
   controllers: [
     AutomationsController,
     EventImportController,

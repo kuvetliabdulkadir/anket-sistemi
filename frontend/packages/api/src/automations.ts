@@ -2,7 +2,7 @@
 // Otomatik gönderim HER ZAMAN isimlidir (K15-a). Takip listesi yalnız "iletişime geçelim mi?" sorusuna
 // Evet diyen müşterileri içerir ve ayrı "Müşteri takibi" yetkisi ister (K17-a).
 import { apiFetch } from './client';
-import type { DeliveryStats } from './waves';
+import type { Channel, DeliveryStats } from './waves';
 
 export type RuleStatus = 'active' | 'paused' | 'draft';
 
@@ -42,8 +42,14 @@ export interface RuleConfig {
   recentDays: number | null; // kişi son N günde başka anket aldıysa gönderme
   linkDays: number;
   reminder: { enabled: boolean; afterDays: number }; // en fazla 1 (K11-a)
-  smsText: string;
-  whatsapp: boolean;
+  channels: Channel[]; // öncelik sırasıyla; varsayılan ['sms']
+  sendMode: 'sequential' | 'all';
+  smsTemplateId: string;
+  smsText: string; // yalnız sms seçiliyse zorunlu, {link} içermeli
+  waTemplateId: string | null;
+  emailTemplateId: string | null;
+  emailSubject: string | null; // elle değiştirilmiş e-posta metni (ikisi birlikte dolu/boş; boşsa şablon)
+  emailBody: string | null;
   followUp: { enabled: boolean; npsMax: number; scaleMax: number }; // düşük puan süzgeci varsayılanı
   /**
    * Kişinin bu olaydaki kaçıncı tekrarı (K17): null = hepsi. Ör. yalnız ilk alışveriş {min:1,max:1}.

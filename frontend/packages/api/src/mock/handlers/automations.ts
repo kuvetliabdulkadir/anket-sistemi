@@ -44,7 +44,8 @@ function detail(r: StoredRule): RuleDetail {
 function invalid(c: RuleConfig, activate: boolean) {
   if (!c.name.trim()) return { name: 'required' };
   if (activate && (!c.surveyId || !own(c.surveyId) || !['active', 'scheduled'].includes(own(c.surveyId)!.status))) return { surveyId: 'published' };
-  if (activate && !c.smsText.includes('{link}')) return { smsText: 'link' };
+  if (activate && !c.channels.length) return { channels: 'channelRequired' };
+  if (activate && c.channels.includes('sms') && !c.smsText.includes('{link}')) return { smsText: 'link' };
   return null;
 }
 

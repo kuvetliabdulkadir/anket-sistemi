@@ -77,6 +77,6 @@ import { SurveyDispatchService } from './services/survey-dispatch.service.js';
     RecurrencesRepository,
     RecurrenceService,
   ],
-  exports: [AudienceService],
+  exports: [AudienceService, WavesRepository],
 })
 export class DispatchModule {}

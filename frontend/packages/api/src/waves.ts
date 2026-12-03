@@ -95,6 +95,8 @@ export interface Reminder {
 export interface WaveDetail extends WaveSummary {
   threshold: number;
   smsText: string | null;
+  emailSubject: string | null; // e-posta konusu bu gönderime özel değiştirildiyse
+  emailBody: string | null;
   reminder: { everyDays: number; maxCount: number } | null; // yalnız isimli (K11)
   delivery: DeliveryStats;
   /** Çok kanallı: mod ve kanal başına davet mesajları (sırayla; yedek mesajlar kendi kanalında) */

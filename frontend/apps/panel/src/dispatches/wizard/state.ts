@@ -16,6 +16,9 @@ export interface WizardState {
   /** Kanal başına davet şablonu ('' = kurum varsayılanı / yerleşik metin). Eski taslakta yok. */
   waTemplateId?: string;
   emailTemplateId?: string;
+  /** Bu gönderim için elle değiştirilmiş e-posta metni; ikisi birlikte dolu/boş (boş = şablon). Eski taslakta yok. */
+  emailSubject?: string | null;
+  emailBody?: string | null;
   smsTemplateId: string;
   smsText: string;
   startMode: 'now' | 'later';
@@ -94,6 +97,39 @@ export function applySurvey(s: WizardState, sv: WizardSurvey): WizardState {
 
 export const audienceEmpty = (a: AudienceSpec) => !a.everyone && !a.people.length && !a.groups.length && !a.units.length && !a.dealers.length;
 
+export const EMAIL_SUBJECT_MAX = 200;
+export const EMAIL_BODY_MAX = 4000;
+
+/** Ekrandaki e-posta metni değişince saklanacak çift: şablonun aynısıysa ikisi de null (şablon kullanılır) */
+export function emailEdit(tpl: { subject?: string | null; body: string } | undefined, subject: string, body: string): { emailSubject: string | null; emailBody: string | null } {
+  const same = subject === (tpl?.subject ?? '') && body === (tpl?.body ?? '');
+  return same ? { emailSubject: null, emailBody: null } : { emailSubject: subject, emailBody: body };
+}
+
+/** Kanal adımı hataları (planlı ve otomatik sihirbaz ortak) */
+export function channelErrors(
+  s: { channels: Channel[]; smsText: string; emailSubject?: string | null; emailBody?: string | null },
+  meta: WizardMeta,
+): Record<string, string> {
+  const e: Record<string, string> = {};
+  if (!s.channels.length) e.channels = 'channelRequired';
+  // WhatsApp yalnız Meta'da onaylı şablonla gider: hiç yoksa seçilemez
+  if (s.channels.includes('whatsapp') && !meta.waTemplates.length) e.waTemplateId = 'waNoTemplate';
+  if (s.channels.includes('sms') && !s.smsText.trim()) e.smsText = 'smsRequired';
+  else if (s.channels.includes('sms') && !s.smsText.includes('{link}')) e.smsText = 'smsNoLink';
+  // E-posta: yalnız elle değiştirilmişse denetlenir (şablon kullanılıyorsa sunucu bakar)
+  if (s.channels.includes('email') && (s.emailSubject != null || s.emailBody != null)) {
+    const sub = (s.emailSubject ?? '').trim();
+    const body = s.emailBody ?? '';
+    if (!sub) e.emailSubject = 'emailSubjectRequired';
+    else if (sub.length > EMAIL_SUBJECT_MAX) e.emailSubject = 'emailSubjectLong';
+    if (!body.trim()) e.emailBody = 'emailBodyRequired';
+    else if (body.length > EMAIL_BODY_MAX) e.emailBody = 'emailBodyLong';
+    else if (!body.includes('{link}')) e.emailBody = 'emailNoLink';
+  }
+  return e;
+}
+
 /** Adımın alan hataları: alan adı → çeviri anahtarı (panel:wizard.err.*) */
 export function stepErrors(step: StepKey, s: WizardState, meta: WizardMeta, pv?: AudiencePreview): Record<string, string> {
   const e: Record<string, string> = {};
@@ -107,13 +143,7 @@ export function stepErrors(step: StepKey, s: WizardState, meta: WizardMeta, pv?:
     if (audienceEmpty(s.audience)) e.audience = 'audienceEmpty';
     else if (pv && pv.total === 0) e.audience = 'audienceZero';
   }
-  if (step === 'channel') {
-    if (!s.channels.length) e.channels = 'channelRequired';
-    // WhatsApp yalnız Meta'da onaylı şablonla gider: hiç yoksa seçilemez
-    if (s.channels.includes('whatsapp') && !meta.waTemplates.length) e.waTemplateId = 'waNoTemplate';
-    if (s.channels.includes('sms') && !s.smsText.trim()) e.smsText = 'smsRequired';
-    else if (s.channels.includes('sms') && !s.smsText.includes('{link}')) e.smsText = 'smsNoLink';
-  }
+  if (step === 'channel') Object.assign(e, channelErrors(s, meta));
   if (step === 'schedule') {
     const start = s.startMode === 'later' ? Date.parse(s.startAt) : Date.now();
     if (s.startMode === 'later' && !(start > Date.now())) e.startAt = 'startPast';
@@ -170,6 +200,9 @@ export function toBody(s: WizardState, draftId?: string): WaveBody {
     sendMode: s.channels.length > 1 ? (s.sendMode ?? 'sequential') : 'sequential',
     waTemplateId: s.channels.includes('whatsapp') && s.waTemplateId ? s.waTemplateId : null,
     emailTemplateId: s.channels.includes('email') && s.emailTemplateId ? s.emailTemplateId : null,
+    // Metin şablondan farklıysa ikisi birlikte gider, değilse null (şablon kullanılır)
+    emailSubject: s.channels.includes('email') ? s.emailSubject ?? null : null,
+    emailBody: s.channels.includes('email') ? s.emailBody ?? null : null,
     smsText: s.channels.includes('sms') ? s.smsText : null,
     startAt: s.startMode === 'later' ? fromLocalInput(s.startAt) : null,
     endAt: fromLocalInput(s.endAt),

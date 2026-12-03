@@ -35,6 +35,8 @@ export interface ChannelTemplate {
   name: string;
   isDefault: boolean;
   subject?: string | null;
+  /** E-posta gövdesi / WhatsApp'ta Meta'da onaylı şablon metni */
+  body: string;
 }
 
 export interface WizardMeta {
@@ -111,6 +113,9 @@ export interface WaveBody {
   /** Kanal başına davet şablonu; boşsa kurum varsayılanı (e-postada o da yoksa yerleşik metin) */
   waTemplateId?: string | null;
   emailTemplateId?: string | null;
+  /** Bu gönderim için elle değiştirilmiş e-posta metni; ikisi birlikte dolu/boş, boşsa şablon kullanılır */
+  emailSubject?: string | null;
+  emailBody?: string | null;
   smsText: string | null;
   startAt: string | null; // null = hemen
   endAt: string;
@@ -142,6 +147,6 @@ export const wizardApi = {
   /** Kendi telefonuna tek test SMS'i; sonuçlara karışmaz */
   sendTest: (body: Pick<WaveBody, 'surveyId' | 'smsText'>) => apiFetch<void>('/waves/test', { method: 'POST', body }),
   /** Kendi e-postasına test daveti (aynı saatlik sınır) */
-  sendTestEmail: (body: { surveyId: string; emailTemplateId?: string | null }) =>
+  sendTestEmail: (body: { surveyId: string; emailTemplateId?: string | null; emailSubject?: string | null; emailBody?: string | null }) =>
     apiFetch<void>('/waves/test-email', { method: 'POST', body }),
 };

@@ -50,7 +50,8 @@ export const defaultConfig = (): RuleConfig => ({
   name: '', surveyId: null, eventType: 'sale_completed', units: [], personType: 'customer', category: null, createMissing: true,
   delay: { kind: 'nextDay', hours: 2, days: 1, time: '10:00' }, window: { from: '09:00', to: '21:00' }, validFrom: null, validTo: null,
   frequencyDays: 30, recentDays: 7, linkDays: 7, reminder: { enabled: true, afterDays: 2 },
-  smsText: DEFAULT_SMS.replace('{anket_adi} anketimize', '{bayi_adi} alışverişiniz için kısa anketimize'), whatsapp: false,
+  smsText: DEFAULT_SMS.replace('{anket_adi} anketimize', '{bayi_adi} alışverişiniz için kısa anketimize'),
+  channels: ['sms'], sendMode: 'sequential', smsTemplateId: '', waTemplateId: null, emailTemplateId: null, emailSubject: null, emailBody: null,
   followUp: { enabled: true, npsMax: 6, scaleMax: 2 },
   occurrence: null, // hepsi (K17)
 });

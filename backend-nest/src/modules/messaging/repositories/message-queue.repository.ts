@@ -82,7 +82,12 @@ const KUYRUK_SECIMI = sql`
              EXISTS (SELECT 1 FROM dist.channel_accounts ca
                       WHERE ca.tenant_id = w.tenant_id AND ca.channel = 'whatsapp' AND ca.provider = 'meta'
                         AND ca.is_default AND ca.status = 'active') AS wa_account,
-             wt.wa_template_name, wt.wa_lang, et.subject AS email_subject, et.body AS email_body,
+             wt.wa_template_name, wt.wa_lang,
+             -- gönderimde (ya da kuralda) düzenlenen davet e-postası şablonu ezer; hatırlatma şablonla gider
+             CASE WHEN a.kind = 'invite' AND w.email_subject IS NOT NULL AND w.email_body IS NOT NULL
+                  THEN w.email_subject ELSE et.subject END AS email_subject,
+             CASE WHEN a.kind = 'invite' AND w.email_subject IS NOT NULL AND w.email_body IS NOT NULL
+                  THEN w.email_body ELSE et.body END AS email_body,
              spw.reason AS wa_suppression
         FROM alinan a
         JOIN dist.invitations i ON i.id = a.invitation_id

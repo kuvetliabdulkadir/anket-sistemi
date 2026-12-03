@@ -427,6 +427,8 @@ export interface DistWaves {
   closes_at: Timestamp | null;
   created_at: Generated<Timestamp>;
   created_by: Int8;
+  email_body: string | null;
+  email_subject: string | null;
   email_template_id: Int8 | null;
   id: Generated<Int8>;
   invite_template_id: Int8 | null;

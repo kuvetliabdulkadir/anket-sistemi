@@ -8,9 +8,10 @@
 //   olay geçerlilik aralığı / birim / işlem türü dışında → filter
 //   olayda telefon yok → no_phone        kaçıncı tekrar aralık dışı (K17) → filter
 //   kişi yok ve "oluştur" kapalı → filter
-//   kişi kuralın kitlesinde değil → filter   kişi pasif ya da SMS izni yok → no_consent
+//   kişi kuralın kitlesinde değil → filter   kişi pasif ya da seçili kanalların hiçbirine izni yok → no_consent
 //   bu kuraldan son N günde davet aldı → frequency   son N günde başka anket aldı → recent
 import { Injectable, Logger } from '@nestjs/common';
+import { ulasilamaz } from '../../dispatch/lib/audience.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
 import {
   gecerliMi,
@@ -123,7 +124,23 @@ export class EventProcessorService {
       }
       if (c.personType !== 'any' && !kisi.roles.includes(c.personType))
         return atla('filter', kisi.id);
-      if (!kisi.active || !kisi.sms_ok) return atla('no_consent', kisi.id);
+      // Kişi aktif olmalı ve seçili kanallardan en az birine ulaşılabilmeli (planlı gönderimle aynı kural)
+      if (
+        !kisi.active ||
+        ulasilamaz(
+          {
+            id: kisi.id,
+            name: kisi.first_name,
+            hasPhone: true, // kişi telefonla bulundu
+            smsOk: kisi.sms_ok,
+            waOk: kisi.wa_ok,
+            hasEmail: kisi.has_email,
+            emailOk: kisi.email_ok,
+          },
+          c.channels,
+        )
+      )
+        return atla('no_consent', kisi.id);
       if (
         c.frequencyDays &&
         (await this.repo.recentFromRule(trx, k.id, kisi.id, c.frequencyDays))

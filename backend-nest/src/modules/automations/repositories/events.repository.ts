@@ -4,7 +4,9 @@ import { sql, type Kysely } from 'kysely';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import type { DB } from '../../../db/types.generated.js';
-import type { RuleConfig } from '../lib/rule-rules.js';
+import { siraSec } from '../../messaging/lib/channel-choice.js';
+import { epostaMetni } from '../../messaging/lib/email-override.js';
+import { kuralNormalle, type RuleConfig } from '../lib/rule-rules.js';
 
 export interface OlayKaydi {
   id: string;
@@ -36,6 +38,9 @@ export interface IslenecekKural {
 export interface Kisi {
   id: string;
   sms_ok: boolean;
+  wa_ok: boolean;
+  email_ok: boolean;
+  has_email: boolean;
   active: boolean;
   first_name: string;
   last_name: string;
@@ -122,7 +127,7 @@ export class EventsRepository {
          AND (${sadeceKural ?? null}::bigint IS NULL OR k.id = ${sadeceKural ?? null}::bigint)
        ORDER BY k.id
     `.execute(this.db);
-    return rows;
+    return rows.map((r) => ({ ...r, config: kuralNormalle(r.config) }));
   }
 
   /** Kural sahibi yetkisini yitirdi: kural duraklatılır (sürdürmede yine denetlenir). */
@@ -139,7 +144,8 @@ export class EventsRepository {
     bidx: Buffer,
   ): Promise<Kisi | null> {
     const { rows } = await sql<Kisi>`
-      SELECT p.id::text AS id, p.sms_ok, (p.status = 'active') AS active, p.first_name, p.last_name,
+      SELECT p.id::text AS id, p.sms_ok, p.wa_ok, p.email_ok, (p.email_bidx IS NOT NULL) AS has_email,
+             (p.status = 'active') AS active, p.first_name, p.last_name,
              p.unit_id::text AS unit_id, cu.path::text AS unit_path,
              coalesce(ARRAY(SELECT r.code FROM people.person_roles pr JOIN people.roles r ON r.id = pr.role_id
                              WHERE pr.person_id = p.id), '{}') AS roles
@@ -180,6 +186,9 @@ export class EventsRepository {
     return {
       id: p.id,
       sms_ok: true,
+      wa_ok: false,
+      email_ok: true,
+      has_email: false,
       active: true,
       first_name: ad ?? 'Müşteri',
       last_name: soy.join(' ') || '—',
@@ -276,14 +285,23 @@ export class EventsRepository {
     },
   ): Promise<void> {
     const c = v.k.config;
+    const sms = c.channels.includes('sms');
+    const wa = c.channels.includes('whatsapp');
+    const em = c.channels.includes('email');
+    // Kuralda düzenlenen e-posta metni (yalnız e-posta kanalıyla); yoksa şablon kullanılır
+    const epMetin = em ? epostaMetni(c.emailSubject, c.emailBody) : null;
     const { rows } = await sql<{ id: string }>`
       INSERT INTO dist.waves (tenant_id, survey_id, version_id, name, privacy_mode, min_group, audience_def, recipient_ct,
-                              channel_order, opens_at, closes_at, reminder_every_days, reminder_max, state,
+                              channel_order, send_mode, wa_template_id, email_template_id, email_subject, email_body, opens_at, closes_at,
+                              reminder_every_days, reminder_max, state,
                               takeover_policy, single_device, sms_text, created_by, automation_rule_id)
       VALUES (${v.tenantId}::bigint, ${v.k.survey_id}::bigint, ${v.k.version_id}::bigint, ${c.name}, 'named', 5,
-              ${JSON.stringify({ automation: v.k.id, event: v.eventId })}::jsonb, 1, '{sms}', ${v.opens}, ${v.closes},
+              ${JSON.stringify({ automation: v.k.id, event: v.eventId })}::jsonb, 1, ${siraSec(c.channels)}::text[],
+              ${c.channels.length > 1 ? c.sendMode : 'sequential'}, ${wa ? c.waTemplateId || null : null}::bigint,
+              ${em ? c.emailTemplateId || null : null}::bigint, ${epMetin?.subject ?? null}, ${epMetin?.body ?? null},
+              ${v.opens}, ${v.closes},
               ${c.reminder.enabled ? c.reminder.afterDays : null}, ${c.reminder.enabled ? 1 : 0}, 'scheduled',
-              'otp', true, ${c.smsText}, ${v.k.owner_id}::bigint, ${v.k.id}::bigint)
+              'otp', true, ${sms ? c.smsText : null}, ${v.k.owner_id}::bigint, ${v.k.id}::bigint)
       RETURNING id::text AS id
     `.execute(trx);
     const dalga = rows[0]!.id;

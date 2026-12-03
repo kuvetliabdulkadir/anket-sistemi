@@ -36,6 +36,12 @@ export function fillVars(text: string, values: Record<(typeof SMS_VARS)[number],
 /** Örnek link: doldurma adresi + gerçek linkle aynı uzunlukta kod (karakter sayacı doğru çıksın) */
 export const SAMPLE_LINK = `${FILL_ORIGIN}/a/7KQ2M9XP`;
 
+/** WhatsApp onaylı şablonunda sıra numaralı değişkenler ({{1}} ad, {{2}} anket, {{3}} link, {{4}} son tarih) örnek değerle dolar */
+export function sampleWhatsapp(text: string, surveyTitle: string, endLocal: string): string {
+  const [ad, anket, link, son] = ['Ayşe', surveyTitle, SAMPLE_LINK, sampleSms('{son_tarih}', '', endLocal)];
+  return sampleSms(text, surveyTitle, endLocal).replace(/\{\{(\d+)\}\}/g, (m, n: string) => [ad, anket, link, son][Number(n) - 1] ?? m);
+}
+
 /** Önizleme ve sayaç için örnek değerlerle doldurulmuş metin (endLocal: tarih-saat kutusu değeri) */
 export function sampleSms(text: string, surveyTitle: string, endLocal: string): string {
   const auto = text.split('{bayi_adi}').join('Kadıköy Bayi').split('{islem_tarihi}').join(formatDate(new Date().toISOString(), { day: 'numeric', month: 'long' }));

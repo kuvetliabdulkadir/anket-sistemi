@@ -49,6 +49,8 @@ function detail(w: StoredWave): WaveDetail {
     ...waveSummary(w),
     threshold: s.settings.threshold,
     smsText: w.smsText,
+    emailSubject: null,
+    emailBody: null,
     reminder: w.reminder,
     delivery: deliveryOf(w),
     reminders: [...w.remindersSent.map((x) => ({ ...x, status: 'sent' as const })), ...planned],

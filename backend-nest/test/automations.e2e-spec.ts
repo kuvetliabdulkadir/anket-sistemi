@@ -553,6 +553,86 @@ describe('olay içe aktarma ve işleme', () => {
     ).toEqual([]);
   });
 
+  it('çok kanallı kural: kanal doğrulaması, gönderime kanal sırası ve kipi yazılır; e-posta adresi yoksa tek kanal no_consent', async () => {
+    const yap = (c: Record<string, unknown>, activate = false) =>
+      sunucu
+        .post('/api/automations')
+        .set('Cookie', oturum)
+        .send({ config: kural(c), activate });
+    expect((await yap({ channels: [] }).expect(422)).body.fields).toEqual({
+      channels: 'channelRequired',
+    });
+    // Yalnız e-posta: SMS metni ve {link} gerekmez (taslakta ya da etkinte)
+    const ep = await yap({ channels: ['email'], smsText: '' }).expect(201);
+    const detay = (
+      await sunucu
+        .get(`/api/automations/${ep.body.id}`)
+        .set('Cookie', oturum)
+        .expect(200)
+    ).body.config;
+    expect(detay).toMatchObject({
+      channels: ['email'],
+      sendMode: 'sequential',
+      waTemplateId: null,
+      emailTemplateId: null,
+      emailSubject: null,
+      emailBody: null,
+    });
+    expect(detay).not.toHaveProperty('whatsapp');
+    // Kuralda e-posta metni: konu + gövde birlikte, gövdede {link}; kaydedilip geri okunur
+    expect(
+      (await yap({ channels: ['email'], emailSubject: 'Konu' }).expect(422))
+        .body.fields,
+    ).toEqual({ emailBody: 'required' });
+    expect(
+      (
+        await yap({
+          channels: ['email'],
+          emailSubject: 'Konu',
+          emailBody: 'Linksiz',
+        }).expect(422)
+      ).body.fields,
+    ).toEqual({ emailBody: 'linkRequired' });
+    const ozel = await yap({
+      channels: ['email'],
+      emailSubject: 'Görüşünüz önemli',
+      emailBody: 'Merhaba {ad}, {link}',
+    }).expect(201);
+    const ozelCfg = (
+      await sunucu
+        .get(`/api/automations/${ozel.body.id}`)
+        .set('Cookie', oturum)
+        .expect(200)
+    ).body.config;
+    expect(ozelCfg).toMatchObject({
+      emailSubject: 'Görüşünüz önemli',
+      emailBody: 'Merhaba {ad}, {link}',
+    });
+
+    // Etkin kurallar (kanal hazırlığı test ortamında yok: durum SQL ile): e-posta + SMS hepsine; yalnız e-posta
+    const karma = (
+      await yap({ channels: ['email', 'sms'], sendMode: 'all' }).expect(201)
+    ).body.id;
+    await q(
+      `UPDATE dist.automation_rules SET status='active' WHERE id = ANY($1::bigint[])`,
+      [[karma, ep.body.id]],
+    );
+    await iceAktar([
+      { phone: TEL_A, name: 'Ayla', dealer: 'KDK', date: bugun() },
+    ]).expect(200);
+    const w = await q(
+      `SELECT w.channel_order::text AS sira, w.send_mode AS kip FROM dist.waves w WHERE w.automation_rule_id=$1`,
+      [karma],
+    );
+    expect(w).toEqual({ sira: '{email,sms}', kip: 'all' });
+    // Yalnız e-posta kuralı: kişide e-posta adresi yok → no_consent
+    const atlanan = await q(
+      `SELECT skip_reason FROM dist.automation_runs WHERE rule_id=$1`,
+      [ep.body.id],
+    );
+    expect(atlanan.skip_reason).toBe('no_consent');
+  });
+
   it('aynı olay ikinci kez yüklenirse tekrar sayılır; sıklık sınırı; duraklatılmış kural atlar', async () => {
     const kuralId = await olustur();
     const g = bugun();

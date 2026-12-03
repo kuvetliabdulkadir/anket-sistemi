@@ -23,6 +23,9 @@ export interface DalgaSatiri {
   stopped_at: Date | null;
   updated_at: Date;
   sms_text: string | null;
+  /** gönderimde düzenlenen e-posta metni (yoksa şablon) */
+  email_subject: string | null;
+  email_body: string | null;
   /** denenecek kanallar, sırayla (053) */
   channel_order: string[];
   send_mode: 'sequential' | 'all';

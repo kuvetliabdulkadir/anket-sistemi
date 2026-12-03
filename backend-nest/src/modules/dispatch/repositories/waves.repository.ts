@@ -28,6 +28,8 @@ export interface KanalSablonu {
   name: string;
   is_default: boolean;
   subject: string | null;
+  /** şablon gövdesi: e-postada düzenlenebilir ham metin, WhatsApp'ta onaylı şablon metni */
+  body: string;
 }
 
 export interface YeniGonderim {
@@ -61,6 +63,9 @@ export interface YeniGonderim {
   /** kanal başına davet şablonu (6. adım) */
   waTemplateId?: string | null;
   emailTemplateId?: string | null;
+  /** bu gönderimde şablon yerine kullanılacak e-posta metni (ikisi birlikte ya da null) */
+  emailSubject?: string | null;
+  emailBody?: string | null;
 }
 
 @Injectable()
@@ -119,7 +124,7 @@ export class WavesRepository {
     kanal: 'whatsapp' | 'email',
   ): Promise<KanalSablonu[]> {
     const { rows } = await sql<KanalSablonu>`
-      SELECT id::text AS id, name, is_default, subject FROM dist.message_templates
+      SELECT id::text AS id, name, is_default, subject, body FROM dist.message_templates
        WHERE tenant_id = ${tenantId}::bigint AND channel = ${kanal}::dist.channel
          AND kind = 'invite' AND status = 'active'
          AND (corporate OR created_by = ${userId}::bigint)
@@ -197,7 +202,7 @@ export class WavesRepository {
                               recipient_ct, channel_order, send_mode, reminder_template_id, opens_at, closes_at,
                               reminder_every_days, reminder_max, state, takeover_policy, single_device,
                               sms_text, created_by, recurrence_id, period_no, wizard_state,
-                              wa_template_id, email_template_id)
+                              wa_template_id, email_template_id, email_subject, email_body)
       VALUES (${g.tenantId}::bigint, ${g.surveyId}::bigint, ${g.versionId}::bigint, ${g.name},
               ${g.privacy}::survey.privacy_mode, ${g.minGroup}, ${JSON.stringify(g.audience)}::jsonb,
               ${g.personIds.length}, ${g.channelOrder}::text[], ${g.sendMode}, ${g.reminder?.templateId ?? null}::bigint, ${g.opens}, ${g.closes},
@@ -205,7 +210,8 @@ export class WavesRepository {
               ${g.singleDevice}, ${g.smsText}, ${g.userId}::bigint,
               ${g.recurrence?.id ?? null}::bigint, ${g.recurrence?.periodNo ?? null}::int,
               ${g.wizardState ? JSON.stringify(g.wizardState) : null}::jsonb,
-              ${g.waTemplateId ?? null}::bigint, ${g.emailTemplateId ?? null}::bigint)
+              ${g.waTemplateId ?? null}::bigint, ${g.emailTemplateId ?? null}::bigint,
+              ${g.emailSubject ?? null}, ${g.emailBody ?? null})
       RETURNING id::text AS id
     `.execute(trx);
     const dalga = rows[0]!.id;

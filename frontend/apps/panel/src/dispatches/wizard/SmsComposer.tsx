@@ -1,12 +1,10 @@
-// SMS mesajı: şablon seçici, düzenlenebilir metin, değişken ekleme, telefon balonunda canlı önizleme,
+// SMS mesajı (alanlar ortak MessageComposer'da): şablon seçici, düzenlenebilir metin, değişken ekleme, telefon balonunda canlı önizleme,
 // karakter/SMS sayacı ve tahmini toplam SMS. Anonim ankette {ad} kullanılırsa bilgi notu (engel değil).
-import { Select } from '../../components/Select';
-import { useRef } from 'react';
 import type { MessageTemplate } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
-import { Field } from '@anket/ui';
 import { Note } from '../../components/formBits';
 import { sampleSms, smsInfo, SMS_VARS } from '../../lib/sms';
+import { MessageComposer } from './MessageComposer';
 
 interface Props {
   text: string;
@@ -25,48 +23,31 @@ const nf = new Intl.NumberFormat('tr-TR');
 
 export function SmsComposer({ text, templateId, templates, surveyTitle, endAt, anonymous, smsPeople, error, vars = SMS_VARS, onChange }: Props) {
   const { t } = useTranslation('panel');
-  const area = useRef<HTMLTextAreaElement>(null);
   const sample = sampleSms(text, surveyTitle, endAt);
   const info = smsInfo(sample);
-
-  /** Değişkeni imlecin olduğu yere ekler */
-  function insert(v: string) {
-    const el = area.current;
-    const at = el ? el.selectionStart : text.length;
-    onChange({ smsText: text.slice(0, at) + v + text.slice(el ? el.selectionEnd : at) });
-    requestAnimationFrame(() => {
-      el?.focus();
-      el?.setSelectionRange(at + v.length, at + v.length);
-    });
-  }
 
   return (
     <div className="wz-sms">
       <div className="wz-sms__edit">
-        {templates.length > 0 && (
-          <Field label={t('wizard.ch.template')} htmlFor="wz-tpl">
-            <Select
-              id="wz-tpl"
-              className="ui-input"
-              value={templateId}
-              onChange={(e) => {
-                const tpl = templates.find((x) => x.id === e.target.value);
-                onChange({ smsTemplateId: e.target.value, ...(tpl ? { smsText: tpl.text } : {}) });
-              }}
-            >
-              {templates.filter((x) => x.kind === 'invite').map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-            </Select>
-          </Field>
-        )}
-        <Field label={t('wizard.ch.text')} htmlFor="wz-smstext" error={error ? t(`wizard.err.${error}`) : undefined}>
-          <textarea id="wz-smstext" ref={area} className="ui-input wz-sms__area" rows={4} maxLength={600} value={text} onChange={(e) => onChange({ smsText: e.target.value })} />
-        </Field>
-        <div className="wz-vars" role="group" aria-label={t('wizard.ch.vars')}>
-          <span className="muted small">{t('wizard.ch.vars')}</span>
-          {vars.map((v) => (
-            <button key={v} type="button" className="wz-var" onClick={() => insert(v)}>{v}</button>
-          ))}
-        </div>
+        <MessageComposer
+          template={templates.length > 0 ? {
+            id: 'wz-tpl',
+            label: t('wizard.ch.template'),
+            value: templateId,
+            options: templates.filter((x) => x.kind === 'invite').map((x) => ({ id: x.id, label: x.name })),
+            onChange: (id) => {
+              const tpl = templates.find((x) => x.id === id);
+              onChange({ smsTemplateId: id, ...(tpl ? { smsText: tpl.text } : {}) });
+            },
+          } : null}
+          textId="wz-smstext"
+          textLabel={t('wizard.ch.text')}
+          text={text}
+          maxLength={600}
+          error={error}
+          vars={vars}
+          onText={(v) => onChange({ smsText: v })}
+        />
         <p className="wz-counter small" aria-live="polite">
           {t(info.unicode ? 'wizard.ch.counterUnicode' : 'wizard.ch.counter', { chars: info.chars, count: info.segments })}
           {smsPeople !== null && info.segments > 0 && (

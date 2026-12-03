@@ -9,10 +9,14 @@ import { AuditService } from '../../../audit/audit.service.js';
 import { ApiError } from '../../../common/http/api-error.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
+import { WavesRepository } from '../../dispatch/repositories/waves.repository.js';
+import { MailService } from '../../mail/services/mail.service.js';
+import { WhatsappSwitchService } from '../../messaging/services/whatsapp-switch.service.js';
 import {
   cakisiyor,
   KITLELER,
   kuralHatasi,
+  kuralNormalle,
   SINIRLAR,
   varsayilanKural,
   type RuleConfig,
@@ -39,6 +43,10 @@ export class AutomationsService {
     private readonly perms: PermissionsService,
     private readonly audit: AuditService,
     private readonly types: EventTypesService,
+    // Kanal denetimi planlı gönderimle aynı kaynaklardan (sihirbaz: WizardService.hazirla)
+    private readonly dalgalar: WavesRepository,
+    private readonly waAnahtar: WhatsappSwitchService,
+    private readonly posta: MailService,
   ) {}
 
   async meta(user: SessionUser) {
@@ -144,8 +152,47 @@ export class AutomationsService {
     }
     if (c.surveyId && !etkin && !/^\d{1,18}$/.test(c.surveyId))
       throw ruleErrors.validation({ surveyId: 'published' });
-    const h = kuralHatasi(c, etkin, await this.types.codes(user.tenantId));
+    // Kanal şablonları: kullanıcının görebildiği, onaylı WhatsApp / etkin e-posta davet şablonları
+    const kanallar = Array.isArray(c.channels) ? c.channels : [];
+    const wa = kanallar.includes('whatsapp');
+    const em = kanallar.includes('email');
+    const waSablonlar = wa
+      ? await this.dalgalar.channelTemplates(
+          user.tenantId,
+          user.userId,
+          'whatsapp',
+        )
+      : [];
+    const h = kuralHatasi(
+      c,
+      etkin,
+      await this.types.codes(user.tenantId),
+      !etkin || !wa || waSablonlar.length > 0,
+    );
     if (h) throw ruleErrors.validation(h);
+    if (!etkin) return;
+    // Kanal gerçekten kapalıysa (Ayarlar'da hazır değil) etkinleştirilemez
+    if (wa && !(await this.waAnahtar.kullanilabilir(user.tenantId)))
+      throw ruleErrors.validation({ channels: 'whatsapp_disabled' });
+    if (em && !(await this.posta.hazirMi(user.tenantId)))
+      throw ruleErrors.validation({ channels: 'email_disabled' });
+    if (
+      wa &&
+      c.waTemplateId &&
+      !waSablonlar.some((t) => t.id === c.waTemplateId)
+    )
+      throw ruleErrors.validation({ waTemplateId: 'template' });
+    if (
+      em &&
+      c.emailTemplateId &&
+      !(await this.dalgalar.channelTemplateOk(
+        user.tenantId,
+        user.userId,
+        'email',
+        c.emailTemplateId,
+      ))
+    )
+      throw ruleErrors.validation({ emailTemplateId: 'template' });
   }
 
   private kaydet(
@@ -174,10 +221,11 @@ export class AutomationsService {
 
   async create(
     user: SessionUser,
-    config: RuleConfig,
+    ham: RuleConfig,
     activate: boolean,
     ip: string | null,
   ): Promise<{ id: string }> {
+    const config = kuralNormalle(ham);
     await this.denetle(user, config, activate);
     const id = await this.repo.insert({
       tenantId: user.tenantId,
@@ -199,10 +247,11 @@ export class AutomationsService {
   async update(
     user: SessionUser,
     id: string,
-    config: RuleConfig,
+    ham: RuleConfig,
     activate: boolean,
     ip: string | null,
   ): Promise<void> {
+    const config = kuralNormalle(ham);
     const k = await this.bul(user, id);
     await this.denetle(user, config, activate || k.status === 'active');
     await this.repo.update(id, config, activate ? 'active' : null);

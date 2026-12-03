@@ -160,9 +160,9 @@ export function App() {
         <Route path="gonderimler/tekrarlayan/:id" element={<Guard me={me} allow={(m) => can(m, 'dispatch.send')}><RecurringPage me={me} /></Guard>} />
         {/* Otomatik gönderimler: yönet + isimli gönderim yetkisi (her zaman isimli, K15-a) */}
         <Route path="gonderimler/otomatik" element={<Guard me={me} allow={canAutomate}><AutoListPage me={me} /></Guard>} />
-        <Route path="gonderimler/otomatik/yeni" element={<Guard me={me} allow={canAutomate}><RuleWizard /></Guard>} />
+        <Route path="gonderimler/otomatik/yeni" element={<Guard me={me} allow={canAutomate}><RuleWizard me={me} /></Guard>} />
         <Route path="gonderimler/otomatik/:id" element={<Guard me={me} allow={canAutomate}><RuleDetailPage /></Guard>} />
-        <Route path="gonderimler/otomatik/:id/duzenle" element={<Guard me={me} allow={canAutomate}><RuleWizard /></Guard>} />
+        <Route path="gonderimler/otomatik/:id/duzenle" element={<Guard me={me} allow={canAutomate}><RuleWizard me={me} /></Guard>} />
         {/* Raporlar (Adım 6) */}
         <Route path="raporlar" element={<Guard me={me} allow={reportItem.visible}><ReportsPage /></Guard>} />
         <Route path="raporlar/:id" element={<Guard me={me} allow={reportItem.visible}><ReportPage /></Guard>} />

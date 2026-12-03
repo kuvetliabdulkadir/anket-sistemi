@@ -5,6 +5,7 @@ import {
   gecerliMi,
   gonderimAni,
   kuralHatasi,
+  kuralNormalle,
   siraUygun,
   varsayilanKural,
   type RuleConfig,
@@ -28,6 +29,72 @@ describe('doğrulama', () => {
     expect(kuralHatasi(k({ smsText: 'Linksiz' }), true)).toEqual({
       smsText: 'link',
     });
+  });
+  it('kanallar: boş, bilinmeyen ya da tekrarlı olamaz', () => {
+    expect(kuralHatasi(k({ channels: [] }), false)).toEqual({
+      channels: 'channelRequired',
+    });
+    expect(kuralHatasi(k({ channels: ['fax' as 'sms'] }), false)).toEqual({
+      channels: 'channelRequired',
+    });
+    expect(kuralHatasi(k({ channels: ['sms', 'sms'] }), false)).toEqual({
+      channels: 'channelRequired',
+    });
+    expect(kuralHatasi(k({ sendMode: 'x' as 'all' }), false)).toEqual({
+      sendMode: 'invalid',
+    });
+  });
+  it('metin ve {link} yalnız SMS kanalında zorunlu', () => {
+    const e = k({ channels: ['email'], smsText: '' });
+    expect(kuralHatasi(e, true)).toBeNull();
+    expect(kuralHatasi({ ...e, channels: ['email', 'sms'] }, true)).toEqual({
+      smsText: 'link',
+    });
+  });
+  it('WhatsApp seçiliyse onaylı şablon gerekir', () => {
+    const w = k({ channels: ['sms', 'whatsapp'], sendMode: 'all' });
+    expect(kuralHatasi(w, true, [], true)).toBeNull();
+    expect(kuralHatasi(w, true, [], false)).toEqual({
+      waTemplateId: 'waNoTemplate',
+    });
+    expect(kuralHatasi(k(), true, [], false)).toBeNull();
+  });
+  it('eski kayıt normalleşir: whatsapp alanı atılır, yeni alanlar varsayılan', () => {
+    const eski = { ...k(), whatsapp: true } as RuleConfig;
+    for (const a of [
+      'channels',
+      'sendMode',
+      'smsTemplateId',
+      'waTemplateId',
+      'emailTemplateId',
+      'emailSubject',
+      'emailBody',
+    ])
+      delete (eski as unknown as Record<string, unknown>)[a];
+    const n = kuralNormalle(eski);
+    expect(n).not.toHaveProperty('whatsapp');
+    expect(n.channels).toEqual(['sms']);
+    expect(n.sendMode).toBe('sequential');
+    expect(n.smsTemplateId).toBe('');
+    expect(n.waTemplateId).toBeNull();
+    expect(n.emailTemplateId).toBeNull();
+    expect(n.emailSubject).toBeNull();
+    expect(n.emailBody).toBeNull();
+  });
+  it('e-posta metni: yalnız e-posta kanalıyla denetlenir, konu + gövde birlikte, gövdede {link}', () => {
+    const e = k({ channels: ['email'], smsText: '' });
+    const ok = { emailSubject: 'Anket', emailBody: 'Merhaba {ad} {link}' };
+    expect(kuralHatasi({ ...e, ...ok }, true)).toBeNull();
+    expect(kuralHatasi({ ...e, emailSubject: 'Anket' }, false)).toEqual({
+      emailBody: 'required',
+    });
+    expect(kuralHatasi({ ...e, ...ok, emailBody: 'Linksiz' }, false)).toEqual({
+      emailBody: 'linkRequired',
+    });
+    // e-posta kanalı yoksa metin yok sayılır
+    expect(
+      kuralHatasi({ ...k(), emailSubject: 'x', emailBody: null }, true),
+    ).toBeNull();
   });
   it('aralıklar', () => {
     expect(kuralHatasi(k({ linkDays: 31 }), false)).toEqual({
