@@ -63,7 +63,8 @@ export class EventTypesService {
       categories: [],
       custom: true,
     }));
-    return [...OLAYLAR, ...ozel];
+    // Sözleşme her türde custom alanını bekler: hazır türlerde false
+    return [...OLAYLAR.map((o) => ({ ...o, custom: false })), ...ozel];
   }
 
   async list(user: SessionUser) {
