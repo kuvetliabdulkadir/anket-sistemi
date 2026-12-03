@@ -1,6 +1,7 @@
 // Kural sihirbazı ② Tetikleyici: "Kaçıncı olayda gönderilsin" (plan K17).
 // Kişinin bu olaydaki sırası: ör. yalnız ilk alışveriş, tekrar edenler, 3.–5. servis. Sayım olay tarihine
 // göre; istenirse yalnız son N gün ve yalnız aynı işlem türü sayılır. Hiçbiri seçilmezse herkese gider.
+import { useState } from 'react';
 import type { RuleConfig } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Field } from '@anket/ui';
@@ -21,9 +22,13 @@ export function OccurrenceField({ c, hasCategories, onChange }: {
 }) {
   const { t } = useTranslation('panel');
   const o = c.occurrence;
-  const kip = kipi(o);
+  // "Özel aralık" başlangıç değerleri (2, sınırsız) "Tekrar edenler" ile aynı: kipi değerden tahmin edersek
+  // seçim anında geri atlar. Bu yüzden kullanıcının seçtiği kip ayrıca tutulur.
+  const [elle, setElle] = useState(false);
+  const kip: Kip = elle && o ? 'custom' : kipi(o);
   const ek = { withinDays: o?.withinDays ?? null, sameCategory: o?.sameCategory ?? false };
   const sec = (k: Kip) => {
+    setElle(k === 'custom');
     const yeni: Record<Kip, Occ | null> = {
       all: null,
       first: { min: 1, max: 1, ...ek },
