@@ -30,6 +30,7 @@
     "notifications": "Bildirimler",
     "userMenu": "Kullanıcı menüsü",
     "myActivity": "Etkinliğim",
+    "setupTotp": "İki adımlı doğrulamayı kur",
     "logout": "Çıkış",
     "theme": {
       "system": "Tema: sistem",
@@ -1857,7 +1858,7 @@
         "who": "Soru bazlı döküm",
         "raw": "Ham (maskesiz) metin"
       },
-      "totp": "Bu işlem için iki adımlı doğrulamayı kurmanız gerekiyor. Profil sayfasından kurabilirsiniz."
+      "totp": "Bu işlem için iki adımlı doğrulamayı kurmanız gerekiyor. Sağ üstteki kullanıcı menüsünden kurabilirsiniz."
     },
     "periods": {
       "title": "Dönem dönem puan",
@@ -2035,7 +2036,7 @@
         "lockedSource": "Bu kişi şirket sisteminden geliyor; kaynağında kapatılmalı.",
       "reactivateConflict": "Aktifleştirilemedi: numara başka bir aktif kişide kayıtlı.",
       "reveal": "Telefon açılamadı. Yetkiniz yoksa Admin ile görüşün.",
-      "revealTotp": "Telefonu açmak için iki adımlı doğrulamayı kurmanız gerekiyor. Profil sayfasından kurabilirsiniz."
+      "revealTotp": "Telefonu açmak için iki adımlı doğrulamayı kurmanız gerekiyor. Sağ üstteki kullanıcı menüsünden kurabilirsiniz."
     },
     "toast": {
       "created": "Kişi eklendi.",

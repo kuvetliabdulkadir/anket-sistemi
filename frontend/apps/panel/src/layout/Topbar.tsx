@@ -102,6 +102,9 @@ function UserMenu({ me, open, setOpen }: { me: Me; open: boolean; setOpen: (v: b
           </div>
           {az && <p className="popover__warn small">{t('auth.recovery.low', { count: kalan })}</p>}
           <button type="button" role="menuitem" className="popover__item" onClick={() => { setOpen(false); navigate('/etkinligim'); }}>{t('topbar.myActivity')}</button>
+          {!me.totpEnabled && (
+            <button type="button" role="menuitem" className="popover__item" onClick={() => { setOpen(false); navigate('/iki-adim'); }}>{t('topbar.setupTotp')}</button>
+          )}
           {me.totpEnabled && (
             <button type="button" role="menuitem" className="popover__item" onClick={() => { setOpen(false); setKodlar(true); }}>{t('auth.recovery.menu')}</button>
           )}

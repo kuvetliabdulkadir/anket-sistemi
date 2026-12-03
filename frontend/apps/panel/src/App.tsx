@@ -1,7 +1,7 @@
 // Panelin sayfa yönlendirmesi. Her yönetim sayfası yetki kontrolünden (Guard) geçer.
 // Yönetim yetkisi olmayan kişi ana sayfaya gelince "yetkiniz yok" görür.
 import { useState, type ReactNode } from 'react';
-import { Navigate, Route, Routes } from 'react-router';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { ApiError } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { AppWindow } from 'lucide-react';
@@ -51,6 +51,9 @@ import { TemplatesPage } from './templates/TemplatesPage';
 
 export function App() {
   const { t } = useTranslation('panel');
+  // Yönlendirmeyi izleyen konum: genel window.location sayfa değişince yeniden çizim tetiklemez.
+  const location = useLocation();
+  const navigate = useNavigate();
   const { data: me, isLoading, isError, error, refetch } = useMe();
   // Sekme başlığı: "Şirket adı — Anket Yönetimi" (Ayarlar → Genel'den)
   useSayfaBasligi('Anket Yönetimi');
@@ -116,6 +119,12 @@ export function App() {
   // Hassas izni olup 2FA kurmayan kullanıcı o izinleri kullanamaz: kurulum ekranı açılır.
   if (me.totpRequired && !setupErtelendi) {
     return <TotpSetupPage required onCancel={() => setSetupErtelendi(true)} />;
+  }
+
+  // Kullanıcı menüsünden 2FA kurulumu (hassas izin şartı olmadan, istediği zaman).
+  if (location.pathname === '/iki-adim') {
+    if (me.totpEnabled) return <Navigate to="/" replace />;
+    return <TotpSetupPage required={false} onCancel={() => navigate('/')} />;
   }
 
   const surveysItem = MENU.find((m) => m.to === '/anketler')!;
