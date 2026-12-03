@@ -28,11 +28,14 @@ import {
 } from '../services/event-import.service.js';
 
 class EventImportDto {
-  @IsString() @MaxLength(40) eventType!: string;
+  /** Satırda tür adı yoksa kullanılır (hazır tür kodu ya da kurumun özel tür kodu). */
+  @IsOptional() @IsString() @MaxLength(40) eventType?: string;
   /** Satırlar tek tek serviste denetlenir (hatalı satır reddedilmez, sebebiyle atlanır). */
   @IsArray() @ArrayMaxSize(20_000) rows!: OlaySatirGirdisi[];
   /** true: yalnız geçmiş olarak kaydet (sayılır, anket gönderilmez — K17). */
   @IsOptional() @IsBoolean() historyOnly?: boolean;
+  /** true: satırlardaki yeni tür adları açılır; değilse yeni ad varsa yalnız {needsConfirm, newTypes} döner. */
+  @IsOptional() @IsBoolean() confirmNewTypes?: boolean;
 }
 
 @Controller('settings/events')
@@ -54,6 +57,7 @@ export class EventImportController {
       b.rows,
       istekIp(req),
       b.historyOnly === true,
+      b.confirmNewTypes === true,
     );
   }
 }

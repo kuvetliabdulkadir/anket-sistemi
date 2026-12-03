@@ -136,6 +136,9 @@ export const AUDIT_ACTIONS = [
   'automation.test',
   'automation.update',
   'event.import',
+  'event_type.create',
+  'event_type.delete',
+  'event_type.update',
   // --- müşteri takibi (Faz 4 / 4.11): kişi bilgisi gösterir; not metni kayda yazılmaz
   'followUp.opened',
   'followUp.updated',

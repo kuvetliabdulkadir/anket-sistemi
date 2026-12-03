@@ -15,7 +15,7 @@ export class ApiError extends Error {
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   /** Aynı işlem iki kez gitmesin diye tekillik anahtarı (çift tıklama, yeniden deneme) */
   idempotencyKey?: string;

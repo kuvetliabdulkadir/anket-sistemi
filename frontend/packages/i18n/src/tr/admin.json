@@ -290,6 +290,11 @@
       },
       "event": {
         "import": "Olaylar içe aktarıldı"
+      },
+      "event_type": {
+        "create": "Özel olay türü açıldı",
+        "update": "Özel olay türü yeniden adlandırıldı",
+        "delete": "Özel olay türü silindi"
       }
     },
     "category": {
@@ -974,6 +979,13 @@
       "desc": "Bağlantı gelene kadar işlem listesini dosyayla yükleyin. Her satır bir olay olarak otomatik kurallara gider.",
       "type": "Olay türü",
       "pickType": "Olay türü seçin",
+      "typeDefault": "Varsayılan tür (isteğe bağlı)",
+      "typeDefaultHint": "İşlem türü sütunu boş olan satırlar bu türle yüklenir.",
+      "noDefault": "Varsayılan tür yok",
+      "newTypes": "Şu yeni işlem türleri oluşturulacak:",
+      "confirm": "Onayla ve yükle",
+      "cancel": "Vazgeç",
+      "limit": "Bir kurumda en fazla 50 özel işlem türü olabilir.",
       "file": "Dosya",
       "fileHint": ".xlsx veya CSV. İlk sayfa okunur.",
       "choose": "Dosya seç",
@@ -987,7 +999,8 @@
         "phone": "Telefon",
         "name": "Müşteri adı",
         "dealer": "Bayi",
-        "date": "İşlem tarihi"
+        "date": "İşlem tarihi",
+        "type": "İşlem türü"
       },
       "send": "{count} satırı yükle",
       "sendEmpty": "Yükle",
@@ -1002,7 +1015,8 @@
         "no_phone": "Telefon geçersiz",
         "unknown_dealer": "Bayi bulunamadı",
         "bad_date": "Tarih anlaşılamadı",
-        "duplicate": "Aynı kişi ve tarih tekrar ediyor"
+        "duplicate": "Aynı kişi ve tarih tekrar ediyor",
+        "no_type": "İşlem türü belli değil"
       },
       "matched": "{count, plural, one {# aktif kural bu olayları işleyecek.} other {# aktif kural bu olayları işleyecek.}}",
       "noRule": "Bu olay türünü dinleyen aktif kural yok; olaylar kayda alındı ama davet oluşmaz.",
@@ -1010,6 +1024,20 @@
       "again": "Başka dosya yükle",
       "history": "Yalnız geçmiş olarak kaydet (anket gönderilmez)",
       "historyHint": "Başlarken eski kayıtları bir kez bu seçenekle yükleyin: sistem kimin kaçıncı kez geldiğini öğrenir, kimseye SMS gitmez."
+    },
+    "evt": {
+      "title": "İşlem türleri",
+      "desc": "Excel yüklemesinde dosyadan gelen kuruma özel işlem türleri.",
+      "empty": "Henüz özel işlem türü yok. Excel yüklerken İşlem türü sütununu eşlerseniz türler burada görünür.",
+      "name": "İşlem türü adı",
+      "counts": "{rules} kural · {events} olay",
+      "rename": "Yeniden adlandır",
+      "save": "Kaydet",
+      "cancel": "Vazgeç",
+      "remove": "Sil",
+      "inUseHint": "Bu türü kullanan kural ya da olay var; silinemez.",
+      "inUse": "Bu türü kullanan kural ya da olay var; silinemez.",
+      "nameTaken": "Bu ad başka bir işlem türünde kullanılıyor."
     },
     "ret": {
       "title": "Saklama süreleri",

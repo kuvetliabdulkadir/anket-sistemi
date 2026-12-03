@@ -16,10 +16,10 @@ import {
 } from '../../messaging/messaging.types.js';
 import { InviteTokenService } from '../../messaging/services/invite-token.service.js';
 import { PeopleCryptoService } from '../../people/services/people-crypto.service.js';
-import { OLAYLAR } from '../lib/rule-rules.js';
 import { AutomationActivityRepository } from '../repositories/automation-activity.repository.js';
 import { AutomationsRepository } from '../repositories/automations.repository.js';
 import { AutomationsService } from './automations.service.js';
+import { EventTypesService } from './event-types.service.js';
 
 const TEST_SAATLIK_SINIR = 5;
 
@@ -30,6 +30,7 @@ export class AutomationActivityService {
     private readonly repo: AutomationActivityRepository,
     private readonly rulesRepo: AutomationsRepository,
     private readonly audit: AuditService,
+    private readonly types: EventTypesService,
     private readonly tokens: InviteTokenService,
     private readonly crypto: PeopleCryptoService,
     @Inject(SMS_DRIVER) private readonly driver: SmsDriver,
@@ -37,11 +38,11 @@ export class AutomationActivityService {
 
   async events(user: SessionUser, id: string) {
     await this.rules.bul(user, id);
+    const adlar = await this.types.labels(user.tenantId);
     return (await this.repo.events(id)).map((r) => ({
       id: r.id,
       at: r.at.toISOString(),
-      eventLabel:
-        OLAYLAR.find((o) => o.type === r.event_type)?.label ?? r.event_type,
+      eventLabel: adlar.get(r.event_type) ?? r.event_type,
       customer: r.customer,
       phoneMasked: r.last4 ? `•• ${r.last4}` : '—',
       dealer: r.dealer ?? '—',

@@ -5,6 +5,7 @@ import { ComingSoon } from '@anket/ui';
 import { useTranslation } from '@anket/i18n';
 import { SettingsCard } from '../SettingsCard';
 import { EventImport } from './EventImport';
+import { EventTypes } from './EventTypes';
 
 function Planned({ items }: { items: string[] }) {
   return <ul className="setplanned">{items.map((x) => <li key={x}>{x}</li>)}</ul>;
@@ -31,6 +32,9 @@ export function EventSourceTab() {
       </SettingsCard>
       <SettingsCard title={t('set.ev.title')} desc={t('set.ev.desc')}>
         <EventImport />
+      </SettingsCard>
+      <SettingsCard title={t('set.evt.title')} desc={t('set.evt.desc')}>
+        <EventTypes />
       </SettingsCard>
     </>
   );

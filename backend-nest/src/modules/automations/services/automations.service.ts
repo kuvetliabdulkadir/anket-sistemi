@@ -13,7 +13,6 @@ import {
   cakisiyor,
   KITLELER,
   kuralHatasi,
-  OLAYLAR,
   SINIRLAR,
   varsayilanKural,
   type RuleConfig,
@@ -22,6 +21,7 @@ import {
   AutomationsRepository,
   type KuralSatiri,
 } from '../repositories/automations.repository.js';
+import { EventTypesService } from './event-types.service.js';
 
 export const ruleErrors = {
   notFound: () => new ApiError(HttpStatus.NOT_FOUND, 'RULE_NOT_FOUND'),
@@ -32,20 +32,19 @@ export const ruleErrors = {
   named: () => new ApiError(HttpStatus.FORBIDDEN, 'NAMED_NOT_ALLOWED'),
 };
 
-const olayAdi = (t: string) => OLAYLAR.find((o) => o.type === t)?.label ?? t;
-
 @Injectable()
 export class AutomationsService {
   constructor(
     private readonly repo: AutomationsRepository,
     private readonly perms: PermissionsService,
     private readonly audit: AuditService,
+    private readonly types: EventTypesService,
   ) {}
 
   async meta(user: SessionUser) {
     const y = await this.perms.forUser(user.userId, user.isSuperAdmin);
     return {
-      events: OLAYLAR,
+      events: await this.types.catalog(user.tenantId),
       audiences: KITLELER,
       // ERP/CRM bağlantısı ertelendi: olaylar Ayarlar → Olay içe aktarma (Excel) ile gelir
       eventSourceConnected: false,
@@ -56,13 +55,13 @@ export class AutomationsService {
     };
   }
 
-  private ozet(k: KuralSatiri) {
+  private ozet(k: KuralSatiri, adlar: ReadonlyMap<string, string>) {
     return {
       id: k.id,
       name: k.name,
       surveyId: k.survey_id,
       surveyTitle: k.survey_title ?? '',
-      eventLabel: olayAdi(k.event_type),
+      eventLabel: adlar.get(k.event_type) ?? k.event_type,
       scopeLabel: k.scope_names.length
         ? k.scope_names.join(', ')
         : 'Tüm kapsam',
@@ -73,8 +72,9 @@ export class AutomationsService {
   }
 
   async list(user: SessionUser) {
+    const adlar = await this.types.labels(user.tenantId);
     return (await this.repo.list(user.tenantId, user.userId)).map((k) =>
-      this.ozet(k),
+      this.ozet(k, adlar),
     );
   }
 
@@ -87,8 +87,9 @@ export class AutomationsService {
   async detail(user: SessionUser, id: string) {
     const k = await this.bul(user, id);
     const kardesler = await this.repo.siblings(user.tenantId, user.userId);
+    const adlar = await this.types.labels(user.tenantId);
     return {
-      ...this.ozet(k),
+      ...this.ozet(k, adlar),
       config: k.config,
       conflict: cakisiyor(
         {
@@ -143,7 +144,7 @@ export class AutomationsService {
     }
     if (c.surveyId && !etkin && !/^\d{1,18}$/.test(c.surveyId))
       throw ruleErrors.validation({ surveyId: 'published' });
-    const h = kuralHatasi(c, etkin);
+    const h = kuralHatasi(c, etkin, await this.types.codes(user.tenantId));
     if (h) throw ruleErrors.validation(h);
   }
 

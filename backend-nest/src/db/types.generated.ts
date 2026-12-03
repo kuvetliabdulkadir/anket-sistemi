@@ -216,6 +216,16 @@ export interface DistChannelAccounts {
   webhook_verify_token: string | null;
 }
 
+export interface DistEventTypes {
+  code: string;
+  created_at: Generated<Timestamp>;
+  created_by: Int8 | null;
+  id: Generated<Int8>;
+  label: string;
+  name_key: string;
+  tenant_id: Int8;
+}
+
 export interface DistFillSessions {
   created_at: Generated<Timestamp>;
   id: Generated<string>;
@@ -1164,6 +1174,7 @@ export interface DB {
   "dist.automation_rules": DistAutomationRules;
   "dist.automation_runs": DistAutomationRuns;
   "dist.channel_accounts": DistChannelAccounts;
+  "dist.event_types": DistEventTypes;
   "dist.fill_sessions": DistFillSessions;
   "dist.follow_ups": DistFollowUps;
   "dist.invitations": DistInvitations;

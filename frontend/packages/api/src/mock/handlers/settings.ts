@@ -1,10 +1,10 @@
 // Ayarlar sahte API'si (tasarım 7.9): genel, SMS, WhatsApp, doldurma ekranı, saklama, olay kaynağı (Excel).
 // Yalnız admin. Gizli değerler geri okunmaz. Her kaydetme denetim kaydına önce/sonra farkıyla yazılır.
 import { delay, http, HttpResponse } from 'msw';
-import type { EventLogRow } from '../../automations';
-import type { EmailBody, EventImportResult, EventImportRow, FillScreenSettings, GeneralSettings, RetentionKind, RetentionSettings, SmsBody, UpcomingPurge } from '../../settings';
+import type { EventLogRow, EventType } from '../../automations';
+import type { EmailBody, CustomEventType, EventImportReply, EventImportResult, EventImportRow, FillScreenSettings, GeneralSettings, RetentionKind, RetentionSettings, SmsBody, UpcomingPurge } from '../../settings';
 import { record } from '../data/audit';
-import { EVENTS } from '../data/automations';
+import { allEventTypes, CUSTOM_TYPE_LIMIT, CUSTOM_TYPES } from '../data/automations';
 import { fold, normPhone, normRef } from '../data/normalize';
 import { units } from '../data/org';
 import { email, fillScreen, general, retention, SMS_DRIVERS, sms, smsState, whatsapp } from '../data/settings';
@@ -196,38 +196,79 @@ export const eventImportHandlers = [
   http.post('/api/settings/events/import', async ({ request }) => {
     await delay(700);
     if (!isAdmin()) return forbidden();
-    const { eventType, rows, historyOnly } = (await request.json()) as { eventType: string; rows: EventImportRow[]; historyOnly?: boolean };
-    const ev = EVENTS.find((e) => e.type === eventType);
-    if (!ev) return invalid({ eventType: 'required' });
+    const { eventType, rows, historyOnly, confirmNewTypes } = (await request.json()) as { eventType?: string; rows: EventImportRow[]; historyOnly?: boolean; confirmNewTypes?: boolean };
+    const def = eventType ? allEventTypes().find((e) => e.type === eventType) : undefined;
+    if (eventType && !def) return invalid({ eventType: 'required' });
+    // Satırdaki tür adı (küçük harf, tr, boşluk sadeleşmiş) hazır/özel türlerle eşleşir; eşleşmeyenler yeni sayılır.
+    const known = (name: string) => allEventTypes().find((e) => fold(e.label) === fold(name));
+    const newNames = new Map<string, string>(); // fold → ilk yazılış
+    rows.forEach((r) => { const n = (r.type ?? '').trim(); if (n && !known(n) && !newNames.has(fold(n))) newNames.set(fold(n), n.replace(/\s+/g, ' ')); });
+    if (newNames.size && !confirmNewTypes) return HttpResponse.json<EventImportReply>({ needsConfirm: true, newTypes: [...newNames.values()] });
+    if (CUSTOM_TYPES.length + newNames.size > CUSTOM_TYPE_LIMIT) return invalid({ types: 'limit' });
+    newNames.forEach((label) => CUSTOM_TYPES.push({ id: `cet-${Date.now()}-${CUSTOM_TYPES.length}`, code: `custom_${CUSTOM_TYPES.length + 1}`, label, eventCount: 0 }));
     const dealers = units.filter((u) => u.type === 'dealer' && u.active);
     const seen = new Set<string>();
     const res: EventImportResult = { accepted: 0, skipped: [], matchedRules: 0 };
-    const accepted: { phone: string; name: string; dealer: string; dealerId: string; date: string }[] = [];
+    const accepted: { ev: EventType; phone: string; name: string; dealer: string; dealerId: string; date: string }[] = [];
     rows.forEach((r, i) => {
       const phone = normPhone(r.phone ?? '');
       const dealer = dealers.find((d) => fold(d.name) === fold(r.dealer ?? '') || normRef(d.code) === normRef(r.dealer ?? ''));
       const date = /^\d{4}-\d{2}-\d{2}$/.test(r.date) && !Number.isNaN(Date.parse(r.date)) ? r.date : null;
       // Bayi yazılmışsa tanınmalı; hiç yazılmamışsa satır yine kabul edilir (internet satışı).
       const bayiYazili = !!(r.dealer ?? '').trim();
-      if (!phone) res.skipped.push({ row: i + 2, reason: 'no_phone' });
+      const ev = (r.type ?? '').trim() ? known(r.type!) : def;
+      if (!ev) res.skipped.push({ row: i + 2, reason: 'no_type' });
+      else if (!phone) res.skipped.push({ row: i + 2, reason: 'no_phone' });
       else if (bayiYazili && !dealer) res.skipped.push({ row: i + 2, reason: 'unknown_dealer' });
       else if (!date) res.skipped.push({ row: i + 2, reason: 'bad_date' });
       else if (seen.has(phone + date)) res.skipped.push({ row: i + 2, reason: 'duplicate' });
-      else { seen.add(phone + date); accepted.push({ phone, name: r.name.trim() || '—', dealer: dealer?.name ?? '—', dealerId: dealer?.id ?? '', date }); }
+      else { seen.add(phone + date); accepted.push({ ev, phone, name: r.name.trim() || '—', dealer: dealer?.name ?? '—', dealerId: dealer?.id ?? '', date }); }
     });
     res.accepted = accepted.length;
+    accepted.forEach((a) => { const c = CUSTOM_TYPES.find((x) => x.code === a.ev.type); if (c) c.eventCount += 1; });
     // Geçmiş yükleme (K17): olaylar sayılır ama kurala uygulanmaz
-    const active = historyOnly ? [] : rules.filter((x) => x.status === 'active' && x.config.eventType === eventType);
+    const active = historyOnly ? [] : rules.filter((x) => x.status === 'active' && accepted.some((a) => a.ev.type === x.config.eventType));
     res.matchedRules = active.length;
     active.forEach((rule) => {
       const rows2: EventLogRow[] = accepted
-        .filter((a) => !rule.config.units.length || rule.config.units.includes(a.dealerId))
-        .map((a, i) => ({ id: `ev-x-${Date.now()}-${i}`, at: new Date(`${a.date}T12:00:00`).toISOString(), eventLabel: ev.label, customer: a.name,
+        .filter((a) => a.ev.type === rule.config.eventType && (!rule.config.units.length || rule.config.units.includes(a.dealerId)))
+        .map((a, i) => ({ id: `ev-x-${Date.now()}-${i}`, at: new Date(`${a.date}T12:00:00`).toISOString(), eventLabel: a.ev.label, customer: a.name,
           phoneMasked: `•• ${a.phone.slice(-4)}`, dealer: a.dealer, result: 'planned', skipReason: null, followUp: false }));
       rule.events = [...rows2, ...rule.events].sort((x, y) => y.at.localeCompare(x.at));
     });
-    record({ ...me(), category: 'setting', action: 'eventsImported', target: ev.label, meta: { accepted: String(res.accepted), skipped: String(res.skipped.length) } });
+    record({ ...me(), category: 'setting', action: 'eventsImported', target: def?.label ?? 'Excel', meta: { accepted: String(res.accepted), skipped: String(res.skipped.length) } });
     return HttpResponse.json(res);
+  }),
+];
+
+/** Özel işlem türleri: listele, yeniden adlandır, sil (kullanımdaysa 409) */
+const typeView = (c: (typeof CUSTOM_TYPES)[number]): CustomEventType => ({
+  id: c.id, code: c.code, label: c.label, eventCount: c.eventCount, ruleCount: rules.filter((x) => x.config.eventType === c.code).length,
+});
+export const eventTypeHandlers = [
+  http.get('/api/settings/event-types', async () => {
+    await delay(200);
+    return isAdmin() ? HttpResponse.json(CUSTOM_TYPES.map(typeView)) : forbidden();
+  }),
+  http.patch('/api/settings/event-types/:id', async ({ params, request }) => {
+    await delay(200);
+    if (!isAdmin()) return forbidden();
+    const c = CUSTOM_TYPES.find((x) => x.id === params.id);
+    if (!c) return HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 });
+    const { label } = (await request.json()) as { label: string };
+    if (!label?.trim()) return invalid({ label: 'required' });
+    if (allEventTypes().some((e) => e.type !== c.code && fold(e.label) === fold(label))) return HttpResponse.json({ code: 'CONFLICT' }, { status: 409 });
+    c.label = label.trim().replace(/\s+/g, ' ');
+    return HttpResponse.json(typeView(c));
+  }),
+  http.delete('/api/settings/event-types/:id', async ({ params }) => {
+    await delay(200);
+    if (!isAdmin()) return forbidden();
+    const i = CUSTOM_TYPES.findIndex((x) => x.id === params.id);
+    if (i < 0) return HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 });
+    if (typeView(CUSTOM_TYPES[i]).ruleCount || CUSTOM_TYPES[i].eventCount) return HttpResponse.json({ code: 'CONFLICT' }, { status: 409 });
+    CUSTOM_TYPES.splice(i, 1);
+    return new HttpResponse(null, { status: 204 });
   }),
 ];
 

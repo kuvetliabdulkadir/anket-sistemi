@@ -52,6 +52,25 @@ describe('doğrulama', () => {
       category: 'unknown',
     }); // satışta tamir yok
   });
+  it('özel olay türü: kodu bilinirse geçer, işlem türü verilirse hata', () => {
+    const ozel = ['c_0a1b2c3d4e'];
+    expect(kuralHatasi(k({ eventType: 'c_0a1b2c3d4e' }), false)).toEqual({
+      eventType: 'unknown',
+    }); // kurum özel kodunu bildirmediyse
+    expect(
+      kuralHatasi(k({ eventType: 'c_0a1b2c3d4e' }), false, ozel),
+    ).toBeNull();
+    expect(
+      kuralHatasi(
+        k({ eventType: 'c_0a1b2c3d4e', category: 'gold' }),
+        false,
+        ozel,
+      ),
+    ).toEqual({ category: 'unknown' });
+    expect(kuralHatasi(k({ eventType: 'c_ffffffffff' }), false, ozel)).toEqual({
+      eventType: 'unknown',
+    });
+  });
 });
 
 describe('gönderim anı', () => {

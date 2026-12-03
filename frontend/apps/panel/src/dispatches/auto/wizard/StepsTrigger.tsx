@@ -54,12 +54,14 @@ export function StepTrigger({ c, onChange, meta, scope }: StepProps & { meta: Au
             {meta.events.map((e) => <option key={e.type} value={e.type}>{e.label}</option>)}
           </Select>
         </Field>
-        <Field label={t('auto.w.category')} htmlFor="rw-cat">
-          <Select id="rw-cat" className="ui-input" value={c.category ?? ''} onChange={(e) => onChange({ category: e.target.value || null })}>
-            <option value="">{t('auto.w.categoryAll')}</option>
-            {ev?.categories.map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}
-          </Select>
-        </Field>
+        {!!ev?.categories?.length && (
+          <Field label={t('auto.w.category')} htmlFor="rw-cat">
+            <Select id="rw-cat" className="ui-input" value={c.category ?? ''} onChange={(e) => onChange({ category: e.target.value || null })}>
+              <option value="">{t('auto.w.categoryAll')}</option>
+              {ev?.categories.map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}
+            </Select>
+          </Field>
+        )}
         <Field label={t('auto.w.personType')} htmlFor="rw-type">
           <Select id="rw-type" className="ui-input" value={c.personType} onChange={(e) => onChange({ personType: e.target.value })}>
             {meta.audiences.map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}
@@ -76,7 +78,7 @@ export function StepTrigger({ c, onChange, meta, scope }: StepProps & { meta: Au
         </div>
       )}
 
-      <OccurrenceField c={c} hasCategories={!!ev?.categories.length} onChange={onChange} />
+      <OccurrenceField c={c} hasCategories={!!ev?.categories?.length} onChange={onChange} />
 
       <h3 className="wz-sub">{t('auto.w.missing')}</h3>
       <div className="radio-cards" role="radiogroup" aria-label={t('auto.w.missing')}>

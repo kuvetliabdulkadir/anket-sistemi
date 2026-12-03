@@ -2,7 +2,7 @@
 // Takip listesi "Müşteri takibi" yetkisi ister (yoksa 403) ve yalnız izin veren müşterileri içerir (K17-a).
 import { delay, http, HttpResponse } from 'msw';
 import type { AutomationMeta, FollowStatus, RuleConfig, RuleDetail, RuleStats, RuleSummary, StatsPeriod } from '../../automations';
-import { defaultConfig, EVENTS, AUDIENCES, seedRules, type StoredRule, DELAY_DAYS_MAX } from '../data/automations';
+import { allEventTypes, defaultConfig, AUDIENCES, seedRules, type StoredRule, DELAY_DAYS_MAX } from '../data/automations';
 import { units } from '../data/org';
 import { currentUser } from './panel';
 import { forbidden, own, surveys } from './surveyStore';
@@ -27,7 +27,7 @@ function summary(r: StoredRule): RuleSummary {
   return {
     id: r.id, name: r.config.name, surveyId: r.config.surveyId,
     surveyTitle: surveys.find((s) => s.id === r.config.surveyId)?.title ?? '—',
-    eventLabel: EVENTS.find((e) => e.type === r.config.eventType)?.label ?? r.config.eventType,
+    eventLabel: allEventTypes().find((e) => e.type === r.config.eventType)?.label ?? r.config.eventType,
     scopeLabel: scopeLabel(r.config), status: r.status,
     last7: { events: last.length, sent: sent.length, skipped: last.filter((e) => e.result === 'skipped').length },
     rate: sent.length ? Math.round((sent.filter((e) => e.result === 'completed').length / sent.length) * 100) : null,
@@ -52,7 +52,7 @@ export const automationHandlers = [
   http.get('/api/automations/meta', async () => {
     await delay(200);
     return HttpResponse.json<AutomationMeta>({
-      events: EVENTS, audiences: AUDIENCES, eventSourceConnected: false,
+      events: allEventTypes(), audiences: AUDIENCES, eventSourceConnected: false,
       canFollowUp: can('customer.followup'), defaults: defaultConfig(), limits: { delayDaysMax: DELAY_DAYS_MAX },
     });
   }),
@@ -151,7 +151,7 @@ export const automationHandlers = [
     await delay(300);
     const paused = r.status !== 'active';
     r.events.unshift({
-      id: `ev-demo-${Date.now()}`, at: new Date().toISOString(), eventLabel: EVENTS.find((e) => e.type === r.config.eventType)?.label ?? '',
+      id: `ev-demo-${Date.now()}`, at: new Date().toISOString(), eventLabel: allEventTypes().find((e) => e.type === r.config.eventType)?.label ?? '',
       customer: 'Örnek Müşteri', phoneMasked: '•• 0099', dealer: 'Kadıköy Bayi',
       result: paused ? 'skipped' : 'planned', skipReason: paused ? 'paused' : null, followUp: false,
     });

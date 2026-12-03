@@ -156,3 +156,9 @@
 .setlist__row--link { color: inherit; text-decoration: none; border-radius: 8px; border-top: none; padding: 12px 8px; }
 .setlist > li + li { border-top: 1px solid var(--border); }
 .setlist__row--link:hover { background: var(--row-hover); }
+
+/* İşlem türleri listesi */
+.evtypes { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.evtypes__row { display: flex; align-items: center; gap: 8px; }
+.evtypes__row > .ui-input { flex: 1; min-width: 0; }
+.evtypes__name { flex: 1; min-width: 0; overflow-wrap: anywhere; }

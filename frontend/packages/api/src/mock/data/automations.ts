@@ -18,6 +18,13 @@ export const EVENTS: EventType[] = [
   { type: 'employee_anniversary', label: 'İşe giriş yıl dönümü', categories: [], personDateField: 'hireDate' },
 ];
 
+/** Kurumun özel işlem türleri (Excel'den gelir); bellekte tutulur, olay sayısı yüklemede artar */
+export interface CustomType { id: string; code: string; label: string; eventCount: number }
+export const CUSTOM_TYPES: CustomType[] = [];
+export const CUSTOM_TYPE_LIMIT = 50;
+/** Hazır + özel türler (meta ve içe aktarma aynı listeyi görür) */
+export const allEventTypes = (): EventType[] => [...EVENTS, ...CUSTOM_TYPES.map((c) => ({ type: c.code, label: c.label, categories: [], custom: true }))];
+
 /** "Kime": entegrasyon bağlanınca dış sistemin kendi segmentleri de buraya eklenir. */
 export const AUDIENCES: Secenek[] = sec(
   ['customer', 'Müşteri'],

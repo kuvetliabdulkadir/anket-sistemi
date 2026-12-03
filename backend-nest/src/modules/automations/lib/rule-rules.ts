@@ -36,6 +36,14 @@ export const OLAYLAR = [
   },
 ] as const;
 
+/** Olay türü bilgisi (hazır ya da kuruma özel). Özel türün işlem türü (categories) hep boştur. */
+export interface OlayTuru {
+  type: string;
+  label: string;
+  categories: readonly { code: string; label: string }[];
+  custom?: boolean;
+}
+
 export const KITLELER = [
   { code: 'customer', label: 'Müşteri' },
   { code: 'employee', label: 'Çalışan' },
@@ -114,21 +122,22 @@ const tamSayi = (v: unknown, en: number, cok: number) =>
 /**
  * Biçim ve aralık denetimi; ilk hatalı alan → kod. Etkinleştirmede ayrıca anket yayında olmalı ve
  * metinde {link} bulunmalı (bunlar serviste/burada `etkin` ile). Sahte API'deki sıra: ad → anket → metin.
+ * `ozelKodlar`: kurumun özel olay türü kodları (işlem türü yoktur, category verilirse hata).
  */
 export function kuralHatasi(
   c: RuleConfig,
   etkin: boolean,
+  ozelKodlar: readonly string[] = [],
 ): Record<string, string> | null {
   if (!c.name?.trim() || c.name.trim().length > 80) return { name: 'required' };
-  if (!OLAYLAR.some((o) => o.type === c.eventType))
+  const hazir = OLAYLAR.find((o) => o.type === c.eventType);
+  if (!hazir && !ozelKodlar.includes(c.eventType))
     return { eventType: 'unknown' };
   if (!KITLELER.some((k) => k.code === c.personType))
     return { personType: 'unknown' };
   if (
     c.category &&
-    !OLAYLAR.find((o) => o.type === c.eventType)!.categories.some(
-      (k) => k.code === c.category,
-    )
+    !(hazir?.categories ?? []).some((k) => k.code === c.category)
   ) {
     return { category: 'unknown' };
   }

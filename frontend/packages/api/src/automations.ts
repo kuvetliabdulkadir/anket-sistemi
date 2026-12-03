@@ -22,6 +22,8 @@ export interface EventType {
   categories: Secenek[]; // işlem türü süzgeci için
   /** Olay yerine kişinin bir tarih alanını temel alır (ör. işe giriş). Gecikme o tarihten sayılır. */
   personDateField?: string | null;
+  /** Kurumun kendi işlem türü (Excel'den gelen); kategori süzgeci yoktur */
+  custom?: boolean;
 }
 
 export interface RuleConfig {

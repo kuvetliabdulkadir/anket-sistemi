@@ -169,11 +169,27 @@ export interface EventImportRow {
   name: string;
   dealer: string; // bayi adı veya kodu
   date: string; // YYYY-AA-GG
+  type?: string; // işlem türü adı (Excel'de tür sütunu eşlendiyse)
 }
 export interface EventImportResult {
   accepted: number;
-  skipped: { row: number; reason: 'no_phone' | 'unknown_dealer' | 'bad_date' | 'duplicate' }[];
+  skipped: { row: number; reason: 'no_phone' | 'unknown_dealer' | 'bad_date' | 'duplicate' | 'no_type' }[];
   matchedRules: number; // olayı işleyen aktif kural sayısı
+}
+/** Satırlarda tanınmayan yeni işlem türleri var: onay gelene kadar hiçbir şey yazılmaz */
+export interface EventImportConfirm {
+  needsConfirm: true;
+  newTypes: string[];
+}
+export type EventImportReply = EventImportResult | EventImportConfirm;
+
+/** Kurumun özel işlem türü (yalnız özel olanlar listelenir) */
+export interface CustomEventType {
+  id: string;
+  code: string;
+  label: string;
+  ruleCount: number;
+  eventCount: number;
 }
 
 export const settingsApi = {
@@ -203,8 +219,16 @@ export const settingsApi = {
   upcomingPurges: () => apiFetch<UpcomingPurge[]>('/settings/retention/upcoming'),
 
   /** historyOnly: yalnız geçmiş olarak kaydet — olay sayılır (kaçıncı tekrar, K17) ama anket gönderilmez */
-  importEvents: (eventType: string, rows: EventImportRow[], historyOnly = false) =>
-    apiFetch<EventImportResult>('/settings/events/import', { method: 'POST', body: { eventType, rows, historyOnly } }),
+  /** eventType boşsa her satırda type olmalı; yeni türler için önce needsConfirm döner (en çok 50 özel tür: 422 types=limit) */
+  importEvents: (eventType: string | undefined, rows: EventImportRow[], historyOnly = false, confirmNewTypes = false) =>
+    apiFetch<EventImportReply>('/settings/events/import', { method: 'POST', body: { eventType: eventType || undefined, rows, historyOnly, confirmNewTypes } }),
+};
+
+/** Özel işlem türleri: ad değişir, kullanımdaki tür silinmez (409) */
+export const eventTypesApi = {
+  list: () => apiFetch<CustomEventType[]>('/settings/event-types'),
+  rename: (id: string, label: string) => apiFetch<CustomEventType>(`/settings/event-types/${id}`, { method: 'PATCH', body: { label } }),
+  remove: (id: string) => apiFetch<void>(`/settings/event-types/${id}`, { method: 'DELETE' }),
 };
 
 export const messageTemplatesApi = {

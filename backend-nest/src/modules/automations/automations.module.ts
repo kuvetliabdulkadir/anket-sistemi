@@ -12,12 +12,18 @@
 //   services/event-import.service.ts           Ayarlar → Olay içe aktarma (Excel satırları)
 //   controllers/automations.controller.ts      /automations …
 //   controllers/event-import.controller.ts     POST /settings/events/import
+//   controllers/event-types.controller.ts      /settings/event-types (kuruma özel olay türleri)
+//   services/event-types.service.ts            özel tür listele/ekle/adlandır/sil; repositories/event-types.repository.ts
+//   lib/event-types.ts                         tür adı eşleştirme (fold), kod üretimi
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
 import { MessagingModule } from '../messaging/messaging.module.js';
 import { PeopleModule } from '../people/people.module.js';
 import { AutomationsController } from './controllers/automations.controller.js';
 import { EventImportController } from './controllers/event-import.controller.js';
+import { EventTypesController } from './controllers/event-types.controller.js';
+import { EventTypesRepository } from './repositories/event-types.repository.js';
+import { EventTypesService } from './services/event-types.service.js';
 import { EventsRepository } from './repositories/events.repository.js';
 import { EventImportService } from './services/event-import.service.js';
 import { EventProcessorService } from './services/event-processor.service.js';
@@ -28,11 +34,17 @@ import { AutomationsService } from './services/automations.service.js';
 
 @Module({
   imports: [AuthModule, MessagingModule, PeopleModule],
-  controllers: [AutomationsController, EventImportController],
+  controllers: [
+    AutomationsController,
+    EventImportController,
+    EventTypesController,
+  ],
   providers: [
     AutomationsRepository,
     AutomationActivityRepository,
     EventsRepository,
+    EventTypesRepository,
+    EventTypesService,
     AutomationsService,
     AutomationActivityService,
     EventProcessorService,
