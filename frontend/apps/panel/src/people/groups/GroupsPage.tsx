@@ -31,7 +31,8 @@ export function GroupsPage() {
     <>
       <div className="page-head">
         <h1 className="page-title">{t('menu.people')}</h1>
-        {canManage && <Button icon={Plus} onClick={() => setOpen({ id: null })}>{f('create')}</Button>}
+        {/* Liste boşken düğme yalnız boş ekranda görünür */}
+        {canManage && data?.length !== 0 && <Button icon={Plus} onClick={() => setOpen({ id: null })}>{f('create')}</Button>}
       </div>
       <PeopleTabs />
       {isLoading ? <Skeleton height={240} /> : isError || !data ? (

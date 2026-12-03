@@ -44,13 +44,15 @@ export function ActionsPage({ me }: { me: Me }) {
   const items = data?.items ?? [];
   const sayfalar = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   const sayfa = p.query.page ?? 1;
+  // Liste boşken düğme yalnız boş ekranda görünür (üstte çift olmasın)
+  const bos = !!data && !isError && items.length === 0 && !p.filtered;
   const newBtn = manage ? <Button icon={Plus} onClick={() => setYeni(true)}>{t('act.new')}</Button> : null;
 
   return (
     <>
       <div className="page-head">
         <h1 className="page-title">{t('menu.actions')}</h1>
-        {newBtn}
+        {!bos && newBtn}
       </div>
 
       <div className="fbar actfbar" role="search" aria-label={t('act.filter.label')}>

@@ -117,7 +117,8 @@ export function UnitsPage({ canImport, canSeePeople }: { canImport: boolean; can
               </Link>
             )}
             {canManage && tree.canManageTypes && <Button variant="secondary" icon={Shapes} onClick={() => setTypes(true)}>{t('units.typesBtn')}</Button>}
-            {canManage && <Button icon={Plus} onClick={() => setForm({ editId: null, parentId: selected })}>{t('units.add')}</Button>}
+            {/* Yalnız kök birim varken ekleme düğmesi boş ekranda görünür */}
+            {canManage && !onlyRoot && <Button icon={Plus} onClick={() => setForm({ editId: null, parentId: selected })}>{t('units.add')}</Button>}
           </div>
         )}
       </div>

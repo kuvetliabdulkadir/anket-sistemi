@@ -79,7 +79,8 @@ export function PeoplePage({ canImport }: { canImport: boolean }) {
           <Button variant="ghost" icon={FileDown} onClick={exportList}>{t('people.export')}</Button>
           {canImport && <Link to="/kisiler/pasife-al" className="ui-btn ui-btn--secondary ui-btn--md"><UserMinus size={16} aria-hidden="true" />{t('people.bulkDeactivate')}</Link>}
           {canImport && <Link to="/kisiler/ice-aktar" className="ui-btn ui-btn--secondary ui-btn--md"><FileUp size={16} aria-hidden="true" />{t('people.import')}</Link>}
-          <Button icon={UserPlus} onClick={addNew}>{t('people.add')}</Button>
+          {/* Hiç kişi yokken ekleme düğmesi yalnız boş ekranda görünür */}
+          {!(data && data.items.length === 0 && !p.filtered) && <Button icon={UserPlus} onClick={addNew}>{t('people.add')}</Button>}
         </div>
       </div>
       <PeopleTabs />

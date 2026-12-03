@@ -58,7 +58,8 @@ export function AutoListPage({ me }: { me: Me }) {
     <>
       <div className="page-head">
         <h1 className="page-title">{t('menu.dispatches')}</h1>
-        {newBtn}
+        {/* Liste boşken düğme yalnız boş ekranda görünür */}
+        {!(!isLoading && !isError && data.length === 0) && newBtn}
       </div>
       <DispatchTabs me={me} />
       {meta.data && !meta.data.eventSourceConnected && (

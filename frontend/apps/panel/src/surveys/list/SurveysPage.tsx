@@ -107,7 +107,8 @@ export function SurveysPage({ startNew = false }: { startNew?: boolean }) {
     <>
       <div className="page-head">
         <h1 className="page-title">{t('menu.surveys')}</h1>
-        {newBtn}
+        {/* Hiç anket yokken düğme yalnız boş ekranda görünür (üstte çift olmasın) */}
+        {!(ucYok || noSurveysAtAll) && newBtn}
       </div>
 
       {showFilters && <StatusTabs value={p.query.status} counts={data?.counts} onChange={p.setStatus} />}

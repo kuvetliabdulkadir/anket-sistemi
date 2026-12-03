@@ -33,6 +33,8 @@ export function DispatchesPage({ me }: { me: Me }) {
   const items = data?.items ?? [];
   const canSend = can(me, 'dispatch.send');
 
+  // Liste boşken düğme yalnız boş ekranda görünür (üstte çift olmasın)
+  const bos = !isLoading && (ucYok || (!isError && !!data && items.length === 0 && !p.filtered));
   const newBtn = canSend ? (
     <Link to="/gonderimler/yeni"><Button icon={Plus}>{t('waves.new')}</Button></Link>
   ) : undefined;
@@ -41,7 +43,7 @@ export function DispatchesPage({ me }: { me: Me }) {
     <>
       <div className="page-head">
         <h1 className="page-title">{t('menu.dispatches')}</h1>
-        {newBtn}
+        {!bos && newBtn}
       </div>
       <DispatchTabs me={me} />
 
