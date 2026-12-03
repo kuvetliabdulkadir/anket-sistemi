@@ -65,10 +65,16 @@ export class SchedulerRepository {
   ): Promise<{ waves: number; surveys: number }> {
     const { rows } = await sql<{ waves: number; surveys: number }>`
       WITH bitti AS (
-        UPDATE dist.waves SET state = 'completed', updated_at = now()
-         WHERE state = 'sending' AND closes_at <= ${simdi}
-           AND (${kiraci}::bigint IS NULL OR tenant_id = ${kiraci}::bigint)
-        RETURNING id, survey_id),
+        -- Son gün geçtiyse ya da davet edilen HERKES anketi tamamladıysa gönderim kendiliğinden biter.
+        -- closes_at: erken bitende şimdiye çekilir (normal bitişte zaten geçmiştir, değişmez).
+        UPDATE dist.waves w SET state = 'completed', closes_at = LEAST(w.closes_at, ${simdi}), updated_at = now()
+         WHERE w.state = 'sending'
+           AND (${kiraci}::bigint IS NULL OR w.tenant_id = ${kiraci}::bigint)
+           AND (w.closes_at <= ${simdi}
+                OR (EXISTS (SELECT 1 FROM dist.invitations i WHERE i.wave_id = w.id)
+                    AND NOT EXISTS (SELECT 1 FROM dist.invitations i
+                                     WHERE i.wave_id = w.id AND i.progress_state <> 'completed')))
+        RETURNING w.id, w.survey_id),
       sil AS (
         DELETE FROM dist.messages m USING dist.invitations i, bitti b
          WHERE m.invitation_id = i.id AND i.wave_id = b.id AND m.state = 'queued'
