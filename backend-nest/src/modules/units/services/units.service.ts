@@ -67,6 +67,9 @@ const unitErrors = {
       children: String(children),
     }),
   typeTaken: () => new ApiError(HttpStatus.CONFLICT, 'UNIT_TYPE_TAKEN'),
+  /** Türü kullanan birim var; kaç tane olduğu ekranda gösterilsin diye verilir. */
+  typeInUse: (units: number) =>
+    new ApiError(HttpStatus.CONFLICT, 'UNIT_TYPE_IN_USE', { units: String(units) }),
   /** Ağaç altı kademeden derin olamaz. */
   tooDeep: () =>
     new ApiError(HttpStatus.CONFLICT, 'UNIT_TOO_DEEP', { max: String(EN_FAZLA_KADEME) }),
@@ -458,6 +461,22 @@ export class UnitsService {
     }));
 
     return this.type(sonuc);
+  }
+
+  /** Birim türü silme: yalnız hiçbir birimde (pasifler dahil) kullanılmayan tür silinir. */
+  async deleteType(user: SessionUser, id: string, ip: string | null): Promise<void> {
+    const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
+    if (!(await this.tumKurum(user.tenantId, yetki.scope)))
+      throw unitErrors.forbidden();
+    if (!/^\d+$/.test(id)) throw unitErrors.notFound();
+
+    await this.repo.transaction(async (trx) => {
+      const sayi = await this.repo.countUnitsOfType(trx, user.tenantId, id);
+      if (sayi === null) throw unitErrors.notFound();
+      if (sayi > 0) throw unitErrors.typeInUse(sayi);
+      await this.repo.deleteType(trx, user.tenantId, id);
+      await this.yaz(trx, user, 'unit_type.delete', id, {}, ip, 'unit_type');
+    });
   }
 
   // --- İç yardımcılar ---

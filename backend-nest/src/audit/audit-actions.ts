@@ -70,6 +70,7 @@ export const AUDIT_ACTIONS = [
   'unit.move',
   'unit.reactivate',
   'unit.update',
+  'unit_type.delete',
   'unit_type.save',
 
   // --- ayarlar ve dışa aktarma

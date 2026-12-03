@@ -2450,7 +2450,9 @@
       "icon": "İkon",
       "dealerLike": "Bayi gibi davranır",
       "add": "Tür ekle",
-      "note": "\"Bayi gibi davranır\" işaretli türdeki birimlere müşteri bağlanabilir. Türler silinmez.",
+      "note": "\"Bayi gibi davranır\" işaretli türdeki birimlere müşteri bağlanabilir. Kullanılmayan tür silinebilir.",
+      "remove": "Türü sil",
+      "inUse": "Bu türde {units} birim var; önce onları başka türe geçirin.",
       "taken": "Bu adla bir tür var.",
       "error": "Kaydedilemedi."
     },

@@ -145,7 +145,8 @@
         "bulkDeactivate": "Birimler toplu pasife alındı"
       },
       "unit_type": {
-        "save": "Birim türleri kaydedildi"
+        "save": "Birim türleri kaydedildi",
+        "delete": "Birim türü silindi"
       },
       "retention": {
         "purge": "Saklama süresi dolan kayıtlar kimliksizleştirildi"

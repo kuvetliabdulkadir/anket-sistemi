@@ -10,6 +10,7 @@ import {
   Body,
   Controller,
   Get,
+  Delete,
   HttpCode,
   Param,
   Post,
@@ -119,5 +120,17 @@ export class UnitsController {
     @Req() req: Request,
   ): Promise<UnitType> {
     return this.units.saveType(user, dto, istekIp(req));
+  }
+
+  /** Birim türü sil. Hiçbir birimde kullanılmıyorsa silinir; kullanılıyorsa 409 UNIT_TYPE_IN_USE. */
+  @Delete('unit-types/:id')
+  @HttpCode(204)
+  @RequirePermission('units.manage')
+  deleteType(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<void> {
+    return this.units.deleteType(user, id, istekIp(req));
   }
 }

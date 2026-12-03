@@ -762,6 +762,25 @@ describe('birim türleri', () => {
     });
   });
 
+  it('kullanılmayan tür silinir, kullanılan 409 UNIT_TYPE_IN_USE, olmayan 404', async () => {
+    const oturum = await giris(YONETICI);
+    const yeni = await sunucu
+      .post('/api/unit-types')
+      .set('Cookie', oturum)
+      .send({ name: 'E2E Silinecek', icon: 'map', dealerLike: false })
+      .expect(201);
+    await sunucu.delete(`/api/unit-types/${yeni.body.id}`).set('Cookie', oturum).expect(204);
+    await sunucu.delete(`/api/unit-types/${yeni.body.id}`).set('Cookie', oturum).expect(404);
+    const kullanilanTur = await pool.query<{ type_id: string }>(
+      'SELECT type_id::text AS type_id FROM org.units LIMIT 1',
+    );
+    const kullanilan = await sunucu
+      .delete(`/api/unit-types/${kullanilanTur.rows[0].type_id}`)
+      .set('Cookie', oturum)
+      .expect(409);
+    expect(kullanilan.body.code).toBe('UNIT_TYPE_IN_USE');
+  });
+
   it('aynı ad 409 UNIT_TYPE_TAKEN', async () => {
     const oturum = await giris(YONETICI);
     const res = await sunucu

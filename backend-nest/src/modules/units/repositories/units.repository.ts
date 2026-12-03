@@ -539,6 +539,25 @@ export class UnitsRepository {
       : null;
   }
 
+  /** Türü kullanan birim sayısı (pasifler dahil); tür bu kiracıda yoksa null. Satır kilitlenir. */
+  async countUnitsOfType(trx: Kysely<DB>, tenantId: string, id: string): Promise<number | null> {
+    const { rows } = await sql<{ n: string }>`
+      SELECT (SELECT count(*) FROM org.units u WHERE u.type_id = t.id)::text AS n
+        FROM org.unit_types t
+       WHERE t.tenant_id = ${tenantId}::bigint AND t.id = ${id}::bigint
+         FOR UPDATE
+    `.execute(trx);
+    return rows[0] ? Number(rows[0].n) : null;
+  }
+
+  async deleteType(trx: Kysely<DB>, tenantId: string, id: string): Promise<void> {
+    await trx
+      .deleteFrom('org.unit_types')
+      .where('tenant_id', '=', tenantId)
+      .where('id', '=', id)
+      .execute();
+  }
+
   /** Bu kiracıda kullanılan tür kodları (yeni tür için çakışmasız kod üretmek üzere). */
   async typeCodes(tenantId: string): Promise<string[]> {
     const satirlar = await this.db

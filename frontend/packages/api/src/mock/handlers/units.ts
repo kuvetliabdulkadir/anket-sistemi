@@ -121,6 +121,14 @@ export const unitHandlers = [
     log(u.id, 'Aktifleştirildi');
     return new HttpResponse(null, { status: 204 });
   }),
+  http.delete('/api/unit-types/:id', async ({ params }) => {
+    await delay(250);
+    if (!canManage()) return forbidden();
+    const i = unitTypes.findIndex((x) => x.id === params.id);
+    if (i < 0) return err('NOT_FOUND');
+    unitTypes.splice(i, 1);
+    return new HttpResponse(null, { status: 204 });
+  }),
   http.post('/api/unit-types', async ({ request }) => {
     await delay(250);
     if (!canManage()) return forbidden();

@@ -56,5 +56,6 @@ export const unitsApi = {
   /** Aktif kişisi veya alt birimi olan birim pasife alınamaz (409) */
   deactivate: (id: string) => apiFetch<void>(`/units/${id}/deactivate`, { method: 'POST' }),
   reactivate: (id: string) => apiFetch<void>(`/units/${id}/reactivate`, { method: 'POST' }),
+  deleteType: (id: string) => apiFetch<void>(`/unit-types/${id}`, { method: 'DELETE' }),
   saveType: (t: Omit<UnitType, 'id'> & { id?: string }) => apiFetch<UnitType>('/unit-types', { method: 'POST', body: t }),
 };

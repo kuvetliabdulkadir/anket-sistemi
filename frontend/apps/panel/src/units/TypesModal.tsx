@@ -1,9 +1,9 @@
 // Birim türleri (modal): tür listesi (Şirket, Bina, Tesis, Departman, Bölge, Bayi…), ekle / yeniden adlandır, ikon seç,
-// "bayi gibi davranır" (müşteri bağlanabilir) işareti. Tür silinmez; kimliği sabit kalır, yalnız adı değişir.
+// "bayi gibi davranır" (müşteri bağlanabilir) işareti. Kullanılmayan tür silinebilir; kullanılanın kimliği sabit kalır, yalnız adı değişir.
 import { Select } from '../components/Select';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { ApiError, unitsApi, type UnitIcon, type UnitType } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, Modal } from '@anket/ui';
@@ -21,6 +21,25 @@ export function TypesModal({ types, onClose }: { types: UnitType[]; onClose: () 
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const patch = (i: number, p: Partial<UnitType>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...p } : r)));
+
+  async function remove(i: number) {
+    const r = rows[i];
+    setErr(null);
+    if (r.id) {
+      setBusy(true);
+      try {
+        await unitsApi.deleteType(r.id);
+        qc.invalidateQueries({ queryKey: pqk.units });
+      } catch (e) {
+        const n = e instanceof ApiError && e.code === 'UNIT_TYPE_IN_USE' ? e.fields?.units : null;
+        setErr(n ? t('units.types.inUse', { units: n }) : f('error'));
+        return;
+      } finally {
+        setBusy(false);
+      }
+    }
+    setRows(rows.filter((_, j) => j !== i));
+  }
 
   async function save() {
     setBusy(true);
@@ -47,7 +66,7 @@ export function TypesModal({ types, onClose }: { types: UnitType[]; onClose: () 
       </>}>
       {err && <Note tone="error">{err}</Note>}
       <table className="table utypes">
-        <thead><tr><th scope="col">{f('name')}</th><th scope="col">{f('icon')}</th><th scope="col">{f('dealerLike')}</th></tr></thead>
+        <thead><tr><th scope="col">{f('name')}</th><th scope="col">{f('icon')}</th><th scope="col">{f('dealerLike')}</th><th scope="col"><span className="sr-only">{f('remove')}</span></th></tr></thead>
         <tbody>
           {rows.map((r, i) => {
             const Icon = ICONS[r.icon];
@@ -63,6 +82,7 @@ export function TypesModal({ types, onClose }: { types: UnitType[]; onClose: () 
                   </span>
                 </td>
                 <td><input type="checkbox" aria-label={f('dealerLike')} checked={r.dealerLike} onChange={(e) => patch(i, { dealerLike: e.target.checked })} /></td>
+                <td><Button variant="ghost" size="sm" icon={Trash2} aria-label={f('remove')} disabled={busy} onClick={() => remove(i)} /></td>
               </tr>
             );
           })}
