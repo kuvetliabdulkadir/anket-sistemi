@@ -772,7 +772,8 @@ describe('birim türleri', () => {
     await sunucu.delete(`/api/unit-types/${yeni.body.id}`).set('Cookie', oturum).expect(204);
     await sunucu.delete(`/api/unit-types/${yeni.body.id}`).set('Cookie', oturum).expect(404);
     const kullanilanTur = await pool.query<{ type_id: string }>(
-      'SELECT type_id::text AS type_id FROM org.units LIMIT 1',
+      'SELECT type_id::text AS type_id FROM org.units WHERE tenant_id = $1 LIMIT 1',
+      [tenantId],
     );
     const kullanilan = await sunucu
       .delete(`/api/unit-types/${kullanilanTur.rows[0].type_id}`)
