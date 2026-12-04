@@ -6,7 +6,7 @@ import { allQuestions } from './ops';
 
 export type IssueCode =
   | 'NO_QUESTIONS' | 'SECTION_EMPTY' | 'SECTION_TITLE_EMPTY'
-  | 'TEXT_EMPTY' | 'OPTIONS_FEW' | 'OPTION_EMPTY' | 'OPTION_DUPLICATE'
+  | 'TEXT_EMPTY' | 'OPTIONS_FEW' | 'OPTION_EMPTY' | 'OPTION_DUPLICATE' | 'YES_NO_COUNT'
   | 'ROWS_EMPTY' | 'FIELDS_EMPTY' | 'SELECT_RANGE' | 'NUMBER_RANGE' | 'DATE_RANGE'
   | 'LOGIC_BROKEN' | 'ANON_CONTACT_FORMAT'
   | 'THRESHOLD_RANGE' | 'REFRESH_LOW';
@@ -31,7 +31,12 @@ function questionIssues(q: Question, earlier: Question[], anonymous: boolean): I
     const labels = opts.map((o) => o.label.trim().toLocaleLowerCase('tr')).filter(Boolean);
     if (new Set(labels).size !== labels.length) out.push('OPTION_DUPLICATE');
   }
-  if (q.type === 'yes_no' && (q.options ?? []).some((o) => !o.label.trim())) out.push('OPTION_EMPTY');
+  if (q.type === 'yes_no') {
+    // Alan yok/boş liste: yayında varsayılan yes/no (eski şablon). Dolu listede tam iki seçenek.
+    const opts = q.options ?? [];
+    if (opts.length && opts.length !== 2) out.push('YES_NO_COUNT');
+    if (opts.some((o) => !o.label.trim())) out.push('OPTION_EMPTY');
+  }
   if (q.type === 'matrix' && (!(q.rows ?? []).length || (q.rows ?? []).some((r) => !r.label.trim()))) out.push('ROWS_EMPTY');
   if (q.type === 'multi_text' && (!(q.fields ?? []).length || (q.fields ?? []).some((f) => !f.label.trim()))) out.push('FIELDS_EMPTY');
   if (q.type === 'multi' && q.minSelect && q.maxSelect && q.minSelect > q.maxSelect) out.push('SELECT_RANGE');

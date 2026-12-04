@@ -566,6 +566,7 @@
     "OPTIONS_FEW": "En az iki seçenek olmalı.",
     "OPTION_EMPTY": "Boş seçenek var.",
     "OPTION_DUPLICATE": "Aynı seçenek iki kez yazılmış.",
+    "YES_NO_COUNT": "Evet/Hayır sorusunda tam iki seçenek olmalı.",
     "ROWS_EMPTY": "Matris satırları eksik veya boş.",
     "FIELDS_EMPTY": "Metin alanlarının etiketi eksik.",
     "SELECT_RANGE": "En az seçim sayısı en fazladan büyük.",

@@ -78,6 +78,14 @@ describe('yayinPlani', () => {
   it('seçeneksiz Evet/Hayır sorusuna yes/no seçenek satırı eklenir', () => {
     const p = yayinPlani([{ title: 'B', questions: [{ id: 'qy', type: 'yes_no', text: 'Önerir misiniz?', required: true }] }]);
     expect(p.sorular[0]!.secenekler.map((o) => o.value)).toEqual(['yes', 'no']);
+    const bos = yayinPlani([{ title: 'B', questions: [{ id: 'qy', type: 'yes_no', text: 'S', options: [] }] }]);
+    expect(bos.sorular[0]!.secenekler.map((o) => o.value)).toEqual(['yes', 'no']);
+  });
+
+  it('iki özel etiketli Evet/Hayır sorusunun seçenekleri korunur', () => {
+    const options = [{ id: 'k', label: 'Kesinlikle' }, { id: 'a', label: 'Asla' }];
+    const p = yayinPlani([{ title: 'B', questions: [{ id: 'qy', type: 'yes_no', text: 'S', options }] }]);
+    expect(p.sorular[0]!.secenekler.map((o) => [o.value, o.label])).toEqual([['k', 'Kesinlikle'], ['a', 'Asla']]);
   });
 
   it('matris satırları', () => {

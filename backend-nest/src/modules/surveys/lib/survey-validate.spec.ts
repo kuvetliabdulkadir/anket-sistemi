@@ -94,6 +94,14 @@ describe('sorunlar (panel validate.ts ile aynı)', () => {
     expect(kodlar(belge([tek({ type: 'yes_no', options: secenek('Evet', '') })]))).toEqual(['OPTION_EMPTY']);
   });
 
+  it('Evet/Hayır: alan yok/boş liste geçer (varsayılan yes/no), dolu listede tam iki seçenek', () => {
+    expect(kodlar(belge([tek({ type: 'yes_no' })]))).toEqual([]);
+    expect(kodlar(belge([tek({ type: 'yes_no', options: [] })]))).toEqual([]);
+    expect(kodlar(belge([tek({ type: 'yes_no', options: secenek('Evet') })]))).toEqual(['YES_NO_COUNT']);
+    expect(kodlar(belge([tek({ type: 'yes_no', options: secenek('Evet', 'Hayır', 'Belki') })]))).toEqual(['YES_NO_COUNT']);
+    expect(kodlar(belge([tek({ type: 'yes_no', options: secenek('Kesinlikle', 'Asla') })]))).toEqual([]);
+  });
+
   it('matris satırı, çoklu metin alanı, aralıklar', () => {
     expect(kodlar(belge([tek({ type: 'matrix', rows: [] })]))).toEqual(['ROWS_EMPTY']);
     expect(kodlar(belge([tek({ type: 'multi_text', fields: secenek(' ') })]))).toEqual(['FIELDS_EMPTY']);

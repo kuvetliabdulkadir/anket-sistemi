@@ -102,7 +102,7 @@ function mantikBicimi(x: unknown): boolean {
 /** Panelin IssueCode listesiyle aynı. */
 export type SorunKodu =
   | 'NO_QUESTIONS' | 'SECTION_EMPTY' | 'SECTION_TITLE_EMPTY'
-  | 'TEXT_EMPTY' | 'OPTIONS_FEW' | 'OPTION_EMPTY' | 'OPTION_DUPLICATE'
+  | 'TEXT_EMPTY' | 'OPTIONS_FEW' | 'OPTION_EMPTY' | 'OPTION_DUPLICATE' | 'YES_NO_COUNT'
   | 'ROWS_EMPTY' | 'FIELDS_EMPTY' | 'SELECT_RANGE' | 'NUMBER_RANGE' | 'DATE_RANGE'
   | 'LOGIC_BROKEN' | 'ANON_CONTACT_FORMAT'
   | 'THRESHOLD_RANGE' | 'REFRESH_LOW';
@@ -184,7 +184,12 @@ function soruSorunlari(q: Soru, onceki: Soru[], anonim: boolean): SorunKodu[] {
     const etiketler = ops.map((o) => o.label.trim().toLocaleLowerCase('tr')).filter(Boolean);
     if (new Set(etiketler).size !== etiketler.length) out.push('OPTION_DUPLICATE');
   }
-  if (q.type === 'yes_no' && (q.options ?? []).some((o) => bos(o.label))) out.push('OPTION_EMPTY');
+  if (q.type === 'yes_no') {
+    // Alan yok/boş liste: yayında varsayılan yes/no (eski şablon). Dolu listede tam iki seçenek.
+    const ops = q.options ?? [];
+    if (ops.length && ops.length !== 2) out.push('YES_NO_COUNT');
+    if (ops.some((o) => bos(o.label))) out.push('OPTION_EMPTY');
+  }
   if (q.type === 'matrix' && (!(q.rows ?? []).length || (q.rows ?? []).some((r) => bos(r.label)))) out.push('ROWS_EMPTY');
   if (q.type === 'multi_text' && (!(q.fields ?? []).length || (q.fields ?? []).some((f) => bos(f.label)))) {
     out.push('FIELDS_EMPTY');
