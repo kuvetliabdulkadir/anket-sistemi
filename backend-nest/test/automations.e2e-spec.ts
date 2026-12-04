@@ -929,7 +929,7 @@ describe('kuruma özel olay türleri (göç 059)', () => {
     expect(on).toEqual({ needsConfirm: true, newTypes: ['Garanti Teslimi'] });
     expect(await turler()).toEqual([]);
     expect(
-      (await q(`SELECT count(*)::int AS n FROM dist.automation_events`)).n,
+      (await q(`SELECT count(*)::int AS n FROM dist.automation_events WHERE tenant_id = $1`, [tenantId])).n,
     ).toBe(0);
 
     const r = (await ice({ rows, confirmNewTypes: true }).expect(200)).body;

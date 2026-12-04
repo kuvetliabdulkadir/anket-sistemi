@@ -2,7 +2,7 @@
 // Yalnız admin. Gizli değerler geri okunmaz. Her kaydetme denetim kaydına önce/sonra farkıyla yazılır.
 import { delay, http, HttpResponse } from 'msw';
 import type { EventLogRow, EventType } from '../../automations';
-import type { EmailBody, CustomEventType, EventImportReply, EventImportResult, EventImportRow, FillScreenSettings, GeneralSettings, RetentionKind, RetentionSettings, SmsBody, UpcomingPurge } from '../../settings';
+import type { AutoActionSettings, ApiKeyBody, ApiKeyItem, PortalBody, PortalSettings, ActionRule, ActionRuleBody, EmailBody, CustomEventType, EventField, EventFieldKind, EventImportReply, EventImportResult, EventImportRow, FillScreenSettings, GeneralSettings, RetentionKind, RetentionSettings, SmsBody, UpcomingPurge } from '../../settings';
 import { record } from '../data/audit';
 import { allEventTypes, CUSTOM_TYPE_LIMIT, CUSTOM_TYPES } from '../data/automations';
 import { fold, normPhone, normRef } from '../data/normalize';
@@ -272,6 +272,123 @@ export const eventTypeHandlers = [
   }),
 ];
 
+/** Portal bağlantısı (sahte): gizli değerler yalnız son 4 hane görünür */
+let PORTAL: PortalSettings = { configured: false, driver: 'sandbox', baseUrl: null, createPath: '/tickets', statusPath: '/tickets/{id}', authKind: 'none',
+  authHeader: null, secretSet: false, secretLast4: null, webhookSecretSet: false, webhookLast4: null, webhookUrl: null, enabled: false, pollEnabled: true };
+export const portalHandlers = [
+  http.get('/api/settings/portal', async () => {
+    await delay(200);
+    return isAdmin() ? HttpResponse.json(PORTAL) : forbidden();
+  }),
+  http.put('/api/settings/portal', async ({ request }) => {
+    await delay(300);
+    if (!isAdmin()) return forbidden();
+    const b = (await request.json()) as PortalBody;
+    if (b.driver === 'http' && !/^https?:\/\//i.test(b.baseUrl ?? '')) return invalid({ baseUrl: 'invalid' });
+    if (b.driver === 'http' && !b.statusPath.includes('{id}')) return invalid({ statusPath: 'invalid' });
+    if (b.driver === 'http' && b.authKind !== 'none' && !b.secret && !PORTAL.secretSet) return invalid({ secret: 'required' });
+    const yeniAnahtar = b.rotateWebhookSecret || !PORTAL.webhookSecretSet ? `mock${Date.now().toString(36)}` : null;
+    PORTAL = { ...PORTAL, configured: true, driver: b.driver, baseUrl: b.baseUrl, createPath: b.createPath, statusPath: b.statusPath, authKind: b.authKind,
+      authHeader: b.authHeader, enabled: b.enabled, pollEnabled: b.pollEnabled, webhookUrl: 'https://anket.example/api/webhook/portal/1',
+      ...(b.secret ? { secretSet: true, secretLast4: b.secret.length >= 8 ? b.secret.slice(-4) : null } : {}),
+      ...(yeniAnahtar ? { webhookSecretSet: true, webhookLast4: yeniAnahtar.slice(-4) } : {}) };
+    return HttpResponse.json({ ...PORTAL, webhookSecret: yeniAnahtar });
+  }),
+  http.post('/api/settings/portal/sandbox/:actionId/close', async () => {
+    await delay(200);
+    return isAdmin() ? new HttpResponse(null, { status: 204 }) : forbidden();
+  }),
+];
+
+/** Aksiyon kuralları: ad çakışması 409, son yönlendirme satırı varsayılan olmalı (422 default) */
+const ACTION_RULES: ActionRule[] = [];
+export const actionRuleHandlers = [
+  http.get('/api/settings/action-rules', async () => {
+    await delay(200);
+    return isAdmin() ? HttpResponse.json(ACTION_RULES) : forbidden();
+  }),
+  http.post('/api/settings/action-rules', async ({ request }) => {
+    await delay(200);
+    if (!isAdmin()) return forbidden();
+    const b = (await request.json()) as ActionRuleBody;
+    if (!b.name?.trim()) return invalid({ name: 'required' });
+    if (!b.routes?.length || b.routes[b.routes.length - 1].match.kind !== 'default') return invalid({ default: 'invalid' });
+    if (ACTION_RULES.some((r) => fold(r.name) === fold(b.name))) return HttpResponse.json({ code: 'CONFLICT' }, { status: 409 });
+    const r: ActionRule = { ...b, name: b.name.trim(), id: `ar-${Date.now()}` };
+    ACTION_RULES.push(r);
+    return HttpResponse.json(r);
+  }),
+  http.put('/api/settings/action-rules/:id', async ({ params, request }) => {
+    await delay(200);
+    if (!isAdmin()) return forbidden();
+    const i = ACTION_RULES.findIndex((x) => x.id === params.id);
+    if (i < 0) return HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 });
+    const b = (await request.json()) as ActionRuleBody;
+    if (!b.name?.trim()) return invalid({ name: 'required' });
+    if (!b.routes?.length || b.routes[b.routes.length - 1].match.kind !== 'default') return invalid({ default: 'invalid' });
+    if (ACTION_RULES.some((r) => r.id !== params.id && fold(r.name) === fold(b.name))) return HttpResponse.json({ code: 'CONFLICT' }, { status: 409 });
+    ACTION_RULES[i] = { ...b, name: b.name.trim(), id: ACTION_RULES[i].id };
+    return HttpResponse.json(ACTION_RULES[i]);
+  }),
+  http.delete('/api/settings/action-rules/:id', async ({ params }) => {
+    await delay(200);
+    if (!isAdmin()) return forbidden();
+    const i = ACTION_RULES.findIndex((x) => x.id === params.id);
+    if (i < 0) return HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 });
+    ACTION_RULES.splice(i, 1);
+    return new HttpResponse(null, { status: 204 });
+  }),
+];
+
+/** Olay alanları (kayıt defteri): en çok 30, ad çakışması 409, seçimli alanda en az 2 seçenek */
+const EVENT_FIELDS: EventField[] = [];
+export const eventFieldHandlers = [
+  http.get('/api/settings/event-fields', async () => {
+    await delay(200);
+    return isAdmin() ? HttpResponse.json(EVENT_FIELDS) : forbidden();
+  }),
+  http.post('/api/settings/event-fields', async ({ request }) => {
+    await delay(200);
+    if (!isAdmin()) return forbidden();
+    const b = (await request.json()) as { label?: string; kind?: EventFieldKind; choices?: string[] };
+    const label = (b.label ?? '').trim().replace(/\s+/g, ' ');
+    if (!label) return invalid({ label: 'required' });
+    if (!b.kind || !['text', 'number', 'date', 'choice'].includes(b.kind)) return invalid({ kind: 'invalid' });
+    const choices = b.kind === 'choice' ? [...new Set((b.choices ?? []).map((x) => x.trim()).filter(Boolean))] : [];
+    if (b.kind === 'choice' && choices.length < 2) return invalid({ choices: 'invalid' });
+    if (EVENT_FIELDS.length >= 30) return invalid({ fields: 'limit' });
+    if (EVENT_FIELDS.some((f) => fold(f.label) === fold(label))) return HttpResponse.json({ code: 'CONFLICT' }, { status: 409 });
+    const f: EventField = { id: `ef-${Date.now()}`, code: `f_${String(EVENT_FIELDS.length + 1).padStart(10, '0')}`, label, kind: b.kind, choices, eventCount: 0 };
+    EVENT_FIELDS.push(f);
+    return HttpResponse.json(f);
+  }),
+  http.patch('/api/settings/event-fields/:id', async ({ params, request }) => {
+    await delay(200);
+    if (!isAdmin()) return forbidden();
+    const f = EVENT_FIELDS.find((x) => x.id === params.id);
+    if (!f) return HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 });
+    const b = (await request.json()) as { label?: string; choices?: string[] };
+    const label = (b.label ?? f.label).trim().replace(/\s+/g, ' ');
+    if (!label) return invalid({ label: 'required' });
+    if (EVENT_FIELDS.some((x) => x.id !== f.id && fold(x.label) === fold(label))) return HttpResponse.json({ code: 'CONFLICT' }, { status: 409 });
+    if (f.kind === 'choice' && b.choices) {
+      const choices = [...new Set(b.choices.map((x) => x.trim()).filter(Boolean))];
+      if (choices.length < 2) return invalid({ choices: 'invalid' });
+      f.choices = choices;
+    }
+    f.label = label;
+    return HttpResponse.json(f);
+  }),
+  http.delete('/api/settings/event-fields/:id', async ({ params }) => {
+    await delay(200);
+    if (!isAdmin()) return forbidden();
+    const i = EVENT_FIELDS.findIndex((x) => x.id === params.id);
+    if (i < 0) return HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 });
+    EVENT_FIELDS.splice(i, 1);
+    return new HttpResponse(null, { status: 204 });
+  }),
+];
+
 /**
  * Faz 1'de GERÇEK olan ayar uçları: Genel ve Saklama (backend'de yazıldı).
  * Ayrı grupta duruyorlar ki `VITE_LIVE_GROUPS=settingsCore` ile yalnız bu iki sekme
@@ -297,7 +414,7 @@ export const settingsCoreHandlers = [
     return HttpResponse.json(general);
   }),
   // Girişsiz marka ucu: şirket adı ve logo (Ayarlar → Genel)
-  http.get('/api/branding', () => HttpResponse.json({ companyName: general.companyName })),
+  http.get('/api/branding', () => HttpResponse.json({ companyName: general.companyName, hasLogo: !!general.logo })),
   http.get('/api/branding/logo', () => {
     if (!general.logo) return new HttpResponse(null, { status: 404 });
     const m = /^data:(image\/(?:png|svg\+xml));base64,(.+)$/.exec(general.logo);
@@ -345,5 +462,51 @@ export const settingsCoreHandlers = [
       .map(({ ageDays, ...x }) => ({ ...x, purgeAt: new Date(now + (retention[x.kind] - ageDays) * 86400000).toISOString() }))
       .filter((x) => { const d = (new Date(x.purgeAt).getTime() - now) / 86400000; return d >= 0 && d <= 30; })
       .sort((a, b) => a.purgeAt.localeCompare(b.purgeAt)));
+  }),
+];
+
+/** Dış API anahtarları: anahtar yalnız oluşturma yanıtında döner (sahte: sabit önekli) */
+const API_KEYS: ApiKeyItem[] = [];
+export const apiKeyHandlers = [
+  http.get('/api/settings/api-keys', async () => {
+    await delay(200);
+    return isAdmin() ? HttpResponse.json({ items: [...API_KEYS].reverse() }) : forbidden();
+  }),
+  http.post('/api/settings/api-keys', async ({ request }) => {
+    await delay(200);
+    if (!isAdmin()) return forbidden();
+    const b = (await request.json()) as ApiKeyBody;
+    if (!b.name?.trim()) return invalid({ name: 'required' });
+    if (!b.scopes?.length) return invalid({ scopes: 'invalid' });
+    const key = `ank_${Math.random().toString(36).slice(2).padEnd(43, 'x')}`;
+    const it: ApiKeyItem = { id: `ak-${Date.now()}`, name: b.name.trim(), prefix: key.slice(0, 8), scopes: b.scopes, createdAt: new Date().toISOString(), expiresAt: b.expiresAt ?? null, revokedAt: null, lastUsedAt: null };
+    API_KEYS.push(it);
+    return HttpResponse.json({ id: it.id, key, name: it.name, prefix: it.prefix, scopes: it.scopes });
+  }),
+  http.delete('/api/settings/api-keys/:id', async ({ params }) => {
+    await delay(200);
+    if (!isAdmin()) return forbidden();
+    const it = API_KEYS.find((x) => x.id === params.id && !x.revokedAt);
+    if (!it) return HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 });
+    it.revokedAt = new Date().toISOString();
+    return new HttpResponse(null, { status: 204 });
+  }),
+];
+
+/** Kuralsız otomatik aksiyon ayarı (varsayılan kapalı, eşik 6, en az 10 cevap) */
+let AUTO_ACTIONS: AutoActionSettings = { enabled: false, threshold: 6, minN: 10 };
+export const autoActionHandlers = [
+  http.get('/api/settings/auto-actions', async () => {
+    await delay(150);
+    return isAdmin() ? HttpResponse.json(AUTO_ACTIONS) : forbidden();
+  }),
+  http.put('/api/settings/auto-actions', async ({ request }) => {
+    await delay(150);
+    if (!isAdmin()) return forbidden();
+    const b = (await request.json()) as AutoActionSettings;
+    if (!(b.threshold >= 0 && b.threshold <= 10)) return invalid({ threshold: 'invalid' });
+    if (!Number.isInteger(b.minN) || b.minN < 5) return invalid({ minN: 'invalid' });
+    AUTO_ACTIONS = { enabled: b.enabled === true, threshold: b.threshold, minN: b.minN };
+    return HttpResponse.json(AUTO_ACTIONS);
   }),
 ];

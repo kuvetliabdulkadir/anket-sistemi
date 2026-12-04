@@ -28,6 +28,7 @@
   },
   "topbar": {
     "notifications": "Bildirimler",
+    "pageInfo": "Sayfa bilgisi",
     "userMenu": "Kullanıcı menüsü",
     "myActivity": "Etkinliğim",
     "setupTotp": "İki adımlı doğrulamayı kur",
@@ -42,6 +43,10 @@
     "title": "Bildirimler",
     "markAllRead": "Tümünü okundu işaretle",
     "empty": "Yeni bildiriminiz yok."
+  },
+  "pageInfo": {
+    "purpose": "Bu sayfa ne işe yarar?",
+    "sections": "Sayfadaki bölümler"
   },
   "forbidden": {
     "title": "Bu sayfayı görme yetkiniz yok",

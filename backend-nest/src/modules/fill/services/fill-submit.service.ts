@@ -11,6 +11,7 @@ import { ApiError } from '../../../common/http/api-error.js';
 import { encrypt, loadKey } from '../../../common/security/crypto.js';
 import { deriveKey } from '../../../common/security/keys.js';
 import { tokenHash } from '../../messaging/lib/invite-link.js';
+import { ActionTriggerService } from '../../automations/services/action-trigger.service.js';
 import { ReleaseService } from '../../reports/services/release.service.js';
 import {
   cevapSatirlari,
@@ -35,6 +36,7 @@ export class FillSubmitService {
     private readonly cfg: ConfigService,
     private readonly release: ReleaseService,
     private readonly denetim: FillAuditService,
+    private readonly aksiyon: ActionTriggerService,
   ) {}
 
   private anahtar?: Buffer;
@@ -143,6 +145,35 @@ export class FillSubmitService {
     await this.denetim.yaz(davet, 'fill.submitted', ip);
     // Anonim cevap raporda eşik + adım kuralıyla görünür olur (Faz 4, K2)
     await this.release.afterSubmit(davet.wave_id);
+    // Kuraldan otomatik aksiyon (yalnız isimli gönderim); hata cevabı bozmaz
+    // Geçici hatada 3 deneme: aksiyon açma tekil indeksle korunur, tekrar çalışmak çift kayıt açmaz.
+    // (Süreç tam bu anda ölürse kayıp kalır; kalıcı yeniden deneme için işaret sütunu gerekir.)
+    const tetikBaglami = {
+      tenantId: davet.tenant_id,
+      surveyId: davet.survey_id,
+      waveId: davet.wave_id,
+      personId: davet.person_id,
+      invitationId: davet.invitation_id,
+      privacyMode: davet.privacy_mode,
+      unitId: davet.unit_id_snap,
+      unitPath: davet.unit_path_snap,
+    };
+    const tipler = new Map([...esleme].map(([k, v]) => [k, v.type]));
+    for (let deneme = 1; deneme <= 3; deneme++) {
+      try {
+        if (
+          await this.aksiyon.afterSubmit(
+            tetikBaglami,
+            dogrulama.gorunurCevaplar,
+            tipler,
+          )
+        )
+          break;
+      } catch {
+        // hata: aşağıda bekleyip yeniden denenir; cevap kaydı zaten geçerlidir
+      }
+      if (deneme < 3) await new Promise((r) => setTimeout(r, 500 * deneme));
+    }
   }
 
   /**

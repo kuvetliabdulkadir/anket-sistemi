@@ -1,0 +1,10 @@
+{
+  "event": { "phone": "phone", "name": "name", "dealer": "dealer", "date": "date", "type": "type" },
+  "portal": {
+    "createPath": "/tickets",
+    "reference": "reference",
+    "status": "status",
+    "webhookId": "externalId",
+    "signatureHeader": "x-portal-signature"
+  }
+}

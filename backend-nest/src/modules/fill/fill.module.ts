@@ -17,6 +17,7 @@
 //   services/fill-audit.service.ts  doldurma olayları işlem loguna (anonimde davet/IP yok)
 //   services/fill-abuse.service.ts + controllers/fill-abuse.interceptor  hatalı denemeye IP freni
 import { Module } from '@nestjs/common';
+import { AutomationsModule } from '../automations/automations.module.js';
 import { MessagingModule } from '../messaging/messaging.module.js';
 import { PeopleModule } from '../people/people.module.js';
 import { ReportsModule } from '../reports/reports.module.js';
@@ -35,7 +36,7 @@ import { FillService } from './services/fill.service.js';
 
 @Module({
   // PeopleModule: kod SMS'i için telefonu açmak; ReportsModule: cevap sonrası parti dağıtımı
-  imports: [MessagingModule, PeopleModule, ReportsModule],
+  imports: [AutomationsModule, MessagingModule, PeopleModule, ReportsModule],
   controllers: [FillController],
   providers: [
     FillRepository,

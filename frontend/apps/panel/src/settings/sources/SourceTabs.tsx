@@ -4,6 +4,11 @@
 import { ComingSoon } from '@anket/ui';
 import { useTranslation } from '@anket/i18n';
 import { SettingsCard } from '../SettingsCard';
+import { AutoActions } from './AutoActions';
+import { ApiKeys } from './ApiKeys';
+import { ActionRules } from './ActionRules';
+import { EventFields } from './EventFields';
+import { PortalSettings } from './PortalSettings';
 import { EventImport } from './EventImport';
 import { EventTypes } from './EventTypes';
 
@@ -35,6 +40,21 @@ export function EventSourceTab() {
       </SettingsCard>
       <SettingsCard title={t('set.evt.title')} desc={t('set.evt.desc')}>
         <EventTypes />
+      </SettingsCard>
+      <SettingsCard title={t('set.fld.title')} desc={t('set.fld.desc')}>
+        <EventFields />
+      </SettingsCard>
+      <SettingsCard title={t('set.aut.title')} desc={t('set.aut.desc')}>
+        <AutoActions />
+      </SettingsCard>
+      <SettingsCard title={t('set.arl.title')} desc={t('set.arl.desc')}>
+        <ActionRules />
+      </SettingsCard>
+      <SettingsCard title={t('set.prt.title')} desc={t('set.prt.desc')}>
+        <PortalSettings />
+      </SettingsCard>
+      <SettingsCard title={t('set.apk.title')} desc={t('set.apk.desc')}>
+        <ApiKeys />
       </SettingsCard>
     </>
   );

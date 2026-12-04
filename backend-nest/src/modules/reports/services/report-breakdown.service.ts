@@ -56,6 +56,11 @@ export class ReportBreakdownService {
   ) {}
 
   async breakdown(user: SessionUser, anketId: string, q: BreakdownQueryDto) {
+    return (await this.hesapla(user, anketId, q)).sonuc;
+  }
+
+  /** Karşılaştırma + toplamda ÖLÇÜYE gerçekten cevap veren kişi sayısı (yanıt gövdesine girmez). */
+  private async hesapla(user: SessionUser, anketId: string, q: BreakdownQueryDto) {
     const b = await this.ctx.acikBaglam(user, anketId, q.wave ?? null);
     const dalgalar = b.secili.flatMap((x) => x.dalgalar);
     const [soruSatirlari, cevaplar, puanlar, birimler, roller] =
@@ -125,15 +130,23 @@ export class ReportBreakdownService {
     const bayisiz = dim === 'dealer' ? cevaplar.length - kapsam.length : 0;
     const azMi = kapsam.length < esik || (bayisiz > 0 && bayisiz < esik);
     const tum = new Set(kapsam.map((c) => c.responseId));
+    // Ölçüye cevap veren kişi: "n" tüm cevap sayısıdır, soruyu boş bırakanlar da sayılır
+    const lineages = new Set(qs.map((x) => x.lineage));
+    const cevapli = new Set(
+      puanlar.filter((p) => tum.has(p.responseId) && lineages.has(p.lineage)).map((p) => p.responseId),
+    ).size;
     return {
-      dims,
-      measures: ms,
-      kind: olcu?.kind ?? 'avg',
-      path,
-      rows: satirlar(gruplar, (g) => deger(g.cevaplar), esik),
-      total: {
-        n: azMi ? null : kapsam.length,
-        value: azMi ? null : deger(tum),
+      cevapli,
+      sonuc: {
+        dims,
+        measures: ms,
+        kind: olcu?.kind ?? 'avg',
+        path,
+        rows: satirlar(gruplar, (g) => deger(g.cevaplar), esik),
+        total: {
+          n: azMi ? null : kapsam.length,
+          value: azMi ? null : deger(tum),
+        },
       },
     };
   }
@@ -153,6 +166,7 @@ export class ReportBreakdownService {
   ): Promise<{
     metric: 'avg' | 'nps';
     score: number;
+    /** soruya GERÇEKTEN cevap veren sayısı (birim toplamı eşiğin altındaysa puan yok) */
     n: number;
     waveId: string | null;
   } | null> {
@@ -171,21 +185,36 @@ export class ReportBreakdownService {
       if (!soru) return null;
       const olcu = olculer(sorular).find((m) => m.id === `q:${soru.id}`);
       if (!olcu) return null;
-      const r = await this.breakdown(user, anketId, {
+      const h = await this.hesapla(user, anketId, {
         wave: waveId ?? undefined,
         dim: 'unit',
         measure: olcu.id,
         parentId: unitId ?? undefined,
       });
+      const r = h.sonuc;
       if (r.total.n === null || r.total.value === null) return null;
+      // Az kişi cevapladıysa puan o kişilerin ayrıntısını verir: gösterim eşiğinin altı gizli
+      if (b.gosterimEsigi > 0 && h.cevapli < b.gosterimEsigi) return null;
       return {
         metric: olcu.kind,
         score: r.total.value,
-        n: r.total.n,
+        n: h.cevapli,
         waveId,
       };
     } catch (e) {
       // Erişim yok (404) ya da kilitli (409): puan gösterilmez, aksiyon yine açılır
+      if (e instanceof ApiError) return null;
+      throw e;
+    }
+  }
+
+  /** Anketin en son rapor kaynağı (otomatik gönderimde aynı kurala ait gönderimler tek kaynaktır): zamanlayıcı bununla puan ister. */
+  async sonKaynak(user: SessionUser, anketId: string): Promise<{ id: string; dalgalar: string[] } | null> {
+    try {
+      const b = await this.ctx.acikBaglam(user, anketId, null);
+      const k = b.ks[b.ks.length - 1];
+      return k ? { id: k.id, dalgalar: k.dalgalar } : null;
+    } catch (e) {
       if (e instanceof ApiError) return null;
       throw e;
     }

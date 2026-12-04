@@ -1,0 +1,33 @@
+// Ayarlar → API anahtarları (süper yönetici; serviste denetlenir).
+//   GET /settings/api-keys · POST /settings/api-keys {name, scopes[], expiresAt?} (anahtar yalnız burada döner) · DELETE /settings/api-keys/:id
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import type { Request } from 'express';
+import { istekIp } from '../../common/http/request-ip.js';
+import { CurrentUser } from '../auth/guards/current-user.decorator.js';
+import { SessionGuard } from '../auth/guards/session.guard.js';
+import type { SessionUser } from '../auth/repositories/auth.repository.js';
+import { ApiKeysService, type AnahtarGirdisi } from './api-keys.service.js';
+
+@Controller('settings/api-keys')
+@UseGuards(SessionGuard)
+@ApiTags('Dış API')
+export class ApiKeysController {
+  constructor(private readonly service: ApiKeysService) {}
+
+  @Get()
+  async list(@CurrentUser() user: SessionUser) {
+    return { items: await this.service.list(user) };
+  }
+
+  @Post()
+  create(@CurrentUser() user: SessionUser, @Body() b: AnahtarGirdisi, @Req() req: Request) {
+    return this.service.create(user, b ?? {}, istekIp(req));
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async revoke(@CurrentUser() user: SessionUser, @Param('id') id: string, @Req() req: Request) {
+    await this.service.revoke(user, id, istekIp(req));
+  }
+}

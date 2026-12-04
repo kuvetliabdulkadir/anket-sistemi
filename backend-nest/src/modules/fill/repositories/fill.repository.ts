@@ -14,6 +14,7 @@ export interface DavetSatiri {
   progress_state: string;
   opened_at: Date | null;
   wave_id: string;
+  survey_id: string;
   wave_state: string;
   privacy_mode: string;
   min_group: number;
@@ -42,7 +43,7 @@ export interface DavetSatiri {
 
 const DAVET_SELECT = sql`
   SELECT i.id::text AS invitation_id, i.token_ver, i.progress_state::text AS progress_state, i.opened_at,
-         w.id::text AS wave_id, w.state::text AS wave_state, w.privacy_mode::text AS privacy_mode, w.min_group,
+         w.id::text AS wave_id, w.survey_id::text AS survey_id, w.state::text AS wave_state, w.privacy_mode::text AS privacy_mode, w.min_group,
          w.opens_at, w.closes_at, w.takeover_policy, w.single_device,
          s.title AS survey_title, v.definition, v.id::text AS version_id, p.phone_last4,
          w.tenant_id::text AS tenant_id, i.person_id::text AS person_id, i.unit_id_snap::text AS unit_id_snap,

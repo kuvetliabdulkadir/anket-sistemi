@@ -23,6 +23,7 @@ import {
 import { OLAYLAR } from '../lib/rule-rules.js';
 import { EventsRepository } from '../repositories/events.repository.js';
 import { EventProcessorService } from './event-processor.service.js';
+import { EventFieldsService } from './event-fields.service.js';
 import { EventTypesService } from './event-types.service.js';
 
 export interface OlaySatirGirdisi {
@@ -32,6 +33,8 @@ export interface OlaySatirGirdisi {
   date: string;
   /** Olay türü adı; boşsa gövdedeki eventType kullanılır. */
   type?: string;
+  /** Ek alanlar: alan kodu → ham değer (kayıt defterinde tanımlı olmalı; geçersiz değer atlanır). */
+  attributes?: Record<string, unknown>;
 }
 
 /** Satırın türü: bilinen kod ya da henüz açılmamış yeni tür (anahtarıyla). */
@@ -45,6 +48,7 @@ export class EventImportService {
     private readonly crypto: PeopleCryptoService,
     private readonly audit: AuditService,
     private readonly types: EventTypesService,
+    private readonly fields: EventFieldsService,
   ) {}
 
   async import(
@@ -66,6 +70,8 @@ export class EventImportService {
     // Özel türler: eşleştirme anahtarı → kod
     const ozel = await this.types.anahtarlar(user.tenantId);
 
+    const alanlar = await this.fields.tanimlar(user.tenantId);
+    const fieldIssues: { row: number; field: string }[] = [];
     const bayiler = await this.repo.dealers(user.tenantId);
     const adla = new Map(bayiler.map((b) => [fold(b.name), b.id]));
     const kodla = new Map(
@@ -83,6 +89,7 @@ export class EventImportService {
       bayi: string | null;
       ad: string;
       tur: SatirTuru;
+      attributes: Record<string, string | number>;
     }[] = [];
     for (const [i, s] of satirlar.entries()) {
       const row = i + 2;
@@ -129,6 +136,8 @@ export class EventImportService {
         continue;
       }
       gorulen.add(anahtar);
+      const ek = this.fields.dogrula(alanlar, s.attributes);
+      for (const field of ek.bad) fieldIssues.push({ row, field });
       gecerli.push({
         row,
         tel,
@@ -139,6 +148,7 @@ export class EventImportService {
             .trim()
             .slice(0, 120) || '—',
         tur,
+        attributes: ek.attributes,
       });
     }
 
@@ -172,6 +182,7 @@ export class EventImportService {
         name: r.ad,
         dealerId: r.bayi,
         category: null,
+        attributes: r.attributes,
         // Geçmiş yükleme (K17): olay sayılır ama hiçbir kurala uygulanmaz, SMS gitmez
         source: yalnizGecmis ? 'history' : 'import',
         userId: user.userId,
@@ -207,6 +218,6 @@ export class EventImportService {
       }),
     );
     skipped.sort((a, b) => a.row - b.row);
-    return { accepted: yeniOlaylar.length, skipped, matchedRules };
+    return { accepted: yeniOlaylar.length, skipped, matchedRules, fieldIssues };
   }
 }

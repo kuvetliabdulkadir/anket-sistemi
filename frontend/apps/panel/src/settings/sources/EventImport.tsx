@@ -6,13 +6,13 @@ import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { FileUp, RotateCcw } from 'lucide-react';
-import { ApiError, automationsApi, settingsApi, type EventImportResult, type EventImportRow } from '@anket/api';
+import { ApiError, automationsApi, eventFieldsApi, settingsApi, type EventImportResult, type EventImportRow } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, Field } from '@anket/ui';
 import { Note } from '../../components/formBits';
 import { guessHeaderRow, readSheetFile, SheetError } from '../../lib/sheetReader';
 
-type Col = keyof EventImportRow;
+type Col = Exclude<keyof EventImportRow, 'attributes'>;
 const COLS: Col[] = ['phone', 'name', 'dealer', 'date', 'type'];
 /** Başlıktan sütun tahmini (Türkçe harf duyarsız) */
 const GUESS: Record<Col, RegExp> = { phone: /telefon|gsm|cep/, name: /ad|müşteri|musteri|isim/, dealer: /bayi|şube|sube|mağaza|magaza/, date: /tarih/, type: /işlem|islem|tür|tur|tip/ };
@@ -31,18 +31,27 @@ function toIso(v: string): string {
 export function EventImport() {
   const { t } = useTranslation('admin');
   const meta = useQuery({ queryKey: ['automations', 'meta'], queryFn: automationsApi.meta });
+  const fields = useQuery({ queryKey: ['settings', 'event-fields'], queryFn: eventFieldsApi.list });
   const input = useRef<HTMLInputElement>(null);
   const [eventType, setEventType] = useState('');
   const [history, setHistory] = useState(false); // yalnız geçmiş olarak kaydet (K17)
   const [file, setFile] = useState<{ name: string; header: string[]; rows: string[][] } | null>(null);
   const [map, setMap] = useState<Record<Col, number>>({ phone: -1, name: -1, dealer: -1, date: -1, type: -1 });
+  const [extra, setExtra] = useState<Record<string, number>>({}); // alan kodu → sütun (ek alanlar)
   const [readErr, setReadErr] = useState<string | null>(null);
   const send = useMutation({
     mutationFn: (confirmNewTypes: boolean) => settingsApi.importEvents(eventType, file!.rows.map((r) => ({
       phone: r[map.phone] ?? '', name: map.name >= 0 ? r[map.name] ?? '' : '', dealer: map.dealer >= 0 ? r[map.dealer] ?? '' : '', date: toIso(r[map.date] ?? ''),
       ...(map.type >= 0 ? { type: r[map.type] ?? '' } : {}),
+      ...ekAlanlar(r),
     })), history, confirmNewTypes),
   });
+
+  /** Eşlenen ek sütunlar → { alanKodu: değer }; hiç eşleme yoksa alan eklenmez */
+  const ekAlanlar = (r: string[]) => {
+    const a = Object.fromEntries(Object.entries(extra).filter(([, i]) => i >= 0).map(([k, i]) => [k, r[i] ?? '']));
+    return Object.keys(a).length ? { attributes: a } : {};
+  };
 
   async function pick(f: File | undefined) {
     setReadErr(null);
@@ -55,9 +64,13 @@ export function EventImport() {
       const header = rows[h] ?? [];
       const body = rows.slice(h + 1).filter((r) => r.some((c) => c.trim()));
       const low = header.map((x) => x.toLocaleLowerCase('tr'));
-      const guess = Object.fromEntries(COLS.filter((c) => c !== 'type').map((c) => [c, low.findIndex((x) => GUESS[c].test(x))])) as Record<Col, number>;
-      guess.type = low.findIndex((x, i) => GUESS.type.test(x) && !TYPE_NOT.test(x) && !Object.values(guess).includes(i));
+      // Önce başlığı ek alan adıyla birebir aynı sütunlar (ör. "Mağaza" alanı varsa bayi tahmini onu almasın)
+      const extra = Object.fromEntries((fields.data ?? []).map((fl) => [fl.code, low.findIndex((x) => x.trim() === fl.label.toLocaleLowerCase('tr'))]));
+      const alinan = (i: number) => Object.values(extra).includes(i);
+      const guess = Object.fromEntries(COLS.filter((c) => c !== 'type').map((c) => [c, low.findIndex((x, i) => GUESS[c].test(x) && !alinan(i))])) as Record<Col, number>;
+      guess.type = low.findIndex((x, i) => GUESS.type.test(x) && !TYPE_NOT.test(x) && !alinan(i) && !Object.values(guess).includes(i));
       setMap(guess);
+      setExtra(extra);
       setFile({ name: f.name, header, rows: body });
     } catch (e) {
       setReadErr(t(`set.ev.read.${e instanceof SheetError ? e.code : 'unreadable'}`));
@@ -79,6 +92,7 @@ export function EventImport() {
         {Object.entries(reasons).length > 0 && (
           <ul className="setreasons">{Object.entries(reasons).map(([k, n]) => <li key={k}>{t(`set.ev.skip.${k}`)}: <span className="table__num">{n}</span></li>)}</ul>
         )}
+        {!!r.fieldIssues?.length && <Note tone="warn">{t('set.ev.fieldIssues', { count: r.fieldIssues.length })}</Note>}
         <p className="muted small">{r.matchedRules ? t('set.ev.matched', { count: r.matchedRules }) : t('set.ev.noRule')}</p>
         <div className="setbtns">
           {r.matchedRules > 0 && <Link className="ui-btn ui-btn--secondary ui-btn--md" to="/gonderimler/otomatik">{t('set.ev.toRules')}</Link>}
@@ -130,6 +144,21 @@ export function EventImport() {
               </Field>
             ))}
           </div>
+          {!!fields.data?.length && (
+            <>
+              <p className="muted small">{t('set.ev.extraCols')}</p>
+              <div className="evmap">
+                {fields.data.map((fl) => (
+                  <Field key={fl.code} label={fl.label} htmlFor={`ev-x-${fl.code}`}>
+                    <Select id={`ev-x-${fl.code}`} className="ui-input" value={extra[fl.code] ?? -1} onChange={(e) => setExtra({ ...extra, [fl.code]: Number(e.target.value) })}>
+                      <option value={-1}>{t('set.ev.noCol')}</option>
+                      {file.header.map((h, i) => <option key={i} value={i}>{h || t('set.ev.colN', { n: i + 1 })}</option>)}
+                    </Select>
+                  </Field>
+                ))}
+              </div>
+            </>
+          )}
         </fieldset>
       )}
       <label className="wz-check">

@@ -48,6 +48,9 @@
     },
     "messageTemplates": {
       "manage": "Mesaj şablonlarını yönet"
+    },
+    "pageInfo": {
+      "view": "Sayfa bilgilerini göster"
     }
   },
   "permGroup": {
@@ -295,6 +298,27 @@
         "create": "Özel olay türü açıldı",
         "update": "Özel olay türü yeniden adlandırıldı",
         "delete": "Özel olay türü silindi"
+      },
+      "portal": {
+        "update": "Portal bağlantısı ayarı değiştirildi",
+        "sandbox_close": "Sahte portalda talep kapatıldı"
+      },
+      "auto_action": {
+        "update": "Otomatik aksiyon ayarı değiştirildi"
+      },
+      "api_key": {
+        "create": "Dış sistem API anahtarı oluşturuldu",
+        "revoke": "Dış sistem API anahtarı iptal edildi"
+      },
+      "action_rule": {
+        "create": "Otomatik aksiyon kuralı oluşturuldu",
+        "update": "Otomatik aksiyon kuralı değiştirildi",
+        "delete": "Otomatik aksiyon kuralı silindi"
+      },
+      "event_field": {
+        "create": "Olay alanı eklendi",
+        "update": "Olay alanı değiştirildi",
+        "delete": "Olay alanı silindi"
       }
     },
     "category": {
@@ -995,6 +1019,8 @@
       "optional": "isteğe bağlı",
       "noCol": "Sütun seçin",
       "colN": "Sütun {n}",
+      "extraCols": "Ek alanlar (Olay alanları kayıt defterinden). Boş bırakılan alan olaya eklenmez.",
+      "fieldIssues": "{count} ek alan değeri geçersiz olduğu için atlandı; olaylar yine de kaydedildi.",
       "col": {
         "phone": "Telefon",
         "name": "Müşteri adı",
@@ -1038,6 +1064,156 @@
       "inUseHint": "Bu türü kullanan kural ya da olay var; silinemez.",
       "inUse": "Bu türü kullanan kural ya da olay var; silinemez.",
       "nameTaken": "Bu ad başka bir işlem türünde kullanılıyor."
+    },
+    "fld": {
+      "title": "Olay alanları",
+      "desc": "Olaya eklenebilen serbest alanlar (ör. ürün, şube, tutar). Excel yüklerken ek sütun olarak eşlenir.",
+      "empty": "Henüz olay alanı yok.",
+      "name": "Alan adı",
+      "kindLabel": "Tür",
+      "kind": {
+        "text": "Metin",
+        "number": "Sayı",
+        "date": "Tarih",
+        "choice": "Seçim"
+      },
+      "choices": "Seçenekler",
+      "choicesHint": "Virgülle ayırın; en az 2 seçenek.",
+      "choicesBad": "Seçimli alanda en az 2 farklı seçenek olmalı.",
+      "count": "{count} olayda dolu",
+      "add": "Yeni alan",
+      "addBtn": "Alan ekle",
+      "rename": "Düzenle",
+      "save": "Kaydet",
+      "cancel": "Vazgeç",
+      "remove": "Sil",
+      "nameTaken": "Bu ad başka bir alanda kullanılıyor.",
+      "limit": "Bir kurumda en fazla 30 olay alanı olabilir."
+    },
+    "arl": {
+      "title": "Gelişmiş: elle aksiyon kuralları",
+      "desc": "Cevap koşula uyunca aksiyon kendiliğinden açılır; sorumluyu yönlendirme tablosu seçer.",
+      "empty": "Henüz aksiyon kuralı yok.",
+      "add": "Yeni kural",
+      "edit": "Düzenle",
+      "remove": "Sil",
+      "save": "Kaydet",
+      "cancel": "Vazgeç",
+      "name": "Kural adı",
+      "survey": "Anket",
+      "pick": "Seçin",
+      "condition": "Ne zaman açılsın?",
+      "cond": {
+        "low_score": "Puan eşiğin altında kalınca",
+        "follow_up_yes": "Müşteri \"iletişime geçelim\" deyince",
+        "report_low_score": "Birimin soru puanı düşük (toplu rapor)"
+      },
+      "question": "Soru",
+      "questionHint": "Puanı izlenecek soru (NPS, 5'li ölçek ya da yıldız). Her birimin puanı rapordaki hesapla aynıdır.",
+      "minN": "En az cevap",
+      "minNHint": "Birimde bu kadar cevap yoksa aksiyon açılmaz. En az 5; küçük grup raporda da gizlidir.",
+      "threshold": "Eşik puanı",
+      "thresholdHint": "0 ile 10 arası; bu değerin altı düşük sayılır.",
+      "title2": "Aksiyon başlığı",
+      "descr": "Aksiyon açıklaması",
+      "priority": "Öncelik",
+      "prio": { "low": "Düşük", "medium": "Orta", "high": "Yüksek", "critical": "Kritik" },
+      "dueDays": "Süre (gün)",
+      "routes": "Yönlendirme",
+      "routesHint": "Satırlar yukarıdan aşağı denenir, ilk uyan kazanır. Son satır (varsayılan) hiçbiri uymazsa çalışır.",
+      "matchKind": "Eşleşme türü",
+      "match": { "field": "Olay alanı değeri", "unit": "Birim (alt birimler dahil)" },
+      "value": "Değer",
+      "target": "Sorumlu",
+      "targetKind": {
+        "user": "Sabit kişi",
+        "unit_manager": "Birimin yöneticisi",
+        "respondent_unit_manager": "Cevaplayanın birim yöneticisi (anonimde atlanır)",
+        "field_person": "Alandaki e-postaya sahip kişi"
+      },
+      "pickUser": "Kişi",
+      "pickUnit": "Birim",
+      "pickField": "Olay alanı",
+      "default": "Varsayılan",
+      "addRoute": "Satır ekle",
+      "removeRoute": "Satırı sil",
+      "up": "Yukarı",
+      "down": "Aşağı",
+      "paused": "Duraklatıldı (aksiyon açmaz)",
+      "pausedTag": "duraklatıldı",
+      "nameTaken": "Bu ad başka bir kuralda kullanılıyor.",
+      "routesBad": "Yönlendirmeyi kontrol edin: her satırın sorumlusu seçili olmalı."
+    },
+    "aut": {
+      "title": "Otomatik aksiyon",
+      "desc": "Açık olunca sistem kendiliğinden çalışır: düşük puan ya da \"iletişime geçelim\" cevabı gelince, ayrıca bir birimin puanı düşünce aksiyon açar. Kural yazmak gerekmez.",
+      "enabled": "Otomatik aksiyon açık",
+      "how": "Aksiyon, ilgili birimin yöneticisine açılır. Yönetici yoksa anketi oluşturan kişiye gider. Yalnız isimli cevaplar tek tek aksiyon açar; birim puanı ise anonim ankette de izlenir, az cevaplı grup gizli kalır.",
+      "threshold": "Düşük puan sınırı",
+      "thresholdHint": "10 üzerinden. Bu puanın altı \"düşük\" sayılır (5'li ölçek ve yıldız ×2 ile çevrilir).",
+      "minN": "Birim için en az cevap",
+      "minNHint": "Birimde bu kadar cevap yoksa birim puanı için aksiyon açılmaz. En az 5.",
+      "save": "Kaydet",
+      "saved": "Kaydedildi",
+      "manual": "Bir ankette aşağıdaki elle kural varsa otomatik mod o ankete karışmaz."
+    },
+    "apk": {
+      "title": "Dış sistem anahtarları (API)",
+      "desc": "ÇİP gibi bir dış sistem, anahtarla olay gönderebilir, aksiyon durumunu çekebilir ve aksiyon açabilir.",
+      "empty": "Henüz anahtar yok.",
+      "name": "Anahtar adı",
+      "namePh": "Örn. ÇİP bağlantısı",
+      "scopes": "Yetkiler",
+      "scope": {
+        "events_write": "Olay gönder",
+        "actions_read": "Aksiyon durumunu oku",
+        "actions_write": "Aksiyon aç"
+      },
+      "expires": "Son kullanım (isteğe bağlı)",
+      "create": "Anahtar oluştur",
+      "revoke": "İptal et",
+      "revoked": "iptal edildi",
+      "lastUsed": "Son kullanım: {when}",
+      "never": "hiç kullanılmadı",
+      "newTitle": "Anahtarı şimdi kopyalayın",
+      "newHint": "Güvenlik için anahtar yalnız bir kez gösterilir; sonra yalnız ilk 8 karakteri görünür. Dış sistem her istekte \"Authorization: Bearer <anahtar>\" başlığı göndermelidir.",
+      "copy": "Kopyala",
+      "copied": "Kopyalandı",
+      "close": "Kapat",
+      "bad": "Ad ve en az bir yetki gerekli; son kullanım ileri bir tarih olmalı."
+    },
+    "prt": {
+      "title": "Portal bağlantısı",
+      "desc": "Kuraldan açılan aksiyon için portalda talep açılır; portalda kapanınca aksiyon da tamamlanır.",
+      "driver": "Portal türü",
+      "sandbox": "Sahte portal (deneme)",
+      "http": "Genel HTTP (gerçek portal)",
+      "baseUrl": "Portal adresi",
+      "baseUrlHint": "Örnek: https://portal.sirket.com/api",
+      "createPath": "Talep açma yolu",
+      "statusPath": "Talep durum yolu",
+      "statusPathHint": "{id} talep numarası yerine geçer.",
+      "authKind": "Kimlik doğrulama",
+      "auth": { "none": "Yok", "bearer": "Bearer anahtarı", "header": "Özel başlık" },
+      "authHeader": "Başlık adı",
+      "secret": "Anahtar",
+      "secretSet": "Kayıtlı (…{last4}). Boş bırakırsanız değişmez.",
+      "poll": "Webhook gelmezse portala sorarak kapanışı yakala (5 dakikada bir)",
+      "enabled": "Bağlantı açık",
+      "webhook": "Portal kapanışı şu adrese bildirmeli: {url} (imza anahtarı …{last4}, başlık: x-portal-signature).",
+      "webhookNoUrl": "Webhook adresi gösterilemiyor: sunucuda FILL_URL tanımlı değil (adres doldurma sayfasının kökü + /api/webhook/portal/… olur).",
+      "newSecret": "Webhook imza anahtarı (yalnız şimdi görünür, kaydedin): {secret}",
+      "save": "Kaydet",
+      "rotate": "Webhook anahtarını yenile",
+      "errUrl": "Portal adresi http(s):// ile başlamalı.",
+      "errStatus": "Durum yolunda {id} bulunmalı.",
+      "errSecret": "Seçilen kimlik doğrulama için anahtar (ve gerekirse başlık adı) girin.",
+      "simTitle": "Sahte portal benzetimi",
+      "simHint": "Aksiyon numarasını yazıp talebi portalda kapatılmış gibi gösterebilirsiniz; aksiyon tamamlandı olur.",
+      "actionNo": "Aksiyon no",
+      "simClose": "Portalda kapat",
+      "closed": "Talep kapatıldı; aksiyon tamamlandı.",
+      "closeErr": "Bu aksiyonun portal talebi bulunamadı."
     },
     "ret": {
       "title": "Saklama süreleri",

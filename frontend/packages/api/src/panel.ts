@@ -17,7 +17,8 @@ export type Permission =
   | 'people.manage' | 'people.import' | 'people.revealPhone' | 'groups.manage'
   | 'units.manage'
   | 'units.import'
-  | 'messageTemplates.manage';
+  | 'messageTemplates.manage'
+  | 'pageInfo.view';
 
 /** Oturumdaki kişi (auth.me) */
 export interface Me {

@@ -24,7 +24,7 @@ import { groupHandlers } from './handlers/groups';
 import { importHandlers } from './handlers/imports';
 import { unitImportHandlers } from './handlers/unitImports';
 import { managerHandlers } from './handlers/managers';
-import { eventImportHandlers, eventTypeHandlers, settingsCoreHandlers, settingsHandlers } from './handlers/settings';
+import { autoActionHandlers, apiKeyHandlers, portalHandlers, actionRuleHandlers, eventFieldHandlers, eventImportHandlers, eventTypeHandlers, settingsCoreHandlers, settingsHandlers } from './handlers/settings';
 import { categoryAdminHandlers, messageTemplateHandlers, reportTagHandlers } from './handlers/settingsLists';
 import { auditHandlers } from './handlers/audit';
 
@@ -61,6 +61,11 @@ const GROUPS: Array<[string, RequestHandler[]]> = [
   ['settings', settingsHandlers],
   ['eventImport', eventImportHandlers], // Ayarlar > Olay içe aktarma (Faz 3 / 3.11'de gerçek)
   ['eventTypes', eventTypeHandlers], // Ayarlar > İşlem türleri
+  ['eventFields', eventFieldHandlers], // Ayarlar > Olay alanları
+  ['actionRules', actionRuleHandlers], // Ayarlar > Aksiyon kuralları
+  ['portal', portalHandlers], // Ayarlar > Portal bağlantısı
+  ['autoActions', autoActionHandlers], // Ayarlar > Otomatik aksiyon
+  ['apiKeys', apiKeyHandlers], // Ayarlar > Dış API anahtarları
   ['audit', auditHandlers],
 ];
 

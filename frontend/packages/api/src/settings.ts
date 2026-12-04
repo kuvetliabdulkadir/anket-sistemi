@@ -170,11 +170,13 @@ export interface EventImportRow {
   dealer: string; // bayi adı veya kodu
   date: string; // YYYY-AA-GG
   type?: string; // işlem türü adı (Excel'de tür sütunu eşlendiyse)
+  attributes?: Record<string, string>; // ek alanlar: alan kodu → ham değer
 }
 export interface EventImportResult {
   accepted: number;
   skipped: { row: number; reason: 'no_phone' | 'unknown_dealer' | 'bad_date' | 'duplicate' | 'no_type' }[];
   matchedRules: number; // olayı işleyen aktif kural sayısı
+  fieldIssues?: { row: number; field: string }[]; // geçersiz ek alan değeri (olay yine açılır)
 }
 /** Satırlarda tanınmayan yeni işlem türleri var: onay gelene kadar hiçbir şey yazılmaz */
 export interface EventImportConfirm {
@@ -190,6 +192,17 @@ export interface CustomEventType {
   label: string;
   ruleCount: number;
   eventCount: number;
+}
+
+/** Olay alanı kayıt defteri: kuruma ait ek alanlar (kodu sabit, tür değişmez) */
+export type EventFieldKind = 'text' | 'number' | 'date' | 'choice';
+export interface EventField {
+  id: string;
+  code: string;
+  label: string;
+  kind: EventFieldKind;
+  choices: string[];
+  eventCount: number; // değeri taşıyan olay sayısı (bilgi; silmeyi engellemez)
 }
 
 export const settingsApi = {
@@ -229,6 +242,107 @@ export const eventTypesApi = {
   list: () => apiFetch<CustomEventType[]>('/settings/event-types'),
   rename: (id: string, label: string) => apiFetch<CustomEventType>(`/settings/event-types/${id}`, { method: 'PATCH', body: { label } }),
   remove: (id: string) => apiFetch<void>(`/settings/event-types/${id}`, { method: 'DELETE' }),
+};
+
+/** Olay alanları: 422 {label|kind|choices|fields:'limit'}, 409 ad çakışması */
+export const eventFieldsApi = {
+  list: () => apiFetch<EventField[]>('/settings/event-fields'),
+  create: (body: { label: string; kind: EventFieldKind; choices?: string[] }) => apiFetch<EventField>('/settings/event-fields', { method: 'POST', body }),
+  update: (id: string, body: { label?: string; choices?: string[] }) => apiFetch<EventField>(`/settings/event-fields/${id}`, { method: 'PATCH', body }),
+  remove: (id: string) => apiFetch<void>(`/settings/event-fields/${id}`, { method: 'DELETE' }),
+};
+
+/** Otomatik aksiyon kuralı: koşul gerçekleşince aksiyon açılır, yönlendirme tablosu sorumluyu seçer (ilk uyan kazanır) */
+export type ActionRuleCondition =
+  | { kind: 'low_score'; threshold: number }
+  | { kind: 'follow_up_yes' }
+  /** toplu: birimin soru puanı eşiğin altında ve en az minN cevap (göç 065) */
+  | { kind: 'report_low_score'; threshold: number; minN: number; lineage: string };
+export type ActionRouteMatch = { kind: 'default' } | { kind: 'field'; field: string; value: string } | { kind: 'unit'; unitId: string };
+export type ActionRouteTargetKind = 'user' | 'unit_manager' | 'respondent_unit_manager' | 'field_person';
+export interface ActionRoute {
+  match: ActionRouteMatch;
+  targetKind: ActionRouteTargetKind;
+  targetUserId: string | null;
+  targetUnitId: string | null;
+  targetField: string | null; // field_person: değeri kullanıcının e-postası olan olay alanı kodu
+}
+export interface ActionRuleBody {
+  surveyId: string;
+  name: string;
+  status: 'active' | 'paused';
+  condition: ActionRuleCondition;
+  titleTpl: string;
+  descTpl: string | null;
+  priority: 'low' | 'medium' | 'high';
+  dueDays: number;
+  routes: ActionRoute[]; // sıralı; SON satır match.kind='default' olmalı (422 default)
+}
+export interface ActionRule extends ActionRuleBody { id: string }
+/** 409 ad çakışması; 422 {name|survey|condition|title|priority|dueDays|routes|default|target} */
+export const actionRulesApi = {
+  list: () => apiFetch<ActionRule[]>('/settings/action-rules'),
+  create: (body: ActionRuleBody) => apiFetch<ActionRule>('/settings/action-rules', { method: 'POST', body }),
+  update: (id: string, body: ActionRuleBody) => apiFetch<ActionRule>(`/settings/action-rules/${id}`, { method: 'PUT', body }),
+  remove: (id: string) => apiFetch<void>(`/settings/action-rules/${id}`, { method: 'DELETE' }),
+};
+
+/** Portal bağlantısı: aksiyon açılınca portalda talep açılır, portalda kapanınca aksiyon da kapanır */
+export interface PortalSettings {
+  configured: boolean;
+  driver: 'sandbox' | 'http'; // sandbox = sahte portal (deneme), http = gerçek portal
+  baseUrl: string | null;
+  createPath: string;
+  statusPath: string; // {id} talep kimliği yerine geçer
+  authKind: 'none' | 'bearer' | 'header';
+  authHeader: string | null;
+  secretSet: boolean;
+  secretLast4: string | null;
+  webhookSecretSet: boolean;
+  webhookLast4: string | null;
+  webhookUrl: string | null;
+  enabled: boolean;
+  pollEnabled: boolean; // webhook gelmezse yedek: portala sorarak kapanışı yakala
+}
+export interface PortalBody {
+  driver: 'sandbox' | 'http';
+  baseUrl: string | null;
+  createPath: string;
+  statusPath: string;
+  authKind: 'none' | 'bearer' | 'header';
+  authHeader: string | null;
+  secret?: string; // boşsa mevcut korunur
+  enabled: boolean;
+  pollEnabled: boolean;
+  rotateWebhookSecret?: boolean;
+}
+/** 422 {baseUrl|statusPath|authHeader|secret}; webhookSecret yalnız üretildiği yanıtta bir kez döner */
+export const portalApi = {
+  get: () => apiFetch<PortalSettings>('/settings/portal'),
+  save: (body: PortalBody) => apiFetch<PortalSettings & { webhookSecret: string | null }>('/settings/portal', { method: 'PUT', body }),
+  /** Sahte portalda "talep portalda kapandı" benzetimi (aksiyon no) */
+  sandboxClose: (actionId: string) => apiFetch<void>(`/settings/portal/sandbox/${actionId}/close`, { method: 'POST' }),
+};
+
+/** Kuralsız otomatik aksiyon (göç 067): tek anahtar; 422 {threshold|minN} */
+export interface AutoActionSettings { enabled: boolean; threshold: number; minN: number }
+export const autoActionsApi = {
+  get: () => apiFetch<AutoActionSettings>('/settings/auto-actions'),
+  save: (body: AutoActionSettings) => apiFetch<AutoActionSettings>('/settings/auto-actions', { method: 'PUT', body }),
+};
+
+/** Dış API anahtarı (göç 066). Anahtarın kendisi yalnız oluşturulduğu yanıtta bir kez döner. */
+export type ApiKeyScope = 'events:write' | 'actions:read' | 'actions:write';
+export interface ApiKeyItem {
+  id: string; name: string; prefix: string; scopes: ApiKeyScope[]; createdAt: string;
+  expiresAt: string | null; revokedAt: string | null; lastUsedAt: string | null;
+}
+export interface ApiKeyBody { name: string; scopes: ApiKeyScope[]; expiresAt?: string | null }
+/** 422 {name|scopes|expiresAt}; 404 iptalde bulunamadı */
+export const apiKeysApi = {
+  list: () => apiFetch<{ items: ApiKeyItem[] }>('/settings/api-keys'),
+  create: (body: ApiKeyBody) => apiFetch<{ id: string; key: string; name: string; prefix: string; scopes: ApiKeyScope[] }>('/settings/api-keys', { method: 'POST', body }),
+  revoke: (id: string) => apiFetch<void>(`/settings/api-keys/${id}`, { method: 'DELETE' }),
 };
 
 export const messageTemplatesApi = {

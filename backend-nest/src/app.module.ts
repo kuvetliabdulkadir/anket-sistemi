@@ -6,6 +6,7 @@ import { DbModule } from './db/db.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { AuditLogModule } from './modules/audit/audit-log.module.js';
 import { ActionsModule } from './modules/actions/actions.module.js';
+import { ExternalApiModule } from './modules/external-api/external-api.module.js';
 import { AutomationsModule } from './modules/automations/automations.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { DispatchModule } from './modules/dispatch/dispatch.module.js';
@@ -36,6 +37,7 @@ import { UnitsModule } from './modules/units/units.module.js';
     AuditLogModule,
     AuthModule,
     AutomationsModule,
+    ExternalApiModule,
     ActionsModule,
     DispatchModule,
     FillModule,

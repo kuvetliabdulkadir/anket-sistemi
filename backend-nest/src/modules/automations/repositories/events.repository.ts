@@ -83,15 +83,16 @@ export class EventsRepository {
     name: string;
     dealerId: string | null;
     category: string | null;
+    attributes?: Record<string, string | number>;
     source: 'import' | 'history' | 'test';
     userId: string;
   }): Promise<string | null> {
     const { rows } = await sql<{ id: string }>`
       INSERT INTO dist.automation_events (tenant_id, event_type, occurred_on, occurred_at, phone_enc, phone_bidx,
-                                          phone_last4, name, dealer_unit_id, category, source, created_by)
+                                          phone_last4, name, dealer_unit_id, category, source, created_by, attributes)
       VALUES (${v.tenantId}::bigint, ${v.eventType}, ${v.on}::date, (${v.on}::date + time '12:00') AT TIME ZONE 'Europe/Istanbul',
               ${v.phoneEnc}, ${v.phoneBidx}, ${v.last4}, ${v.name}, ${v.dealerId}::bigint, ${v.category}, ${v.source},
-              ${v.userId}::bigint)
+              ${v.userId}::bigint, ${JSON.stringify(v.attributes ?? {})}::jsonb)
       ON CONFLICT DO NOTHING
       RETURNING id::text AS id
     `.execute(this.db);
