@@ -156,10 +156,18 @@ export class PortalService implements OnModuleInit {
             await this.repo.basarisiz(t.id, (e as Error).message, e instanceof PortalHata && e.kalici, t.attempts);
           }
         } else if (b.poll_enabled && t.external_id) {
-          if (await surucu.kapandiMi(t.external_id)) {
+          let kapandi: boolean;
+          try {
+            kapandi = await surucu.kapandiMi(t.external_id);
+          } catch (e) {
+            await this.repo.yoklamaHatasi(t.id, (e as Error).message);
+            this.log.warn(`Talep ${t.id}: ${(e as Error).message}`);
+            continue;
+          }
+          if (kapandi) {
             await this.repo.kapat(t.id, t.tenant_id, 'yoklama');
             n++;
-          } else await this.repo.yoklandi(t.id);
+          } else await this.repo.yoklandi(t.id, true);
         } else await this.repo.yoklandi(t.id); // yoklama kapalı: webhook gelene kadar sıra başını tutmasın
       } catch (e) {
         this.log.warn(`Talep ${t.id}: ${(e as Error).message}`);

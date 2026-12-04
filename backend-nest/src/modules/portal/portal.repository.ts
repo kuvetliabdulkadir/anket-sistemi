@@ -110,8 +110,16 @@ export class PortalRepository {
               next_try_at = now() + (interval '1 minute' * power(2, LEAST(${deneme}, 6)))
               WHERE id = ${id}::bigint`.execute(this.db);
   }
-  async yoklandi(id: string): Promise<void> {
-    await sql`UPDATE act.portal_tickets SET next_try_at = now() + interval '5 minutes' WHERE id = ${id}::bigint`.execute(this.db);
+  /** Yoklama yapıldı (ya da atlandı): sonraki 5 dk sonra; başarılı yoklamada (temizle) eski hata silinir */
+  async yoklandi(id: string, temizle = false): Promise<void> {
+    await sql`UPDATE act.portal_tickets SET next_try_at = now() + interval '5 minutes',
+              last_error = CASE WHEN ${temizle} THEN NULL ELSE last_error END
+              WHERE id = ${id}::bigint`.execute(this.db);
+  }
+  /** Yoklama hata verdi: hata yazılır, sonraki deneme 5 dk sonra (her dakika aynı isteği atmasın) */
+  async yoklamaHatasi(id: string, mesaj: string): Promise<void> {
+    await sql`UPDATE act.portal_tickets SET next_try_at = now() + interval '5 minutes', last_error = ${mesaj.slice(0, 300)}
+              WHERE id = ${id}::bigint`.execute(this.db);
   }
 
   /** Talep için açılacak aksiyon bilgisi (portala giden gövde) */
@@ -131,7 +139,7 @@ export class PortalRepository {
   /** Talebi kapatır ve aksiyonu 'tamamlandı' yapar (zaten tamam/iptalse dokunmaz). true: aksiyon kapandı. */
   async kapat(ticketId: string, tenantId: string, kaynak: string): Promise<boolean> {
     return this.db.transaction().execute(async (trx) => {
-      await sql`UPDATE act.portal_tickets SET state = 'closed', closed_at = now() WHERE id = ${ticketId}::bigint`.execute(trx);
+      await sql`UPDATE act.portal_tickets SET state = 'closed', closed_at = now(), last_error = NULL WHERE id = ${ticketId}::bigint`.execute(trx);
       const { rows } = await sql<{ id: string; owner_id: string }>`
         UPDATE act.actions a SET state = 'done', done_at = now(), updated_at = now()
           FROM act.portal_tickets t
