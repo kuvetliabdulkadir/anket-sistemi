@@ -39,8 +39,14 @@ export function useAutosave(id: string, content: DraftContent | null, initialEta
       ok = true;
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
-        stopped.current = true;
-        setStatus('conflict');
+        // Başka pencerede değişmiş: uyarı yok, son sürümün etag'i alınır ve buradaki hal yeniden kaydedilir
+        try {
+          etag.current = (await surveysApi.get(id)).etag;
+        } catch {
+          /* alınamazsa aşağıdaki yeniden deneme yine dener */
+        }
+        setStatus('error');
+        timer.current = setTimeout(save, 300);
       } else {
         setStatus('error');
         timer.current = setTimeout(save, RETRY_MS);

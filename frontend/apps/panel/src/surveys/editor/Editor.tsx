@@ -7,7 +7,7 @@
 //   useShortcuts    klavye kısayolları
 //   TopBar · Palette (sol) · Canvas (orta) · SettingsPanel (sağ) · IssuesPanel · TemplatePickModal · DragChip
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ArrowRight, BookmarkPlus, CheckCircle2, Eye, Info } from 'lucide-react';
@@ -36,7 +36,7 @@ import { useShortcuts } from './useShortcuts';
 import type { Issue } from './validate';
 import './editor.css';
 
-export function Editor({ initial, onReload }: { initial: SurveyDraft; onReload: () => void }) {
+export function Editor({ initial }: { initial: SurveyDraft; onReload?: () => void }) {
   const { t } = useTranslation('panel');
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -55,7 +55,6 @@ export function Editor({ initial, onReload }: { initial: SurveyDraft; onReload: 
   const [templateOpen, setTemplateOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   // Çakışma penceresi kapatıldı mı (X/Esc): kapalıyken uyarı şeritte durur
-  const [conflictKapandi, setConflictKapandi] = useState(false);
 
   useShortcuts(s.selectedId, !readOnly && tab === 'edit', {
     save: save.flush,
@@ -149,15 +148,6 @@ export function Editor({ initial, onReload }: { initial: SurveyDraft; onReload: 
           </>
         }
       />
-
-      {/* Çakışma penceresi kapatıldıysa uyarı şeritte durur: kayıt kapalı, karar sonraya bırakıldı */}
-      {save.status === 'conflict' && conflictKapandi && (
-        <div className="ed-banner is-warn" role="alert">
-          <AlertTriangle size={16} aria-hidden="true" />
-          <span>{t('editor.conflict.banner')}</span>
-          <Button size="sm" onClick={onReload}>{t('editor.conflict.load')}</Button>
-        </div>
-      )}
 
       {readOnly && (
         <div className="ed-banner" role="status">
@@ -259,23 +249,6 @@ export function Editor({ initial, onReload }: { initial: SurveyDraft; onReload: 
             ? t('editor.confirmType.text', { type: t(`qtype.${s.confirm.type}`) })
             : s.confirm && t('editor.confirmSection.text', { count: s.confirm.count })}
         </p>
-      </Modal>
-
-      {/* Başka pencerede değişmişse kayıt durur. Kapatmak (X/Esc) buradaki hali ekranda bırakır. */}
-      <Modal
-        open={save.status === 'conflict' && !conflictKapandi}
-        title={t('editor.conflict.title')}
-        onClose={() => setConflictKapandi(true)}
-        closeLabel={t('common:actions.close')}
-        width={460}
-        footer={
-          <>
-            <Link to="/anketler"><Button variant="secondary">{t('editor.backToList')}</Button></Link>
-            <Button onClick={onReload}>{t('editor.conflict.load')}</Button>
-          </>
-        }
-      >
-        <p className="modal-text">{t('editor.conflict.text')}</p>
       </Modal>
 
       {/* Yayınlama onayı */}
