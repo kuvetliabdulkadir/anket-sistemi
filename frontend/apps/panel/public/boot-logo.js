@@ -1,5 +1,5 @@
 // Açılış ekranı (index.html, React yüklenmeden önce): kurum logosunu sunucudan ister.
-// Logo yoksa (404) ya da açılamazsa nötr ikon görünür. Sekme ikonu da kurum logosu olur.
+// Önce /api/branding'e sorar; hasLogo false ise logo istenmez (konsolda 404 olmasın), nötr ikon görünür. Sekme ikonu da kurum logosu olur.
 // Ayrı dosya: üretim CSP'si satır içi betiğe izin vermez. React aynı işi BrandLogo ile sürdürür.
 (function () {
   var img = document.getElementById('boot-logo');
@@ -12,7 +12,10 @@
     if (ikon) { ikon.setAttribute('href', img.src); ikon.removeAttribute('type'); }
   };
   img.onerror = function () { img.onerror = null; img.src = '/anket-mark.svg'; };
-  img.src = '/api/branding/logo';
+  fetch('/api/branding', { credentials: 'same-origin' })
+    .then(function (r) { return r.ok ? r.json() : {}; })
+    .catch(function () { return {}; })
+    .then(function (b) { img.src = b.hasLogo === false ? '/anket-mark.svg' : '/api/branding/logo'; });
   // Yavaş bağlantıda boş ekran kalmasın
   setTimeout(goster, 1500);
 })();
