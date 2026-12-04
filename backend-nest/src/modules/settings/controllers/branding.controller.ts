@@ -1,5 +1,6 @@
 // Kurum adı ve logosu — GİRİŞSİZ uçlar: giriş ekranı, açılış ekranı ve anket doldurma ekranı kullanır.
-// GET /api/branding      → { companyName } (sekme başlığı, giriş sayfası, logo yoksa yazı olarak)
+// GET /api/branding      → { companyName, hasLogo } (sekme başlığı, giriş sayfası; hasLogo false ise
+//                           ekran logo resmini hiç istemez, konsolda 404 gürültüsü olmaz)
 // GET /api/branding/logo → resim (PNG/SVG); logo yüklenmemişse 404 (ekran şirket adını yazar).
 // Ad zaten anket linkini açan herkese görünen bilgidir; başka ayar dönmez.
 //
@@ -18,10 +19,11 @@ export class BrandingController {
   constructor(private readonly repo: SettingsRepository) {}
 
   @Get()
-  async brand(@Res({ passthrough: true }) res: Response): Promise<{ companyName: string }> {
+  async brand(@Res({ passthrough: true }) res: Response): Promise<{ companyName: string; hasLogo: boolean }> {
     // Ad değişince açılan her sayfa yeni adı görsün
     res.setHeader('Cache-Control', 'no-cache');
-    return { companyName: ((await this.repo.publicCompanyName()) ?? '').trim() };
+    const [ad, logo] = await Promise.all([this.repo.publicCompanyName(), this.repo.publicLogo()]);
+    return { companyName: (ad ?? '').trim(), hasLogo: logoCoz(logo) !== null };
   }
 
   @Get('logo')

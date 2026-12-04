@@ -10,7 +10,7 @@ type T = ReturnType<typeof useTranslation>['t'];
 
 function summarize(q: Question, v: AnswerValue, other: string, t: T): string | null {
   if (v == null || v === '') return null;
-  const label = (id: string) => (id === OTHER ? other || t('question.other') : q.options?.find((o) => o.id === id)?.label ?? id);
+  const label = (id: string) => (id === OTHER ? other || t('question.other') : q.options?.find((o) => o.id === id)?.label ?? (q.type === 'yes_no' ? t(`question.${id}`) : id));
   switch (q.type) {
     case 'single': case 'dropdown': case 'yes_no':
       return label(String(v));

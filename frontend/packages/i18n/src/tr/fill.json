@@ -47,6 +47,8 @@
     "maxSelectError": "En fazla {count} seçenek seçebilirsiniz.",
     "minSelectError": "En az {count} seçenek seçmelisiniz.",
     "other": "Diğer (belirtiniz)",
+    "yes": "Evet",
+    "no": "Hayır",
     "otherPlaceholder": "Lütfen belirtin",
     "otherRequired": "Diğer seçeneği için açıklama yazın.",
     "anonymousTextHint": "Kimliğinizi belli edecek bilgi (ad, telefon) yazmamanızı öneririz.",

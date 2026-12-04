@@ -1,21 +1,25 @@
 // Kurum adı: GET /api/branding (girişsiz, Ayarlar → Genel → Şirket adı).
 // Sekme başlığı, giriş sayfası ve logo yüklenmemişken üst çubuktaki yazı bunu kullanır.
 // Ad bir kez istenir, bütün bileşenler paylaşır; markaYenile() ile yeniden istenir (kayıttan sonra).
+// hasLogo: logo yüklü mü; false ise BrandLogo resmi istemez (404 gürültüsü olmaz).
 import { useEffect, useState } from 'react';
 
 const ADRES = '/api/branding';
 const OLAY = 'anket:marka';
 let ad: string | null = null;
+/** undefined: yanıt bekleniyor; null: sunucu söylemedi (resim denenir) */
+let logoVar: boolean | null | undefined;
 let istek: Promise<string> | null = null;
 
 /** Adı sunucudan ister (açık istek varsa onu bekler). Hata olursa boş ad. */
 export function markaYukle(): Promise<string> {
   istek ??= fetch(ADRES, { credentials: 'same-origin' })
-    .then((r): Promise<{ companyName?: string }> | { companyName?: string } => (r.ok ? r.json() : {}))
-    .then((b) => (b.companyName ?? '').trim())
-    .catch(() => '')
-    .then((v) => {
+    .then((r): Promise<{ companyName?: string; hasLogo?: boolean }> | { companyName?: string; hasLogo?: boolean } => (r.ok ? r.json() : {}))
+    .catch((): { companyName?: string; hasLogo?: boolean } => ({}))
+    .then((b) => {
+      const v = (b.companyName ?? '').trim();
       ad = v;
+      logoVar = typeof b.hasLogo === 'boolean' ? b.hasLogo : null;
       window.dispatchEvent(new Event(OLAY));
       return v;
     });
@@ -33,6 +37,18 @@ export function useSirketAdi(): string {
   const [v, setV] = useState(ad ?? '');
   useEffect(() => {
     const dinle = () => setV(ad ?? '');
+    window.addEventListener(OLAY, dinle);
+    void markaYukle().then(dinle);
+    return () => window.removeEventListener(OLAY, dinle);
+  }, []);
+  return v;
+}
+
+/** Logo yüklü mü: true/false; yanıt gelene kadar undefined, sunucu söylemediyse null. */
+export function useLogoVar(): boolean | null | undefined {
+  const [v, setV] = useState(logoVar);
+  useEffect(() => {
+    const dinle = () => setV(logoVar);
     window.addEventListener(OLAY, dinle);
     void markaYukle().then(dinle);
     return () => window.removeEventListener(OLAY, dinle);

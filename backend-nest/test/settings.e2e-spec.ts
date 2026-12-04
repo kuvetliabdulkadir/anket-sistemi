@@ -455,13 +455,14 @@ describe('ayarlar — genel', () => {
       );
       expect((await sunucu.get('/api/branding').expect(200)).body).toEqual({
         companyName: '',
+        hasLogo: false,
       });
       await pool.query(
         `INSERT INTO sys.settings (tenant_id, key, value) VALUES ($1, 'general.company_name', '"Deneme A.Ş."')`,
         [ilk],
       );
       const r = await sunucu.get('/api/branding').expect(200);
-      expect(r.body).toEqual({ companyName: 'Deneme A.Ş.' });
+      expect(r.body).toEqual({ companyName: 'Deneme A.Ş.', hasLogo: false });
       expect(r.headers['cache-control']).toBe('no-cache');
     } finally {
       await pool.query(

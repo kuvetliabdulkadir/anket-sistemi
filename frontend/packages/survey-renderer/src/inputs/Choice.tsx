@@ -90,7 +90,9 @@ export function MultiChoice({ question, value, other, onChange, onOtherChange }:
 
 /** Evet / Hayır: yan yana iki büyük buton */
 export function YesNo({ question, value, onChange }: QuestionInputProps) {
-  const options = question.options ?? [];
+  const { t } = useTranslation('fill');
+  // Seçeneksiz kayıt (ör. şablon tohumu) sunucuda yes/no kabul edilir; ekranda da varsayılan çizilir
+  const options = question.options?.length ? question.options : [{ id: 'yes', label: t('question.yes') }, { id: 'no', label: t('question.no') }];
   return (
     <div role="radiogroup" className="sr-yesno">
       {options.map((o) => {

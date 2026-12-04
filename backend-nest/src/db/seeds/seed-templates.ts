@@ -16,6 +16,7 @@ import { yapiHatasi } from '../../modules/surveys/lib/survey-validate.js';
 /** Kısaltmalar: seçenek listesi ve soru üreticileri. */
 const sec = (...etiketler: string[]) => etiketler.map((label, i) => ({ id: `o${i + 1}`, label }));
 const OLCEK = { left: 'Hiç katılmıyorum', right: 'Tamamen katılıyorum' };
+const EVET_HAYIR = [{ id: 'yes', label: 'Evet' }, { id: 'no', label: 'Hayır' }];
 const olcek = (id: string, text: string, reportTag?: string) =>
   ({ id, type: 'scale5', text, required: true, scaleLabels: OLCEK, ...(reportTag ? { reportTag } : {}) });
 const acik = (id: string, text: string) => ({ id, type: 'long_text', text, required: false, maxLength: 1000 });
@@ -109,7 +110,7 @@ const TOHUMLAR: Tohum[] = [
           { id: 'q1', type: 'star', text: 'Eğitimi genel olarak nasıl puanlarsınız?', required: true },
           olcek('q2', 'Eğitmen konuyu anlaşılır biçimde anlattı.', 'Eğitmen'),
           olcek('q3', 'Öğrendiklerimi işimde kullanabilirim.', 'Uygulanabilirlik'),
-          { id: 'q4', type: 'yes_no', text: 'Bu eğitimi bir çalışma arkadaşınıza önerir misiniz?', required: true },
+          { id: 'q4', type: 'yes_no', text: 'Bu eğitimi bir çalışma arkadaşınıza önerir misiniz?', required: true, options: EVET_HAYIR },
           acik('q5', 'Eğitimin daha iyi olması için önerileriniz'),
         ],
       },
@@ -126,7 +127,7 @@ const TOHUMLAR: Tohum[] = [
         questions: [
           olcek('q1', 'Çalıştığım alanda kendimi güvende hissediyorum.', 'Güvenlik algısı'),
           olcek('q2', 'Güvenlik kurallarına uymayan bir durumu çekinmeden bildirebilirim.', 'Bildirim kültürü'),
-          { id: 'q3', type: 'yes_no', text: 'Son 6 ayda iş güvenliği eğitimi aldınız mı?', required: true },
+          { id: 'q3', type: 'yes_no', text: 'Son 6 ayda iş güvenliği eğitimi aldınız mı?', required: true, options: EVET_HAYIR },
           {
             id: 'q4',
             type: 'multi',

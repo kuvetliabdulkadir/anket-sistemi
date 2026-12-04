@@ -1,12 +1,12 @@
 // Kurum logosu: Ayarlar → Genel'de yüklenen logo (GET /api/branding/logo, girişsiz).
-// Logo yüklenmemişse (404) ya da açılamazsa varsayılan olarak Özbağ amblemi gösterilir;
+// Logo yüklenmemişse (/api/branding hasLogo:false) resim hiç istenmez, varsayılan Özbağ amblemi gösterilir;
 // Ayarlar → Genel'den yeni logo yüklendiğinde tüm ekranlarda ve sekme ikonunda onun yerini alır.
 // Yüklenirken resim görünmez tutulur: önce yedek görünüp sonra değişmesin.
 //
 // Yenileme: Genel ayarlar kaydedilince logoYenile() çağrılır → açık sayfadaki bütün logolar ve
 // şirket adı yeniden istenir. Diğer kullanıcılar sayfayı yenileyince/açınca görür (no-cache + ETag).
 import { useEffect, useState } from 'react';
-import { markaYenile, useSirketAdi } from './brand';
+import { markaYenile, useLogoVar, useSirketAdi } from './brand';
 
 const ADRES = '/api/branding/logo';
 const OLAY = 'anket:logo';
@@ -69,10 +69,15 @@ function Resim({ className = '', label, v }: Props & { v: number }) {
   const sirket = useSirketAdi();
   const ad = label ?? (sirket || 'Özbağ');
   const [durum, setDurum] = useState<'yukleniyor' | 'var' | 'yok'>('yukleniyor');
+  const logoVar = useLogoVar();
   const src = v ? `${ADRES}?v=${v}` : ADRES;
-  if (durum === 'yok') {
+  useEffect(() => { if (logoVar === false) ikonAyarla(null); }, [logoVar]);
+  // Sunucu "logo yok" dediyse resim hiç istenmez
+  if (durum === 'yok' || logoVar === false) {
     return <OzbagAmblem className={className} label={ad} />;
   }
+  // Marka yanıtı gelene kadar resim istenmez (logo yoksa ilk açılışta da 404 olmasın)
+  if (logoVar === undefined) return <span className={`logo brand-logo ${className}`.trim()} />;
   return (
     <span className={`logo brand-logo ${className}`.trim()}>
       <img
