@@ -56,7 +56,11 @@ export interface YayinPlani {
   sorular: PlanSoru[];
 }
 
+/** Seçeneksiz Evet/Hayır (ör. eski şablon tohumu) için varsayılan; doldurma 'yes'/'no' gönderir. */
+export const EVET_HAYIR = [{ id: 'yes', label: 'Evet' }, { id: 'no', label: 'Hayır' }];
+
 /** Belgeyi tablo satırlarına çevirir. Belge yapiHatasi'ndan geçmiş olmalı. */
+
 export function yayinPlani(sections: unknown[]): YayinPlani {
   const bolumler: YayinPlani['bolumler'] = [];
   const sorular: PlanSoru[] = [];
@@ -71,7 +75,9 @@ export function yayinPlani(sections: unknown[]): YayinPlani {
       const settings: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(q)) if (!ACILAN.has(k)) settings[k] = v;
 
-      const secenekler = (q.options ?? []).map((o, i) => ({ value: o.id, label: o.label, sort: i + 1, isOther: false }));
+      // Seçeneksiz Evet/Hayır (ör. eski şablon tohumu): doldurma 'yes'/'no' gönderir, seçenek satırı olmazsa cevap atlanır
+      const ham = q.type === 'yes_no' && !q.options?.length ? EVET_HAYIR : (q.options ?? []);
+      const secenekler = ham.map((o, i) => ({ value: o.id, label: o.label, sort: i + 1, isOther: false }));
       if (q.allowOther) {
         secenekler.push({ value: DIGER_DEGERI, label: 'Diğer', sort: secenekler.length + 1, isOther: true });
       }

@@ -147,10 +147,19 @@ export function changeType(q: Question, type: QuestionType, t: TFunction): Quest
   return { id, text, description, required, reportTag, logic, type, ...TYPE_META[type].defaults(t) };
 }
 
+/** Seçeneksiz Evet/Hayır (eski şablon tohumu) için yayın ve doldurmanın kullandığı varsayılan (survey-publish.ts) */
+const YES_NO_FALLBACK = [{ id: 'yes', label: 'Evet' }, { id: 'no', label: 'Hayır' }];
+
+/** Sorunun seçenekleri; seçeneksiz Evet/Hayır'da varsayılan yes/no */
+export function choiceOptions(q: Question): { id: string; label: string }[] {
+  if (q.type === 'yes_no' && !q.options?.length) return YES_NO_FALLBACK;
+  return q.options ?? [];
+}
+
 /** Kuralda seçilebilecek değerler (seçenekler veya ölçek puanları); sayı sorusunda boş */
 export function logicValues(q: Question): { value: string | number; label: string }[] {
-  if (q.options && ['single', 'multi', 'dropdown', 'yes_no'].includes(q.type)) {
-    return q.options.map((o) => ({ value: o.id, label: o.label }));
+  if (q.type === 'yes_no' || (q.options && ['single', 'multi', 'dropdown'].includes(q.type))) {
+    return choiceOptions(q).map((o) => ({ value: o.id, label: o.label }));
   }
   const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
   const scale = (nums: number[]) => nums.map((n, i) => ({ value: n, label: q.valueLabels?.[i] ? `${n} · ${q.valueLabels[i]}` : String(n) }));

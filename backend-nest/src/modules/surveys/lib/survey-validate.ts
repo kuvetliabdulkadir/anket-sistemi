@@ -8,6 +8,8 @@
 //                    Panelin editor/validate.ts dosyasıyla BİREBİR aynı kurallar ve kodlar;
 //                    panel uyarıyı erken gösterir, son söz sunucuda. Biri değişirse öteki de.
 
+import { EVET_HAYIR } from './survey-publish.js';
+
 /** 16 soru tipi ve her tipin mantık kuralında izin verilen işlemleri (panel typeMeta.ts). */
 export const TIP_ISLEMLERI = {
   single: ['in', 'not_in', 'answered'],
@@ -149,7 +151,8 @@ const UYARILAR = new Set<SorunKodu>(['ANON_CONTACT_FORMAT', 'SECTION_EMPTY']);
 
 /** Mantık kuralında seçilebilecek değerler (panel typeMeta.ts logicValues). */
 function mantikDegerleri(q: Soru): (string | number)[] {
-  if (q.options && ['single', 'multi', 'dropdown', 'yes_no'].includes(q.type)) return q.options.map((o) => o.id);
+  if (q.type === 'yes_no') return (q.options?.length ? q.options : EVET_HAYIR).map((o) => o.id); // seçeneksiz: yayındaki varsayılan
+  if (q.options && ['single', 'multi', 'dropdown'].includes(q.type)) return q.options.map((o) => o.id);
   const aralik = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
   if (q.type === 'scale5' || q.type === 'star') return aralik(1, 5);
   if (q.type === 'semantic_diff') return aralik(1, q.points ?? 5);

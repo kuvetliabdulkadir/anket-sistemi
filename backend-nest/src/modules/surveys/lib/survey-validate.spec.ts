@@ -134,6 +134,12 @@ describe('sorunlar (panel validate.ts ile aynı)', () => {
       expect(bozukMu([{ questionId: 'q1', op: 'in', values: [] }])).toBe(true);
     });
 
+    it('seçeneksiz Evet/Hayır sorusunda yes/no geçerli (yayındaki varsayılan)', () => {
+      const eh = [{ id: 'q1', type: 'yes_no', text: 'Memnun musunuz?' }];
+      expect(bozukMu([{ questionId: 'q1', op: 'in', values: ['yes'] }], eh)).toBe(false);
+      expect(bozukMu([{ questionId: 'q1', op: 'in', values: ['o9'] }], eh)).toBe(true);
+    });
+
     it('ölçekte gt/lt tek sayısal değer ister; nps 0–10 değer kümesi', () => {
       const olcek = { id: 'q1', type: 'scale5', text: 'Puan' };
       expect(bozukMu([{ questionId: 'q1', op: 'gt', values: [3] }], [olcek])).toBe(false);

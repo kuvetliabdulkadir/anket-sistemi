@@ -4,7 +4,7 @@ import { Plus, X } from 'lucide-react';
 import type { PrivacyMode, Question } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Field, Switch } from '@anket/ui';
-import { uid, type SettingBlock } from '../typeMeta';
+import { choiceOptions, uid, type SettingBlock } from '../typeMeta';
 import { Group, Note, NumField, TextField } from './controls';
 import { SortableList } from './SortableList';
 import { DateInput } from '../../../components/DateInput';
@@ -43,7 +43,7 @@ export function Block({ block, q, privacy, onChange, readOnly }: { block: Settin
         </div>
       );
     case 'yesNoLabels': {
-      const opts = q.options ?? [];
+      const opts = choiceOptions(q); // seçeneksizse varsayılan yes/no üzerinden yazılır
       const set = (i: number, label: string) => onChange({ options: opts.map((o, k) => (k === i ? { ...o, label } : o)) });
       return (
         <div className="ed-pair">

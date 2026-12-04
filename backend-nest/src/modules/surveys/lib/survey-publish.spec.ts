@@ -75,6 +75,11 @@ describe('yayinPlani', () => {
     expect(qb).toMatchObject({ dimension: 'Bağlılık', reverse: true, helpText: 'Açıklama', required: false });
   });
 
+  it('seçeneksiz Evet/Hayır sorusuna yes/no seçenek satırı eklenir', () => {
+    const p = yayinPlani([{ title: 'B', questions: [{ id: 'qy', type: 'yes_no', text: 'Önerir misiniz?', required: true }] }]);
+    expect(p.sorular[0]!.secenekler.map((o) => o.value)).toEqual(['yes', 'no']);
+  });
+
   it('matris satırları', () => {
     expect(plan.sorular[2]!.satirlar).toEqual([{ rowKey: 'r1', label: 'Ücret', sort: 1 }]);
   });
