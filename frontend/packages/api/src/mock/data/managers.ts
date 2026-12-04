@@ -21,7 +21,7 @@ export const CATALOG: PermissionCatalog = {
       perms: [{ code: 'people.manage', sensitive: false }, { code: 'people.import', sensitive: false }, { code: 'people.revealPhone', sensitive: true }, { code: 'groups.manage', sensitive: false }],
     },
     { id: 'org', perms: [{ code: 'units.manage', sensitive: false }, { code: 'units.import', sensitive: false }] },
-    { id: 'settings', perms: [{ code: 'messageTemplates.manage', sensitive: false }] },
+    { id: 'settings', perms: [{ code: 'messageTemplates.manage', sensitive: false }, { code: 'pageInfo.view', sensitive: false }] },
   ],
 };
 

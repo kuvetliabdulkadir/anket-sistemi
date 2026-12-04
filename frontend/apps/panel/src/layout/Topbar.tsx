@@ -3,13 +3,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bell, ChevronDown, Menu, Monitor, Moon, Sun } from 'lucide-react';
+import { Bell, ChevronDown, Info, Menu, Monitor, Moon, Sun } from 'lucide-react';
 import { authApi, type Me } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { BrandLogo, useThemePref, type ThemePref } from '@anket/ui';
+import { can } from '../auth';
 import { findMenuItem } from '../menu';
 import { RecoveryCodesDialog } from '../auth/RecoveryCodesDialog';
 import { NotificationsDrawer, useNotifications } from './NotificationsDrawer';
+import { findPageInfo } from './pageInfo';
+import { PageInfoDrawer } from './PageInfoDrawer';
 
 interface Props {
   me: Me;
@@ -20,9 +23,17 @@ export function Topbar({ me, onOpenMenu }: Props) {
   const { t } = useTranslation('panel');
   const location = useLocation();
   const item = findMenuItem(location.pathname);
+  const pageInfo = findPageInfo(location.pathname, location.search);
+  const canSeePageInfo = can(me, 'pageInfo.view') && !!pageInfo;
   const [notifOpen, setNotifOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
   const unread = useNotifications().data?.filter((n) => !n.read).length ?? 0;
+
+  // Sayfa değişince açık bilgi çekmecesini kapat
+  useEffect(() => {
+    setInfoOpen(false);
+  }, [location.pathname]);
 
   return (
     <header className="topbar">
@@ -35,6 +46,17 @@ export function Topbar({ me, onOpenMenu }: Props) {
         {/* Kurum logosu: her hesapta görünür (Ayarlar → Genel) */}
         <BrandLogo className="topbar__logo" />
         <span className="topbar__crumb">{item ? t(`menu.${item.key}`) : location.pathname === '/etkinligim' ? t('topbar.myActivity') : ''}</span>
+        {canSeePageInfo && (
+          <button
+            type="button"
+            className="icon-btn topbar__info"
+            aria-label={t('topbar.pageInfo')}
+            title={t('topbar.pageInfo')}
+            onClick={() => setInfoOpen(true)}
+          >
+            <Info size={18} />
+          </button>
+        )}
       </div>
 
       <div className="topbar__right">
@@ -47,6 +69,9 @@ export function Topbar({ me, onOpenMenu }: Props) {
       </div>
 
       <NotificationsDrawer open={notifOpen} onClose={() => setNotifOpen(false)} />
+      {canSeePageInfo && pageInfo && (
+        <PageInfoDrawer open={infoOpen} info={pageInfo} onClose={() => setInfoOpen(false)} />
+      )}
     </header>
   );
 }

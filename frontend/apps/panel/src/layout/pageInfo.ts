@@ -1,0 +1,1137 @@
+// Sayfa bilgisi kataloğu: paneldeki her ekranın, sekmenin ve sayfa içi bölümün
+// ne işe yaradığını detaylı biçimde açıklar.
+// Yalnız `pageInfo.view` iznine sahip (veya admin) kullanıcılar üst bardaki bilgi düğmesini görür.
+import { matchPath } from 'react-router';
+
+export interface PageInfoSection {
+  heading: string;
+  text: string;
+}
+
+export interface PageInfoEntry {
+  title: string;
+  summary: string;
+  sections: PageInfoSection[];
+  tip?: string;
+}
+
+interface PageInfoRule {
+  pattern: string;
+  /** İsteğe bağlı URL sorgu eşleşmesi (?sekme=... gibi sekmeli sayfalar için) */
+  query?: { key: string; value: string };
+  info: PageInfoEntry;
+}
+
+const PAGE_INFO_RULES: PageInfoRule[] = [
+  // Genel Bakış
+  {
+    pattern: '/',
+    info: {
+      title: 'Genel Bakış',
+      summary: 'Anket çalışmalarının genel durumunu, katılım eğilimlerini, aktif anketleri ve yakın tarihli gönderimleri tek ekranda özetler.',
+      sections: [
+        {
+          heading: 'Dönem Seçici',
+          text: 'Sağ üstteki dönem seçiciyle özet kartlarının ve katılım eğilimi grafiğinin hangi tarih aralığına göre hesaplanacağını (ör. son 7 gün, son 30 gün, bu çeyrek) belirleyebilirsiniz.',
+        },
+        {
+          heading: 'Özet Kartları (KPI)',
+          text: 'Seçili dönemdeki aktif anket sayısını, gönderilen davet sayısını, tamamlanan yanıtları ve genel katılım oranını bir önceki dönemle karşılaştırmalı olarak gösterir.',
+        },
+        {
+          heading: 'Katılım Eğilimi ve Karşılaştırma',
+          text: 'Zaman içindeki yanıt ve katılım değişimini grafik veya tablo görünümünde inceleyebilirsiniz. Karşılaştırma görünümüyle farklı dönemleri veya anketleri yan yana değerlendirebilirsiniz.',
+        },
+        {
+          heading: 'Aktif Anketler',
+          text: 'Şu an yanıt toplamaya devam eden anketleri, katılım oranlarını ve kalan sürelerini listeler; satıra tıklayarak doğrudan anket detayına geçebilirsiniz.',
+        },
+        {
+          heading: 'Son Gönderimler',
+          text: 'Yakın zamanda başlatılmış veya tamamlanmış gönderim dalgalarının teslim ve katılım durumunu özetler.',
+        },
+        {
+          heading: 'Yaklaşanlar, Otomatik Gönderimler ve Sistem Kartları',
+          text: 'Sağ sütunda ileri tarihe planlanmış gönderimleri, aktif otomatik gönderim kurallarının özetini ve (admin iseniz) sistemin genel sağlık/bekleyen iş durumunu görebilirsiniz.',
+        },
+      ],
+    },
+  },
+
+  // Anketler ve Şablonlar
+  {
+    pattern: '/anketler/:id/duzenle',
+    info: {
+      title: 'Anket Düzenleyici',
+      summary: 'Anketin sorularını, soru tiplerini, mantık (dallanma) kurallarını ve genel ayarlarını görsel olarak tasarlamanızı sağlar.',
+      sections: [
+        {
+          heading: 'Üst Araç Çubuğu',
+          text: 'Anket adını düzenleyebilir, otomatik kayıt durumunu izleyebilir, Önizleme ile katılımcı ekranını test edebilir, şablon olarak kaydedebilir ve anketi yayına/gönderime hazırlayabilirsiniz.',
+        },
+        {
+          heading: 'Soru Paleti (Sol Panel)',
+          text: 'Tek seçim, çoklu seçim, açılır liste, Evet/Hayır, 1–5 ölçek, yıldız, NPS (0–10), matris, sıralama, kısa/uzun metin, sayı ve tarih gibi tüm soru tiplerini buradan tuvale ekleyebilirsiniz.',
+        },
+        {
+          heading: 'Soru Tuvali (Orta Alan)',
+          text: 'Eklenen soruları ve sayfa/bölüm ayraçlarını sürükle-bırak ile yeniden sıralayabilir, kopyalayabilir veya silebilirsiniz. Bir soruya tıkladığınızda sağ panelde o sorunun ayarları açılır.',
+        },
+        {
+          heading: 'Ayarlar ve Mantık Sekmeleri (Sağ Panel)',
+          text: 'Ayarlar sekmesinden zorunluluk, seçenek listesi, ölçek uç metinleri ve anketin gizlilik/süre tercihlerini belirleyebilirsiniz. Mantık sekmesinden verilen cevaba göre başka bir soruya atlama veya soru gösterme/gizleme kuralları kurabilirsiniz.',
+        },
+        {
+          heading: 'Sorunlar (Doğrulama) Paneli',
+          text: 'Eksik soru metni, boş seçenek veya çelişkili mantık kuralı gibi yayınlamayı engelleyen hataları listeler; tıklayarak ilgili soruya doğrudan odaklanabilirsiniz.',
+        },
+      ],
+      tip: 'Değişiklikler otomatik olarak taslağa kaydedilir. Yayındaki veya yanıt almış bir anketin soru yapısı veri tutarlılığı için kilitlenir.',
+    },
+  },
+  {
+    pattern: '/anketler/yeni',
+    info: {
+      title: 'Yeni Anket Oluştur',
+      summary: 'Boş bir taslakla, hazır bir şablondan kopyalayarak veya Excel dosyasından soru aktararak yeni bir anket başlatmanızı sağlar.',
+      sections: [
+        {
+          heading: 'Başlangıç Yöntemi',
+          text: 'Sıfırdan boş anket oluşturabilir, kurum şablonlarından birini seçebilir ya da standart Excel formatından soruları doğrudan içeri aktarabilirsiniz.',
+        },
+        {
+          heading: 'Temel Bilgiler ve Gizlilik',
+          text: 'Anket başlığı, kategorisi ve gizlilik türü (Anonim veya İsimli) bu adımda belirlenir. Anonim anketlerde yanıtlar katılımcı kimliğinden bağımsız saklanır.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/anketler/:id',
+    info: {
+      title: 'Anket Detayı',
+      summary: 'Seçili anketin özet bilgilerini, yaşam döngüsü eylemlerini ve bu ankete bağlı tüm gönderim dalgalarını yönetmenizi sağlar.',
+      sections: [
+        {
+          heading: 'Üst Başlık ve Hızlı Eylemler',
+          text: 'Anketin durumunu (Taslak, Planlı, Aktif, Bitti, Arşiv), gizlilik rozetini ve hızlı işlem düğmelerini (Düzenle, Gönder, Rapor, Kopyala, Şablon Yap, Arşivle) barındırır.',
+        },
+        {
+          heading: 'Genel Sekmesi',
+          text: 'Anketin açıklamasını, kategorisini, soru sayısını, tahmini doldurma süresini, gizlilik eşiğini ve oluşturulma/güncellenme bilgilerini gösterir.',
+        },
+        {
+          heading: 'Gönderimler Sekmesi',
+          text: 'Bu anket için başlatılmış tüm tek seferlik, tekrarlayan ve otomatik gönderim dalgalarını listeler; her dalganın katılım durumunu görüp detayına gidebilirsiniz.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/anketler',
+    info: {
+      title: 'Anketlerim',
+      summary: 'Oluşturduğunuz veya yetkiniz dahilindeki tüm anketleri listelemenizi, filtrelemenizi ve toplu işlemler yapmanızı sağlar.',
+      sections: [
+        {
+          heading: 'Durum Sekmeleri',
+          text: 'Tümü, Taslak, Planlı, Aktif, Bitti ve Arşiv sekmeleriyle anketleri yaşam döngüsüne göre ayırabilirsiniz.',
+        },
+        {
+          heading: 'Arama ve Filtre Çubuğu',
+          text: 'Anket adı, kategori, gizlilik türü (anonim/isimli) ve sıralama ölçütleriyle listeyi daraltabilirsiniz. Tablo veya kart görünümü arasında geçiş yapabilirsiniz.',
+        },
+        {
+          heading: 'Anket Listesi ve Satır İşlemleri',
+          text: 'Her satırda anketin durumu, katılım ilerlemesi ve son günü görünür. Satır menüsünden düzenleme, gönderim başlatma, kopyalama, rapora gitme veya arşivleme yapabilirsiniz.',
+        },
+        {
+          heading: 'Toplu İşlem Çubuğu',
+          text: 'Birden fazla anketi seçtiğinizde toplu arşivleme veya silme gibi işlemleri tek seferde uygulayabilirsiniz.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/sablonlar',
+    info: {
+      title: 'Şablonlar',
+      summary: 'Kurumda tekrar tekrar kullanılan anket yapılarını standart şablonlar hâlinde saklamanızı ve yeni anketlerde kullanmanızı sağlar.',
+      sections: [
+        {
+          heading: 'Kategori Gezgini (Sol Menü)',
+          text: 'Şablonları konularına (ör. Çalışan Memnuniyeti, Müşteri Deneyimi, Eğitim Değerlendirme) göre filtrelemenizi sağlar.',
+        },
+        {
+          heading: 'Şablon Kartları ve Önizleme Çekmecesi',
+          text: 'Her şablonun soru sayısını ve tahmini süresini görebilir, üzerine tıklayarak tüm soruları önizleme çekmecesinde inceleyebilirsiniz.',
+        },
+        {
+          heading: 'Şablonu Kullan ve Yönet',
+          text: '"Bu şablonu kullan" ile tek tıkla yeni bir anket taslağı açabilirsiniz. Yetkiniz varsa yeni şablon ekleyebilir, mevcut şablonları düzenleyebilir veya silebilirsiniz.',
+        },
+      ],
+    },
+  },
+
+  // Gönderimler
+  {
+    pattern: '/gonderimler/yeni',
+    info: {
+      title: 'Yeni Gönderim Sihirbazı',
+      summary: 'Bir anketi hedef kitleye SMS, WhatsApp veya e-posta üzerinden göndermek için 5 adımlı yapılandırma sunar.',
+      sections: [
+        {
+          heading: '1. Adım — Anket Seçimi',
+          text: 'Gönderilecek anketi seçer ve gönderim dalgasına açıklayıcı bir ad verirsiniz.',
+        },
+        {
+          heading: '2. Adım — Hedef Kitle',
+          text: 'Birim ağacından, gruplardan veya kişi listesinden alıcıları seçersiniz. Hariç Tutma kutusuyla belirli kişileri gönderim dışı bırakabilirsiniz.',
+        },
+        {
+          heading: '3. Adım — Kanal ve Mesaj',
+          text: 'SMS, WhatsApp ve/veya e-posta kanallarını seçer, hazır mesaj şablonunu uyarlar ve değişkenlerin (anket linki, ad vb.) önizlemesini kontrol edersiniz.',
+        },
+        {
+          heading: '4. Adım — Zamanlama ve Hatırlatma',
+          text: 'Gönderimin hemen mi yoksa ileri bir tarihte mi başlayacağını, bitiş tarihini ve yanıt vermeyenlere otomatik hatırlatma kurallarını belirlersiniz.',
+        },
+        {
+          heading: '5. Adım — Özet ve Başlatma',
+          text: 'Sağdaki özet paneli ve son kontrol ekranında toplam alıcı sayısını, iletişim bilgisi eksik olduğu için ulaşılamayacak kişileri görüp gönderimi onaylarsınız.',
+        },
+      ],
+      tip: 'İsimli anket gönderimi için ayrıca "İsimli gönderim" yetkisi gerekir; her kanalın kendi kullanım izni ayrı kontrol edilir.',
+    },
+  },
+  {
+    pattern: '/gonderimler/tekrarlayan/:id',
+    info: {
+      title: 'Tekrarlayan Gönderim Detayı',
+      summary: 'Düzenli periyotlarla çalışan tekrarlayan bir gönderim planının kurallarını ve ürettiği dalgaları incelemenizi sağlar.',
+      sections: [
+        {
+          heading: 'Plan Özeti ve Periyot',
+          text: 'Gönderimin hangi aralıkla (haftalık, aylık, çeyreklik vb.) tekrarlandığını, bir sonraki çalışma zamanını ve hedef kitle tanımını gösterir.',
+        },
+        {
+          heading: 'Durum Kontrolleri',
+          text: 'Planı geçici olarak duraklatabilir, yeniden başlatabilir veya kalıcı olarak sonlandırabilirsiniz.',
+        },
+        {
+          heading: 'Geçmiş Dalgalar',
+          text: 'Bu planın bugüne kadar otomatik olarak oluşturduğu her gönderim dalgasını ve katılım oranını listeler.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/gonderimler/tekrarlayan',
+    info: {
+      title: 'Tekrarlayan Gönderimler',
+      summary: 'Belirli aralıklarla (ör. her ayın ilk günü) otomatik olarak yeni gönderim dalgası başlatan planları yönetmenizi sağlar.',
+      sections: [
+        {
+          heading: 'Üst Sekmeler',
+          text: 'Gönderimler, Tekrarlayan Gönderimler ve Otomatik Gönderimler ekranları arasında hızlıca geçiş yapabilirsiniz.',
+        },
+        {
+          heading: 'Plan Listesi ve Detay Çekmecesi',
+          text: 'Aktif, duraklatılmış ve tamamlanmış tekrarlayan planları görürsünüz. Bir satıra tıklayarak sağdan açılan çekmecede plan ayarlarını ve geçmiş çalışmalarını inceleyebilirsiniz.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/gonderimler/otomatik/yeni',
+    info: {
+      title: 'Yeni Otomatik Gönderim Kuralı',
+      summary: 'Belirli bir kurum olayı gerçekleştiğinde (ör. satış, servis kapanışı) ilgili kişiye otomatik anket gönderen kuralı oluşturur.',
+      sections: [
+        {
+          heading: 'Tetikleyici ve Kapsam',
+          text: 'Hangi olay türünde kuralın devreye gireceğini, hangi birim/kapsamda geçerli olacağını ve gönderilecek anketi seçersiniz.',
+        },
+        {
+          heading: 'Zamanlama ve Soğuma Süresi',
+          text: 'Olaydan ne kadar süre sonra davet gideceğini, çalışma saatlerini ve aynı kişiye belirli bir gün içinde tekrar anket gitmemesi için soğuma (tekrar) sınırını ayarlarsınız.',
+        },
+        {
+          heading: 'Kanal, Mesaj ve Müşteri Takibi',
+          text: 'Gönderim kanalını, mesaj içeriğini ve düşük puan gelmesi hâlinde müşteri takip listesine düşme koşullarını belirlersiniz.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/gonderimler/otomatik/:id/duzenle',
+    info: {
+      title: 'Otomatik Gönderim Kuralını Düzenle',
+      summary: 'Mevcut bir otomatik gönderim kuralının tetikleyici, zamanlama, soğuma süresi ve mesaj ayarlarını güncellemenizi sağlar.',
+      sections: [
+        {
+          heading: 'Kural Adımları',
+          text: 'Tetikleyici, zamanlama ve mesaj adımları arasında gezerek gerekli değişiklikleri yapabilirsiniz.',
+        },
+        {
+          heading: 'Geçerlilik',
+          text: 'Kaydedilen değişiklikler yeni gelen olaylarda hemen uygulanır; daha önce kuyruğa alınmış davetleri geriye dönük değiştirmez.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/gonderimler/otomatik/:id',
+    info: {
+      title: 'Otomatik Gönderim Kuralı Detayı',
+      summary: 'Seçili otomatik gönderim kuralının çalışmasını, olay günlüğünü, performansını ve müşteri takip kayıtlarını yönetmenizi sağlar.',
+      sections: [
+        {
+          heading: 'Üst Eylemler',
+          text: 'Kuralı düzenleyebilir, geçici olarak duraklatıp yeniden başlatabilir ve gerçek veri etkilemeden Test Olayı göndererek akışı doğrulayabilirsiniz.',
+        },
+        {
+          heading: 'Genel Sekmesi',
+          text: 'Kuralın tetikleyici olayını, gecikme/soğuma ayarlarını, bağlı anketini ve mesaj özetini görüntüler.',
+        },
+        {
+          heading: 'Olay Günlüğü Sekmesi',
+          text: 'Sisteme düşen her tetikleyici olayın durumunu (gönderildi, soğuma nedeniyle atlandı, hata aldı vb.) tarih ve kişi bazında listeler.',
+        },
+        {
+          heading: 'Teslim ve Katılım Sekmesi',
+          text: 'Kural üzerinden giden toplam davet, teslimat ve yanıt istatistiklerini dönem bazında özetler.',
+        },
+        {
+          heading: 'Takip Listesi Sekmesi',
+          text: 'Yalnızca "Müşteri takibi" yetkisi olanlara görünür. Düşük puan veya olumsuz geri bildirim veren müşterileri arama/takip durumlarıyla birlikte yönetmenizi sağlar.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/gonderimler/otomatik',
+    info: {
+      title: 'Otomatik Gönderimler',
+      summary: 'Olay tabanlı otomatik anket gönderim kurallarını tek ekranda listeler ve yönetmenizi sağlar.',
+      sections: [
+        {
+          heading: 'Kural Listesi',
+          text: 'Her kuralın adını, bağlı olduğu olay türünü, durumunu (Aktif / Duraklatıldı / Taslak) ve toplam gönderim sayısını gösterir.',
+        },
+        {
+          heading: 'Hızlı İşlemler',
+          text: 'Yeni kural oluşturabilir, mevcut kuralları duraklatıp devam ettirebilir veya detay sayfasına geçerek olay günlüğünü inceleyebilirsiniz.',
+        },
+      ],
+      tip: 'Otomatik gönderimler her zaman isimli anket olarak çalışır; bu sayfayı yönetmek için ilgili yetkiler gerekir.',
+    },
+  },
+  {
+    pattern: '/gonderimler/:id',
+    info: {
+      title: 'Gönderim Detayı',
+      summary: 'Tek bir gönderim dalgasının teslimat hunisini, katılım oranını, başarısız mesajlarını ve hatırlatmalarını canlı olarak izlemenizi sağlar.',
+      sections: [
+        {
+          heading: 'Üst Başlık ve Dalga Eylemleri',
+          text: 'Dalganın durumunu, gizlilik türünü ve kullanılan kanalları gösterir. Duruma göre Hatırlat, Süreyi Uzat, Durdur, Düzenle veya İptal Et işlemlerini buradan yapabilirsiniz.',
+        },
+        {
+          heading: 'Teslimat Hunisi Kartı',
+          text: 'Hedeflenen, gönderilen, iletilen, tıklanan/açılan ve tamamlanan kişi sayılarını kanal kırılımıyla birlikte adım adım gösterir.',
+        },
+        {
+          heading: 'Başarısız Mesajlar Kartı',
+          text: 'Geçersiz numara, engelli adres veya servis hatası nedeniyle iletilemeyen gönderimleri listeler; nedeni inceleyip gerekirse yeniden deneme yapabilirsiniz.',
+        },
+        {
+          heading: 'Katılımcı / Teslim Listesi Kartı',
+          text: 'İsimli anketlerde kimlerin yanıtladığını veya beklemede olduğunu, anonim anketlerde ise yalnızca teslimat durumunu (yanıt içeriği olmadan) gösterir.',
+        },
+        {
+          heading: 'Katılım, Hatırlatmalar ve Dalga Bilgileri (Sağ Sütun)',
+          text: 'Anlık katılım oranını (anonim ankette eşik altındaysa kilitli görünür), planlanmış veya gönderilmiş hatırlatmaları ve dalganın başlangıç/bitiş/eşik bilgilerini sunar.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/gonderimler',
+    info: {
+      title: 'Gönderimler',
+      summary: 'Tüm anket gönderim dalgalarını takip etmenizi, filtrelemenizi ve yeni gönderim başlatmanızı sağlar.',
+      sections: [
+        {
+          heading: 'Gönderim Sekmeleri',
+          text: 'Tek seferlik gönderimler, Tekrarlayan gönderimler ve Otomatik gönderimler arasında geçiş yapabilirsiniz.',
+        },
+        {
+          heading: 'Filtre Çubuğu',
+          text: 'Dalga adı, durum (Planlı, Gönderiliyor, Aktif, Tamamlandı, Durduruldu), kanal (SMS, WhatsApp, E-posta) ve anket bazında arama yapabilirsiniz.',
+        },
+        {
+          heading: 'Gönderim Listesi',
+          text: 'Her dalganın alıcı sayısını, teslimat ve katılım oranını, kanallarını ve tarih bilgilerini özetler. Satıra tıklayarak dalga detayına ulaşabilirsiniz.',
+        },
+      ],
+    },
+  },
+
+  // Raporlar
+  {
+    pattern: '/raporlar/:id',
+    query: { key: 'sekme', value: 'sorular' },
+    info: {
+      title: 'Rapor Detayı · Sorular Sekmesi',
+      summary: 'Anketteki her bir sorunun yanıt dağılımını, ortalama/NPS skorlarını ve grafiklerini soru bazında analiz etmenizi sağlar.',
+      sections: [
+        {
+          heading: 'Soru Kartları ve Grafikler',
+          text: 'Soru tipine uygun grafikler (yatay çubuk, sütun, yığılmış çubuk, NPS göstergesi) ve yüzdelik/adet dağılım tabloları otomatik oluşturulur.',
+        },
+        {
+          heading: 'Metin Sorularından Yorumlara Geçiş',
+          text: 'Açık uçlu metin sorularında doğrudan Yorumlar sekmesine o soru filtreli olarak geçebilirsiniz.',
+        },
+        {
+          heading: 'Cevaplayanlar Dökümü (Yetkiye Bağlı)',
+          text: 'İsimli anketlerde ve "Soru bazlı döküm" yetkiniz varsa belirli bir seçeneği kimlerin işaretlediğini gerekçe girerek görüntüleyebilirsiniz.',
+        },
+        {
+          heading: 'Üst Çubuk (Dalga Filtresi ve Dışa Aktarma)',
+          text: 'Raporu tüm dalgalar veya tek bir gönderim dalgası için filtreleyebilir, yetkiniz varsa Excel veya yazdırılabilir PDF çıktısı alabilirsiniz.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/raporlar/:id',
+    query: { key: 'sekme', value: 'kirilimlar' },
+    info: {
+      title: 'Rapor Detayı · Kırılımlar Sekmesi',
+      summary: 'Anket sonuçlarını birim, bayi, rol veya grup bazında karşılaştırmalı olarak incelemenizi sağlar.',
+      sections: [
+        {
+          heading: 'Kırılım Boyutu Seçimi',
+          text: 'Sonuçları organizasyon birimlerine, bayi/şubelere veya kişi rollerine göre kırarak hangi grupların yüksek veya düşük puan verdiğini görebilirsiniz.',
+        },
+        {
+          heading: 'Gizlilik Eşiği Koruması',
+          text: 'Anonim anketlerde yanıt sayısı belirlenen gizlilik eşiğinin altında kalan birimler katılımcı kimliğini korumak için otomatik gizlenir.',
+        },
+        {
+          heading: 'Aksiyon Başlatma',
+          text: 'Düşük performans gösteren bir birim veya soru için doğrudan Aksiyonlar modülüne bağlı iyileştirme görevi açabilirsiniz.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/raporlar/:id',
+    query: { key: 'sekme', value: 'yorumlar' },
+    info: {
+      title: 'Rapor Detayı · Yorumlar Sekmesi',
+      summary: 'Açık uçlu sorulara verilen metin yanıtlarını okumanızı, filtrelemenizi ve rapor etiketleriyle sınıflandırmanızı sağlar.',
+      sections: [
+        {
+          heading: 'Soru, Birim ve Etiket Filtreleri',
+          text: 'Yorumları belirli bir soruya, birime, arama kelimesine veya atanan rapor etiketlerine göre daraltabilirsiniz.',
+        },
+        {
+          heading: 'Etiketleme ve İnceleme',
+          text: 'Yorumlara "Öneri", "Şikayet", "Teşekkür" gibi kurum etiketleri ekleyerek metin geri bildirimlerini raporlanabilir hâle getirebilirsiniz.',
+        },
+        {
+          heading: 'Ham Yorum Erişimi (Hassas Yetki)',
+          text: 'Varsayılan görünümde kişisel veriler maskelenebilir; "Ham yorumları görme" yetkisi olan kullanıcılar ek doğrulama (step-up) ve gerekçe ile ham metni açabilir.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/raporlar/:id',
+    query: { key: 'sekme', value: 'kisiler' },
+    info: {
+      title: 'Rapor Detayı · Kişiler Sekmesi',
+      summary: 'İsimli anketlerde her bir katılımcının verdiği yanıtları kişi bazında döküm olarak incelemenizi sağlar.',
+      sections: [
+        {
+          heading: 'Katılımcı Listesi ve Arama',
+          text: 'Anketi tamamlayan kişileri ada, birime veya gönderim dalgasına göre arayabilirsiniz.',
+        },
+        {
+          heading: 'Kişi Yanıt Dökümü',
+          text: 'Seçilen kişinin tüm sorulara verdiği cevapları tek görünümde inceleyebilirsiniz.',
+        },
+      ],
+      tip: 'Bu sekme yalnızca isimli anketlerde ve "Kişi bazlı döküm" hassas yetkisine sahip kullanıcılara görünür; erişimler işlem loglarına kaydedilir.',
+    },
+  },
+  {
+    pattern: '/raporlar/:id',
+    info: {
+      title: 'Rapor Detayı · Özet Sekmesi',
+      summary: 'Anketin genel katılım performansını, temel skorlarını, günlük yanıt grafiğini ve dönem karşılaştırmalarını tek ekranda sunar.',
+      sections: [
+        {
+          heading: 'Rapor Başlığı, Dalga Seçici ve Dışa Aktarma',
+          text: 'Üst çubuktan tek bir gönderim dalgasını veya tüm dalgaları seçebilir; yetkiniz varsa raporu Excel (XLSX) veya yazdırılabilir PDF olarak dışa aktarabilirsiniz.',
+        },
+        {
+          heading: 'Özet KPI Kutuları',
+          text: 'Davet edilen kişi sayısı, tamamlanan yanıt, katılım oranı, ortalama doldurma süresi ve genel memnuniyet/NPS skorunu gösterir.',
+        },
+        {
+          heading: 'Günlük Yanıt Dağılımı ve Dönem Karşılaştırması',
+          text: 'Yanıtların günlere göre yoğunluğunu ve (tekrarlı gönderim varsa) önceki dalgalarla skor farklarını grafikle sunar.',
+        },
+        {
+          heading: 'Diğer Rapor Sekmeleri',
+          text: 'Sekme çubuğundan Sorular (soru bazlı grafikler), Kırılımlar (birim/rol karşılaştırması), Yorumlar (açık uçlu yanıtlar) ve yetkiniz varsa Kişiler sekmesine geçebilirsiniz.',
+        },
+      ],
+      tip: 'Anonim anketlerde toplam yanıt sayısı gizlilik eşiğine ulaşmadan sonuç sekmeleri açılmaz; yalnızca gönderim ve teslim sayıları görünür.',
+    },
+  },
+  {
+    pattern: '/raporlar',
+    info: {
+      title: 'Raporlar',
+      summary: 'Sonuçları açılmış veya yanıt toplamaya devam eden tüm anketlerin rapor listesine ulaşmanızı sağlar.',
+      sections: [
+        {
+          heading: 'Arama ve Filtreler',
+          text: 'Anket adına, kategoriye, gizlilik türüne ve tarihe göre raporları filtreleyebilirsiniz.',
+        },
+        {
+          heading: 'Rapor Listesi ve Kilit Durumu',
+          text: 'Her anketin katılım sayısını, oranını ve gizlilik eşiğine ulaşıp ulaşmadığını (kilit simgesi) görebilir; satıra tıklayarak rapor detayına veya doğrudan Excel çıktısına geçebilirsiniz.',
+        },
+      ],
+    },
+  },
+
+  // Aksiyonlar
+  {
+    pattern: '/aksiyonlar/:id',
+    info: {
+      title: 'Aksiyon Detayı',
+      summary: 'Anket geri bildirimlerine dayalı olarak açılmış bir iyileştirme aksiyonunun tüm bilgilerini ve kapanış sürecini yönetmenizi sağlar.',
+      sections: [
+        {
+          heading: 'Aksiyon Bilgileri',
+          text: 'Başlık, açıklama, öncelik, sorumlu yönetici, ilgili birim, hedef tarih ve bağlı olduğu anket/soru kaydını gösterir.',
+        },
+        {
+          heading: 'Durum ve İlerleme Güncellemesi',
+          text: 'Aksiyonun durumunu (Açık, Devam Ediyor, Tamamlandı, İptal) güncelleyebilir ve yapılan çalışmalarla ilgili açıklama notu ekleyebilirsiniz.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/aksiyonlar',
+    info: {
+      title: 'Aksiyonlar',
+      summary: 'Anket sonuçlarından çıkan iyileştirme ihtiyaçlarını somut görevlere dönüştürmenizi, sorumlulara atamanızı ve takip etmenizi sağlar.',
+      sections: [
+        {
+          heading: 'Filtreler ve Durum Görünümü',
+          text: 'Durum, sorumlu kişi, birim, öncelik ve gecikme durumuna göre aksiyonları filtreleyebilirsiniz.',
+        },
+        {
+          heading: 'Aksiyon Tablosu ve Detay Çekmecesi',
+          text: 'Satıra tıklayarak sağdan açılan çekmecede aksiyonun detaylarını görüntüleyebilir, durumunu güncelleyebilir veya düzenleyebilirsiniz.',
+        },
+        {
+          heading: 'Elle ve Otomatik Aksiyon Oluşturma',
+          text: '"Aksiyon yönet" yetkiniz varsa yeni aksiyon açabilirsiniz. Ayrıca Ayarlar → Olay Kaynağı → Aksiyon Kuralları bölümünde tanımlanan aktif kurallar, isimli anketlerde koşul sağlandığında (düşük puan veya iletişim onayı) aksiyonu otomatik olarak açıp ilgili sorumluya atar.',
+        },
+      ],
+      tip: 'Hedef tarihi geçmiş açık aksiyonlar sol menüde uyarı sayısıyla vurgulanır ve sorumlusuna bildirim gider.',
+    },
+  },
+
+  // Kişiler ve Gruplar
+  {
+    pattern: '/kisiler/gruplar',
+    info: {
+      title: 'Gruplar',
+      summary: 'Gönderimlerde hedef kitle olarak tekrar kullanabileceğiniz sabit veya kural tabanlı katılımcı grupları oluşturmanızı sağlar.',
+      sections: [
+        {
+          heading: 'Sabit ve Dinamik (Kural Tabanlı) Gruplar',
+          text: 'Sabit gruplarda kişileri tek tek seçersiniz. Kural tabanlı gruplarda ise birim, rol veya durum koşulları tanımlarsınız; koşullara uyan kişiler gruba otomatik dahil olur.',
+        },
+        {
+          heading: 'Grup Çekmecesi ve Üye Önizleme',
+          text: 'Bir gruba tıklayarak kurallarını düzenleyebilir, anlık üye listesini görebilir ve üye ekleyip çıkarabilirsiniz.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/kisiler/ice-aktar',
+    info: {
+      title: 'Kişi İçe Aktarma Sihirbazı',
+      summary: 'Excel veya CSV dosyasından toplu olarak yeni kişi eklemenizi ve mevcut kayıtları güncellemenizi sağlar.',
+      sections: [
+        {
+          heading: '1. Adım — Dosya Yükleme',
+          text: 'Örnek şablonu indirebilir ve hazırladığınız Excel/CSV dosyasını sisteme yükleyebilirsiniz.',
+        },
+        {
+          heading: '2. Adım — Sütun Eşleştirme',
+          text: 'Dosyanızdaki sütunları ad, soyad, telefon, e-posta, birim ve rol gibi sistem alanlarıyla eşleştirirsiniz; sık kullanılan düzenler kaydedilebilir.',
+        },
+        {
+          heading: '3. Adım — Önizleme ve Doğrulama',
+          text: 'Eklenecek, güncellenecek, mükerrer ve hatalı satırları işlem yapılmadan önce tek tek görürsünüz.',
+        },
+        {
+          heading: '4. Adım — Onay ve Aktarım',
+          text: 'Onayladığınızda geçerli kayıtlar rehbere işlenir ve sonuç özeti İçe Aktarmalar geçmişine kaydedilir.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/kisiler/pasife-al',
+    info: {
+      title: 'Toplu Pasife Alma Sihirbazı',
+      summary: 'Dosyadan verilen kişi listesini tek seferde pasif duruma alarak gelecek anket gönderimlerinin dışında bırakır.',
+      sections: [
+        {
+          heading: 'Dosya ve Eşleştirme',
+          text: 'Kurumdan ayrılan veya pasife alınacak kişilerin telefon/e-posta/sicil listesini yüklersiniz.',
+        },
+        {
+          heading: 'Önizleme ve Onay',
+          text: 'Sistemde eşleşen ve pasife alınacak kişileri işlem öncesinde doğrulayıp tek adımda uygularsınız.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/kisiler/ice-aktarmalar',
+    info: {
+      title: 'Kişi İçe Aktarmaları',
+      summary: 'Daha önce gerçekleştirilmiş toplu kişi yükleme ve pasife alma işlemlerinin geçmişini ve sonuç raporlarını listeler.',
+      sections: [
+        {
+          heading: 'Aktarım Geçmişi',
+          text: 'Her işlemin tarihini, yapan kullanıcıyı, eklenen/güncellenen/hatalı satır sayılarını görebilirsiniz.',
+        },
+        {
+          heading: 'Hızlı Başlatma',
+          text: 'Sağ üstten yeni Kişi İçe Aktarma veya Toplu Pasife Alma sihirbazını başlatabilirsiniz.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/kisiler',
+    info: {
+      title: 'Kişiler',
+      summary: 'Anket gönderilebilecek çalışan, müşteri ve paydaş kayıtlarını yönettiğiniz ana rehber ekranıdır.',
+      sections: [
+        {
+          heading: 'Üst Sekmeler',
+          text: 'Kişiler, Gruplar ve İçe Aktarmalar sekmeleri arasında geçiş yapabilirsiniz.',
+        },
+        {
+          heading: 'Arama ve Filtreler',
+          text: 'Ad, birim, kişi rolü, aktif/pasif durumu ve ulaşılabilir kanal (SMS/WhatsApp/E-posta) bilgisine göre listeyi filtreleyebilirsiniz.',
+        },
+        {
+          heading: 'Kişi Detay Çekmecesi ve Anket Geçmişi',
+          text: 'Bir kişiye tıkladığınızda sağdan açılan çekmecede iletişim bilgilerini düzenleyebilir, bağlı birim/rol bilgilerini ve geçmiş gönderim kayıtlarını görebilirsiniz.',
+        },
+        {
+          heading: 'Telefon Gizliliği ve Toplu İşlemler',
+          text: 'Telefon numaraları maskeli gösterilir; "Telefonu açık görme" yetkisi olanlar gerekçe girerek numarayı açabilir. Çoklu seçimle toplu birim/durum değişikliği yapabilirsiniz.',
+        },
+      ],
+    },
+  },
+
+  // Birimler ve Bayiler
+  {
+    pattern: '/birimler/ice-aktar',
+    info: {
+      title: 'Birim İçe Aktarma Sihirbazı',
+      summary: 'Excel veya CSV dosyasından kurumun organizasyon ve bayi ağacını toplu olarak oluşturmanızı veya güncellemenizi sağlar.',
+      sections: [
+        {
+          heading: 'Dosya ve Sütun Eşleştirme',
+          text: 'Birim kodu, adı, türü ve üst birim bilgilerini içeren dosyayı yükleyip sütunları eşleştirirsiniz.',
+        },
+        {
+          heading: 'Önizleme ve Hiyerarşi Kontrolü',
+          text: 'Üst birimi eksik veya döngüsel bağlantısı olan satırlar aktarım öncesi uyarı olarak gösterilir.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/birimler/ice-aktarmalar',
+    info: {
+      title: 'Birim İçe Aktarmaları',
+      summary: 'Geçmişte yapılmış toplu birim aktarma işlemlerinin tarihçesini ve özet sonuçlarını gösterir.',
+      sections: [
+        {
+          heading: 'Geçmiş Kayıtları',
+          text: 'Her yüklemede eklenen, güncellenen ve atlanan birim sayılarını kontrol edebilirsiniz.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/birimler',
+    info: {
+      title: 'Birimler ve Bayiler',
+      summary: 'Kurumun departman, bölge, şube ve bayi hiyerarşisini ağaç yapısında görüntülemenizi ve yönetmenizi sağlar.',
+      sections: [
+        {
+          heading: 'Birim Ağacı (Sol Panel)',
+          text: 'Tüm organizasyon yapısını hiyerarşik olarak arayıp açıp kapatabilirsiniz. Yetkiniz varsa birimleri sürükle-bırak ile başka bir üst birimin altına taşıyabilirsiniz.',
+        },
+        {
+          heading: 'Birim Detayı (Sağ Panel)',
+          text: 'Seçili birimin bilgilerini, alt birimlerini, bağlı kişi sayısını ve geçmiş değişiklik notlarını gösterir. Düzenleme, alt birim ekleme ve pasife alma buradan yapılır.',
+        },
+        {
+          heading: 'Birim Türleri ve İçe Aktarma',
+          text: 'Üst çubuktan kurumun birim türlerini (Genel Müdürlük, Bölge, Bayi vb.) tanımlayabilir veya toplu içe aktarma sekmesine geçebilirsiniz.',
+        },
+      ],
+      tip: 'İçinde aktif kişi veya aktif alt birim bulunan birimler veri bütünlüğü için doğrudan pasife alınamaz.',
+    },
+  },
+
+  // Yöneticiler ve Yetkiler
+  {
+    pattern: '/yoneticiler/bekleyen',
+    info: {
+      title: 'Bekleyen Kullanıcılar',
+      summary: 'Sisteme kaydı oluşmuş ancak henüz yetki paketi ve kapsamı atanmamış kullanıcıları değerlendirmenizi sağlar.',
+      sections: [
+        {
+          heading: 'Onay ve Yetkilendirme',
+          text: 'Bekleyen bir kullanıcıyı açıp yetki paketi ve birim kapsamı tanımlayarak panele erişimini etkinleştirebilirsiniz.',
+        },
+        {
+          heading: 'Reddetme',
+          text: 'Panele erişmemesi gereken kayıtları gerekçesiyle reddedebilirsiniz.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/yoneticiler/paketler',
+    info: {
+      title: 'Yetki Paketleri',
+      summary: 'Yöneticilere toplu olarak atanabilen standart ve özel yetki setlerini oluşturmanızı ve yönetmenizi sağlar.',
+      sections: [
+        {
+          heading: 'Sistem ve Özel Paketler',
+          text: 'Kurulumla gelen sistem paketleri (ör. İK, Birim yöneticisi, Rapor izleyici) doğrudan değiştirilmez; kopyalanarak kuruma özel yeni paketler üretilebilir.',
+        },
+        {
+          heading: 'Paket Düzenleme',
+          text: 'Bir özel pakete izin eklediğinizde veya çıkardığınızda değişiklik o paketi kullanan tüm yöneticilere anında yansır.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/yoneticiler/:id',
+    query: { key: 'sekme', value: 'permissions' },
+    info: {
+      title: 'Yönetici Detayı · Özellik Yetkileri',
+      summary: 'Seçili yöneticinin hangi panel özelliklerini ve hassas işlemleri kullanabileceğini belirlemenizi sağlar.',
+      sections: [
+        {
+          heading: 'Yetki Paketi Seçimi',
+          text: 'Yöneticiye temel yetkilerini belirleyen bir yetki paketi atayabilirsiniz.',
+        },
+        {
+          heading: 'Ek İzinler ve Kısıtlamalar',
+          text: 'Pakette olmayan tekil izinleri (ör. Ayarlar grubundan "Sayfa bilgilerini göster") ek olarak açabilir veya paketteki bir izni bu kişi için kapatabilirsiniz.',
+        },
+        {
+          heading: 'Hassas İzinler ve Süre Sınırı',
+          text: 'Kilit simgeli hassas izinler (telefon açma, ham yorum, kişi dökümü vb.) iki adımlı doğrulama (2FA) gerektirir; dilerseniz bu izinlere otomatik bitiş tarihi koyabilirsiniz.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/yoneticiler/:id',
+    query: { key: 'sekme', value: 'scope' },
+    info: {
+      title: 'Yönetici Detayı · Gönderim Kapsamı',
+      summary: 'Yöneticinin hangi birimlere ve kişi türlerine anket gönderebileceğini ve raporlarını görebileceğini sınırlar.',
+      sections: [
+        {
+          heading: 'Birim Kapsamı',
+          text: 'Tüm kurum veya seçili birimler (ve alt birimleri) şeklinde erişim sınırı tanımlayabilirsiniz.',
+        },
+        {
+          heading: 'Kişi Türü / Rol Kapsamı',
+          text: 'Yöneticinin yalnızca belirli kişi türlerine (ör. Çalışan veya Müşteri) ulaşmasını sağlayabilirsiniz.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/yoneticiler/:id',
+    query: { key: 'sekme', value: 'children' },
+    info: {
+      title: 'Yönetici Detayı · Alt Yöneticiler',
+      summary: 'Bu yöneticiye bağlı olan alt yöneticileri ve hiyerarşi ilişkisini görüntüler.',
+      sections: [
+        {
+          heading: 'Bağlı Yöneticiler Listesi',
+          text: 'Üst yöneticisi bu kişi olarak tanımlanmış tüm yöneticileri, durumlarını ve yetki paketlerini listeler.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/yoneticiler/:id',
+    query: { key: 'sekme', value: 'surveys' },
+    info: {
+      title: 'Yönetici Detayı · Anketler',
+      summary: 'Yöneticinin sahip olduğu anketleri listeler ve gerektiğinde başka bir yöneticiye devretmenizi sağlar.',
+      sections: [
+        {
+          heading: 'Anket Sahipliği ve Devir',
+          text: 'Görev değişikliği veya pasife alma durumunda yöneticinin anketlerini veri kaybı olmadan başka bir aktif yöneticiye devredebilirsiniz.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/yoneticiler/:id',
+    query: { key: 'sekme', value: 'activity' },
+    info: {
+      title: 'Yönetici Detayı · Etkinlik',
+      summary: 'Yalnızca bu yöneticinin sistemde gerçekleştirdiği giriş ve yönetim işlemlerinin özet geçmişini gösterir.',
+      sections: [
+        {
+          heading: 'İşlem Geçmişi',
+          text: 'Son oturum açma, yetki değişikliği ve anket/gönderim işlemlerini tarih sırasıyla inceleyebilirsiniz.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/yoneticiler/:id',
+    info: {
+      title: 'Yönetici Detayı · Genel Sekmesi',
+      summary: 'Seçili yöneticinin hesap bilgilerini, hiyerarşi bağlantısını, 2FA güvenlik durumunu ve hesap işlemlerini yönetmenizi sağlar.',
+      sections: [
+        {
+          heading: 'Temel Bilgiler ve Üst Yönetici',
+          text: 'Ad, e-posta, süper admin durumu, üst yönetici bağlantısı ve son giriş bilgilerini görüntüler ve günceller.',
+        },
+        {
+          heading: 'Güvenlik ve Hesap Eylemleri',
+          text: 'Üst çubuktan yöneticiyi pasife alabilir, yeniden aktifleştirebilir, telefon kaybı gibi durumlarda iki adımlı doğrulamasını (2FA) sıfırlayabilirsiniz.',
+        },
+        {
+          heading: 'Diğer Sekmeler',
+          text: 'Özellik Yetkileri, Gönderim Kapsamı, Alt Yöneticiler, Anketler ve Etkinlik sekmelerinden yöneticinin tüm ayarlarını tek taslakta kaydedebilirsiniz.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/yoneticiler',
+    info: {
+      title: 'Yöneticiler ve Yetkiler',
+      summary: 'Panele erişen tüm yöneticileri, yetki paketlerini ve bekleyen kullanıcıları merkezi olarak yönetmenizi sağlar.',
+      sections: [
+        {
+          heading: 'Üst Sekmeler',
+          text: 'Yöneticiler, Bekleyen Kullanıcılar ve Yetki Paketleri sekmeleri arasında geçiş yapabilirsiniz.',
+        },
+        {
+          heading: 'Liste ve Hiyerarşi Görünümü',
+          text: 'Yöneticileri tablo hâlinde filtreleyebilir veya üst-alt yönetici ilişkilerini ağaç (hiyerarşi) görünümünde inceleyebilirsiniz.',
+        },
+        {
+          heading: 'Yeni Yönetici Davet Etme ve Devir',
+          text: 'Yeni yönetici ekleyip parola kurulum daveti gönderebilir; pasife alınan yöneticilerin anketlerini başka yöneticilere devredebilirsiniz.',
+        },
+      ],
+    },
+  },
+
+  // Ayarlar
+  {
+    pattern: '/ayarlar/sms',
+    info: {
+      title: 'Ayarlar · SMS',
+      summary: 'Anket davetlerinin SMS ile iletilmesi için SMS sağlayıcı (İleti Merkezi) bağlantı bilgilerini yapılandırır.',
+      sections: [
+        {
+          heading: 'Sağlayıcı ve Gönderici Başlığı',
+          text: 'API anahtarı, onaylı gönderici başlığı (maks. 11 karakter) ve İYS (bilgilendirme/ticari) tercihlerini tanımlarsınız.',
+        },
+        {
+          heading: 'Test SMS Gönderimi',
+          text: 'Ayarları kaydettikten sonra kendi numaranıza test SMS’i göndererek bağlantının sorunsuz çalıştığını doğrulayabilirsiniz.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/ayarlar/whatsapp',
+    info: {
+      title: 'Ayarlar · WhatsApp',
+      summary: 'Meta WhatsApp Business API entegrasyonunu ve anket gönderim kanalını yapılandırır.',
+      sections: [
+        {
+          heading: 'Kanal Durumu ve Hesap Bilgileri',
+          text: 'WhatsApp gönderim kanalını açıp kapatabilir, telefon numarası kimliği ve işletme hesabı ayarlarını yönetebilirsiniz.',
+        },
+        {
+          heading: 'Şablon Onayı',
+          text: 'WhatsApp üzerinden ilk davetlerin iletilebilmesi için Meta tarafından onaylanmış mesaj şablonlarıyla eşleşme sağlanır.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/ayarlar/e-posta',
+    info: {
+      title: 'Ayarlar · E-posta',
+      summary: 'Anket davetleri, yönetici davetleri ve parola sıfırlama bildirimleri için SMTP e-posta sunucusunu yapılandırır.',
+      sections: [
+        {
+          heading: 'SMTP Sunucu Ayarları',
+          text: 'Sunucu adresi, port, güvenlik protokolü (STARTTLS / TLS), kullanıcı adı, parola ve gönderen ad/adres bilgilerini girersiniz.',
+        },
+        {
+          heading: 'Bağlantı ve Test E-postası',
+          text: 'Parola güvenle sunucuda saklanır; test e-postası göndererek teslimatın çalıştığını doğrulayabilirsiniz.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/ayarlar/mesaj-sablonlari',
+    info: {
+      title: 'Ayarlar · Mesaj Şablonları',
+      summary: 'SMS, WhatsApp ve e-posta gönderimlerinde kullanılacak davet ve hatırlatma metinlerini standartlaştırmanızı sağlar.',
+      sections: [
+        {
+          heading: 'Kanal Bazlı Şablon Listesi',
+          text: 'Her kanal için davet ve hatırlatma şablonlarını oluşturabilir, düzenleyebilir ve bir şablonu varsayılan olarak işaretleyebilirsiniz.',
+        },
+        {
+          heading: 'Dinamik Değişkenler ve Karakter Sayacı',
+          text: 'Anket adı, katılımcı adı ve anket linki gibi değişkenleri metne ekleyebilir; SMS’te kaç parçalık (kontör) mesaj oluşacağını canlı görebilirsiniz.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/ayarlar/doldurma',
+    info: {
+      title: 'Ayarlar · Doldurma Ekranı',
+      summary: 'Katılımcıların anket linkine tıkladığında gördüğü doldurma uygulamasının metin ve görünüm ayarlarını yönetir.',
+      sections: [
+        {
+          heading: 'Karşılama, Gizlilik ve Teşekkür Metinleri',
+          text: 'Katılımcıya gösterilen başlangıç notunu, anonimlik güvence metnini ve anket bitimindeki teşekkür mesajını özelleştirebilirsiniz.',
+        },
+        {
+          heading: 'Görünüm Tercihleri',
+          text: 'Kurum logosu ve marka renginin doldurma ekranındaki kullanımını belirleyebilirsiniz.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/ayarlar/kisi-rolleri',
+    info: {
+      title: 'Ayarlar · Kişi Rolleri',
+      summary: 'Rehberdeki kişileri sınıflandırmak için kullanılan rolleri (Çalışan, Müşteri, Paydaş vb.) yönetir.',
+      sections: [
+        {
+          heading: 'Rol Tanımları',
+          text: 'Yeni kişi rolleri ekleyebilir, mevcut rollerin adlarını düzenleyebilir veya kullanım dışı rolleri pasife alabilirsiniz.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/ayarlar/kisi-kaynagi',
+    info: {
+      title: 'Ayarlar · Kişi Kaynağı',
+      summary: 'Kurumun İK veya CRM sistemlerinden otomatik kişi senkronizasyonu ayarlarının yer aldığı bölümdür.',
+      sections: [
+        {
+          heading: 'Entegrasyon Durumu',
+          text: 'Dış sistem bağlantısı tanımlandığında kişi ve birim güncellemelerinin otomatik eşitlenmesi bu sekmeden izlenir.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/ayarlar/olay-kaynagi',
+    info: {
+      title: 'Ayarlar · Olay Kaynağı',
+      summary: 'Otomatik anket gönderimlerini tetikleyen olayları, olaya eklenecek ek veri alanlarını ve cevap geldiğinde otomatik aksiyon açacak kuralları tek yerden yönetir.',
+      sections: [
+        {
+          heading: '1. İşlem / Olay Yükleme (Excel)',
+          text: 'Dış sistemden (ERP/CRM) alınan işlem listesini Excel/CSV olarak yükleyerek ilgili otomatik gönderim kurallarını tetiklersiniz. Tanımladığınız Olay Alanları burada ek sütun olarak eşlenebilir (sütun başlığı alan adıyla aynıysa otomatik eşlenir).',
+        },
+        {
+          heading: '2. Olay Türleri',
+          text: 'Otomatik gönderim kurallarında tetikleyici olarak seçilebilecek olay türlerini (ör. Satış Tamamlandı, Servis Kapandı) tanımlamanızı sağlar.',
+        },
+        {
+          heading: '3. Olay Alanları (Serbest Alanlar)',
+          text: 'Her olaya ek bilgi (ör. Ürün Grubu, Satış Temsilcisi E-postası, Şehir, Tutar) eklemenizi sağlar. Metin, Sayı, Tarih veya Seçim türünde en fazla 30 alan tanımlanabilir. Bu alanlar hem Excel yüklerken sütun olarak eşlenir hem de Aksiyon Kuralları yönlendirme tablosunda "kime atansın?" kararında kullanılır.',
+        },
+        {
+          heading: '4. Aksiyon Kuralları (Otomatik Aksiyon & Yönlendirme)',
+          text: 'Bir ankete (yalnız isimli gönderimlerde) cevap geldiğinde otomatik aksiyon açılmasını sağlar. Koşul olarak "Puan eşiğin altında kalınca" (0–10 arası; 5’li ölçek/yıldız otomatik ×2 ile 10’luk puana çevrilir) veya "Müşteri iletişime geçelim deyince" seçilir. Yönlendirme tablosundaki satırlar yukarıdan aşağıya denenir; ilk eşleşen satırın hedefi (sabit kişi, birim yöneticisi, cevaplayanın birim yöneticisi veya olay alanındaki e-posta) aksiyonun sorumlusu olur. Hiçbiri eşleşmezse ya da hedef yönetici bulunamazsa en alttaki Varsayılan satır devreye girer.',
+        },
+      ],
+      tip: 'Adım adım kullanım: (1) Gerekirse Olay Alanları ekleyin → (2) Olay Türü ve Otomatik Gönderim kuralı tanımlayın → (3) Aksiyon Kuralı ekleyip en alta mutlaka Varsayılan sorumlu seçin → (4) Excel ile olay yüklediğinizde giden isimli ankete düşük puan gelirse aksiyon otomatik açılır ve sorumluya bildirim gider.',
+    },
+  },
+  {
+    pattern: '/ayarlar/saklama',
+    info: {
+      title: 'Ayarlar · Veri Saklama (KVKK)',
+      summary: 'Anket yanıtlarının, kişisel verilerin ve işlem kayıtlarının ne kadar süre saklanacağını belirler.',
+      sections: [
+        {
+          heading: 'Saklama Süreleri ve Temizleme',
+          text: 'Süresi dolan kişisel verilerin otomatik anonimleştirilmesi veya silinmesi için kurum politikasına uygun süreleri tanımlarsınız.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/ayarlar/rapor-etiketleri',
+    info: {
+      title: 'Ayarlar · Rapor Etiketleri',
+      summary: 'Raporlardaki açık uçlu yorumları sınıflandırmak için kullanılan etiket listesini yönetir.',
+      sections: [
+        {
+          heading: 'Etiket Yönetimi',
+          text: 'Yeni etiket ekleyebilir, renk/ad düzenleyebilir ve artık kullanılmayan etiketleri kaldırabilirsiniz.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/ayarlar/kategoriler',
+    info: {
+      title: 'Ayarlar · Kategoriler',
+      summary: 'Anketleri ve şablonları konularına göre gruplamak için kullanılan kategori ağacını yönetir.',
+      sections: [
+        {
+          heading: 'Kategori Listesi',
+          text: 'Yeni kategori oluşturabilir, mevcut kategorileri yeniden adlandırabilir veya pasife alabilirsiniz.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/ayarlar/:sekme',
+    info: {
+      title: 'Ayarlar',
+      summary: 'Kurum kimliği, iletişim kanalları, mesaj şablonları, veri saklama süreleri ve sistem tanımlarını yapılandırır.',
+      sections: [
+        {
+          heading: 'Sol Ayar Menüsü',
+          text: 'Genel, SMS, WhatsApp, E-posta, Mesaj Şablonları, Doldurma Ekranı, Kişi Rolleri, Olay Kaynağı, Veri Saklama, Rapor Etiketleri ve Kategoriler sekmeleri arasında geçiş yapabilirsiniz.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/ayarlar',
+    info: {
+      title: 'Ayarlar · Genel',
+      summary: 'Kurumun adını, logosunu, marka kimliğini, varsayılan gizlilik eşiğini ve isteğe bağlı modülleri yapılandırır.',
+      sections: [
+        {
+          heading: 'Kurum Kimliği ve Logo',
+          text: 'Üst barda, sekme başlığında ve anket doldurma ekranında görünecek kurum adını ve logosunu buradan yüklersiniz.',
+        },
+        {
+          heading: 'Varsayılan Anket ve Gizlilik Ayarları',
+          text: 'Anonim anketlerde sonuçların açılması için gereken minimum katılımcı eşiğini ve aksiyon modülü gibi genel sistem tercihlerini belirlersiniz.',
+        },
+        {
+          heading: 'Diğer Ayar Sekmeleri',
+          text: 'Sol menüden SMS, WhatsApp, E-posta, Mesaj Şablonları, Doldurma, Kişi Rolleri, Olay Kaynağı, Veri Saklama, Rapor Etiketleri ve Kategoriler sekmelerine geçebilirsiniz.',
+        },
+      ],
+    },
+  },
+
+  // İşlem Logları ve Etkinliğim
+  {
+    pattern: '/loglar',
+    info: {
+      title: 'İşlem Logları',
+      summary: 'Sistemde yapılan tüm kritik yönetim, güvenlik, yetki, gönderim ve hassas veri erişim işlemlerinin denetim kaydını sunar.',
+      sections: [
+        {
+          heading: 'Filtre Çubuğu',
+          text: 'Tarih aralığı, işlemi yapan kullanıcı, işlem kategorisi/türü ve arama metnine göre kayıtları daraltabilirsiniz.',
+        },
+        {
+          heading: 'Kayıt Tablosu ve Detay Çekmecesi',
+          text: 'Bir satıra tıkladığınızda sağdan açılan çekmecede işlemin öncesi/sonrası değişikliklerini, girilen erişim gerekçesini ve istemci/IP özetini inceleyebilirsiniz.',
+        },
+        {
+          heading: 'Dışa Aktarma',
+          text: 'Filtrelenmiş denetim kayıtlarını inceleme veya arşivleme amacıyla dışa aktarabilirsiniz.',
+        },
+      ],
+      tip: 'Denetim kayıtları değiştirilemez bütünlük zinciriyle saklanır.',
+    },
+  },
+  {
+    pattern: '/etkinligim',
+    info: {
+      title: 'Etkinliğim',
+      summary: 'Yalnızca kendi hesabınızla gerçekleştirdiğiniz oturum açma, güvenlik ve panel işlemlerinin kişisel geçmişini gösterir.',
+      sections: [
+        {
+          heading: 'Oturum ve Güvenlik Kayıtları',
+          text: 'Giriş denemelerinizi, parola değişikliklerinizi, iki adımlı doğrulama (2FA) ve kurtarma kodu işlemlerinizi tarih sırasıyla görebilirsiniz.',
+        },
+        {
+          heading: 'Panel İşlemleriniz',
+          text: 'Oluşturduğunuz anketler, başlattığınız gönderimler ve hassas veri erişimleriniz bu listede özetlenir.',
+        },
+      ],
+    },
+  },
+];
+
+/** Geçerli URL yolu ve sorgu parametrelerine (?sekme= vb.) karşılık gelen sayfa bilgisini döndürür. */
+export function findPageInfo(pathname: string, search = ''): PageInfoEntry | undefined {
+  const params = new URLSearchParams(search);
+  for (const rule of PAGE_INFO_RULES) {
+    if (!matchPath({ path: rule.pattern, end: true }, pathname)) continue;
+    if (rule.query && params.get(rule.query.key) !== rule.query.value) continue;
+    return rule.info;
+  }
+  return undefined;
+}

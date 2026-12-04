@@ -60,6 +60,7 @@ export const PERMISSION_CATALOG: readonly PermissionDef[] = [
 
   // --- Ayarlar ---
   { code: 'messageTemplates.manage', group: 'settings', sensitive: false, note: 'Mesaj şablonlarını yönetir' },
+  { code: 'pageInfo.view', group: 'settings', sensitive: false, note: 'Sayfaların ne işe yaradığını gösteren bilgi panelini görür' },
 ] as const;
 
 /** Tüm izin kodları (süper adminin izni budur). */
