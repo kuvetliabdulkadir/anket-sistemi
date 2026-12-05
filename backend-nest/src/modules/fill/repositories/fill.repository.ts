@@ -6,6 +6,7 @@ import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import type { DB } from '../../../db/types.generated.js';
 import type { OturumSatiri } from '../lib/link-decision.js';
+import type { TetikKaydi } from '../../automations/services/action-trigger.service.js';
 
 /** Davet + gönderim + anket: link çözümünde gereken her şey. */
 export interface DavetSatiri {
@@ -329,6 +330,8 @@ export class FillRepository {
     }[];
     /** "İletişime geçelim mi?" sorusuna Evet: aynı işlemde takip satırı (Faz 4 / 4.11) */
     takip?: { ruleId: string; low: boolean } | null;
+    /** Aksiyon tetikleyicisi yeniden deneme bağlamı (göç 071); isimli gönderimde dolu */
+    tetik?: TetikKaydi | null;
   }): Promise<boolean> {
     return this.db.transaction().execute(async (trx) => {
       const kilit = await sql<{ progress_state: string }>`
@@ -379,6 +382,14 @@ export class FillRepository {
         await sql`
           INSERT INTO dist.follow_ups (tenant_id, rule_id, response_id, low)
           VALUES (${v.d.tenant_id}::bigint, ${v.takip.ruleId}::bigint, ${cevapId}::uuid, ${v.takip.low})
+        `.execute(trx);
+      }
+
+      if (v.tetik) {
+        await sql`
+          INSERT INTO act.trigger_retries (invitation_id, tenant_id, context)
+          VALUES (${v.d.invitation_id}::bigint, ${v.d.tenant_id}::bigint, ${JSON.stringify(v.tetik)}::jsonb)
+          ON CONFLICT (invitation_id) DO NOTHING
         `.execute(trx);
       }
 

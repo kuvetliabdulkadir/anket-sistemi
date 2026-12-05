@@ -355,4 +355,34 @@ export class ActionRulesRepository {
     `.execute(this.db);
     return rows[0]?.id ?? null;
   }
+
+  // --- Tetikleyici yeniden denemesi (göç 071) ---
+
+  /** Zamanı gelmiş, deneme hakkı bitmemiş satırlar (en eski önce) */
+  async tekrarBekleyenler(kiraci: string | null, sinir = 50): Promise<{ invitationId: string; attempts: number; context: unknown }[]> {
+    const { rows } = await sql<{ invitation_id: string; attempts: number; context: unknown }>`
+      SELECT invitation_id::text AS invitation_id, attempts, context FROM act.trigger_retries
+       WHERE attempts < ${TEKRAR_SINIRI} AND next_try_at <= now()
+         AND (${kiraci}::bigint IS NULL OR tenant_id = ${kiraci}::bigint)
+       ORDER BY next_try_at LIMIT ${sinir}
+    `.execute(this.db);
+    return rows.map((r) => ({ invitationId: r.invitation_id, attempts: r.attempts, context: r.context }));
+  }
+
+  async tekrarSil(invitationId: string): Promise<void> {
+    await sql`DELETE FROM act.trigger_retries WHERE invitation_id = ${invitationId}::bigint`.execute(this.db);
+  }
+
+  /** Başarısız deneme: sayaç artar, bekleme katlanır (1, 2, 4 … en çok 64 dk) */
+  async tekrarErtele(invitationId: string, mesaj: string): Promise<void> {
+    await sql`
+      UPDATE act.trigger_retries
+         SET attempts = attempts + 1, last_error = ${mesaj.slice(0, 300)},
+             next_try_at = now() + (interval '1 minute' * power(2, LEAST(attempts, 6)))
+       WHERE invitation_id = ${invitationId}::bigint
+    `.execute(this.db);
+  }
 }
+
+/** Bu kadar başarısız denemeden sonra satır bırakılır (last_error ile kalır, elle bakılabilir) */
+export const TEKRAR_SINIRI = 8;

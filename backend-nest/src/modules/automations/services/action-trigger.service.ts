@@ -1,9 +1,11 @@
 // Tetikleyici 1: bir cevap gelince, ankete bağlı aktif aksiyon kurallarını değerlendirir ve uyanlar için aksiyon açar.
 // Yalnız İSİMLİ gönderimlerde çalışır (anonim cevap tek başına aksiyona bağlanmaz; toplu tetikleyici sonraki adım).
-// Hata cevabı bozmaz: çağıran try/catch ile sarar, burada da kural bazında yutulur ve loglanır.
+// Hata cevabı bozmaz: kural bazında yutulur ve loglanır. Kalıcı yeniden deneme (göç 071): cevapla aynı işlemde
+// act.trigger_retries satırı yazılır; başarıda silinir, hatada zamanlayıcı katlanan aralıkla 8 kez dener.
 // Yönlendirme: sıralı satırlar, ilk uyan; hedef bulunamazsa (yönetici yok vb.) sonraki satıra geçilir.
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { PortalService } from '../../portal/portal.service.js';
+import { SchedulerService } from '../../scheduler/services/scheduler.service.js';
 import { ActionNotifyService } from '../../actions/services/action-notify.service.js';
 import {
   kosulSaglandi,
@@ -24,26 +26,91 @@ export interface TetikBaglami {
   unitPath: string;
 }
 
+/** Yeniden deneme satırında saklanan bağlam (göç 071): koşul için yalnız sayısal cevaplar + iletişim onayı */
+export interface TetikKaydi {
+  c: TetikBaglami;
+  answers: Record<string, number | string>;
+  types: Record<string, string>;
+}
+
+/** Cevaplardan koşulun kullandığı kısmı ayıklar; yorum ve serbest metin saklanmaz. */
+export function tetikKaydi(
+  c: TetikBaglami,
+  answers: Record<string, unknown>,
+  tipler: ReadonlyMap<string, string>,
+): TetikKaydi {
+  const a: Record<string, number | string> = {};
+  const t: Record<string, string> = {};
+  for (const [k, v] of Object.entries(answers)) {
+    if (typeof v === 'number') {
+      a[k] = v;
+      const tip = tipler.get(k);
+      if (tip) t[k] = tip;
+    } else if (k === '__consent' && typeof v === 'string') a[k] = v;
+  }
+  return { c, answers: a, types: t };
+}
+
 @Injectable()
-export class ActionTriggerService {
+export class ActionTriggerService implements OnModuleInit {
   private readonly log = new Logger('AksiyonKuralı');
 
   constructor(
     private readonly repo: ActionRulesRepository,
     private readonly bildirim: ActionNotifyService,
     private readonly portal: PortalService,
+    private readonly scheduler: SchedulerService,
   ) {}
+
+  onModuleInit(): void {
+    this.scheduler.adimEkle((_simdi, kiraci) => this.tekrarTuru(kiraci));
+  }
+
+  /** Cevap isteği içinde ilk deneme: başarılıysa satır silinir, değilse zamanlayıcıya kalır. Hata fırlatmaz. */
+  async hemenDene(k: TetikKaydi): Promise<void> {
+    try {
+      const hata = await this.calistir(k);
+      if (hata) await this.repo.tekrarErtele(k.c.invitationId, hata);
+      else await this.repo.tekrarSil(k.c.invitationId);
+    } catch (e) {
+      // satır duruyor (next_try_at varsayılanı 2 dk sonra): zamanlayıcı dener
+      this.log.warn(`Aksiyon tetikleyicisi ertelendi: ${(e as Error).message}`);
+    }
+  }
+
+  /** Zamanlayıcı adımı: zamanı gelmiş yeniden deneme satırları. Döner: başarıyla kapanan satır sayısı. */
+  async tekrarTuru(kiraci: string | null): Promise<number> {
+    let biten = 0;
+    for (const s of await this.repo.tekrarBekleyenler(kiraci)) {
+      try {
+        const hata = await this.calistir(s.context as TetikKaydi);
+        if (hata) {
+          await this.repo.tekrarErtele(s.invitationId, hata);
+        } else {
+          await this.repo.tekrarSil(s.invitationId);
+          biten++;
+        }
+      } catch (e) {
+        await this.repo.tekrarErtele(s.invitationId, (e as Error).message).catch(() => undefined);
+      }
+    }
+    return biten;
+  }
+
+  private calistir(k: TetikKaydi): Promise<string | null> {
+    return this.afterSubmit(k.c, k.answers, new Map(Object.entries(k.types)));
+  }
 
   async afterSubmit(
     c: TetikBaglami,
     answers: Record<string, unknown>,
     tipler: ReadonlyMap<string, string>,
-  ): Promise<boolean> {
-    if (c.privacyMode !== 'named') return true;
+  ): Promise<string | null> {
+    if (c.privacyMode !== 'named') return null;
     const kurallar = await this.repo.aktifler(c.tenantId, c.surveyId);
     if (!kurallar.length) return this.otomatik(c, answers, tipler);
     const alanlar = await this.repo.olayAlanlari(c.waveId, c.personId);
-    let tamam = true; // false → çağıran yeniden dener (aksiyon açma tekil indeksle güvenli: tekrar çalışmak çift kayıt açmaz)
+    let hata: string | null = null; // dolu → yeniden denenir (aksiyon açma tekil indeksle güvenli: tekrar çalışmak çift kayıt açmaz)
     for (const k of kurallar) {
       try {
         if (!kosulSaglandi(k.condition, answers, tipler)) continue;
@@ -67,11 +134,11 @@ export class ActionTriggerService {
         if (id)
           this.bildirim.atandi({ actionId: id, ownerId: sorumlu, atayan: 'Otomatik kural', baslik: k.titleTpl, sonTarih: null });
       } catch (e) {
-        tamam = false;
-        this.log.warn(`Kural ${k.id} aksiyon açamadı: ${(e as Error).message}`);
+        hata = `Kural ${k.id} aksiyon açamadı: ${(e as Error).message}`;
+        this.log.warn(hata);
       }
     }
-    return tamam;
+    return hata;
   }
 
   /**
@@ -79,12 +146,12 @@ export class ActionTriggerService {
    * Düşük puan (eşik altı) ve "iletişime geçelim: evet" ayrı aksiyon açar; sorumlu = cevaplayan birimin yöneticisi,
    * yoksa anketi oluşturan. Hata cevabı bozmaz (çağıran try/catch ile sarar, burada da loglanır).
    */
-  private async otomatik(c: TetikBaglami, answers: Record<string, unknown>, tipler: ReadonlyMap<string, string>): Promise<boolean> {
+  private async otomatik(c: TetikBaglami, answers: Record<string, unknown>, tipler: ReadonlyMap<string, string>): Promise<string | null> {
     try {
       const ayar = await this.repo.otomatikAyar(c.tenantId);
-      if (!ayar.enabled) return true;
+      if (!ayar.enabled) return null;
       const anket = await this.repo.anketBilgisi(c.tenantId, c.surveyId);
-      if (!anket) return true;
+      if (!anket) return null;
       const sorumlu = (await this.repo.yoneticiBul(c.tenantId, c.unitId)) ?? anket.ownerId;
       const turler: { kind: 'low_score' | 'follow_up'; baslik: string }[] = [];
       if (kosulSaglandi({ kind: 'low_score', threshold: ayar.threshold }, answers, tipler)) turler.push({ kind: 'low_score', baslik: `Düşük puan: ${anket.title}` });
@@ -98,10 +165,11 @@ export class ActionTriggerService {
         await this.portal.kuyrugaAl(c.tenantId, id);
         this.bildirim.atandi({ actionId: id, ownerId: sorumlu, atayan: 'Otomatik', baslik: t.baslik, sonTarih: null });
       }
-      return true;
+      return null;
     } catch (e) {
-      this.log.warn(`Otomatik aksiyon açılamadı: ${(e as Error).message}`);
-      return false;
+      const hata = `Otomatik aksiyon açılamadı: ${(e as Error).message}`;
+      this.log.warn(hata);
+      return hata;
     }
   }
 
