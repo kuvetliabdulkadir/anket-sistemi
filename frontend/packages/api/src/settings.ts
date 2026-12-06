@@ -303,6 +303,7 @@ export interface PortalSettings {
   webhookUrl: string | null;
   enabled: boolean;
   pollEnabled: boolean; // webhook gelmezse yedek: portala sorarak kapanışı yakala
+  closedStatuses: string[]; // portalın "kapandı" saydığı durum adları (küçük harf)
 }
 export interface PortalBody {
   driver: 'sandbox' | 'http';
@@ -314,9 +315,10 @@ export interface PortalBody {
   secret?: string; // boşsa mevcut korunur
   enabled: boolean;
   pollEnabled: boolean;
+  closedStatuses?: string[]; // gönderilmezse mevcut korunur; 1-20 eleman, her biri 1-40 karakter
   rotateWebhookSecret?: boolean;
 }
-/** 422 {baseUrl|statusPath|authHeader|secret}; webhookSecret yalnız üretildiği yanıtta bir kez döner */
+/** 422 {baseUrl|statusPath|authHeader|secret|closedStatuses}; webhookSecret yalnız üretildiği yanıtta bir kez döner */
 export const portalApi = {
   get: () => apiFetch<PortalSettings>('/settings/portal'),
   save: (body: PortalBody) => apiFetch<PortalSettings & { webhookSecret: string | null }>('/settings/portal', { method: 'PUT', body }),

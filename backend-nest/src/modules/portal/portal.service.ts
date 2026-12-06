@@ -1,7 +1,7 @@
 // Portal bağlantısı (göç 064): ayarlar, talep kuyruğu, zamanlayıcı turu, webhook ile kapanış.
 // Akış: kuraldan aksiyon açılır → talep kuyruğa alınır → tur() portala açar → portaldan webhook (anlık) ya da
 // yoklama (webhook gelmezse yedek) kapanışı getirir → aksiyon 'tamamlandı' olur.
-// Yönetim yalnız süper yönetici. Hatalar: 403, 404, 422 {baseUrl|authKind|authHeader|secret|createPath|statusPath}.
+// Yönetim yalnız süper yönetici. Hatalar: 403, 404, 422 {baseUrl|authKind|authHeader|secret|createPath|statusPath|closedStatuses}.
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { HttpStatus, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -11,7 +11,7 @@ import { decrypt, encrypt, loadKey } from '../../common/security/crypto.js';
 import { deriveKey } from '../../common/security/keys.js';
 import type { SessionUser } from '../auth/repositories/auth.repository.js';
 import { SchedulerService } from '../scheduler/services/scheduler.service.js';
-import { KAPALI_DURUMLAR, PortalHata, type PortalBaglanti } from './portal-driver.js';
+import { durumKapali, PortalHata, type PortalBaglanti } from './portal-driver.js';
 import { portalSurucusu } from './portal-drivers.js';
 import { PortalRepository, type BaglantiSatiri } from './portal.repository.js';
 
@@ -23,7 +23,7 @@ const hata = {
 
 export interface PortalGirdisi {
   driver?: unknown; baseUrl?: unknown; createPath?: unknown; statusPath?: unknown; authKind?: unknown;
-  authHeader?: unknown; secret?: unknown; enabled?: unknown; pollEnabled?: unknown; rotateWebhookSecret?: unknown;
+  authHeader?: unknown; secret?: unknown; enabled?: unknown; pollEnabled?: unknown; rotateWebhookSecret?: unknown; closedStatuses?: unknown;
 }
 
 @Injectable()
@@ -64,12 +64,13 @@ export class PortalService implements OnModuleInit {
     const b = await this.repo.baglanti(user.tenantId);
     if (!b)
       return { configured: false, driver: 'sandbox', baseUrl: null, createPath: '/tickets', statusPath: '/tickets/{id}', authKind: 'none',
-        authHeader: null, secretSet: false, secretLast4: null, webhookSecretSet: false, webhookLast4: null, webhookUrl: null, enabled: false, pollEnabled: true };
+        authHeader: null, secretSet: false, secretLast4: null, webhookSecretSet: false, webhookLast4: null, webhookUrl: null, enabled: false, pollEnabled: true,
+        closedStatuses: ['closed', 'done', 'resolved', 'kapandi', 'kapali', 'cozuldu'] };
     return {
       configured: true, driver: b.driver, baseUrl: b.base_url, createPath: b.create_path, statusPath: b.status_path,
       authKind: b.auth_kind, authHeader: b.auth_header, secretSet: !!b.secret_enc, secretLast4: b.secret_last4,
       webhookSecretSet: !!b.webhook_secret_enc, webhookLast4: b.webhook_last4, webhookUrl: this.webhookAdresi(b.id),
-      enabled: b.enabled, pollEnabled: b.poll_enabled,
+      enabled: b.enabled, pollEnabled: b.poll_enabled, closedStatuses: b.closed_statuses,
     };
   }
 
@@ -92,12 +93,20 @@ export class PortalService implements OnModuleInit {
       if (authKind === 'header' && !authHeader) throw hata.validation({ authHeader: 'required' });
       if (authKind !== 'none' && !secret && !eski?.secret_enc) throw hata.validation({ secret: 'required' });
     }
+    // Kapalı durumlar: gönderilmezse mevcut korunur; küçük harf, kırpılmış, tekrarsız (1-20 eleman, her biri 1-40 karakter)
+    let closedStatuses: string[] | null = null;
+    if (g.closedStatuses !== undefined) {
+      if (!Array.isArray(g.closedStatuses) || g.closedStatuses.some((x) => typeof x !== 'string')) throw hata.validation({ closedStatuses: 'invalid' });
+      closedStatuses = [...new Set((g.closedStatuses as string[]).map((x) => x.trim().toLowerCase()).filter(Boolean))];
+      if (closedStatuses.length < 1 || closedStatuses.length > 20 || closedStatuses.some((x) => x.length > 40))
+        throw hata.validation({ closedStatuses: 'invalid' });
+    }
     // Webhook anahtarı: ilk açılışta ya da istenince yenilenir (düz hâli yalnız bu yanıtta)
     let webhookSecret: string | null = null;
     if (g.rotateWebhookSecret === true || !eski?.webhook_secret_enc) webhookSecret = randomBytes(24).toString('base64url');
     await this.repo.kaydet({
       tenantId: user.tenantId, driver, baseUrl, createPath, statusPath, authKind, authHeader, enabled,
-      pollEnabled: g.pollEnabled !== false,
+      pollEnabled: g.pollEnabled !== false, closedStatuses,
       secret: secret ? { enc: encrypt(secret, this.key()), last4: secret.length >= 8 ? secret.slice(-4) : null } : null,
       webhook: webhookSecret ? { enc: encrypt(webhookSecret, this.key()), last4: webhookSecret.slice(-4) } : null,
     });
@@ -118,6 +127,7 @@ export class PortalService implements OnModuleInit {
     return {
       driver: b.driver, baseUrl: b.base_url, createPath: b.create_path, statusPath: b.status_path, authKind: b.auth_kind,
       authHeader: b.auth_header, secret: b.secret_enc ? decrypt(b.secret_enc, this.key()) : null,
+      closedStatuses: b.closed_statuses,
     };
   }
 
@@ -191,7 +201,7 @@ export class PortalService implements OnModuleInit {
       throw new ApiError(HttpStatus.FORBIDDEN, 'WEBHOOK_SIGNATURE');
     const g = govde as { externalId?: unknown; status?: unknown };
     if (typeof g?.externalId !== 'string' && typeof g?.externalId !== 'number') throw new ApiError(HttpStatus.BAD_REQUEST, 'VALIDATION_FAILED');
-    if (!KAPALI_DURUMLAR.includes(String(g.status ?? '').toLowerCase())) return; // kapanış dışı durum şimdilik yok sayılır
+    if (!durumKapali(b.closed_statuses, g.status)) return; // kapanış dışı durum şimdilik yok sayılır
     const t = await this.repo.talepDisKimlikle(b.tenant_id, String(g.externalId));
     if (t && t.state !== 'closed') await this.repo.kapat(t.id, b.tenant_id, 'webhook');
   }

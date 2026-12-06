@@ -3,7 +3,7 @@
 // GET status_path ({id} yerine talep kimliği), yanıt {status}.
 import { randomUUID } from 'node:crypto';
 import {
-  KAPALI_DURUMLAR,
+  durumKapali,
   PortalHata,
   type PortalBaglanti,
   type PortalDriver,
@@ -51,7 +51,7 @@ export class HttpPortalDriver implements PortalDriver {
   async kapandiMi(externalId: string): Promise<boolean> {
     const yol = this.b.statusPath.replace('{id}', encodeURIComponent(externalId));
     const g = (await this.iste(this.url(yol), { method: 'GET' })) as { status?: unknown };
-    return KAPALI_DURUMLAR.includes(String(g.status ?? '').toLowerCase());
+    return durumKapali(this.b.closedStatuses, g.status);
   }
 }
 

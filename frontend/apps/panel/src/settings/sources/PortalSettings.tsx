@@ -9,6 +9,8 @@ import { Select } from '../../components/Select';
 import { Note } from '../../components/formBits';
 
 const KEY = ['settings', 'portal'] as const;
+// Virgülle yazılan durum listesini diziye çevirir (kırp, küçük harf, boşları at)
+const durumlar = (m: string) => m.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
 
 export function PortalSettings() {
   const { t } = useTranslation('admin');
@@ -19,18 +21,20 @@ export function PortalSettings() {
   const [yeniAnahtar, setYeniAnahtar] = useState<string | null>(null);
   const [aksiyonNo, setAksiyonNo] = useState('');
   const [kapandi, setKapandi] = useState(false);
+  const [durumMetni, setDurumMetni] = useState<string | null>(null); // null: sunucudaki liste
 
   const s = q.data;
   const v = d ?? (s ? { driver: s.driver, baseUrl: s.baseUrl, createPath: s.createPath, statusPath: s.statusPath, authKind: s.authKind,
     authHeader: s.authHeader, enabled: s.enabled, pollEnabled: s.pollEnabled, secret: '' } : null);
+  const durumDeger = durumMetni ?? (s?.closedStatuses ?? []).join(', ');
   const set = (p: Partial<PortalBody & { secret: string }>) => v && setD({ ...v, ...p });
 
   const save = useMutation({
-    mutationFn: (rotate: boolean) => portalApi.save({ ...v!, secret: v!.secret || undefined, rotateWebhookSecret: rotate }),
-    onSuccess: (r) => { setErr(null); setD(null); setYeniAnahtar(r.webhookSecret); qc.invalidateQueries({ queryKey: KEY }); },
+    mutationFn: (rotate: boolean) => portalApi.save({ ...v!, secret: v!.secret || undefined, closedStatuses: durumlar(durumDeger), rotateWebhookSecret: rotate }),
+    onSuccess: (r) => { setErr(null); setD(null); setDurumMetni(null); setYeniAnahtar(r.webhookSecret); qc.invalidateQueries({ queryKey: KEY }); },
     onError: (e) => {
       const f = e instanceof ApiError ? e.fields : undefined;
-      setErr(t(f?.baseUrl ? 'set.prt.errUrl' : f?.statusPath ? 'set.prt.errStatus' : f?.secret || f?.authHeader ? 'set.prt.errSecret' : 'set.err.save'));
+      setErr(t(f?.baseUrl ? 'set.prt.errUrl' : f?.statusPath ? 'set.prt.errStatus' : f?.closedStatuses ? 'set.prt.errClosed' : f?.secret || f?.authHeader ? 'set.prt.errSecret' : 'set.err.save'));
     },
   });
   const close = useMutation({
@@ -77,6 +81,7 @@ export function PortalSettings() {
           )}
         </>
       )}
+      <Field label={t('set.prt.closedStatuses')} hint={t('set.prt.closedStatusesHint')} htmlFor="prt-cs"><input id="prt-cs" className="ui-input" value={durumDeger} onChange={(e) => setDurumMetni(e.target.value)} /></Field>
       <label className="wz-check"><input type="checkbox" checked={v.pollEnabled} onChange={(e) => set({ pollEnabled: e.target.checked })} /><span>{t('set.prt.poll')}</span></label>
       <label className="wz-check"><input type="checkbox" checked={v.enabled} onChange={(e) => set({ enabled: e.target.checked })} /><span>{t('set.prt.enabled')}</span></label>
       {s.webhookUrl && <p className="muted small">{t('set.prt.webhook', { url: s.webhookUrl, last4: s.webhookLast4 ?? '••••' })}</p>}

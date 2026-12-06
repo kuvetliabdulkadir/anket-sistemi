@@ -9,14 +9,14 @@ export interface BaglantiSatiri {
   id: string; tenant_id: string; driver: 'sandbox' | 'http'; base_url: string | null; create_path: string;
   status_path: string; auth_kind: 'none' | 'bearer' | 'header'; auth_header: string | null;
   secret_enc: Buffer | null; secret_last4: string | null; webhook_secret_enc: Buffer | null;
-  webhook_last4: string | null; enabled: boolean; poll_enabled: boolean;
+  webhook_last4: string | null; enabled: boolean; poll_enabled: boolean; closed_statuses: string[];
 }
 export interface TalepSatiri {
   id: string; tenant_id: string; action_id: string; state: 'pending' | 'sent' | 'failed' | 'closed';
   external_id: string | null; attempts: number; last_error: string | null;
 }
 const BAGLANTI = sql`id::text AS id, tenant_id::text AS tenant_id, driver, base_url, create_path, status_path, auth_kind,
-  auth_header, secret_enc, secret_last4, webhook_secret_enc, webhook_last4, enabled, poll_enabled`;
+  auth_header, secret_enc, secret_last4, webhook_secret_enc, webhook_last4, enabled, poll_enabled, closed_statuses`;
 const TALEP = sql`id::text AS id, tenant_id::text AS tenant_id, action_id::text AS action_id, state, external_id, attempts, last_error`;
 
 @Injectable()
@@ -39,18 +39,20 @@ export class PortalRepository {
   /** Kaydı yazar (yoksa açar). Boş secret/webhookSecret mevcut değeri korur. */
   async kaydet(v: {
     tenantId: string; driver: string; baseUrl: string | null; createPath: string; statusPath: string; authKind: string;
-    authHeader: string | null; enabled: boolean; pollEnabled: boolean;
+    authHeader: string | null; enabled: boolean; pollEnabled: boolean; closedStatuses: string[] | null;
     secret: { enc: Buffer; last4: string | null } | null; webhook: { enc: Buffer; last4: string | null } | null;
   }): Promise<void> {
     await sql`
       INSERT INTO act.portal_connections (tenant_id, driver, base_url, create_path, status_path, auth_kind, auth_header,
-                                          enabled, poll_enabled, secret_enc, secret_last4, webhook_secret_enc, webhook_last4)
+                                          enabled, poll_enabled, secret_enc, secret_last4, webhook_secret_enc, webhook_last4, closed_statuses)
       VALUES (${v.tenantId}::bigint, ${v.driver}, ${v.baseUrl}, ${v.createPath}, ${v.statusPath}, ${v.authKind}, ${v.authHeader},
               ${v.enabled}, ${v.pollEnabled}, ${v.secret?.enc ?? null}, ${v.secret?.last4 ?? null},
-              ${v.webhook?.enc ?? null}, ${v.webhook?.last4 ?? null})
+              ${v.webhook?.enc ?? null}, ${v.webhook?.last4 ?? null},
+              COALESCE(${v.closedStatuses}::text[], ARRAY['closed','done','resolved','kapandi','kapali','cozuldu']))
       ON CONFLICT (tenant_id) DO UPDATE SET driver = EXCLUDED.driver, base_url = EXCLUDED.base_url,
         create_path = EXCLUDED.create_path, status_path = EXCLUDED.status_path, auth_kind = EXCLUDED.auth_kind,
         auth_header = EXCLUDED.auth_header, enabled = EXCLUDED.enabled, poll_enabled = EXCLUDED.poll_enabled,
+        closed_statuses = CASE WHEN ${v.closedStatuses}::text[] IS NULL THEN act.portal_connections.closed_statuses ELSE EXCLUDED.closed_statuses END,
         secret_enc = COALESCE(EXCLUDED.secret_enc, act.portal_connections.secret_enc),
         secret_last4 = CASE WHEN EXCLUDED.secret_enc IS NULL THEN act.portal_connections.secret_last4 ELSE EXCLUDED.secret_last4 END,
         webhook_secret_enc = COALESCE(EXCLUDED.webhook_secret_enc, act.portal_connections.webhook_secret_enc),

@@ -54,6 +54,7 @@ export type SysRecordStatus = "active" | "passive";
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
 export interface ActActions {
+  auto_kind: string | null;
   /**
    * başlangıç puanı {metric, score, n, waveId, at}; eşik altı → NULL
    */
@@ -84,6 +85,10 @@ export interface ActActions {
   owner_id: Int8;
   priority: Generated<ActPriority>;
   question_lineage_id: string | null;
+  rule_id: Int8 | null;
+  source: Generated<string>;
+  source_invitation_id: Int8 | null;
+  source_unit_id: Int8 | null;
   state: Generated<ActActionState>;
   /**
    * ilgili anket (gönderim yoksa da), 048
@@ -99,6 +104,48 @@ export interface ActActions {
 export interface ActFollowers {
   action_id: Int8;
   user_id: Int8;
+}
+
+export interface ActPortalConnections {
+  auth_header: string | null;
+  auth_kind: Generated<string>;
+  base_url: string | null;
+  closed_statuses: Generated<string[]>;
+  create_path: Generated<string>;
+  driver: Generated<string>;
+  enabled: Generated<boolean>;
+  id: Generated<Int8>;
+  poll_enabled: Generated<boolean>;
+  secret_enc: Buffer | null;
+  secret_last4: string | null;
+  status_path: Generated<string>;
+  tenant_id: Int8;
+  updated_at: Generated<Timestamp>;
+  webhook_last4: string | null;
+  webhook_secret_enc: Buffer | null;
+}
+
+export interface ActPortalTickets {
+  action_id: Int8;
+  attempts: Generated<number>;
+  closed_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  external_id: string | null;
+  id: Generated<Int8>;
+  last_error: string | null;
+  next_try_at: Generated<Timestamp>;
+  state: Generated<string>;
+  tenant_id: Int8;
+}
+
+export interface ActTriggerRetries {
+  attempts: Generated<number>;
+  context: Json;
+  created_at: Generated<Timestamp>;
+  invitation_id: Int8;
+  last_error: string | null;
+  next_try_at: Generated<Timestamp>;
+  tenant_id: Int8;
 }
 
 export interface ActUpdates {
@@ -124,7 +171,35 @@ export interface AuditLog {
   tenant_id: Int8;
 }
 
+export interface DistActionRoutes {
+  id: Generated<Int8>;
+  match: Json;
+  position: number;
+  rule_id: Int8;
+  target_field: string | null;
+  target_kind: string;
+  target_unit_id: Int8 | null;
+  target_user_id: Int8 | null;
+}
+
+export interface DistActionRules {
+  condition: Json;
+  created_at: Generated<Timestamp>;
+  created_by: Int8 | null;
+  desc_tpl: string | null;
+  due_days: Generated<number>;
+  id: Generated<Int8>;
+  name: string;
+  priority: Generated<ActPriority>;
+  status: Generated<string>;
+  survey_id: Int8;
+  tenant_id: Int8;
+  title_tpl: string;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface DistAutomationEvents {
+  attributes: Generated<Json>;
   category: string | null;
   created_at: Generated<Timestamp>;
   created_by: Int8 | null;
@@ -214,6 +289,18 @@ export interface DistChannelAccounts {
    * Meta webhook doğrulama kodu; sistem üretir, Meta paneline girilir (058)
    */
   webhook_verify_token: string | null;
+}
+
+export interface DistEventFields {
+  choices: Generated<Json>;
+  code: string;
+  created_at: Generated<Timestamp>;
+  created_by: Int8 | null;
+  id: Generated<Int8>;
+  kind: string;
+  label: string;
+  name_key: string;
+  tenant_id: Int8;
 }
 
 export interface DistEventTypes {
@@ -1104,6 +1191,20 @@ export interface SurveyVersions {
   updated_at: Generated<Timestamp>;
 }
 
+export interface SysApiKeys {
+  created_at: Generated<Timestamp>;
+  created_by: Int8;
+  expires_at: Timestamp | null;
+  id: Generated<Int8>;
+  key_hash: string;
+  last_used_at: Timestamp | null;
+  name: string;
+  prefix: string;
+  revoked_at: Timestamp | null;
+  scopes: string[];
+  tenant_id: Int8;
+}
+
 export interface SysFeatures {
   enabled: Generated<boolean>;
   key: string;
@@ -1170,12 +1271,18 @@ export interface SysTenants {
 export interface DB {
   "act.actions": ActActions;
   "act.followers": ActFollowers;
+  "act.portal_connections": ActPortalConnections;
+  "act.portal_tickets": ActPortalTickets;
+  "act.trigger_retries": ActTriggerRetries;
   "act.updates": ActUpdates;
   "audit.log": AuditLog;
+  "dist.action_routes": DistActionRoutes;
+  "dist.action_rules": DistActionRules;
   "dist.automation_events": DistAutomationEvents;
   "dist.automation_rules": DistAutomationRules;
   "dist.automation_runs": DistAutomationRuns;
   "dist.channel_accounts": DistChannelAccounts;
+  "dist.event_fields": DistEventFields;
   "dist.event_types": DistEventTypes;
   "dist.fill_sessions": DistFillSessions;
   "dist.follow_ups": DistFollowUps;
@@ -1234,6 +1341,7 @@ export interface DB {
   "survey.templates": SurveyTemplates;
   "survey.themes": SurveyThemes;
   "survey.versions": SurveyVersions;
+  "sys.api_keys": SysApiKeys;
   "sys.features": SysFeatures;
   "sys.files": SysFiles;
   "sys.idempotency_keys": SysIdempotencyKeys;

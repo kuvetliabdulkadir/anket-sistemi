@@ -3,10 +3,10 @@
 NestJS modüler monolit + PostgreSQL. Mimari özeti: `../docs/Teslim Belgesi/02-Mimari-ve-Klasor-Yapisi.md`.
 Uçların sözleşmesi frontend tarafında durur: `../frontend/packages/api/src/`.
 
-## Gerçek uçlar (Faz 1–6 + WhatsApp webhook)
+## Gerçek uçlar (Faz 1–6 + WhatsApp webhook + otomatik aksiyon)
 
-Tüm ana modüller gerçek PostgreSQL veritabanı üzerinde çalışır (`src/modules/` altında 24 klasör,
-`src/db/sql/` altında 58 göç dosyası `001` → `058`):
+Tüm ana modüller gerçek PostgreSQL veritabanı üzerinde çalışır (`src/modules/` altında 26 klasör,
+`src/db/sql/` altında 72 göç dosyası `001` → `072`):
 
 | Alan | Ne var |
 | --- | --- |
@@ -17,6 +17,7 @@ Tüm ana modüller gerçek PostgreSQL veritabanı üzerinde çalışır (`src/mo
 | Gönderim ve doldurma | Çok kanallı gönderim sihirbazı (SMS/WhatsApp/E-posta), tekrarlayan dönemler, otomatik gönderim kuralları, girişsiz doldurma (`/api/f/*`, cihaz kilidi, SMS koduyla devralma) |
 | Mesajlaşma ve webhook | İleti Merkezi SMS, Meta WhatsApp Cloud API, SMTP e-posta + abonelikten çık (`/api/abonelik/*`), Meta WhatsApp webhook'u (`/api/webhook/whatsapp`) |
 | Raporlar, pano, aksiyonlar | Raporlar (anonim eşik, adımlı görünürlük, maskeli/ham yorumlar, dışa aktarma, takip listesi), Genel Bakış panosu, aksiyon takibi, bildirimler, değiştirilemez denetim kaydı |
+| Otomatik aksiyon ve dış sistemler | Düşük cevapta kendiliğinden aksiyon (kural + yönlendirme ya da kuralsız otomatik mod, tek cevap ve toplu rapor tetikleyicisi), kurum portalında talep açma (`/api/webhook/portal/:id`, yoklama), dış sistem API'si (`/api/external/events`, `/api/external/actions`, kuruma özel anahtar) |
 
 Ayrıntılı dosya dosya rehber: `../docs/Teslim Belgesi/09-Backend-Kod-Rehberi.md`.
 

@@ -18,6 +18,7 @@ export interface PortalBaglanti {
   authKind: 'none' | 'bearer' | 'header';
   authHeader: string | null;
   secret: string | null; // açık değer (yalnız sürücü kurulurken)
+  closedStatuses: string[]; // portalın "kapandı" saydığı durum adları (küçük harf)
 }
 export class PortalHata extends Error {
   constructor(message: string, readonly kalici: boolean) {
@@ -30,5 +31,9 @@ export interface PortalDriver {
   /** Talep kapandı mı (portalda kapalı/çözüldü sayılan durum) */
   kapandiMi(externalId: string): Promise<boolean>;
 }
-/** Portalın "kapalı" saydığı durum adları (küçük harf) */
+/** Varsayılan kapalı durumlar (göç 072'deki varsayılanla aynı); kurum kendi listesini ayarlayabilir */
 export const KAPALI_DURUMLAR = ['closed', 'done', 'resolved', 'kapandi', 'kapali', 'cozuldu'];
+/** Portalın döndürdüğü durum (metin ya da sayı) kurumun kapalı listesinde mi */
+export function durumKapali(liste: string[], durum: unknown): boolean {
+  return liste.includes(String(durum ?? '').trim().toLowerCase());
+}

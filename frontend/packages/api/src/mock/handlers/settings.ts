@@ -274,7 +274,8 @@ export const eventTypeHandlers = [
 
 /** Portal bağlantısı (sahte): gizli değerler yalnız son 4 hane görünür */
 let PORTAL: PortalSettings = { configured: false, driver: 'sandbox', baseUrl: null, createPath: '/tickets', statusPath: '/tickets/{id}', authKind: 'none',
-  authHeader: null, secretSet: false, secretLast4: null, webhookSecretSet: false, webhookLast4: null, webhookUrl: null, enabled: false, pollEnabled: true };
+  authHeader: null, secretSet: false, secretLast4: null, webhookSecretSet: false, webhookLast4: null, webhookUrl: null, enabled: false, pollEnabled: true,
+  closedStatuses: ['closed', 'done', 'resolved', 'kapandi', 'kapali', 'cozuldu'] };
 export const portalHandlers = [
   http.get('/api/settings/portal', async () => {
     await delay(200);
@@ -287,9 +288,10 @@ export const portalHandlers = [
     if (b.driver === 'http' && !/^https?:\/\//i.test(b.baseUrl ?? '')) return invalid({ baseUrl: 'invalid' });
     if (b.driver === 'http' && !b.statusPath.includes('{id}')) return invalid({ statusPath: 'invalid' });
     if (b.driver === 'http' && b.authKind !== 'none' && !b.secret && !PORTAL.secretSet) return invalid({ secret: 'required' });
+    if (b.closedStatuses && (b.closedStatuses.length < 1 || b.closedStatuses.length > 20)) return invalid({ closedStatuses: 'invalid' });
     const yeniAnahtar = b.rotateWebhookSecret || !PORTAL.webhookSecretSet ? `mock${Date.now().toString(36)}` : null;
     PORTAL = { ...PORTAL, configured: true, driver: b.driver, baseUrl: b.baseUrl, createPath: b.createPath, statusPath: b.statusPath, authKind: b.authKind,
-      authHeader: b.authHeader, enabled: b.enabled, pollEnabled: b.pollEnabled, webhookUrl: 'https://anket.example/api/webhook/portal/1',
+      authHeader: b.authHeader, enabled: b.enabled, pollEnabled: b.pollEnabled, closedStatuses: b.closedStatuses ?? PORTAL.closedStatuses, webhookUrl: 'https://anket.example/api/webhook/portal/1',
       ...(b.secret ? { secretSet: true, secretLast4: b.secret.length >= 8 ? b.secret.slice(-4) : null } : {}),
       ...(yeniAnahtar ? { webhookSecretSet: true, webhookLast4: yeniAnahtar.slice(-4) } : {}) };
     return HttpResponse.json({ ...PORTAL, webhookSecret: yeniAnahtar });
