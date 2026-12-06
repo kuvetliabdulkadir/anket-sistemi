@@ -1,7 +1,8 @@
 // Tetikleyici 1: bir cevap gelince, ankete bağlı aktif aksiyon kurallarını değerlendirir ve uyanlar için aksiyon açar.
 // Yalnız İSİMLİ gönderimlerde çalışır (anonim cevap tek başına aksiyona bağlanmaz; toplu tetikleyici sonraki adım).
 // Hata cevabı bozmaz: kural bazında yutulur ve loglanır. Kalıcı yeniden deneme (göç 071): cevapla aynı işlemde
-// act.trigger_retries satırı yazılır; başarıda silinir, hatada zamanlayıcı katlanan aralıkla 8 kez dener.
+// act.trigger_retries satırı yazılır; başarıda silinir, hatada zamanlayıcı katlanan aralıkla dener.
+// Toplam 8 deneme = 1 anlık (hemenDene) + 7 zamanlayıcı; sonra satır kalır, Sistem kartında sayılır (TEKRAR_SINIRI).
 // Yönlendirme: sıralı satırlar, ilk uyan; hedef bulunamazsa (yönetici yok vb.) sonraki satıra geçilir.
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { PortalService } from '../../portal/portal.service.js';

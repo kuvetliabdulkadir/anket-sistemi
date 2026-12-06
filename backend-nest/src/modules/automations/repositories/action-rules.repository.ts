@@ -384,5 +384,9 @@ export class ActionRulesRepository {
   }
 }
 
-/** Bu kadar başarısız denemeden sonra satır bırakılır (last_error ile kalır, elle bakılabilir) */
+/**
+ * Bu kadar başarısız denemeden sonra satır bırakılır (last_error ile kalır, elle bakılabilir).
+ * Sayaca İLK deneme de girer (cevaptan hemen sonraki anlık deneme): 8 deneme = 1 anlık + 7 zamanlayıcı.
+ * Biten satırlar Pano > Sistem kartında sayılır; "Yeniden dene" sayacı sıfırlar.
+ */
 export const TEKRAR_SINIRI = 8;

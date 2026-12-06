@@ -1,11 +1,12 @@
 // Genel Bakış'ın küçük kartları: Yaklaşan, Otomatik gönderimler, Sistem (yalnız admin).
 import { Link } from 'react-router';
 import { CalendarClock, ChevronRight, CircleAlert, Hourglass, TriangleAlert } from 'lucide-react';
-import type { ChannelHealth, SchedulerHealth } from '@anket/api';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { dashboardApi, type ChannelHealth, type SchedulerHealth } from '@anket/api';
 import { formatDateTime, formatRelative, useTranslation } from '@anket/i18n';
-import { Badge } from '@anket/ui';
+import { Badge, Button } from '@anket/ui';
 import { DashCard } from './DashCard';
-import { useAutomations, useSystem, useUpcoming } from './queries';
+import { dk, useAutomations, useSystem, useUpcoming } from './queries';
 
 const nf = new Intl.NumberFormat('tr-TR');
 
@@ -80,6 +81,13 @@ function Etiket({ to, children }: { to?: string; children: string }) {
 export function SystemCard() {
   const { t } = useTranslation('panel');
   const { data, isLoading, isError, refetch } = useSystem(true);
+  const qc = useQueryClient();
+  // Başarısız işleri yeniden kuyruğa al; sayaç sıfırlanınca satır kendiliğinden kaybolur
+  const retry = useMutation({
+    mutationFn: dashboardApi.retryFailed,
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...dk, 'system'] }),
+  });
+  const failedTotal = data ? data.failedJobs.triggers + data.failedJobs.portal : 0;
   return (
     <DashCard
       title={t('dash.system.title')}
@@ -127,6 +135,15 @@ export function SystemCard() {
             <dd>{nf.format(data.no2fa)}{data.no2fa > 0 && <TriangleAlert size={14} aria-hidden="true" className="dstats__warn" />}</dd>
           </div>
           <div><Etiket to="/yoneticiler/bekleyen">{t('dash.system.pending')}</Etiket><dd>{nf.format(data.pendingUsers)}</dd></div>
+          {failedTotal > 0 && (
+            <div>
+              <Etiket>{t('dash.system.failedJobs')}</Etiket>
+              <dd>
+                {nf.format(failedTotal)}<TriangleAlert size={14} aria-hidden="true" className="dstats__warn" />
+                <Button size="sm" variant="secondary" loading={retry.isPending} onClick={() => retry.mutate()}>{t('dash.system.retryFailed')}</Button>
+              </dd>
+            </div>
+          )}
         </dl>
       )}
     </DashCard>

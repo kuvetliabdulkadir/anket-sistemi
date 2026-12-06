@@ -1,7 +1,9 @@
 // Genel Bakış uçları (Faz 4 / 4.10). Oturum yeter: içerik kişinin kendi anketleri ya da (rapor görme
 // izniyle) kapsamındaki anketler; izin denetimi serviste kümeyle yapılır. system yalnız süper yönetici.
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import type { Request } from 'express';
+import { istekIp } from '../../../common/http/request-ip.js';
 import { CurrentUser } from '../../auth/guards/current-user.decorator.js';
 import { SessionGuard } from '../../auth/guards/session.guard.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
@@ -62,5 +64,11 @@ export class DashboardController {
   @Get('system')
   system(@CurrentUser() user: SessionUser) {
     return this.service.system(user);
+  }
+
+  /** Deneme hakkı biten otomatik işleri yeniden kuyruğa alır (yalnız süper yönetici). */
+  @Post('system/retry-failed')
+  retryFailed(@CurrentUser() user: SessionUser, @Req() req: Request) {
+    return this.service.retryFailed(user, istekIp(req));
   }
 }

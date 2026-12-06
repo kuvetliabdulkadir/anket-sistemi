@@ -165,6 +165,8 @@ export const AUDIT_ACTIONS = [
   'fill.takeoverDone',
   'fill.takeoverFailed',
   'fill.takeoverRequested',
+  // --- sistem (Pano > Sistem kartı)
+  'system.retry_failed',
   // --- gönderim (Faz 3)
   'wave.cancel',
   'wave.delete',

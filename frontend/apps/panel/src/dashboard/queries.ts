@@ -31,7 +31,7 @@ export function usePeriod(): [DashPeriod, (p: DashPeriod) => void] {
   return [period, set];
 }
 
-const dk = ['dashboard'] as const;
+export const dk = ['dashboard'] as const;
 export const useDashSummary = (p: DashPeriod) => useQuery({ queryKey: [...dk, 'summary', p], queryFn: () => dashboardApi.summary(p) });
 export const useTrend = (p: DashPeriod, scope: TrendScope, unit: TrendUnit) =>
   useQuery({ queryKey: [...dk, 'trend', p, scope, unit], queryFn: () => dashboardApi.trend(p, scope, unit), placeholderData: (prev) => prev });

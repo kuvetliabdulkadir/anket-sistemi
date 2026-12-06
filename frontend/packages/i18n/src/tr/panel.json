@@ -916,6 +916,8 @@
       "smsLow": "Azaldı",
       "pending": "Yetki bekleyen kullanıcı",
       "no2fa": "2FA kurmamış yönetici",
+      "failedJobs": "Başarısız otomatik işlem",
+      "retryFailed": "Yeniden dene",
       "channel": {
         "sms": "SMS",
         "whatsapp": "WhatsApp",

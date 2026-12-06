@@ -208,6 +208,9 @@
         "end": "Tekrarlayan gönderim bitirildi",
         "update": "Tekrarlayan gönderimin bitiş koşulu değişti"
       },
+      "system": {
+        "retry_failed": "Başarısız otomatik işler yeniden kuyruğa alındı"
+      },
       "action": {
         "create": "Aksiyon açıldı",
         "update": "Aksiyon düzenlendi",

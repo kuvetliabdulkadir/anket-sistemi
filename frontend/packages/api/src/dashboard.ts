@@ -94,6 +94,13 @@ export interface SystemStatus {
   /** SMS / WhatsApp / E-posta sırasıyla */
   channels: ChannelHealth[];
   scheduler: SchedulerHealth;
+  /** Deneme hakkı biten otomatik işler: aksiyon tetikleyicisi + portal talebi (kapanmış aksiyonun talebi sayılmaz) */
+  failedJobs: FailedJobs;
+}
+
+export interface FailedJobs {
+  triggers: number;
+  portal: number;
 }
 
 /** connected: gerçek sağlayıcı · test: deneme sürücüsü · env: e-posta .env yedeği · off: WhatsApp kapalı · none: hesap yok */
@@ -135,4 +142,6 @@ export const dashboardApi = {
   automations: () => apiFetch<AutomationStats | null>('/dashboard/automations'),
   /** Yalnız admin */
   system: () => apiFetch<SystemStatus>('/dashboard/system'),
+  /** Yalnız admin: başarısız işleri yeniden kuyruğa alır, alınan sayıları döner */
+  retryFailed: () => apiFetch<FailedJobs>('/dashboard/system/retry-failed', { method: 'POST' }),
 };

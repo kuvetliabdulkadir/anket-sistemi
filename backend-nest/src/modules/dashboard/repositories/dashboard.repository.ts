@@ -2,11 +2,13 @@
 // (rapor görme izniyle) kapsamında daveti bulunan anketler. İzin yoksa servis boş kapsam verir →
 // yalnız kendi anketleri. Sayılar kapsamla daraltılmış davetlerden; test gönderimi sayılmaz.
 import { Inject, Injectable } from '@nestjs/common';
-import { sql, type RawBuilder } from 'kysely';
+import { sql, type Kysely, type RawBuilder } from 'kysely';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
+import type { DB } from '../../../db/types.generated.js';
 import type { Scope } from '../../auth/lib/scope.js';
 import { kapsamSql } from '../../auth/lib/scope-sql.js';
+import { TEKRAR_SINIRI } from '../../automations/repositories/action-rules.repository.js';
 
 export interface Bakan {
   tenantId: string;
@@ -244,5 +246,40 @@ export class DashboardRepository {
        WHERE tenant_id = ${tenantId}::bigint AND password IS NULL AND status = 'active'
     `.execute(this.db);
     return rows[0]?.n ?? 0;
+  }
+
+  // --- Başarısız otomatik işler (Sistem kartı). Tetikleyici: deneme hakkı bitmiş satırlar.
+  // Portal: failed talepler; ACTION_CLOSED hata değildir (aksiyon portala gitmeden kapandı), kapanmış/iptal
+  // aksiyonun talebi de yeniden denenmez. Sayım ve yeniden kuyruğa alma aynı koşulu kullanır.
+
+  async basarisizIsler(tenantId: string): Promise<{ triggers: number; portal: number }> {
+    const { rows } = await sql<{ triggers: number; portal: number }>`
+      SELECT (SELECT count(*)::int FROM act.trigger_retries
+               WHERE tenant_id = ${tenantId}::bigint AND attempts >= ${TEKRAR_SINIRI}) AS triggers,
+             (SELECT count(*)::int FROM act.portal_tickets t
+               WHERE t.tenant_id = ${tenantId}::bigint AND t.state = 'failed'
+                 AND t.last_error IS DISTINCT FROM 'ACTION_CLOSED'
+                 AND EXISTS (SELECT 1 FROM act.actions a WHERE a.id = t.action_id AND a.state NOT IN ('done', 'cancelled'))) AS portal
+    `.execute(this.db);
+    return rows[0] ?? { triggers: 0, portal: 0 };
+  }
+
+  /** Başarısız işleri sıfırlanmış sayaçla kuyruğa geri alır; kaç satır alındığını döner. */
+  async basarisizlariKuyrugaAl(trx: Kysely<DB>, tenantId: string): Promise<{ triggers: number; portal: number }> {
+    const t = await sql`
+      UPDATE act.trigger_retries SET attempts = 0, next_try_at = now()
+       WHERE tenant_id = ${tenantId}::bigint AND attempts >= ${TEKRAR_SINIRI}
+    `.execute(trx);
+    const p = await sql`
+      UPDATE act.portal_tickets t SET state = 'pending', attempts = 0, next_try_at = now()
+       WHERE t.tenant_id = ${tenantId}::bigint AND t.state = 'failed'
+         AND t.last_error IS DISTINCT FROM 'ACTION_CLOSED'
+         AND EXISTS (SELECT 1 FROM act.actions a WHERE a.id = t.action_id AND a.state NOT IN ('done', 'cancelled'))
+    `.execute(trx);
+    return { triggers: Number(t.numAffectedRows ?? 0), portal: Number(p.numAffectedRows ?? 0) };
+  }
+
+  transaction<T>(is: (trx: Kysely<DB>) => Promise<T>): Promise<T> {
+    return this.db.transaction().execute((trx) => is(trx));
   }
 }

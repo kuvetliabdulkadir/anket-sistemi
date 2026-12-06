@@ -17,6 +17,9 @@ const activeRules = () => rules.filter((r) => r.ownerId === currentUser().id && 
 const hasAutomations = () => activeRules() > 0;
 const params = (url: string) => new URL(url).searchParams;
 
+/** Sahte başarısız iş sayıları (Sistem kartı); "Yeniden dene" sıfırlar */
+const failedJobs = { triggers: 1, portal: 1 };
+
 export const dashboardHandlers = [
   http.get('/api/dashboard/summary', async ({ request }) => {
     await delay(350);
@@ -129,6 +132,16 @@ export const dashboardHandlers = [
         { channel: 'email', state: 'env', lastSuccessAt: null, lastErrorCode: null },
       ],
       scheduler: { state: 'ok', lastRunAt: new Date(Date.now() - 40_000).toISOString(), lastError: null },
+      failedJobs,
     });
+  }),
+
+  http.post('/api/dashboard/system/retry-failed', async () => {
+    if (!currentUser().isAdmin) return forbidden();
+    await delay(250);
+    const alinan = { ...failedJobs };
+    failedJobs.triggers = 0;
+    failedJobs.portal = 0;
+    return HttpResponse.json(alinan);
   }),
 ];

@@ -11,6 +11,7 @@ import { ChannelAccountService } from '../../messaging/services/channel-account.
 import { SmsDriverBuilder } from '../../messaging/services/sms-driver.builder.js';
 import { WhatsappSwitchService } from '../../messaging/services/whatsapp-switch.service.js';
 import { SchedulerService } from '../../scheduler/services/scheduler.service.js';
+import { AuditService } from '../../../audit/audit.service.js';
 import { ApiError } from '../../../common/http/api-error.js';
 import type { Scope } from '../../auth/lib/scope.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
@@ -63,6 +64,7 @@ export class DashboardService {
     private readonly cfg: ConfigService,
     private readonly smsKurucu: SmsDriverBuilder,
     private readonly rapor: ReportContextService,
+    private readonly audit: AuditService,
   ) {}
 
   /**
@@ -277,11 +279,12 @@ export class DashboardService {
   async system(user: SessionUser) {
     if (!user.isSuperAdmin)
       throw new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN');
-    const [b, pendingUsers, no2fa, channels] = await Promise.all([
+    const [b, pendingUsers, no2fa, channels, failedJobs] = await Promise.all([
       this.bakiye.oku(user.tenantId),
       this.repo.bekleyenKullanici(user.tenantId),
       this.repo.ikiAsamasiz(user.tenantId),
       this.kanallar(user.tenantId),
+      this.repo.basarisizIsler(user.tenantId),
     ]);
     return {
       smsBalance: b.balance,
@@ -290,7 +293,28 @@ export class DashboardService {
       no2fa,
       channels,
       scheduler: this.zamanlayici.durum(),
+      failedJobs,
     };
+  }
+
+  /**
+   * Deneme hakkı biten otomatik işleri (aksiyon tetikleyicisi, portal talebi) sayaçları sıfırlayıp kuyruğa geri alır.
+   * Yalnız süper yönetici; kayda yalnız kaç iş alındığı yazılır.
+   */
+  async retryFailed(user: SessionUser, ip: string | null) {
+    if (!user.isSuperAdmin)
+      throw new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN');
+    return this.repo.transaction(async (trx) => {
+      const alinan = await this.repo.basarisizlariKuyrugaAl(trx, user.tenantId);
+      await this.audit.append(trx, {
+        tenantId: user.tenantId,
+        actorId: user.userId,
+        action: 'system.retry_failed',
+        meta: alinan,
+        ip,
+      });
+      return alinan;
+    });
   }
 
   /**
