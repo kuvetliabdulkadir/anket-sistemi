@@ -477,10 +477,11 @@
       "ok": "Bölümü sil"
     },
     "conflict": {
-      "title": "Anket başka bir pencerede değiştirildi",
-      "text": "Bu anket başka bir pencerede değiştirildi. Son hali yüklenirse buradaki kaydedilmemiş değişiklikler kaybolur. Pencereyi kapatırsan buradaki hal ekranda kalır ama artık kaydedilmez; metni kopyalayıp yeni bir ankette kullanabilirsin.",
+      "title": "Anket başka yerde değiştirildi",
+      "text": "Bu anketi siz düzenlerken başka biri (ya da başka bir pencere) kaydetti. Otomatik kayıt durduruldu, hiçbir değişiklik silinmedi. Son hali yüklerseniz buradaki kaydedilmemiş değişiklikler gider. Benimkini kaydet derseniz öbür taraftaki değişiklikler gider.",
       "load": "Son hali yükle",
-      "banner": "Anket başka bir pencerede değiştirildi. Buradaki değişiklikler kaydedilmiyor."
+      "overwrite": "Benimkini yine de kaydet",
+      "banner": "Anket başka yerde değiştirildi. Buradaki değişiklikler kaydedilmiyor."
     },
     "templatesTitle": "Şablondan soru ekle",
     "templatesNote": "Seçtiğiniz şablonun bölümleri anketin sonuna eklenir.",

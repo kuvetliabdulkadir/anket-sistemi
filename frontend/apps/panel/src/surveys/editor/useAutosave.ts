@@ -1,6 +1,7 @@
 // Otomatik kayıt (tasarım 5.1 Durumlar): değişiklikten ~0,8 sn sonra taslağın tamamı kaydedilir.
 // Kaydedilemezse değişiklik bellekte kalır ve 5 sn'de bir yeniden denenir.
-// Sunucu 409 (başka pencerede değişti) derse kayıt durur, ekran "son hali yüklensin mi" sorar.
+// Sunucu 409 (başkası kaydetti) derse kayıt durur; ekran "son hali yükle / benimkini yine de kaydet" diye sorar.
+// Kimsenin değişikliği habersiz silinmez.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, surveysApi, type DraftContent } from '@anket/api';
 
@@ -39,14 +40,9 @@ export function useAutosave(id: string, content: DraftContent | null, initialEta
       ok = true;
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
-        // Başka pencerede değişmiş: uyarı yok, son sürümün etag'i alınır ve buradaki hal yeniden kaydedilir
-        try {
-          etag.current = (await surveysApi.get(id)).etag;
-        } catch {
-          /* alınamazsa aşağıdaki yeniden deneme yine dener */
-        }
-        setStatus('error');
-        timer.current = setTimeout(save, 300);
+        // Başkası kaydetmiş: kayıt durur, buradaki hal bellekte kalır; kullanıcı ya son hali yükler ya da üzerine yazar
+        stopped.current = true;
+        setStatus('conflict');
       } else {
         setStatus('error');
         timer.current = setTimeout(save, RETRY_MS);
@@ -93,6 +89,18 @@ export function useAutosave(id: string, content: DraftContent | null, initialEta
     setStatus('idle');
   }, []);
 
+  /** Çakışmada "benimkini yine de kaydet": sunucudaki son sürümün etag'i alınır, buradaki hal onun üzerine yazılır */
+  const overwrite = useCallback(async (): Promise<boolean> => {
+    try {
+      etag.current = (await surveysApi.get(id)).etag;
+    } catch {
+      setStatus('conflict');
+      return false;
+    }
+    stopped.current = false;
+    return save();
+  }, [id, save]);
+
   const hasUnsaved = () => version.current !== savedVersion.current;
 
   /**
@@ -111,5 +119,5 @@ export function useAutosave(id: string, content: DraftContent | null, initialEta
     return !hasUnsaved();
   }, [save]);
 
-  return { status, savedAt, flush, reset, hasUnsaved, ensureSaved };
+  return { status, savedAt, flush, reset, overwrite, hasUnsaved, ensureSaved };
 }

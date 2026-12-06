@@ -36,7 +36,7 @@ import { useShortcuts } from './useShortcuts';
 import type { Issue } from './validate';
 import './editor.css';
 
-export function Editor({ initial }: { initial: SurveyDraft; onReload?: () => void }) {
+export function Editor({ initial, onReload }: { initial: SurveyDraft; onReload: () => void }) {
   const { t } = useTranslation('panel');
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -55,6 +55,14 @@ export function Editor({ initial }: { initial: SurveyDraft; onReload?: () => voi
   const [templateOpen, setTemplateOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   // Çakışma penceresi kapatıldı mı (X/Esc): kapalıyken uyarı şeritte durur
+  const [conflictKapandi, setConflictKapandi] = useState(false);
+  const [uzerineYaziyor, setUzerineYaziyor] = useState(false);
+  const uzerineYaz = async () => {
+    setUzerineYaziyor(true);
+    await save.overwrite();
+    setUzerineYaziyor(false);
+    setConflictKapandi(false);
+  };
 
   useShortcuts(s.selectedId, !readOnly && tab === 'edit', {
     save: save.flush,
@@ -148,6 +156,33 @@ export function Editor({ initial }: { initial: SurveyDraft; onReload?: () => voi
           </>
         }
       />
+
+      {/* Pencere kapatıldıysa uyarı şeritte durur: kayıt kapalı, karar sonraya bırakıldı */}
+      {save.status === 'conflict' && conflictKapandi && (
+        <div className="ed-banner is-warn" role="alert">
+          <AlertTriangle size={16} aria-hidden="true" />
+          <span>{t('editor.conflict.banner')}</span>
+          <Button size="sm" variant="secondary" loading={uzerineYaziyor} onClick={uzerineYaz}>{t('editor.conflict.overwrite')}</Button>
+          <Button size="sm" onClick={onReload}>{t('editor.conflict.load')}</Button>
+        </div>
+      )}
+
+      {/* Başkası kaydettiyse otomatik kayıt durur; kimsenin değişikliği habersiz silinmez */}
+      <Modal
+        open={save.status === 'conflict' && !conflictKapandi}
+        title={t('editor.conflict.title')}
+        onClose={() => setConflictKapandi(true)}
+        closeLabel={t('common:actions.close')}
+        width={480}
+        footer={
+          <>
+            <Button variant="secondary" loading={uzerineYaziyor} onClick={uzerineYaz}>{t('editor.conflict.overwrite')}</Button>
+            <Button onClick={onReload}>{t('editor.conflict.load')}</Button>
+          </>
+        }
+      >
+        <p className="modal-text">{t('editor.conflict.text')}</p>
+      </Modal>
 
       {readOnly && (
         <div className="ed-banner" role="status">
