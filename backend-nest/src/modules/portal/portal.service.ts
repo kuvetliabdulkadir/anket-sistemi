@@ -145,6 +145,10 @@ export class PortalService implements OnModuleInit {
         if (t.state === 'pending') {
           const bilgi = await this.repo.aksiyonBilgisi(t.action_id);
           if (!bilgi) continue;
+          if (bilgi.state === 'done' || bilgi.state === 'cancelled') {
+            await this.repo.vazgec(t.id); // gönderim anında da bakılır: kuyrukta beklerken kapanmış olabilir
+            continue;
+          }
           try {
             const dis = await surucu.ac({
               reference: t.action_id, title: bilgi.title, description: bilgi.description, priority: bilgi.priority,

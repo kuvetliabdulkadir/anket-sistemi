@@ -59,10 +59,12 @@ export class PortalRepository {
     `.execute(this.db);
   }
 
-  /** Aksiyon için talep kuyruğa alınır (bir kez). */
+  /** Aksiyon için talep kuyruğa alınır (bir kez); kapanmış/iptal aksiyon kuyruğa girmez. */
   async kuyrugaAl(tenantId: string, actionId: string): Promise<void> {
     await sql`
-      INSERT INTO act.portal_tickets (tenant_id, action_id) VALUES (${tenantId}::bigint, ${actionId}::bigint)
+      INSERT INTO act.portal_tickets (tenant_id, action_id)
+      SELECT a.tenant_id, a.id FROM act.actions a
+       WHERE a.id = ${actionId}::bigint AND a.tenant_id = ${tenantId}::bigint AND a.state NOT IN ('done', 'cancelled')
       ON CONFLICT (action_id) DO NOTHING
     `.execute(this.db);
   }
@@ -77,11 +79,14 @@ export class PortalRepository {
     return rows;
   }
 
-  /** Kuraldan/otomatik açılmış ama kuyruğa düşmemiş (kuyruğa yazma hatası) son 7 günün aksiyonları */
+  /** Kuraldan/otomatik açılmış ama kuyruğa düşmemiş (kuyruğa yazma hatası) son 7 günün AÇIK aksiyonları.
+   *  Yalnız portal bağlantısı açık kurumlar: kapalı kurumun satırları ilk sıraları tutup diğerlerini tıkamasın. */
   async kuyruksuzAksiyonlar(tenantId: string | null, sinir = 100): Promise<{ tenant_id: string; id: string }[]> {
     const { rows } = await sql<{ tenant_id: string; id: string }>`
       SELECT a.tenant_id::text AS tenant_id, a.id::text AS id FROM act.actions a
        WHERE a.source IN ('rule', 'auto') AND a.created_at > now() - interval '7 days'
+         AND a.state NOT IN ('done', 'cancelled')
+         AND EXISTS (SELECT 1 FROM act.portal_connections c WHERE c.tenant_id = a.tenant_id AND c.enabled)
          AND (${tenantId}::bigint IS NULL OR a.tenant_id = ${tenantId}::bigint)
          AND NOT EXISTS (SELECT 1 FROM act.portal_tickets t WHERE t.action_id = a.id)
        ORDER BY a.id LIMIT ${sinir}
@@ -102,6 +107,10 @@ export class PortalRepository {
   async gonderildi(id: string, externalId: string): Promise<void> {
     await sql`UPDATE act.portal_tickets SET state = 'sent', external_id = ${externalId}, attempts = attempts + 1,
               last_error = NULL, next_try_at = now() + interval '5 minutes' WHERE id = ${id}::bigint`.execute(this.db);
+  }
+  /** Aksiyon portala gitmeden kapandı/iptal edildi: talep açılmaz, kuyruktan düşer */
+  async vazgec(id: string): Promise<void> {
+    await sql`UPDATE act.portal_tickets SET state = 'failed', last_error = 'ACTION_CLOSED' WHERE id = ${id}::bigint AND state = 'pending'`.execute(this.db);
   }
   async basarisiz(id: string, mesaj: string, kalici: boolean, deneme: number): Promise<void> {
     const bitti = kalici || deneme >= 8;
@@ -126,9 +135,9 @@ export class PortalRepository {
   async aksiyonBilgisi(actionId: string) {
     const { rows } = await sql<{
       title: string; description: string | null; priority: string; due_on: string | null;
-      unit_name: string | null; owner_name: string; owner_email: string | null;
+      unit_name: string | null; owner_name: string; owner_email: string | null; state: string;
     }>`
-      SELECT a.title, a.description, a.priority::text AS priority, to_char(a.due_on, 'YYYY-MM-DD') AS due_on,
+      SELECT a.state::text AS state, a.title, a.description, a.priority::text AS priority, to_char(a.due_on, 'YYYY-MM-DD') AS due_on,
              un.name AS unit_name, u.name AS owner_name, u.email AS owner_email
         FROM act.actions a JOIN iam.users u ON u.id = a.owner_id LEFT JOIN org.units un ON un.id = a.unit_id
        WHERE a.id = ${actionId}::bigint
