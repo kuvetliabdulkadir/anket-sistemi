@@ -354,4 +354,27 @@ describe('işlem günlüğü', () => {
 
     await sunucu.get('/api/audit?page=0').set('Cookie', oturum).expect(400);
   });
+
+  it('report.accessChanged yalnız Yetki, report.accessDenied yalnız Hassas süzgecinde çıkar', async () => {
+    const oturum = await giris(ADMIN);
+    const degisti = await kayit({ actorId: adminId, action: 'report.accessChanged', subjectType: 'survey', subjectId: '999' });
+    const red = await kayit({ actorId: adminId, action: 'report.accessDenied', subjectType: 'survey', subjectId: '999' });
+
+    const yetki = await sunucu.get('/api/audit?category=permission').set('Cookie', oturum).expect(200);
+    const yetkiIds = yetki.body.items.map((x: { id: string }) => x.id);
+    expect(yetkiIds).toContain(degisti);
+    expect(yetkiIds).not.toContain(red);
+
+    const hassas = await sunucu.get('/api/audit?category=sensitive').set('Cookie', oturum).expect(200);
+    const hassasIds = hassas.body.items.map((x: { id: string }) => x.id);
+    expect(hassasIds).toContain(red);
+    expect(hassasIds).not.toContain(degisti);
+  });
+
+  it('portal.update kaydı Ayarlar süzgecinde görünür', async () => {
+    const oturum = await giris(ADMIN);
+    const id = await kayit({ actorId: adminId, action: 'portal.update', subjectType: 'portal' });
+    const ayar = await sunucu.get('/api/audit?category=setting').set('Cookie', oturum).expect(200);
+    expect(ayar.body.items.map((x: { id: string }) => x.id)).toContain(id);
+  });
 });
