@@ -30,6 +30,14 @@ import {
   gecisHatasi,
   type AksiyonDurumu,
 } from '../lib/action-rules.js';
+import {
+  aksiyonRolu,
+  birimKapsamda,
+  durumDegistirebilir,
+  duzenleyebilir,
+  ekranYetkileri,
+  notYazabilir,
+} from '../lib/action-permissions.js';
 import { ActionNotifyService } from './action-notify.service.js';
 import {
   ActionsRepository,
@@ -72,11 +80,6 @@ export class ActionsService {
       manage: y.permissions.includes('action.manage'),
       rapor: y.permissions.includes('report.view'),
     };
-  }
-
-  /** Birim kapsamda mı (birimsiz = yalnız sınırsız kapsam). */
-  private kapsamda(scope: Scope, unitPath: string | null): boolean {
-    return unitPath ? scopeCovers(scope, unitPath) : scope.allUnits;
   }
 
   /** G3: sorumlu / takipçi olabilir mi. */
@@ -167,7 +170,7 @@ export class ActionsService {
     let path: string | null = null;
     if (unitId) {
       const u = await this.repo.unit(user.tenantId, unitId);
-      if (!u || !this.kapsamda(k.scope, u.path))
+      if (!u || !birimKapsamda(k.scope, u.path))
         throw hata.validation({ unitId: 'scope' });
       path = u.path;
     }
@@ -349,11 +352,14 @@ export class ActionsService {
     const k = await this.kim(user);
     const d = await this.repo.detail(user.tenantId, id, user.userId, k.scope);
     if (!d) throw hata.notFound();
-    const yonetici = k.manage && this.kapsamda(k.scope, d.unit_path);
-    const sorumlu = d.owner_id === user.userId;
-    if (!yonetici && !sorumlu) throw hata.forbidden();
+    const rol = aksiyonRolu(k, d);
+    if (!durumDegistirebilir(rol)) throw hata.forbidden();
     const not = b.note?.trim() || null;
-    const sorun = gecisHatasi(d.state, b.state, yonetici ? 'manager' : 'owner');
+    const sorun = gecisHatasi(
+      d.state,
+      b.state,
+      rol.yonetici ? 'manager' : 'owner',
+    );
     if (sorun === 'forbidden') throw hata.forbidden();
     if (sorun) throw hata.validation({ state: sorun });
     if (b.state === 'cancelled' && !not)
@@ -386,11 +392,14 @@ export class ActionsService {
     const k = await this.kim(user);
     const d = await this.repo.detail(user.tenantId, id, user.userId, k.scope);
     if (!d) throw hata.notFound();
-    const yonetici = k.manage && this.kapsamda(k.scope, d.unit_path);
+    // Takipçilik yalnız yönetici / sorumlu değilse sorulur (gereksiz sorgu yok)
+    const rol = aksiyonRolu(k, d);
     if (
-      !yonetici &&
-      d.owner_id !== user.userId &&
-      !(await this.repo.isFollower(id, user.userId))
+      !notYazabilir(rol) &&
+      !notYazabilir({
+        ...rol,
+        takipci: await this.repo.isFollower(id, user.userId),
+      })
     )
       throw hata.forbidden();
     const not = b.note.trim();
@@ -456,8 +465,7 @@ export class ActionsService {
       k.scope,
     );
     if (!d) throw hata.notFound();
-    if (!k.manage || !this.kapsamda(k.scope, d.unit_path))
-      throw hata.forbidden();
+    if (!duzenleyebilir(aksiyonRolu(k, d))) throw hata.forbidden();
     if (d.state === 'cancelled') throw hata.validation({ state: 'final' });
     return d;
   }
@@ -484,7 +492,7 @@ export class ActionsService {
     if (b.unitId) {
       const u = await this.repo.unit(k.user.tenantId, b.unitId);
       if (!u) f.unitId = 'notFound';
-      else if (!this.kapsamda(k.scope, u.path)) f.unitId = 'scope';
+      else if (!birimKapsamda(k.scope, u.path)) f.unitId = 'scope';
       else {
         unitId = u.id;
         unitPath = u.path;
@@ -568,7 +576,7 @@ export class ActionsService {
     );
     if (!puan) return { outcome: null, final: false };
     const outcome = { ...puan, at: new Date().toISOString() };
-    if (d.follow_up_done && this.kapsamda(k.scope, d.unit_path)) {
+    if (d.follow_up_done && birimKapsamda(k.scope, d.unit_path)) {
       await this.repo.setOutcome(d.id, outcome);
       return { outcome, final: true };
     }
@@ -582,8 +590,9 @@ export class ActionsService {
   private async puanGorur(k: Kim, d: AksiyonDetayi): Promise<boolean> {
     if (!k.rapor) return false;
     if (!d.survey_id) return true;
-    if (!(await this.repo.raporuGorur(d.survey_id, k.user.userId))) return false;
-    if (k.scope.unlimited || this.kapsamda(k.scope, d.unit_path)) return true;
+    if (!(await this.repo.raporuGorur(d.survey_id, k.user.userId)))
+      return false;
+    if (k.scope.unlimited || birimKapsamda(k.scope, d.unit_path)) return true;
     return this.repo.anketSahibi(d.survey_id, k.user.userId);
   }
 
@@ -594,9 +603,11 @@ export class ActionsService {
       this.repo.updates(d.id),
       puanGorur ? this.sonuc(k, d) : { outcome: null, final: false },
     ]);
-    const yonetici = k.manage && this.kapsamda(k.scope, d.unit_path);
-    const sorumlu = d.owner_id === k.user.userId;
-    const acik = d.state !== 'cancelled';
+    const rol = aksiyonRolu(
+      k,
+      d,
+      takipci.some((t) => t.id === k.user.userId),
+    );
     return {
       ...this.satir(d),
       description: d.description,
@@ -621,13 +632,7 @@ export class ActionsService {
         changes: n.changes,
         at: n.created_at.toISOString(),
       })),
-      can: {
-        edit: yonetici && acik,
-        changeState: (yonetici || sorumlu) && acik,
-        cancel: yonetici && acik,
-        comment:
-          yonetici || sorumlu || takipci.some((t) => t.id === k.user.userId),
-      },
+      can: ekranYetkileri(rol, d.state),
     };
   }
 }
