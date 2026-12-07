@@ -12,10 +12,10 @@
 // Önizleme onaylanmazsa parti 'ready' durumunda kalır. Ham satırlar otomatik
 // silinmez; yalnız kişi kalıcı silinince (purge_person) o kişinin satırı boşaltılır.
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { createHash } from 'node:crypto';
 import { AuditService } from '../../../audit/audit.service.js';
 import { ApiError } from '../../../common/http/api-error.js';
 import { IdempotencyService, requestHash } from '../../../common/http/idempotency.js';
+import { sha256 } from '../../../common/security/crypto.js';
 import { normPhone } from '../../../common/text/phone.js';
 import { fold, normRef } from '../../../common/text/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
@@ -96,7 +96,8 @@ export class ImportsService {
     const satirlar: SourceRow[] = dto.rows;
     const { plan } = await this.planla(user, yetki.scope, satirlar);
 
-    const ozet = this.hashOf(dto.hash);
+    // Dosya parmak izi: istemci hangi biçimde (hex, base64) gönderirse göndersin değerin kendisi özetlenir
+    const ozet = sha256(dto.hash);
     // Kendisini bulmasın diye parti YAZILMADAN önce sorulur.
     const oncesi = await this.repo.previousUpload(user.tenantId, ozet);
 
@@ -546,13 +547,5 @@ export class ImportsService {
         // Parti uygulanmadıysa satırın sonucu henüz yok.
         return 'Bekliyor';
     }
-  }
-
-  /**
-   * Dosya parmak izi. İstemci hangi biçimde gönderirse göndersin (hex, base64) aynı
-   * içerik aynı özeti versin diye gelen değerin kendisi sha256'lanır.
-   */
-  private hashOf(deger: string): Buffer {
-    return createHash('sha256').update(deger).digest();
   }
 }

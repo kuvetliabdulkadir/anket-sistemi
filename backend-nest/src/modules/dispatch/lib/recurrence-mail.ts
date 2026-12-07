@@ -1,14 +1,5 @@
 // Tekrarlayan gönderim bildirim metinleri (zil + e-posta). Saf, testli. Değerler HTML'de kaçırılır.
-import type { PostaMetni } from '../../mail/lib/mail-text.js';
-
-const kacir = (s: string) =>
-  s.replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
-        c
-      ]!,
-  );
+import { kacir, type PostaMetni } from '../../mail/lib/mail-text.js';
 
 /** Atlama / duraklatma sebebi → Türkçe cümle parçası (panel rec.skip metinleriyle uyumlu). */
 export function sebepMetni(kod: string): string {

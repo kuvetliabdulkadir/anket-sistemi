@@ -10,9 +10,9 @@
 // gövdesinde gelir. Adaylar uygulamadan ÖNCE hesaplanır; sonra hesaplansa dosyadan
 // yeni eklenen birimler de "dosyada yok" sayılırdı.
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { createHash } from 'node:crypto';
 import { ApiError } from '../../../common/http/api-error.js';
 import { IdempotencyService, requestHash } from '../../../common/http/idempotency.js';
+import { sha256 } from '../../../common/security/crypto.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
 import type { Scope } from '../../auth/lib/scope.js';
@@ -47,7 +47,8 @@ export class UnitImportsService {
     const satirlar: SourceUnitRow[] = dto.rows;
     const plan = await this.planla(user, yetki.scope, satirlar);
 
-    const ozet = this.hashOf(dto.hash);
+    // Dosya parmak izi: istemci hangi biçimde (hex, base64) gönderirse göndersin değerin kendisi özetlenir
+    const ozet = sha256(dto.hash);
     // Kendisini bulmasın diye parti YAZILMADAN önce sorulur.
     const oncesi = await this.repo.previousUpload(user.tenantId, ozet);
 
@@ -238,13 +239,5 @@ export class UnitImportsService {
         // Parti uygulanmadıysa satırın sonucu henüz yok.
         return 'Bekliyor';
     }
-  }
-
-  /**
-   * Dosya parmak izi. İstemci hangi biçimde gönderirse göndersin (hex, base64) aynı
-   * içerik aynı özeti versin diye gelen değerin kendisi sha256'lanır.
-   */
-  private hashOf(deger: string): Buffer {
-    return createHash('sha256').update(deger).digest();
   }
 }

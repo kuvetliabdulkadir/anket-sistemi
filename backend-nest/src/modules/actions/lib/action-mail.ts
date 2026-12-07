@@ -1,16 +1,7 @@
 // Aksiyon e-postaları (Faz 6 / 6.4, plan K9). Saf, testli. Düz metin + basit HTML; değerler kaçırılır.
 // İçerik yalnız iş bilgisidir (başlık, son tarih, bağlantı); not ve açıklama metni postaya girmez.
 
-import type { PostaMetni } from '../../mail/lib/mail-text.js';
-
-const kacir = (s: string) =>
-  s.replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
-        c
-      ]!,
-  );
+import { kacir, type PostaMetni } from '../../mail/lib/mail-text.js';
 
 /** 2026-12-31 → 31.12.2026 */
 export const trTarih = (g: string) => g.split('-').reverse().join('.');

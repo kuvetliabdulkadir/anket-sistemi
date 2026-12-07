@@ -4,7 +4,8 @@
 //   - Telefon tek biçime çevrilir (+905xxxxxxxxx); geçersizse null
 
 export const squash = (s: string) => s.trim().replace(/\s+/g, ' ');
-export const trLower = (s: string) => squash(s).toLocaleLowerCase('tr');
+// Ad karşılaştırması gerçek istemciyle aynı kuralla (text.ts); mock dosyaları eski adlarla kullanır
+export { normalizeName as trLower, foldName as fold } from '../../text';
 
 export function titleCase(s: string): string {
   return squash(s)
@@ -12,10 +13,6 @@ export function titleCase(s: string): string {
     .map((w) => (w ? w.charAt(0).toLocaleUpperCase('tr') + w.slice(1).toLocaleLowerCase('tr') : w))
     .join(' ');
 }
-
-/** Türkçe karakterleri sadeleştirir: benzerlik karşılaştırması için ("Şükrü" ~ "sukru") */
-export const fold = (s: string) =>
-  trLower(s).replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ı/g, 'i').replace(/i̇/g, 'i').replace(/ö/g, 'o').replace(/ş/g, 's').replace(/ü/g, 'u');
 
 /** "0532 123 45 67", "5321234567", "+90 532…" → "+905321234567"; yalnız Türkiye cep (5xx) kabul edilir */
 export function normPhone(raw: string): string | null {

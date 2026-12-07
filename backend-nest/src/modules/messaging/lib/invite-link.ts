@@ -4,7 +4,8 @@
 // Böylece hatırlatma SMS'i ilk davetle AYNI linki taşır (eski SMS'teki link ölmez).
 // Link açılıp cihaza bağlanınca sürüm (token_ver) artar → eski link geçersiz olur.
 // Veritabanında yalnız sha256 özeti durur; anahtar olmadan link üretilemez.
-import { createHash, createHmac } from 'node:crypto';
+import { createHmac } from 'node:crypto';
+import { sha256 } from '../../../common/security/crypto.js';
 
 /** Davetin o anki sürümüne ait token (43 karakter, base64url; doldurma ucu 8–64 bekler). */
 export function inviteToken(
@@ -19,7 +20,7 @@ export function inviteToken(
 
 /** invitations.token_hash kolonuna yazılan değer. */
 export function tokenHash(token: string): Buffer {
-  return createHash('sha256').update(token, 'utf8').digest();
+  return sha256(token);
 }
 
 /** SMS'e konan link. Taban adres doldurma uygulamasının kökü (FILL_URL). */

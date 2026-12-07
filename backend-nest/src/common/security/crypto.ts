@@ -6,7 +6,7 @@
 //
 // Biçim: [1 bayt sürüm][12 bayt nonce][şifreli metin + 16 bayt etiket]
 // Sürüm baytı ileride anahtar/algoritma değişirse eski kayıtların okunmasını sağlar.
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 
 const SURUM = 1;
 const NONCE_UZUNLUK = 12;
@@ -54,4 +54,9 @@ export function decrypt(paket: Buffer, key: Buffer): string {
   const decipher = createDecipheriv('aes-256-gcm', key, nonce);
   decipher.setAuthTag(etiket);
   return Buffer.concat([decipher.update(sifreli), decipher.final()]).toString('utf8');
+}
+
+/** Ham sha256 özeti (token ve dosya parmak izi kolonları; metin utf8 okunur). */
+export function sha256(deger: string): Buffer {
+  return createHash('sha256').update(deger, 'utf8').digest();
 }
