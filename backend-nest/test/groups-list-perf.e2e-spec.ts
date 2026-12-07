@@ -1,8 +1,9 @@
 // Grup listesi performans ölçümü (İSTEĞE BAĞLI, 7 Aralık 2026). Normal test koşusunda atlanır;
 // çalıştırmak için:  PERF_TESTS=1 npm run test:e2e -- test/groups-list-perf.e2e-spec.ts
 //
-// GET /api/groups dinamik grup başına bir sayım sorgusu atar (N+4). Ölçülen: istek başına sorgu,
-// süre, havuz kuyruğu ve liste sürerken gelen hafif isteğin (GET /api/person-roles) süresi.
+// GET /api/groups (dinamik sayımlar tek toplu sorguda, 8 Aralık) ve tek grup detay/önizleme.
+// Ölçülen: istek başına sorgu, süre, havuz kuyruğu ve liste sürerken gelen hafif isteğin
+// (GET /api/person-roles) süresi.
 // Havuz üretim varsayılanında (10). Kendi kiracısını ('e2e-groups-perf') ve 5000 kişiyi kurar;
 // bitince kişileri ve grupları siler. Sonuçlar tablo olarak konsola yazılır, eşik denetimi yoktur.
 process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
@@ -143,6 +144,77 @@ describe.skipIf(!ACIK)('GET /api/groups ölçümü', () => {
     }
     console.table(tablo);
   }, 300_000);
+
+  // Detay ve önizleme tek grup sayımını (ruleCount) ve üye listesini (ruleMembers) kullanır.
+  // İki durum: "istatistik eski" = kişi tablosu boşken istatistik alınmış, sonra KISI kişi
+  // yazılmış (büyük Excel aktarımı sonrası en kötü durum); "istatistik güncel" = ANALYZE sonrası.
+  it('tek grup: detay ve önizleme, istatistik eski / güncel', async () => {
+    const oturum = await giris();
+    const kural = [
+      { field: 'unit', op: 'under', value: birimler[0] },
+      { field: 'type', op: 'eq', value: 'employee' },
+    ];
+    await pool.query('DELETE FROM people.groups WHERE tenant_id = $1', [
+      tenantId,
+    ]);
+    const tablo: Record<string, unknown>[] = [];
+
+    for (const durum of ['eski', 'güncel'] as const) {
+      if (durum === 'eski') {
+        await temizle();
+        await pool.query('ANALYZE people.persons');
+        await pool.query('ANALYZE people.person_roles');
+        await kisileriYaz();
+      } else {
+        await pool.query('ANALYZE people.persons');
+        await pool.query('ANALYZE people.person_roles');
+      }
+      const grupId = (
+        await pool.query(
+          `INSERT INTO people.groups (tenant_id, name, is_dynamic, rule)
+           VALUES ($1, $2, true, $3) RETURNING id`,
+          [tenantId, `Tek ${durum}`, JSON.stringify({ all: kural })],
+        )
+      ).rows[0].id as string;
+
+      for (const [uc, istek] of [
+        [
+          'detay',
+          () => sunucu.get(`/api/groups/${grupId}`).set('Cookie', oturum),
+        ],
+        [
+          'önizleme',
+          () =>
+            sunucu
+              .post('/api/groups/preview')
+              .set('Cookie', oturum)
+              .send({ rules: kural }),
+        ],
+      ] as const) {
+        const sureler: number[] = [];
+        const sorgular: number[] = [];
+        hata = 0;
+        for (let i = 0; i < 5; i++) {
+          const s0 = sorgu;
+          const t = Date.now();
+          const r = await istek();
+          if (r.status !== 200) hata++;
+          sureler.push(Date.now() - t);
+          sorgular.push(sorgu - s0);
+        }
+        tablo.push({
+          istatistik: durum,
+          uc,
+          sorguIstek: ort(sorgular),
+          ilkMs: sureler[0],
+          ortMs: ort(sureler),
+          maxMs: Math.max(...sureler),
+          hata,
+        });
+      }
+    }
+    console.table(tablo);
+  }, 300_000);
 });
 
 // --- yardımcılar
@@ -275,22 +347,26 @@ async function veriKur(): Promise<void> {
       'GP Admin',
       true,
     );
-
-    // Önceki yarım kalmış koşudan kalan olursa baştan kurulur
-    await temizle();
-    await c.query(
-      `INSERT INTO people.persons (tenant_id, first_name, last_name, unit_id)
-       SELECT $1, 'K', 'P' || g, ($2::bigint[])[1 + g % 6] FROM generate_series(1, $3) g`,
-      [tenantId, birimler, KISI],
-    );
-    await c.query(
-      `INSERT INTO people.person_roles (person_id, role_id)
-       SELECT p.id, r.id FROM people.persons p JOIN people.roles r ON r.tenant_id = p.tenant_id
-          AND r.code = CASE WHEN p.id % 3 = 0 THEN 'customer' ELSE 'employee' END
-        WHERE p.tenant_id = $1`,
-      [tenantId],
-    );
   } finally {
     c.release();
   }
+  // Önceki yarım kalmış koşudan kalan olursa baştan kurulur
+  await kisileriYaz();
+}
+
+/** KISI kişiyi baştan yazar (üçte biri müşteri, gerisi çalışan). */
+async function kisileriYaz(): Promise<void> {
+  await temizle();
+  await pool.query(
+    `INSERT INTO people.persons (tenant_id, first_name, last_name, unit_id)
+     SELECT $1, 'K', 'P' || g, ($2::bigint[])[1 + g % 6] FROM generate_series(1, $3) g`,
+    [tenantId, birimler, KISI],
+  );
+  await pool.query(
+    `INSERT INTO people.person_roles (person_id, role_id)
+     SELECT p.id, r.id FROM people.persons p JOIN people.roles r ON r.tenant_id = p.tenant_id
+        AND r.code = CASE WHEN p.id % 3 = 0 THEN 'customer' ELSE 'employee' END
+      WHERE p.tenant_id = $1`,
+    [tenantId],
+  );
 }
