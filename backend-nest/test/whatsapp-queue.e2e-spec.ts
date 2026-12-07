@@ -615,6 +615,29 @@ describe('kanal sırası (çok kanallı, 27 Kasım)', () => {
 });
 
 describe('e-posta kanalı (çok kanallı 3. adım)', () => {
+  it.each(['invite', 'reminder'] as const)('şablon yoksa kurumun yerleşik e-postası gider (%s)', async (tur) => {
+    const { mesaj, davet } = await kur({ politika: 'email', eposta: 'metin@ornek.com' });
+    if (tur === 'reminder') {
+      await pool.query("UPDATE dist.messages SET kind='reminder', idem_key=$2 WHERE id=$1", [
+        mesaj, `reminder:${davet}`,
+      ]);
+    }
+    await pool.query(
+      `INSERT INTO sys.settings (tenant_id, key, value) VALUES ($1,'messages.builtin',$2::jsonb)`,
+      [tenantId, JSON.stringify({ email: { [tur]: {
+        subject: 'Kurumdan {anket_adi}', body: 'Özel metin {ad}: {link}',
+      } } })],
+    );
+    try {
+      await worker.processBatch(50, tenantId);
+      expect(posta.giden).toHaveLength(1);
+      expect(posta.giden[0]!.subject).toBe('Kurumdan E2E WA Anketi');
+      expect(posta.giden[0]!.text).toMatch(/^Özel metin Ayşe: http/);
+    } finally {
+      await pool.query("DELETE FROM sys.settings WHERE tenant_id=$1 AND key='messages.builtin'", [tenantId]);
+    }
+  });
+
   it('davet e-postayla gider: alıcı, konu, kişiye özel bağlantı', async () => {
     const { mesaj } = await kur({
       politika: 'email',
