@@ -91,13 +91,6 @@ export const authApi = {
   totpConfirm: (code: string) =>
     apiFetch<{ recoveryCodes: string[] }>('/auth/totp/confirm', { method: 'POST', body: { code } }),
 
-  /**
-   * 2FA'yı kaldırır (hassas izni olan kullanıcıda sunucu reddeder).
-   * Son 5 dakikada kod doğrulanmamışsa 403 STEPUP_REQUIRED döner: StepUpDialog açılıp
-   * doğrulamadan sonra bu çağrı yeniden yapılır.
-   */
-  totpRemove: () => apiFetch<void>('/auth/totp', { method: 'DELETE' }),
-
   /** Kurtarma kodlarını yeniler (eskiler geçersiz). Son 5 dk'da kod yoksa 403 STEPUP_REQUIRED. */
   totpRecoveryCodes: () =>
     apiFetch<{ recoveryCodes: string[] }>('/auth/totp/recovery-codes', { method: 'POST' }),
@@ -135,10 +128,8 @@ export interface PasswordTokenInfo {
   purpose: 'invite' | 'reset';
 }
 
-/** Yeni kullanıcı daveti. Parola alanı YOK: parolayı kullanıcı kendi kurar. */
+/** Davet bağlantısını yeniden gönderir. Parola alanı YOK: parolayı kullanıcı kendi kurar. */
 export const usersApi = {
-  invite: (name: string, email: string) =>
-    apiFetch<InviteResult>('/users/invite', { method: 'POST', body: { name, email } }),
   reinvite: (userId: string) =>
     apiFetch<InviteResult>(`/users/${userId}/invite`, { method: 'POST' }),
 };

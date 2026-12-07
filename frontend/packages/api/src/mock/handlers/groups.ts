@@ -88,25 +88,6 @@ export const groupHandlers = [
     Object.assign(g, { name: squash(b.name), description: b.description.trim(), rules: g.kind === 'dynamic' ? b.rules : [], memberIds: g.kind === 'static' ? [...new Set([...b.memberIds, ...hidden])] : [], version: (g.version ?? 1) + 1 });
     return HttpResponse.json(detail(g));
   }),
-  http.post('/api/groups/:id/members', async ({ params, request }) => {
-    await delay(300);
-    const g = groups.find((x) => x.id === params.id && x.kind === 'static');
-    if (!g) return notFound();
-    // Pasif gruba yeni uye yazilmaz; cikarma serbest (temizlik zararsiz)
-    if (!g.active) return HttpResponse.json({ code: 'GROUP_PASSIVE' }, { status: 409 });
-    const { ids } = (await request.json()) as { ids: string[] };
-    const add = ids.filter((id) => !g.memberIds.includes(id));
-    g.memberIds.push(...add);
-    return HttpResponse.json({ added: add.length });
-  }),
-  http.post('/api/groups/:id/members/remove', async ({ params, request }) => {
-    await delay(300);
-    const g = groups.find((x) => x.id === params.id && x.kind === 'static');
-    if (!g) return notFound();
-    const { ids } = (await request.json()) as { ids: string[] };
-    g.memberIds = g.memberIds.filter((id) => !ids.includes(id));
-    return new HttpResponse(null, { status: 204 });
-  }),
   http.post('/api/groups/:id/:op', async ({ params }) => {
     await delay(250);
     if (!canManage()) return forbidden();

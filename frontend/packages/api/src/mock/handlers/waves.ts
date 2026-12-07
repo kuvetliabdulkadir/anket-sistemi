@@ -9,7 +9,7 @@ import { dailyCounts, deliveryOf, type StoredWave } from '../data/waves';
 import { record } from '../data/audit';
 import { actor } from './audit';
 import { forbidden } from './surveyStore';
-import { myWaves, ownWave, surveyOf, waveLocked, waves, waveSummary } from './waveStore';
+import { myWaves, ownWave, surveyOf, waveLocked, waveSummary } from './waveStore';
 
 const DAY = 86400000;
 const PERIOD_DAYS: Record<Exclude<WavePeriod, 'all'>, number> = { '30d': 30, '90d': 90, year: 365 };
@@ -191,10 +191,4 @@ export const waveHandlers = [
       if (s.status === 'scheduled') s.scheduledAt = null;
     }),
   ),
-
-  http.delete('/api/waves/:id', async ({ params }) => {
-    const res = await transition(String(params.id), ['draft'], () => undefined);
-    if (res.status === 204) waves.splice(waves.findIndex((w) => w.id === params.id), 1);
-    return res;
-  }),
 ];

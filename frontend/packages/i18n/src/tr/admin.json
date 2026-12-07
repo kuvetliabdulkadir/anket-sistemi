@@ -62,11 +62,6 @@
     "org": "Organizasyon",
     "settings": "Ayarlar"
   },
-  "ptype": {
-    "employee": "Çalışan",
-    "customer": "Müşteri",
-    "stakeholder": "Paydaş"
-  },
   "audit": {
     "action": {
       "managerCreated": "Yönetici önceden kaydedildi",
@@ -667,7 +662,6 @@
     "soon": "Yakında",
     "save": "Kaydet",
     "cancel": "Vazgeç",
-    "close": "Kapat",
     "discard": "Geri al",
     "retry": "Tekrar dene",
     "unsaved": "Kaydedilmemiş değişiklik var",

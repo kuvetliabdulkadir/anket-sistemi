@@ -136,6 +136,4 @@ export const wavesApi = {
     apiFetch<{ queued: number }>(`/waves/${id}/retry`, { method: 'POST', body: { personIds } }),
   /** Planlı gönderimi iptal eder (taslağa döner) */
   cancel: (id: string) => apiFetch<void>(`/waves/${id}/cancel`, { method: 'POST' }),
-  /** Taslağı siler */
-  remove: (id: string) => apiFetch<void>(`/waves/${id}`, { method: 'DELETE' }),
 };

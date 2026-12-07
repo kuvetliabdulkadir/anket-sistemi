@@ -105,7 +105,6 @@
     "colDeadline": "Son gün",
     "colUpdated": "Son değişiklik",
     "colActions": "İşlemler",
-    "colQuestions": "Soru",
     "version": "Sürüm {n}",
     "open": "Düzenle",
     "tabsLabel": "Anket durumu",
@@ -908,10 +907,7 @@
     "active": {
       "title": "Aktif anketlerim",
       "seeAll": "Tümünü gör",
-      "empty": "Şu an aktif anketiniz yok.",
-      "colTitle": "Anket",
-      "colPart": "Katılım",
-      "colDeadline": "Son gün"
+      "empty": "Şu an aktif anketiniz yok."
     },
     "upcoming": {
       "title": "Yaklaşan",
