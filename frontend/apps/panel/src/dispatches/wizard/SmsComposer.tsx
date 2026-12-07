@@ -1,9 +1,10 @@
 // SMS mesajı (alanlar ortak MessageComposer'da): şablon seçici, düzenlenebilir metin, değişken ekleme, telefon balonunda canlı önizleme,
 // karakter/SMS sayacı ve tahmini toplam SMS. Anonim ankette {ad} kullanılırsa bilgi notu (engel değil).
-import type { MessageTemplate } from '@anket/api';
+import type { MessageTemplate, PlaceholderList } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Note } from '../../components/formBits';
-import { sampleSms, smsInfo, SMS_VARS } from '../../lib/sms';
+import type { KnownFn, PlaceholderChip } from '../../lib/placeholders';
+import { sampleSms, smsInfo } from '../../lib/sms';
 import { MessageComposer } from './MessageComposer';
 
 interface Props {
@@ -15,15 +16,17 @@ interface Props {
   anonymous: boolean;
   smsPeople: number | null; // SMS ile ulaşılacak kişi (önizleme yoksa null)
   error?: string;
-  vars?: readonly string[]; // eklenebilir değişkenler (otomatik kuralda ek değişkenler var)
+  list: PlaceholderList; // örnek değerler
+  vars: readonly PlaceholderChip[]; // eklenebilir değişkenler (otomatik kuralda olay alanları da var)
+  isKnown: KnownFn;
   onChange: (patch: { smsText?: string; smsTemplateId?: string }) => void;
 }
 
 const nf = new Intl.NumberFormat('tr-TR');
 
-export function SmsComposer({ text, templateId, templates, surveyTitle, endAt, anonymous, smsPeople, error, vars = SMS_VARS, onChange }: Props) {
+export function SmsComposer({ text, templateId, templates, surveyTitle, endAt, anonymous, smsPeople, error, list, vars, isKnown, onChange }: Props) {
   const { t } = useTranslation('panel');
-  const sample = sampleSms(text, surveyTitle, endAt);
+  const sample = sampleSms(text, surveyTitle, endAt, list);
   const info = smsInfo(sample);
 
   return (
@@ -46,6 +49,7 @@ export function SmsComposer({ text, templateId, templates, surveyTitle, endAt, a
           maxLength={600}
           error={error}
           vars={vars}
+          isKnown={isKnown}
           onText={(v) => onChange({ smsText: v })}
         />
         <p className="wz-counter small" aria-live="polite">

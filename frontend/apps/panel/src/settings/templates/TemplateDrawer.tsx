@@ -13,10 +13,11 @@ import { ApiError, messageTemplatesApi, type MessageTemplateBody, type MessageTe
 import { useTranslation } from '@anket/i18n';
 import { Badge, Button, Drawer, Field, Switch, useSirketAdi } from '@anket/ui';
 import { Note } from '../../components/formBits';
+import { insertAtCursor, braced, splitError, unknownVars, usePlaceholders } from '../../lib/placeholders';
 import { smsInfo } from '../../lib/sms';
 import { ConfirmDialog } from '../../surveys/list/ActionDialogs';
 import { useToast } from '../../toast';
-import { hasTurkish, required, sample, simplify, VARS } from './smsText';
+import { hasTurkish, required, sample, simplify, TAKEOVER_VARS } from './smsText';
 
 const KINDS: TemplateKind[] = ['invite', 'reminder', 'takeover'];
 const EMPTY: MessageTemplateBody = { name: '', kind: 'invite', channel: 'sms', text: '', corporate: true, waTemplateName: '', waLang: 'tr', subject: '' };
@@ -44,6 +45,7 @@ export function TemplateDrawer({ open, tpl, whatsapp, onClose }: Props) {
   const toast = useToast();
   const sirket = useSirketAdi(); // SMS önizlemede gönderen satırı
   const area = useRef<HTMLTextAreaElement>(null);
+  const ph = usePlaceholders();
   const [b, setB] = useState<MessageTemplateBody>(EMPTY);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [ask, setAsk] = useState(false);
@@ -73,31 +75,32 @@ export function TemplateDrawer({ open, tpl, whatsapp, onClose }: Props) {
   });
 
   const set = (p: Partial<MessageTemplateBody>) => { setB((x) => ({ ...x, ...p })); setErrors({}); };
-  /** Değişkeni imlecin olduğu yere ekler, imleci arkasına taşır */
-  function insert(v: string) {
-    const el = area.current;
-    const s = el?.selectionStart ?? b.text.length;
-    const e = el?.selectionEnd ?? b.text.length;
-    set({ text: b.text.slice(0, s) + v + b.text.slice(e) });
-    requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(s + v.length, s + v.length); });
-  }
+  const insert = (v: string) => insertAtCursor(area.current, b.text, v, (text) => set({ text }));
   const close = () => (dirty ? setAsk(true) : onClose());
 
   const need = required(b.kind);
   const missing = b.text.trim() !== '' && !b.text.includes(need);
-  const filled = sample(b.text);
+  const takeover = b.kind === 'takeover';
+  const chips = takeover ? TAKEOVER_VARS : ph.chips(true).sort((x, y) => Number(y.token === need) - Number(x.token === need));
+  // Tanınmayan değişken kaydı engeller (sunucu da 422 döner)
+  const bilinmeyen = unknownVars(b.text + ' ' + (b.channel === 'email' ? b.subject ?? '' : ''), (k) => (takeover ? k === 'kod' || k === 'anket_adi' : ph.isKnown(k)));
+  const filled = sample(b.text, b.kind, ph.list);
   const info = smsInfo(filled);
   const wa = b.channel === 'whatsapp';
   const eposta = b.channel === 'email';
   const waEksik = wa && !b.waTemplateName?.trim();
   const konuEksik = eposta && !b.subject?.trim();
-  const err = (k: string) => (errors[k] ? t(`set.tpl.err.${k}.${errors[k]}`) : undefined);
+  const err = (k: string) => {
+    if (!errors[k]) return undefined;
+    const [kod, ad] = splitError(errors[k]);
+    return t(`set.tpl.err.${k}.${kod}`, { name: ad });
+  };
 
   return (
     <>
       <Drawer open={open} title={t(tpl ? 'set.tpl.editTitle' : 'set.tpl.newTitle')} onClose={close} closeLabel={t('set.cancel')} width={720}
         footer={<><Button variant="secondary" onClick={close} disabled={save.isPending}>{t('set.cancel')}</Button>
-          <Button loading={save.isPending} disabled={!dirty || !b.name.trim() || !b.text.trim() || missing || waEksik || konuEksik} onClick={() => save.mutate()}>{t('set.save')}</Button></>}>
+          <Button loading={save.isPending} disabled={!dirty || !b.name.trim() || !b.text.trim() || missing || bilinmeyen.length > 0 || waEksik || konuEksik} onClick={() => save.mutate()}>{t('set.save')}</Button></>}>
         <div className="tpled">
           <div className="pform tpled__form">
             <Field label={t('set.tpl.name')} htmlFor="tp-name" error={err('name')}>
@@ -154,19 +157,19 @@ export function TemplateDrawer({ open, tpl, whatsapp, onClose }: Props) {
               </>
             )}
             <Switch checked={b.corporate} onChange={(v) => set({ corporate: v })} label={t('set.tpl.corporate')} hint={t('set.tpl.corporateHint')} />
-            <Field label={t('set.tpl.text')} htmlFor="tp-text" error={err('text') ?? (missing ? t(`set.tpl.err.text.${b.kind === 'takeover' ? 'noCode' : 'noLink'}`) : undefined)}>
+            <Field label={t('set.tpl.text')} htmlFor="tp-text" error={err('text') ?? (bilinmeyen.length ? t('set.tpl.err.text.unknownPlaceholder', { name: braced(bilinmeyen) }) : missing ? t(`set.tpl.err.text.${b.kind === 'takeover' ? 'noCode' : 'noLink'}`) : undefined)}>
               <textarea id="tp-text" ref={area} className="ui-input tpled__text" rows={eposta ? 9 : 5} maxLength={eposta ? 4000 : 1000} value={b.text} onChange={(e) => set({ text: e.target.value })} />
             </Field>
             <div className="tpled__vars" role="group" aria-label={t('set.tpl.vars')}>
               <span className="muted small">{t('set.tpl.vars')}:</span>
-              {VARS[b.kind].map((v) => (
-                <button key={v} type="button" className={'tpled__chip' + (v === need ? ' is-req' : '')} onClick={() => insert(v)}>
-                  <Plus size={12} aria-hidden="true" />{v}
+              {chips.map((v) => (
+                <button key={v.token} type="button" className={'tpled__chip' + (v.token === need ? ' is-req' : '')} title={v.sample} onClick={() => insert(v.token)}>
+                  <Plus size={12} aria-hidden="true" />{v.label}
                 </button>
               ))}
             </div>
             {!wa && !eposta && <p className="tpled__count" aria-live="polite">
-              <span className="table__num">{t('set.tpl.count', { chars: info.chars, sms: info.segments })}</span>
+              <span className="table__num">{t('set.tpl.count', { chars: info.chars, sms: info.segments, enc: info.unicode ? 'Unicode' : 'GSM' })}</span>
               {/* Metinde Türkçe karakter yoksa bile ad/anket adı gibi değerler Türkçe karakter getirebilir */}
               {info.unicode && <span className="muted small">{t(hasTurkish(b.text) ? 'set.tpl.unicode' : 'set.tpl.unicodeVars')}</span>}
             </p>}
@@ -180,7 +183,7 @@ export function TemplateDrawer({ open, tpl, whatsapp, onClose }: Props) {
           <div className="tpled__phone" aria-label={t('set.tpl.preview')}>
             {eposta ? (
               <div className="mailprev">
-                <p className="mailprev__subject">{sample(b.subject ?? '') || t('set.tpl.subject')}</p>
+                <p className="mailprev__subject">{sample(b.subject ?? '', b.kind, ph.list) || t('set.tpl.subject')}</p>
                 {filled.trim() ? <p className="mailprev__body">{filled}</p> : <p className="muted small">{t('set.tpl.previewEmpty')}</p>}
                 <span className="mailprev__btn" aria-hidden="true">{t('set.tpl.emailButton')}</span>
               </div>

@@ -109,4 +109,26 @@ test.describe('07 · Sistem Ayarları (12 Sekme) — Etkileşimli Kayıt ve Doğ
 
     errs.assertClean('ayarlar diğer sekmeler');
   });
+
+  test('Şablon çekmecesi: değişken çipi metne eklenir, SMS önizlemesi örnek değeri gösterir, tanınmayan değişken uyarılır', async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    await page.goto(`${PANEL_URL}/ayarlar/mesaj-sablonlari`);
+    await page.getByRole('button', { name: 'Yeni şablon' }).click();
+    const dlg = page.getByRole('dialog');
+    await dlg.getByLabel('Şablon adı').fill('Deneme');
+    const text = dlg.locator('#tp-text');
+    await text.fill('Merhaba ');
+    await dlg.getByRole('button', { name: '{ad}', exact: true }).click();
+    await expect(text).toHaveValue('Merhaba {ad}');
+    // Önizleme sunucunun örnek değeriyle dolar (gerçek kişi adı değil)
+    await expect(dlg.locator('.phone__bubble')).toContainText('Merhaba Ayşe');
+    // Tanınmayan değişken uyarısı, kaydı engeller
+    await text.fill('Merhaba {link} {xyz}');
+    await expect(dlg.getByText('Tanınmayan değişken: {xyz}')).toBeVisible();
+    await expect(dlg.getByRole('button', { name: 'Kaydet' })).toBeDisabled();
+    await page.keyboard.press('Escape');
+    errs.assertClean('şablon değişkenleri');
+  });
 });

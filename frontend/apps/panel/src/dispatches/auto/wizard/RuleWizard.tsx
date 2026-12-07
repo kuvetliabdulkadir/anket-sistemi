@@ -16,6 +16,7 @@ import { Note } from '../../../components/formBits';
 import { useToast } from '../../../toast';
 import { useScope, useWizardMeta } from '../../queries';
 import { Stepper } from '../../wizard/Stepper';
+import { usePlaceholders, type KnownFn } from '../../../lib/placeholders';
 import { channelErrors } from '../../wizard/state';
 import { aqk, useAutoMeta, useRule } from '../queries';
 import { StepMessage, StepRuleSummary } from './StepsMessage';
@@ -43,7 +44,7 @@ function withChannelDefaults(c: RuleConfig): RuleConfig {
 }
 
 /** Adım hataları (çeviri anahtarı: auto.err.* ; kanal/SMS için wizard.err.*) */
-function stepErrors(i: number, c: RuleConfig, wm: WizardMeta): Record<string, string> {
+function stepErrors(i: number, c: RuleConfig, wm: WizardMeta, isKnown: KnownFn): Record<string, string> {
   const e: Record<string, string> = {};
   if (i === 0) {
     if (!c.surveyId) e.surveyId = 'surveyRequired';
@@ -55,7 +56,7 @@ function stepErrors(i: number, c: RuleConfig, wm: WizardMeta): Record<string, st
     if (c.linkDays < 1) e.linkDays = 'min1';
     if (c.reminder.enabled && c.reminder.afterDays < 1) e.reminder = 'min1';
   }
-  if (i === 4) Object.assign(e, channelErrors(c, wm));
+  if (i === 4) Object.assign(e, channelErrors(c, wm, isKnown));
   return e;
 }
 
@@ -67,6 +68,7 @@ export function RuleWizard({ me }: { me: Me }) {
   const toast = useToast();
   const meta = useAutoMeta();
   const wmeta = useWizardMeta();
+  const ph = usePlaceholders();
   const scope = useScope();
   const rule = useRule(id);
   const [c, setC] = useState<RuleConfig | null>(null);
@@ -101,7 +103,7 @@ export function RuleWizard({ me }: { me: Me }) {
   }
   if (!c || !meta.data || !wmeta.data) return <div className="list-skeleton"><Skeleton height={40} /><Skeleton height={360} /></div>;
 
-  const errors = stepErrors(step, c, wmeta.data);
+  const errors = stepErrors(step, c, wmeta.data, ph.isKnown);
   const shown = show ? errors : {};
   const patch = (p: Partial<RuleConfig>) => setC({ ...c, ...p });
   const survey = wmeta.data.surveys.find((s) => s.id === c.surveyId);
@@ -117,7 +119,7 @@ export function RuleWizard({ me }: { me: Me }) {
     setReached((r) => Math.max(r, step + 1));
   };
   // Etkinleştirmeden önce tüm adımlar geçerli olmalı
-  const allValid = STEPS.every((_, i) => Object.keys(stepErrors(i, c, wmeta.data!)).length === 0);
+  const allValid = STEPS.every((_, i) => Object.keys(stepErrors(i, c, wmeta.data!, ph.isKnown)).length === 0);
   const apiErr = save.error instanceof ApiError ? save.error : null;
   // Etkin/duraklatılmış kural düzenlenirken durumu değişmez: yalnız "Kaydet"
   const live = !!id && rule.data?.status !== 'draft';

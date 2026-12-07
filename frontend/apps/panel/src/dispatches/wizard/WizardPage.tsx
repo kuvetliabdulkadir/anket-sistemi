@@ -17,6 +17,7 @@ import { wizardApi, type Me } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, ErrorState, Skeleton } from '@anket/ui';
 import { useDebounced } from '../../hooks/useDebounced';
+import { usePlaceholders } from '../../lib/placeholders';
 import { useToast } from '../../toast';
 import { useAudiencePreview, useScope, useWizardMeta, wqk } from '../queries';
 import { LaunchDialog } from './LaunchDialog';
@@ -40,6 +41,7 @@ export function WizardPage({ me }: { me: Me }) {
   const [sp, setSp] = useSearchParams();
   const draftId = sp.get('taslak') ?? undefined;
   const meta = useWizardMeta();
+  const ph = usePlaceholders();
   const scope = useScope();
   const draft = useQuery({ queryKey: ['wizard', 'draft', draftId], queryFn: () => wizardApi.getDraft(draftId!), enabled: !!draftId, retry: false });
 
@@ -105,7 +107,7 @@ export function WizardPage({ me }: { me: Me }) {
   const m = meta.data;
   const key = STEPS[step];
   const preview = spec && !audienceEmpty(spec) ? pv.data : undefined;
-  const errors = stepErrors(key, s, m, preview);
+  const errors = stepErrors(key, s, m, preview, ph.isKnown);
   const sv = m.surveys.find((x) => x.id === s.surveyId);
   const last = step === STEPS.length - 1;
   const blocked = blockers(s, m, preview).length > 0 || pv.isFetching || !preview || (s.privacy === 'anonymous' && !s.ack);
@@ -114,7 +116,7 @@ export function WizardPage({ me }: { me: Me }) {
   // önceden yalnız "İleri" o anki adımı denetliyordu; taslaktan açılınca ya da başlığa tıklayınca
   // boş adımlar atlanıp gönderim başlatılabiliyordu.
   const hataliAdim = (kadar: number) =>
-    STEPS.slice(0, kadar).findIndex((k) => Object.keys(stepErrors(k, s!, m, preview)).length > 0);
+    STEPS.slice(0, kadar).findIndex((k) => Object.keys(stepErrors(k, s!, m, preview, ph.isKnown)).length > 0);
 
   function go(i: number) {
     if (i > step) {

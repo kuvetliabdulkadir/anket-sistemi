@@ -1,6 +1,7 @@
 // Gönderim sihirbazının durumu: tek nesne, adımlar bunu okur/değiştirir. Taslak olarak aynen saklanır.
 // Doğrulama adım adım yapılır; son adımdaki engeller (eşik, ulaşılamayan) sunucuda da tekrar kontrol edilir.
 import type { AudiencePreview, AudienceSpec, Cadence, Channel, PrivacyMode, WaveBody, WizardMeta, WizardSurvey } from '@anket/api';
+import { unknownError, unknownVars, type KnownFn } from '../../lib/placeholders';
 
 export const STEPS = ['survey', 'audience', 'channel', 'schedule', 'review'] as const;
 export type StepKey = (typeof STEPS)[number];
@@ -110,13 +111,16 @@ export function emailEdit(tpl: { subject?: string | null; body: string } | undef
 export function channelErrors(
   s: { channels: Channel[]; smsText: string; emailSubject?: string | null; emailBody?: string | null },
   meta: WizardMeta,
+  isKnown?: KnownFn,
 ): Record<string, string> {
   const e: Record<string, string> = {};
+  const bilinmeyen = (text: string) => (isKnown ? unknownVars(text, isKnown) : []);
   if (!s.channels.length) e.channels = 'channelRequired';
   // WhatsApp yalnız Meta'da onaylı şablonla gider: hiç yoksa seçilemez
   if (s.channels.includes('whatsapp') && !meta.waTemplates.length) e.waTemplateId = 'waNoTemplate';
   if (s.channels.includes('sms') && !s.smsText.trim()) e.smsText = 'smsRequired';
   else if (s.channels.includes('sms') && !s.smsText.includes('{link}')) e.smsText = 'smsNoLink';
+  else if (s.channels.includes('sms') && bilinmeyen(s.smsText).length) e.smsText = unknownError(bilinmeyen(s.smsText));
   // E-posta: yalnız elle değiştirilmişse denetlenir (şablon kullanılıyorsa sunucu bakar)
   if (s.channels.includes('email') && (s.emailSubject != null || s.emailBody != null)) {
     const sub = (s.emailSubject ?? '').trim();
@@ -126,12 +130,13 @@ export function channelErrors(
     if (!body.trim()) e.emailBody = 'emailBodyRequired';
     else if (body.length > EMAIL_BODY_MAX) e.emailBody = 'emailBodyLong';
     else if (!body.includes('{link}')) e.emailBody = 'emailNoLink';
+    else if (bilinmeyen(body).length) e.emailBody = unknownError(bilinmeyen(body));
   }
   return e;
 }
 
 /** Adımın alan hataları: alan adı → çeviri anahtarı (panel:wizard.err.*) */
-export function stepErrors(step: StepKey, s: WizardState, meta: WizardMeta, pv?: AudiencePreview): Record<string, string> {
+export function stepErrors(step: StepKey, s: WizardState, meta: WizardMeta, pv?: AudiencePreview, isKnown?: KnownFn): Record<string, string> {
   const e: Record<string, string> = {};
   const sv = meta.surveys.find((x) => x.id === s.surveyId);
   if (step === 'survey') {
@@ -143,7 +148,7 @@ export function stepErrors(step: StepKey, s: WizardState, meta: WizardMeta, pv?:
     if (audienceEmpty(s.audience)) e.audience = 'audienceEmpty';
     else if (pv && pv.total === 0) e.audience = 'audienceZero';
   }
-  if (step === 'channel') Object.assign(e, channelErrors(s, meta));
+  if (step === 'channel') Object.assign(e, channelErrors(s, meta, isKnown));
   if (step === 'schedule') {
     const start = s.startMode === 'later' ? Date.parse(s.startAt) : Date.now();
     if (s.startMode === 'later' && !(start > Date.now())) e.startAt = 'startPast';

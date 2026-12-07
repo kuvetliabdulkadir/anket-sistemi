@@ -904,7 +904,7 @@
       "personal": "Kişisel",
       "text": "Metin",
       "vars": "Değişkenler",
-      "count": "{chars} karakter · {sms} SMS",
+      "count": "{chars} karakter · {sms} SMS · {enc}",
       "unicode": "Türkçe karakter var (70 karakter/SMS)",
       "unicodeVars": "Örnekteki ad ve anket adında Türkçe karakter var (70 karakter/SMS). Gerçek sayı kişiye göre değişir.",
       "simplifyNote": "Türkçe karakterler SMS sayısını artırır.",
@@ -931,6 +931,7 @@
           "required": "Metin gerekli.",
           "noLink": "Metinde '{link}' olmalı; yoksa kişi ankete ulaşamaz.",
           "noCode": "Metinde '{kod}' olmalı.",
+          "unknownPlaceholder": "Tanınmayan değişken: {name}",
           "tooLong": "Metin çok uzun: SMS ve WhatsApp en çok 1000, e-posta en çok 4000 karakter."
         },
         "kind": {
@@ -1084,6 +1085,8 @@
       "choicesHint": "Virgülle ayırın; en az 2 seçenek.",
       "choicesBad": "Seçimli alanda en az 2 farklı seçenek olmalı.",
       "count": "{count} olayda dolu",
+      "inMessages": "Mesajda kullan",
+      "inMessagesHint": "Açıksa bu alan mesaj şablonlarında değişken olarak kullanılabilir. Kişisel/hassas bilgi içeren alanları açmayın.",
       "add": "Yeni alan",
       "addBtn": "Alan ekle",
       "rename": "Düzenle",

@@ -4,6 +4,7 @@ import { useRef, type ReactNode } from 'react';
 import { useTranslation } from '@anket/i18n';
 import { Field } from '@anket/ui';
 import { Select } from '../../components/Select';
+import { braced, insertAtCursor, splitError, unknownVars, type KnownFn, type PlaceholderChip } from '../../lib/placeholders';
 
 export interface TemplateOption {
   id: string;
@@ -31,26 +32,22 @@ interface Props {
   rows?: number;
   error?: string;
   /** Çipler metne eklenir; yoksa gösterilmez */
-  vars?: readonly string[];
+  vars?: readonly PlaceholderChip[];
+  /** Verilirse metindeki tanınmayan değişken alanın altında uyarılır */
+  isKnown?: KnownFn;
   readOnly?: boolean;
   onText?: (v: string) => void;
   children?: ReactNode;
 }
 
-export function MessageComposer({ template, subject, textId, textLabel, text, maxLength, rows = 4, error, vars, readOnly, onText, children }: Props) {
+export function MessageComposer({ template, subject, textId, textLabel, text, maxLength, rows = 4, error, vars, isKnown, readOnly, onText, children }: Props) {
   const { t } = useTranslation('panel');
   const area = useRef<HTMLTextAreaElement>(null);
 
-  /** Değişkeni imlecin olduğu yere ekler */
-  function insert(v: string) {
-    const el = area.current;
-    const at = el ? el.selectionStart : text.length;
-    onText?.(text.slice(0, at) + v + text.slice(el ? el.selectionEnd : at));
-    requestAnimationFrame(() => {
-      el?.focus();
-      el?.setSelectionRange(at + v.length, at + v.length);
-    });
-  }
+  const insert = (v: string) => insertAtCursor(area.current, text, v, (next) => onText?.(next));
+  // Kayıttan gelen hata önce; yoksa canlı: metindeki tanınmayan değişkenler
+  const bilinmeyen = isKnown && !readOnly ? unknownVars(text, isKnown) : [];
+  const textError = error ? (([k, ad]) => t(`wizard.err.${k}`, { name: ad }))(splitError(error)) : bilinmeyen.length ? t('wizard.err.unknownPlaceholder', { name: braced(bilinmeyen) }) : undefined;
 
   return (
     <>
@@ -67,7 +64,7 @@ export function MessageComposer({ template, subject, textId, textLabel, text, ma
           <input id={subject.id} className="ui-input" maxLength={subject.max} value={subject.value} onChange={(e) => subject.onChange(e.target.value)} />
         </Field>
       )}
-      <Field label={textLabel} htmlFor={textId} error={error ? t(`wizard.err.${error}`) : undefined}>
+      <Field label={textLabel} htmlFor={textId} error={textError}>
         <textarea id={textId} ref={area} className="ui-input wz-sms__area" rows={rows} maxLength={maxLength} value={text} readOnly={readOnly}
           onChange={(e) => onText?.(e.target.value)} />
       </Field>
@@ -75,7 +72,7 @@ export function MessageComposer({ template, subject, textId, textLabel, text, ma
         <div className="wz-vars" role="group" aria-label={t('wizard.ch.vars')}>
           <span className="muted small">{t('wizard.ch.vars')}</span>
           {vars.map((v) => (
-            <button key={v} type="button" className="wz-var" onClick={() => insert(v)}>{v}</button>
+            <button key={v.token} type="button" className="wz-var" title={v.sample} onClick={() => insert(v.token)}>{v.label}</button>
           ))}
         </div>
       )}

@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import type { AudiencePreview, WizardMeta } from '@anket/api';
 import { formatDateTime, useTranslation } from '@anket/i18n';
 import { Note } from '../../components/formBits';
+import { usePlaceholders } from '../../lib/placeholders';
 import { sampleSms, smsInfo } from '../../lib/sms';
 import { blockers, fromLocalInput, repeatOf, type WizardState } from './state';
 import { UnreachableModal } from './UnreachableModal';
@@ -21,10 +22,11 @@ const nf = new Intl.NumberFormat('tr-TR');
 export function StepReview({ s, meta, preview: pv, onEdit, onChange }: Props) {
   const { t } = useTranslation('panel');
   const [listOpen, setListOpen] = useState(false);
+  const ph = usePlaceholders();
   const sv = meta.surveys.find((x) => x.id === s.surveyId);
   if (!sv) return null;
   const anon = s.privacy === 'anonymous';
-  const segs = smsInfo(sampleSms(s.smsText, sv.title, s.endAt)).segments;
+  const segs = smsInfo(sampleSms(s.smsText, sv.title, s.endAt, ph.list)).segments;
   const smsPeople = pv ? pv.total - pv.noPhone - pv.noSms : 0;
   const blocks = blockers(s, meta, pv);
 

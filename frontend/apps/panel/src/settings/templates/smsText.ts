@@ -1,23 +1,21 @@
-// Mesaj şablonu metin yardımcıları: türe göre değişkenler, örnek değerlerle doldurma, Türkçe karakter sadeleştirme.
+// Mesaj şablonu metin yardımcıları: zorunlu değişken, örnek değerlerle doldurma, Türkçe karakter sadeleştirme.
 // SMS karakter/parça hesabı lib/sms.ts'teki smsInfo ile yapılır.
-import type { TemplateKind } from '@anket/api';
+import type { PlaceholderList, TemplateKind } from '@anket/api';
+import { fillPlaceholders, type PlaceholderChip } from '../../lib/placeholders';
 import { SAMPLE_LINK } from '../../lib/sms';
 
-/** Türe göre kullanılabilecek değişkenler; ilki zorunlu olan */
-export const VARS: Record<TemplateKind, string[]> = {
-  invite: ['{link}', '{ad}', '{anket_adi}', '{son_tarih}'],
-  reminder: ['{link}', '{ad}', '{anket_adi}', '{son_tarih}'],
-  takeover: ['{kod}', '{anket_adi}'],
-};
+/** Devralma kodu şablonunda yalnız bunlar kullanılır (sunucu listesinde yok) */
+export const TAKEOVER_VARS: PlaceholderChip[] = [
+  { token: '{kod}', label: '{kod}', sample: '482913' },
+  { token: '{anket_adi}', label: '{anket_adi}', sample: 'Çalışan Bağlılık Anketi' },
+];
 
-export const required = (kind: TemplateKind) => VARS[kind][0];
-
-const SAMPLE: Record<string, string> = {
-  '{ad}': 'Ayşe', '{anket_adi}': 'Çalışan Bağlılık Anketi', '{link}': SAMPLE_LINK, '{son_tarih}': '31 Ekim', '{kod}': '482913',
-};
+/** Davet/hatırlatmada {link}, devralmada {kod} zorunlu */
+export const required = (kind: TemplateKind) => (kind === 'takeover' ? '{kod}' : '{link}');
 
 /** Önizleme ve sayaç için örnek değerlerle doldurulmuş metin */
-export const sample = (text: string) => Object.entries(SAMPLE).reduce((s, [k, v]) => s.split(k).join(v), text);
+export const sample = (text: string, kind: TemplateKind, list: PlaceholderList) =>
+  fillPlaceholders(text, list, kind === 'takeover' ? { kod: '482913', anket_adi: 'Çalışan Bağlılık Anketi' } : { link: SAMPLE_LINK });
 
 const MAP: Record<string, string> = { ç: 'c', ğ: 'g', ı: 'i', İ: 'I', ö: 'o', ş: 's', ü: 'u', Ç: 'C', Ğ: 'G', Ö: 'O', Ş: 'S', Ü: 'U' };
 

@@ -3,7 +3,6 @@
 // Özet: kuralı tek cümleyle anlatır; ana eylemler sayfanın alt çubuğunda (Kuralı etkinleştir / Taslak kaydet).
 import type { AutomationMeta, Me, RuleConfig, WizardMeta } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
-import { AUTO_VARS, SMS_VARS } from '../../../lib/sms';
 import { ChannelFields } from '../../wizard/ChannelFields';
 
 interface StepProps {
@@ -11,8 +10,6 @@ interface StepProps {
   errors: Record<string, string>;
   onChange: (patch: Partial<RuleConfig>) => void;
 }
-
-const VARS = [...SMS_VARS, ...AUTO_VARS];
 
 export function StepMessage({ c, errors, onChange, surveyTitle, meta, me }: StepProps & { surveyTitle: string; meta: WizardMeta; me: Me }) {
   const { t } = useTranslation('panel');
@@ -41,7 +38,7 @@ export function StepMessage({ c, errors, onChange, surveyTitle, meta, me }: Step
           endAt: `${linkEnd.getFullYear()}-${String(linkEnd.getMonth() + 1).padStart(2, '0')}-${String(linkEnd.getDate()).padStart(2, '0')}T23:00`,
           anonymous: false,
           smsPeople: null,
-          vars: VARS,
+          events: true,
         }}
       />
     </section>

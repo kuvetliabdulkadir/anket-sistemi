@@ -5,7 +5,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { ApiError, eventFieldsApi, type EventField, type EventFieldKind } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
-import { Button, Field } from '@anket/ui';
+import { Button, Field, Switch } from '@anket/ui';
+import { PLACEHOLDERS_KEY } from '../../lib/placeholders';
 import { Select } from '../../components/Select';
 import { Note } from '../../components/formBits';
 
@@ -21,7 +22,7 @@ export function EventFields() {
   const [draft, setDraft] = useState<{ label: string; kind: EventFieldKind; choices: string }>({ label: '', kind: 'text', choices: '' });
   const [edit, setEdit] = useState<{ id: string; label: string; choices: string } | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const done = () => { setErr(null); qc.invalidateQueries({ queryKey: KEY }); };
+  const done = () => { setErr(null); qc.invalidateQueries({ queryKey: KEY }); qc.invalidateQueries({ queryKey: PLACEHOLDERS_KEY }); };
   const fail = (e: unknown) => {
     const f = e instanceof ApiError ? e.fields : undefined;
     setErr(t(e instanceof ApiError && e.status === 409 ? 'set.fld.nameTaken' : f?.fields === 'limit' ? 'set.fld.limit' : f?.choices ? 'set.fld.choicesBad' : 'set.err.save'));
@@ -37,6 +38,8 @@ export function EventFields() {
     onSuccess: () => { setEdit(null); done(); },
     onError: fail,
   });
+  // Mesajda kullan anahtarı anında kaydedilir
+  const inMsg = useMutation({ mutationFn: (f: EventField) => eventFieldsApi.update(f.id, { inMessages: !f.inMessages }), onSuccess: done, onError: fail });
   const remove = useMutation({ mutationFn: (id: string) => eventFieldsApi.remove(id), onSuccess: done, onError: fail });
 
   if (q.isLoading) return null;
@@ -47,6 +50,7 @@ export function EventFields() {
     <div className="pform">
       {err && <Note tone="error">{err}</Note>}
       {!list.length && <p className="muted small">{t('set.fld.empty')}</p>}
+      {list.length > 0 && <p className="muted small">{t('set.fld.inMessagesHint')}</p>}
       <ul className="evtypes">
         {list.map((x) => (
           <li key={x.id} className="evtypes__row">
@@ -61,6 +65,7 @@ export function EventFields() {
               <>
                 <span className="evtypes__name">{x.label}</span>
                 <span className="muted small">{t(`set.fld.kind.${x.kind}`)}{x.kind === 'choice' ? ` · ${x.choices.join(', ')}` : ''} · {t('set.fld.count', { count: x.eventCount })}</span>
+                <Switch checked={x.inMessages} disabled={inMsg.isPending} onChange={() => inMsg.mutate(x)} label={t('set.fld.inMessages')} />
                 <Button variant="ghost" icon={Pencil} aria-label={t('set.fld.rename')} onClick={() => { setErr(null); setEdit({ id: x.id, label: x.label, choices: x.choices.join(', ') }); }} />
                 <Button variant="ghost" icon={Trash2} aria-label={t('set.fld.remove')} loading={remove.isPending && remove.variables === x.id} onClick={() => remove.mutate(x.id)} />
               </>

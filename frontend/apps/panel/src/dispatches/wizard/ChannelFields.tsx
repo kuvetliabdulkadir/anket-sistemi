@@ -8,7 +8,8 @@ import { useTranslation } from '@anket/i18n';
 import { Badge, Button } from '@anket/ui';
 import { can } from '../../auth';
 import { Note } from '../../components/formBits';
-import { SMS_VARS, sampleWhatsapp } from '../../lib/sms';
+import { usePlaceholders } from '../../lib/placeholders';
+import { sampleWhatsapp } from '../../lib/sms';
 import { useToast } from '../../toast';
 import { MessageComposer } from './MessageComposer';
 import { SmsComposer } from './SmsComposer';
@@ -36,7 +37,8 @@ export interface ChannelExtra {
   endAt: string;
   anonymous: boolean;
   smsPeople: number | null;
-  vars?: readonly string[];
+  /** Olay alanları değişken olarak sunulsun mu (yalnız otomatik kuralda olay var) */
+  events?: boolean;
 }
 
 interface Props {
@@ -53,6 +55,8 @@ const ICONS: Record<Channel, ComponentType<{ size?: number }>> = { sms: MessageS
 export function ChannelFields({ value: s, onChange, meta, me, errors, extra }: Props) {
   const { t } = useTranslation('panel');
   const toast = useToast();
+  const ph = usePlaceholders();
+  const vars = ph.chips(!!extra.events);
   const allowed: Record<Channel, boolean> = {
     sms: can(me, 'channel.sms') && meta.features.smsProvider,
     whatsapp: meta.features.whatsapp && can(me, 'channel.whatsapp'),
@@ -154,7 +158,9 @@ export function ChannelFields({ value: s, onChange, meta, me, errors, extra }: P
           anonymous={extra.anonymous}
           smsPeople={extra.smsPeople}
           error={errors.smsText}
-          vars={extra.vars}
+          list={ph.list}
+          vars={vars}
+          isKnown={ph.isKnown}
           onChange={(p) => onChange(p)}
         />
       )}
@@ -171,7 +177,7 @@ export function ChannelFields({ value: s, onChange, meta, me, errors, extra }: P
             }}
             textId="wz-watext"
             textLabel={t('wizard.ch.waText')}
-            text={waTpl ? sampleWhatsapp(waTpl.body, extra.surveyTitle, extra.endAt) : ''}
+            text={waTpl ? sampleWhatsapp(waTpl.body, extra.surveyTitle, extra.endAt, ph.list) : ''}
             maxLength={1024}
             readOnly
           />
@@ -198,7 +204,8 @@ export function ChannelFields({ value: s, onChange, meta, me, errors, extra }: P
             maxLength={EMAIL_BODY_MAX}
             rows={8}
             error={errors.emailBody}
-            vars={extra.vars ?? SMS_VARS}
+            vars={vars}
+            isKnown={ph.isKnown}
             onText={(v) => onChange(emailEdit(emailTpl, mailSubject, v))}
           >
             {mailEdited && (
