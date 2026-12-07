@@ -89,6 +89,12 @@ export class ManagerTransferRepository {
         FROM survey.surveys s
        WHERE s.id = k.survey_id AND k.tenant_id = ${tenantId} AND k.owner_id = ${fromId}
          AND s.owner_id = ${fromId} AND s.deleted_at IS NULL`.execute(trx);
+    // Rapor erişim listesi (göç 075): yönetim yeni sahibe geçer; eski sahibin erişimi kalkar,
+    // yeni sahip zaten sahip olduğu için listedeki satırı gereksizdir. Diğer kişiler aynen kalır.
+    await sql`
+      DELETE FROM survey.report_viewers v USING survey.surveys s
+       WHERE s.id = v.survey_id AND s.tenant_id = ${tenantId} AND s.owner_id = ${fromId}
+         AND s.deleted_at IS NULL AND v.user_id IN (${fromId}::bigint, ${toId}::bigint)`.execute(trx);
     const r = await sql`
       UPDATE survey.surveys SET owner_id = ${toId}
        WHERE tenant_id = ${tenantId} AND owner_id = ${fromId} AND deleted_at IS NULL`.execute(trx);

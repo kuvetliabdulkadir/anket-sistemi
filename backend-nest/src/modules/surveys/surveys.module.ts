@@ -9,6 +9,9 @@ import { CategoriesService } from './services/categories.service.js';
 import { LibraryController } from './controllers/library.controller.js';
 import { LibraryRepository } from './repositories/library.repository.js';
 import { LibraryService } from './services/library.service.js';
+import { ReportAccessController } from './controllers/report-access.controller.js';
+import { ReportAccessRepository } from './repositories/report-access.repository.js';
+import { ReportAccessService } from './services/report-access.service.js';
 import { ReportTagsController } from './controllers/report-tags.controller.js';
 import { ReportTagsRepository } from './repositories/report-tags.repository.js';
 import { ReportTagsService } from './services/report-tags.service.js';
@@ -33,6 +36,7 @@ import { TemplatesService } from './services/templates.service.js';
     TemplatesController,
     LibraryController,
     ReportTagsController,
+    ReportAccessController,
     SurveyMetaController,
   ],
   providers: [
@@ -48,6 +52,8 @@ import { TemplatesService } from './services/templates.service.js';
     LibraryRepository,
     ReportTagsService,
     ReportTagsRepository,
+    ReportAccessService,
+    ReportAccessRepository,
   ],
 })
 export class SurveysModule {}

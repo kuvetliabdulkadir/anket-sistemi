@@ -96,7 +96,8 @@ export class SurveysService {
         throw surveyErrors.importNotFound();
     }
 
-    return { id: await this.yaz(user, { title, categoryId, doc, source: dto.source.kind }, ip) };
+    const reportAccess = dto.reportAccess ?? 'standard';
+    return { id: await this.yaz(user, { title, categoryId, doc, source: dto.source.kind, reportAccess }, ip) };
   }
 
   /**
@@ -109,13 +110,26 @@ export class SurveysService {
     const title = `${kaynak.title} (kopya)`.slice(0, EN_UZUN_BASLIK);
     const categoryId =
       kaynak.category_id && (await this.repo.aktifKategori(user.tenantId, kaynak.category_id)) ? kaynak.category_id : null;
-    return { id: await this.yaz(user, { title, categoryId, doc: structuredClone(belgeOf(kaynak)), source: 'duplicate' }, ip) };
+    // Kopya kaynağın rapor erişim modunu alır (gizli anketin kopyası açık doğmasın); liste kopyalanmaz.
+    return {
+      id: await this.yaz(
+        user,
+        { title, categoryId, doc: structuredClone(belgeOf(kaynak)), source: 'duplicate', reportAccess: kaynak.report_access },
+        ip,
+      ),
+    };
   }
 
   /** Yeni anketi ve v1 taslağını yazar, oluşturmayı günlüğe kaydeder. */
   private yaz(
     user: SessionUser,
-    v: { title: string; categoryId: string | null; doc: SurveyDoc; source: string },
+    v: {
+      title: string;
+      categoryId: string | null;
+      doc: SurveyDoc;
+      source: string;
+      reportAccess: 'standard' | 'restricted';
+    },
     ip: string | null,
   ): Promise<string> {
     return this.repo.transaction(async (trx) => {
@@ -125,6 +139,7 @@ export class SurveysService {
         title: v.title,
         categoryId: v.categoryId,
         doc: v.doc,
+        reportAccess: v.reportAccess,
       });
       await this.audit.append(trx, {
         tenantId: user.tenantId,
@@ -132,7 +147,7 @@ export class SurveysService {
         action: 'survey.create',
         subjectType: 'survey',
         subjectId: yeni,
-        meta: { title: v.title, source: v.source },
+        meta: { title: v.title, source: v.source, reportAccess: v.reportAccess },
         ip,
       });
       return yeni;

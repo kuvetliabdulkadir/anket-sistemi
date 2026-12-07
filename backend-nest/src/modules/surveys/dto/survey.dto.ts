@@ -49,6 +49,11 @@ export class CreateSurveyDto {
   @ValidateNested()
   @Type(() => SurveySourceDto)
   source!: SurveySourceDto;
+
+  /** Rapor erişimi (göç 075); verilmezse standart. */
+  @IsOptional()
+  @IsIn(['standard', 'restricted'])
+  reportAccess?: 'standard' | 'restricted';
 }
 
 /** Taslak kaydı: içeriğin tamamı + etag (DraftContent & { etag }). */

@@ -29,6 +29,8 @@ const KATEGORI_KURALLARI: { onek: string; kategori: AuditCategory }[] = [
   { onek: 'report.questionRespondents', kategori: 'sensitive' },
   // Faz 4 / 4.11: müşteri takip listesi (ad, maskeli telefon, puan)
   { onek: 'followUp.', kategori: 'sensitive' },
+  // Rapor erişim listesi (göç 075): kimin raporu göreceği bir yetki değişikliğidir
+  { onek: 'report.access', kategori: 'permission' },
   // Dışa aktarma
   { onek: 'peopleExported', kategori: 'export' },
   { onek: 'export.', kategori: 'export' },

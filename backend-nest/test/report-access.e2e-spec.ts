@@ -17,6 +17,9 @@ import { LoginRateLimitGuard } from '../src/common/http/rate-limit.guard.js';
 import { hashPassword } from '../src/modules/auth/lib/password.js';
 import { sistemOturumu } from '../src/modules/reports/lib/report-access.js';
 import { ReportBreakdownService } from '../src/modules/reports/services/report-breakdown.service.js';
+import { DATABASE } from '../src/db/db.module.js';
+import type { Database } from '../src/db/kysely.js';
+import { ManagerTransferRepository } from '../src/modules/managers/repositories/manager-transfer.repository.js';
 import { cerez, kullaniciYaz, rolYaz } from './helpers/e2e.js';
 
 const SAHIP = 'e2e-erisim-sahip@ozbag.local';
@@ -24,6 +27,7 @@ const GENIS = 'e2e-erisim-genis@ozbag.local';
 const LISTEDEKI = 'e2e-erisim-listedeki@ozbag.local';
 const SUPER = 'e2e-erisim-super@ozbag.local';
 const DIS = 'e2e-erisim-dis@ozbag.local';
+const IZINSIZ = 'e2e-erisim-izinsiz@ozbag.local';
 const PAROLA = 'E2eParola123';
 const KOK = 'e2e_acc_kok';
 
@@ -34,6 +38,9 @@ let hizSiniri: LoginRateLimitGuard;
 let tenantId: string;
 let anketId: string;
 let listedekiId: string;
+let sahipId: string;
+let genisId: string;
+let izinsizId: string;
 let disId: string;
 
 beforeAll(async () => {
@@ -125,23 +132,26 @@ async function veriKur(): Promise<void> {
     await c.query(`UPDATE survey.surveys SET deleted_at = now() WHERE tenant_id=$1 AND deleted_at IS NULL`, [tenantId]);
 
     const ozet = await hashPassword(PAROLA);
-    const sahip = await kullaniciYaz(c, tenantId, ozet, SAHIP, 'Erişim Sahibi', false);
-    const genis = await kullaniciYaz(c, tenantId, ozet, GENIS, 'Geniş Yönetici', false);
+    const sahip = (sahipId = await kullaniciYaz(c, tenantId, ozet, SAHIP, 'Erişim Sahibi', false));
+    const genis = (genisId = await kullaniciYaz(c, tenantId, ozet, GENIS, 'Geniş Yönetici', false));
+    izinsizId = await kullaniciYaz(c, tenantId, ozet, IZINSIZ, 'İzinsiz', false);
     listedekiId = await kullaniciYaz(c, tenantId, ozet, LISTEDEKI, 'Listedeki', false);
     await kullaniciYaz(c, tenantId, ozet, SUPER, 'Süper', true);
     disId = await kullaniciYaz(c, disKurum, ozet, DIS, 'Başka Kurum', false);
-    const rapor = await rolYaz(c, tenantId, 'E2E Erişim Rapor', ['report.view']);
-    const ata = async (u: string, birim: string, yol: string) => {
+    const rapor = await rolYaz(c, tenantId, 'E2E Erişim Rapor', ['report.view', 'survey.create']);
+    const yalnizAnket = await rolYaz(c, tenantId, 'E2E Erişim Anket', ['survey.create']);
+    const ata = async (u: string, birim: string, yol: string, rol = rapor) => {
       await c.query('DELETE FROM iam.role_assignments WHERE user_id=$1', [u]);
       await c.query(
         `INSERT INTO iam.role_assignments (user_id, role_id, unit_id, unit_path, include_descendants, granted_by)
          VALUES ($1,$2,$3,$4::ltree,true,$1)`,
-        [u, rapor, birim, yol],
+        [u, rol, birim, yol],
       );
     };
     await ata(sahip, a, `${KOK}.a`);
     await ata(genis, kok, KOK);
     await ata(listedekiId, a, `${KOK}.a`);
+    await ata(izinsizId, kok, KOK, yalnizAnket);
 
     anketId = (
       await c.query(
@@ -282,5 +292,94 @@ describe('Özel erişim', () => {
     const rapor = app.get(ReportBreakdownService, { strict: false });
     expect(await rapor.sonKaynak(sistemOturumu(tenantId), anketId)).not.toBeNull();
     expect(await rapor.sonKaynak({ ...sistemOturumu(tenantId) }, anketId)).toBeNull();
+  });
+});
+
+describe('Erişim yönetimi uçları (yalnız sahip)', () => {
+  const yol = () => `/api/surveys/${anketId}/report-access`;
+
+  it('sahip okur ve değiştirir; değişiklik denetim kaydına tek işlemde yazılır', async () => {
+    const c = await giris(SAHIP);
+    expect((await sunucu.get(yol()).set('Cookie', c).expect(200)).body).toEqual({ mode: 'standard', viewers: [] });
+    const r = await sunucu
+      .put(yol())
+      .set('Cookie', c)
+      .send({ mode: 'restricted', viewerIds: [listedekiId, listedekiId, sahipId] })
+      .expect(200);
+    expect(r.body.mode).toBe('restricted');
+    expect(r.body.viewers.map((v: { id: string }) => v.id)).toEqual([String(listedekiId)]);
+    const { rows } = await pool.query(
+      `SELECT meta FROM audit.log WHERE tenant_id=$1 AND action='report.accessChanged' AND subject_id=$2
+        ORDER BY id DESC LIMIT 1`,
+      [tenantId, String(anketId)],
+    );
+    expect(rows[0].meta).toMatchObject({ from: 'standard', to: 'restricted', added: [String(listedekiId)], removed: [] });
+    await rapor(LISTEDEKI, 200);
+    await rapor(GENIS, 404);
+  });
+
+  it('boş liste geçerlidir: yalnız sahip görür', async () => {
+    const c = await giris(SAHIP);
+    await sunucu.put(yol()).set('Cookie', c).send({ mode: 'restricted', viewerIds: [] }).expect(200);
+    await rapor(SAHIP, 200);
+    await rapor(LISTEDEKI, 404);
+  });
+
+  it('başka kurumdan ya da rapor izni olmayan kişi eklenemez (422), liste değişmez', async () => {
+    const c = await giris(SAHIP);
+    for (const kisi of [disId, izinsizId])
+      await sunucu.put(yol()).set('Cookie', c).send({ mode: 'restricted', viewerIds: [kisi] }).expect(422);
+    const { rows } = await pool.query(`SELECT report_access FROM survey.surveys WHERE id=$1`, [anketId]);
+    expect(rows[0].report_access).toBe('standard');
+  });
+
+  it('sahip olmayan (tüm birimlere yetkili olsa da) okuyamaz ve değiştiremez: 404', async () => {
+    const c = await giris(GENIS);
+    await sunucu.get(yol()).set('Cookie', c).expect(404);
+    await sunucu.get(`${yol()}/candidates`).set('Cookie', c).expect(404);
+    await sunucu.put(yol()).set('Cookie', c).send({ mode: 'restricted', viewerIds: [genisId] }).expect(404);
+  });
+
+  it('adaylar: rapor izni olan etkin kullanıcılar; sahip, izinsiz ve başka kurum yok', async () => {
+    const c = await giris(SAHIP);
+    const ids = (await sunucu.get(`${yol()}/candidates?q=e2e-erisim`).set('Cookie', c).expect(200)).body.items.map(
+      (x: { id: string }) => x.id,
+    );
+    expect(ids).toEqual(expect.arrayContaining([String(genisId), String(listedekiId)]));
+    expect(ids).not.toContain(String(sahipId));
+    expect(ids).not.toContain(String(izinsizId));
+    expect(ids).not.toContain(String(disId));
+  });
+
+  it('yeni anket özel erişimle oluşturulabilir; verilmezse standart', async () => {
+    const c = await giris(SAHIP);
+    const govde = { title: 'Erişim Yeni', categoryId: null, source: { kind: 'blank' } };
+    const ozelId = (
+      await sunucu.post('/api/surveys').set('Cookie', c).send({ ...govde, reportAccess: 'restricted' }).expect(201)
+    ).body.id;
+    const stdId = (await sunucu.post('/api/surveys').set('Cookie', c).send(govde).expect(201)).body.id;
+    const { rows } = await pool.query(
+      `SELECT id::text, report_access FROM survey.surveys WHERE id = ANY($1::bigint[]) ORDER BY id`,
+      [[ozelId, stdId]],
+    );
+    expect(rows.map((r) => r.report_access)).toEqual(['restricted', 'standard']);
+    await pool.query(`UPDATE survey.surveys SET deleted_at = now() WHERE id = ANY($1::bigint[])`, [[ozelId, stdId]]);
+  });
+
+  it('anket devri: yönetim yeni sahibe geçer, eski ve yeni sahibin liste satırı silinir, diğerleri kalır', async () => {
+    await ozel(listedekiId, genisId);
+    const db = app.get(DATABASE, { strict: false }) as Database;
+    const devir = app.get(ManagerTransferRepository, { strict: false });
+    try {
+      await db.transaction().execute((trx) => devir.move(trx, tenantId, sahipId, genisId));
+      const { rows } = await pool.query(`SELECT user_id::text FROM survey.report_viewers WHERE survey_id=$1`, [anketId]);
+      expect(rows.map((r) => r.user_id)).toEqual([String(listedekiId)]);
+      await rapor(GENIS, 200);
+      await rapor(SAHIP, 404);
+      const c = await giris(GENIS);
+      await sunucu.get(`/api/surveys/${anketId}/report-access`).set('Cookie', c).expect(200);
+    } finally {
+      await pool.query(`UPDATE survey.surveys SET owner_id=$2 WHERE id=$1`, [anketId, sahipId]);
+    }
   });
 });

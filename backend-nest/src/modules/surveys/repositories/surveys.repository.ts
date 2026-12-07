@@ -14,6 +14,7 @@ export interface SurveyRow {
   title: string;
   category_id: string | null;
   state: string;
+  report_access: 'standard' | 'restricted';
   version_id: string;
   no: number;
   version_state: 'draft' | 'published' | 'retired';
@@ -35,7 +36,7 @@ export class SurveysRepository {
   async acik(tenantId: string, ownerId: string, id: string, db: Kysely<DB> = this.db): Promise<SurveyRow | null> {
     if (!/^\d+$/.test(id)) return null;
     const r = await sql<SurveyRow>`
-      SELECT s.id::text AS id, s.title, s.category_id::text AS category_id, s.state::text AS state,
+      SELECT s.id::text AS id, s.title, s.category_id::text AS category_id, s.state::text AS state, s.report_access,
              v.id::text AS version_id, v.no, v.state::text AS version_state,
              v.draft_doc, v.definition, v.draft_rev, v.updated_at
         FROM survey.surveys s
@@ -79,11 +80,24 @@ export class SurveysRepository {
   /** Anketi ve ilk taslak sürümünü (v1) açar. */
   async olustur(
     trx: Kysely<DB>,
-    v: { tenantId: string; ownerId: string; title: string; categoryId: string | null; doc: SurveyDoc },
+    v: {
+      tenantId: string;
+      ownerId: string;
+      title: string;
+      categoryId: string | null;
+      doc: SurveyDoc;
+      reportAccess: 'standard' | 'restricted';
+    },
   ): Promise<string> {
     const s = await trx
       .insertInto('survey.surveys')
-      .values({ tenant_id: v.tenantId, owner_id: v.ownerId, title: v.title, category_id: v.categoryId })
+      .values({
+        tenant_id: v.tenantId,
+        owner_id: v.ownerId,
+        title: v.title,
+        category_id: v.categoryId,
+        report_access: v.reportAccess,
+      })
       .returning(sql<string>`id::text`.as('id'))
       .executeTakeFirstOrThrow();
     await trx

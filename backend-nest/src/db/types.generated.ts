@@ -1149,10 +1149,18 @@ export interface SurveySurveys {
   id: Generated<Int8>;
   owner_id: Int8;
   owner_unit_id: Int8 | null;
+  report_access: Generated<string>;
   state: Generated<SurveySurveyState>;
   tenant_id: Int8;
   theme_id: Int8 | null;
   title: string;
+}
+
+export interface SurveyReportViewers {
+  added_at: Generated<Timestamp>;
+  added_by: Int8 | null;
+  survey_id: Int8;
+  user_id: Int8;
 }
 
 export interface SurveyTemplates {
@@ -1337,6 +1345,7 @@ export interface DB {
   "survey.question_options": SurveyQuestionOptions;
   "survey.questions": SurveyQuestions;
   "survey.report_tags": SurveyReportTags;
+  "survey.report_viewers": SurveyReportViewers;
   "survey.sections": SurveySections;
   "survey.surveys": SurveySurveys;
   "survey.templates": SurveyTemplates;
