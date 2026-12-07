@@ -523,7 +523,7 @@ export class ActionsService {
     f: Record<string, string>,
   ): Promise<{ id: string; name: string }[]> {
     const out: { id: string; name: string }[] = [];
-    for (const id of [...new Set(ids)]) {
+    for (const id of new Set(ids)) {
       const ad = await this.aday(tenantId, id, unitPath);
       if (!ad) {
         f.followerIds = 'notAllowed';
