@@ -354,9 +354,35 @@ export const apiKeysApi = {
   revoke: (id: string) => apiFetch<void>(`/settings/api-keys/${id}`, { method: 'DELETE' }),
 };
 
+/** Yerleşik (koddaki) davet / hatırlatma metni ve kurumun düzenlediği karşılığı */
+export interface BuiltinMessage {
+  channel: 'sms' | 'email';
+  kind: 'invite' | 'reminder';
+  /** koddaki metin (yer tutuculu); e-postada subject da dolu */
+  default: { subject?: string; body: string };
+  /** kurumun düzenlemesi; yoksa null (varsayılan kullanılır) */
+  custom: { subject?: string; body: string } | null;
+}
+/** subject yalnız e-postada (zorunlu) */
+export interface BuiltinMessageBody { subject?: string; body: string }
+
 /** Mesaj yer tutucuları ve örnekleri (şablon ekranı yetkisi: messageTemplates.manage) */
 export const placeholdersApi = {
   list: () => apiFetch<PlaceholderList>('/settings/placeholders'),
+};
+
+/**
+ * Yerleşik metinler (messageTemplates.manage). Sıra: gönderimin şablonu → kurum varsayılan şablonu →
+ * burada düzenlenen metin → koddaki metin.
+ * 422 {body|subject: required | tooLong | linkRequired | unknownPlaceholder:x}; kanal/tür yanlışsa 404.
+ */
+export const builtinMessagesApi = {
+  list: () => apiFetch<BuiltinMessage[]>('/settings/builtin-messages'),
+  save: (channel: BuiltinMessage['channel'], kind: BuiltinMessage['kind'], body: BuiltinMessageBody) =>
+    apiFetch<BuiltinMessage>(`/settings/builtin-messages/${channel}/${kind}`, { method: 'PUT', body }),
+  /** Varsayılana dön: düzenlenmiş metin silinir */
+  reset: (channel: BuiltinMessage['channel'], kind: BuiltinMessage['kind']) =>
+    apiFetch<void>(`/settings/builtin-messages/${channel}/${kind}`, { method: 'DELETE' }),
 };
 
 export const messageTemplatesApi = {

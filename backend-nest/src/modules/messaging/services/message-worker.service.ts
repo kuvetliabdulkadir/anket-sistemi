@@ -13,12 +13,12 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { MailSendError } from '../../mail/mail.types.js';
 import { MailService } from '../../mail/services/mail.service.js';
 import { PeopleCryptoService } from '../../people/services/people-crypto.service.js';
+import { epostaSablonu, smsSablonu } from '../lib/builtin-messages.js';
 import { davetPostasi } from '../lib/invite-mail.js';
 import { ekDegiskenler } from '../lib/message-vars.js';
 import { UnsubscribeService } from './unsubscribe.service.js';
 import {
   EN_COK_DENEME,
-  VARSAYILAN_METIN,
   bekleme,
   smsMetni,
 } from '../lib/sms-text.js';
@@ -218,7 +218,7 @@ export class MessageWorkerService {
     telefon: string,
     link: string,
   ): Promise<keyof KuyrukTuru> {
-    const metin = smsMetni(m.body ?? VARSAYILAN_METIN[m.kind], {
+    const metin = smsMetni(smsSablonu(m.body, m.kind, m.builtin), {
       ad: m.first_name,
       anketAdi: m.survey_title,
       sonTarih: m.closes_at,

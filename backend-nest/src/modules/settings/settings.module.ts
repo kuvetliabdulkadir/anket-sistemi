@@ -18,6 +18,8 @@ import { SettingsRepository } from './repositories/settings.repository.js';
 import { SettingsService } from './services/settings.service.js';
 import { RetentionPurgeService } from './services/retention-purge.service.js';
 import { PlaceholdersController } from './controllers/placeholders.controller.js';
+import { BuiltinMessagesController } from './controllers/builtin-messages.controller.js';
+import { BuiltinMessagesService } from './services/builtin-messages.service.js';
 import { TemplatesController } from './controllers/templates.controller.js';
 import { TemplatesRepository } from './repositories/templates.repository.js';
 import { TemplatesService } from './services/templates.service.js';
@@ -29,6 +31,7 @@ import { TemplatesService } from './services/templates.service.js';
     BrandingController, // girişsiz: kurum logosu
     TemplatesController,
     PlaceholdersController,
+    BuiltinMessagesController,
     SmsSettingsController,
     EmailSettingsController,
     WhatsappSettingsController,
@@ -37,6 +40,7 @@ import { TemplatesService } from './services/templates.service.js';
     SettingsService,
     SettingsRepository,
     TemplatesService,
+    BuiltinMessagesService,
     TemplatesRepository,
     SmsSettingsService,
     EmailSettingsService,

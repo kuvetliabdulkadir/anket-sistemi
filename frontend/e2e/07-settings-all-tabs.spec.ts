@@ -131,4 +131,25 @@ test.describe('07 · Sistem Ayarları (12 Sekme) — Etkileşimli Kayıt ve Doğ
     await page.keyboard.press('Escape');
     errs.assertClean('şablon değişkenleri');
   });
+
+  test('Yerleşik metinler: SMS davet düzenlenir, Düzenlendi olur, varsayılana dönülür', async ({
+    page,
+  }) => {
+    const errs = watchErrors(page);
+    await page.goto(`${PANEL_URL}/ayarlar/mesaj-sablonlari`);
+    const list = page.getByTestId('builtin-list');
+    await expect(list.locator('li')).toHaveCount(4);
+    const row = list.locator('li').filter({ hasText: 'SMS davet' });
+    await expect(row).toContainText('Varsayılan');
+    await row.getByRole('button', { name: 'Düzenle' }).click();
+    const dlg = page.getByRole('dialog');
+    await dlg.locator('#bm-body').fill('Merhaba {ad}, anket: {link} ÖZEL');
+    await dlg.getByRole('button', { name: 'Kaydet' }).click();
+    await expect(row).toContainText('Düzenlendi');
+    await row.getByRole('button', { name: 'Varsayılana dön' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Varsayılana dön' }).click();
+    await expect(row).not.toContainText('Düzenlendi');
+    await expect(row).toContainText('Varsayılan');
+    errs.assertClean('yerleşik metinler');
+  });
 });

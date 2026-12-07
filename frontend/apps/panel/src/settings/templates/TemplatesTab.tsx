@@ -12,6 +12,7 @@ import { ConfirmDialog } from '../../surveys/list/ActionDialogs';
 import { useToast } from '../../toast';
 import { SettingsCard } from '../SettingsCard';
 import { TemplateDrawer } from './TemplateDrawer';
+import { BuiltinMessages } from './BuiltinMessages';
 
 const KEY = ['settings', 'templates'] as const;
 const ORDER = { invite: 0, reminder: 1, takeover: 2 };
@@ -82,6 +83,7 @@ export function TemplatesTab() {
           </ul>
         )}
       </SettingsCard>
+      <BuiltinMessages />
       <TemplateDrawer open={!!edit} tpl={edit?.tpl ?? null} whatsapp={wa} onClose={() => setEdit(null)} />
       <ConfirmDialog open={!!del} title={t('set.tpl.deleteTitle')} text={t('set.tpl.deleteText', { name: del?.name ?? '' })} okLabel={t('set.tpl.delete')} danger
         busy={act.isPending} onClose={() => setDel(null)} onOk={() => del && act.mutate({ kind: 'delete', id: del.id })} />

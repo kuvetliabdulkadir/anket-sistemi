@@ -80,6 +80,8 @@ export const AUDIT_ACTIONS = [
   'messageTemplate.delete',
   'messageTemplate.setDefault',
   'messageTemplate.update',
+  'setting.builtinMessage', // yerleşik davet/hatırlatma metni kaydedildi (metin yazılmaz)
+  'setting.builtinMessageReset', // yerleşik metin varsayılana döndü
   'setting.email', // Faz 5 / 5.7: SMTP ayarları (parola yazılmaz)
   'setting.emailTest', // deneme e-postası (maskeli adres)
   'setting.fill', // Doldurma ekranı: varsayılan metinler + logo konumu

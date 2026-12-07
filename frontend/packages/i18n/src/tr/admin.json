@@ -155,6 +155,8 @@
         "purge": "Saklama süresi dolan kayıtlar kimliksizleştirildi"
       },
       "setting": {
+        "builtinMessage": "Yerleşik mesaj metni değiştirildi",
+        "builtinMessageReset": "Yerleşik mesaj metni varsayılana döndü",
         "fill": "Doldurma ekranı ayarları değiştirildi",
         "general": "Genel ayarlar değiştirildi",
         "retention": "Saklama süreleri değiştirildi",
@@ -867,6 +869,35 @@
         "CONNECTION_FAILED": "Sunucuya bağlanılamadı",
         "INVALID_ADDRESS": "Adres sunucu tarafından reddedildi",
         "SEND_FAILED": "Gönderim başarısız"
+      }
+    },
+    "bim": {
+      "title": "Yerleşik metinler",
+      "desc": "Kurumun varsayılan şablonu yoksa bu metin kullanılır.",
+      "name": { "sms": { "invite": "SMS davet", "reminder": "SMS hatırlatma" }, "email": { "invite": "E-posta davet", "reminder": "E-posta hatırlatma" } },
+      "stateDefault": "Varsayılan",
+      "stateCustom": "Düzenlendi",
+      "edit": "Düzenle",
+      "reset": "Varsayılana dön",
+      "resetTitle": "Varsayılan metne dönülsün mü",
+      "resetText": "{name} için düzenlediğiniz metin silinir, koddaki metin kullanılır.",
+      "editTitle": "{name} metnini düzenle",
+      "subject": "Konu",
+      "body": "Metin",
+      "dueHint": "Kapanış tarihi olmayan gönderimlerde boş kalır.",
+      "toast": { "saved": "Metin kaydedildi.", "reset": "Varsayılan metne dönüldü." },
+      "err": {
+        "body": {
+          "required": "Metin gerekli.",
+          "tooLong": "Metin çok uzun.",
+          "linkRequired": "Metinde '{link}' olmalı; yoksa kişi ankete ulaşamaz.",
+          "unknownPlaceholder": "Tanınmayan değişken: {name}"
+        },
+        "subject": {
+          "required": "Konu gerekli.",
+          "tooLong": "Konu çok uzun.",
+          "unknownPlaceholder": "Tanınmayan değişken: {name}"
+        }
       }
     },
     "tpl": {

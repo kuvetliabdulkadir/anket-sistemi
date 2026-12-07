@@ -2,7 +2,7 @@
 // Yalnız admin. Gizli değerler geri okunmaz. Her kaydetme denetim kaydına önce/sonra farkıyla yazılır.
 import { delay, http, HttpResponse } from 'msw';
 import type { EventLogRow, EventType } from '../../automations';
-import type { AutoActionSettings, ApiKeyBody, ApiKeyItem, PortalBody, PortalSettings, ActionRule, ActionRuleBody, EmailBody, CustomEventType, EventField, EventFieldKind, EventImportReply, EventImportResult, EventImportRow, FillScreenSettings, GeneralSettings, RetentionKind, RetentionSettings, SmsBody, UpcomingPurge } from '../../settings';
+import type { AutoActionSettings, BuiltinMessage, BuiltinMessageBody, ApiKeyBody, ApiKeyItem, PortalBody, PortalSettings, ActionRule, ActionRuleBody, EmailBody, CustomEventType, EventField, EventFieldKind, EventImportReply, EventImportResult, EventImportRow, FillScreenSettings, GeneralSettings, RetentionKind, RetentionSettings, SmsBody, UpcomingPurge } from '../../settings';
 import { record } from '../data/audit';
 import { allEventTypes, CUSTOM_TYPE_LIMIT, CUSTOM_TYPES } from '../data/automations';
 import { fold, normPhone, normRef } from '../data/normalize';
@@ -24,6 +24,32 @@ function diff(before: object, after: object, hide: string[] = []) {
   return Object.keys(a).filter((k) => JSON.stringify(b[k]) !== JSON.stringify(a[k])).map((k) => ({ field: k, before: show(k, b[k]), after: show(k, a[k]) }));
 }
 const log = (tab: string, d: ReturnType<typeof diff>) => d.length && record({ ...me(), category: 'setting', action: 'settingChanged', target: tab, diff: d });
+
+/** Yerleşik metinler (bellekte); temel yer tutucular (olay alanı yok) */
+const BUILTIN_TUTUCU = ['ad', 'soyad', 'ad_soyad', 'anket_adi', 'son_tarih', 'link', 'birim', 'kurum', 'olay_tarihi', 'bayi_adi', 'islem_tarihi'];
+const NOT = 'Bu bağlantı size özeldir; lütfen kimseyle paylaşmayın.';
+const BUILTIN: BuiltinMessage[] = [
+  { channel: 'sms', kind: 'invite', default: { body: 'Merhaba {ad}, "{anket_adi}" anketine katılımınızı bekliyoruz. Son gün {son_tarih}: {link}' }, custom: null },
+  { channel: 'sms', kind: 'reminder', default: { body: 'Merhaba {ad}, "{anket_adi}" anketi {son_tarih} tarihinde kapanıyor: {link}' }, custom: null },
+  { channel: 'email', kind: 'invite', default: { subject: '{kurum}: {anket_adi}', body: `Merhaba {ad},
+
+{kurum} sizi "{anket_adi}" anketine davet ediyor. Görüşleriniz bizim için önemli.
+
+Son gün: {son_tarih}.
+
+{link}
+
+${NOT}` }, custom: null },
+  { channel: 'email', kind: 'reminder', default: { subject: 'Hatırlatma: {kurum}: {anket_adi}', body: `Merhaba {ad},
+
+"{anket_adi}" anketini henüz doldurmadınız. Birkaç dakikanızı ayırmanızı rica ediyoruz.
+
+Son gün: {son_tarih}.
+
+{link}
+
+${NOT}` }, custom: null },
+];
 
 const smsView = () => {
   const { secret: _s, ...rest } = sms;
@@ -403,6 +429,36 @@ export const eventFieldHandlers = [
       base,
       eventFields: EVENT_FIELDS.filter((f) => f.inMessages).map((f) => ({ code: f.code, label: f.label, sample: ornek[f.kind] })),
     });
+  }),
+  // Yerleşik davet / hatırlatma metinleri (bellekte): varsayılan kodda, düzenleme custom'da
+  http.get('/api/settings/builtin-messages', async () => {
+    await delay(100);
+    return HttpResponse.json(BUILTIN);
+  }),
+  http.put('/api/settings/builtin-messages/:channel/:kind', async ({ params, request }) => {
+    await delay(150);
+    const m = BUILTIN.find((x) => x.channel === params.channel && x.kind === params.kind);
+    if (!m) return HttpResponse.json({ code: 'BUILTIN_MESSAGE_NOT_FOUND' }, { status: 404 });
+    const b = (await request.json()) as BuiltinMessageBody;
+    const body = (b.body ?? '').trim();
+    const subject = (b.subject ?? '').trim();
+    if (!body) return invalid({ body: 'required' });
+    const bad = [...body.matchAll(/\{([a-z0-9_]+)\}/g)].map((x) => x[1]!).find((x) => !BUILTIN_TUTUCU.includes(x));
+    if (bad) return invalid({ body: `unknownPlaceholder:${bad}` });
+    if (m.channel === 'email') {
+      if (!subject) return invalid({ subject: 'required' });
+      if (subject.includes('{link}')) return invalid({ subject: 'unknownPlaceholder:link' });
+    }
+    if (m.kind === 'invite' && !body.includes('{link}')) return invalid({ body: 'linkRequired' });
+    m.custom = m.channel === 'email' ? { subject, body } : { body };
+    return HttpResponse.json(m);
+  }),
+  http.delete('/api/settings/builtin-messages/:channel/:kind', async ({ params }) => {
+    await delay(100);
+    const m = BUILTIN.find((x) => x.channel === params.channel && x.kind === params.kind);
+    if (!m) return HttpResponse.json({ code: 'BUILTIN_MESSAGE_NOT_FOUND' }, { status: 404 });
+    m.custom = null;
+    return new HttpResponse(null, { status: 204 });
   }),
 ];
 

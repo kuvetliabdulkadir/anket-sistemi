@@ -55,6 +55,8 @@ export interface KuyrukMesaji {
   email_subject: string | null;
   email_body: string | null;
   company_name: string | null;
+  /** kurumun düzenlediği yerleşik davet/hatırlatma metinleri (sys.settings 'messages.builtin'); yoksa null */
+  builtin: unknown;
   /** e-posta engel listesi sebebi (invalid_email …) */
   email_suppression: string | null;
   wa_ok: boolean;
@@ -89,6 +91,8 @@ const KUYRUK_SECIMI = sql`
              p.id::text AS person_id,
              (SELECT cs.value #>> '{}' FROM sys.settings cs
                WHERE cs.tenant_id = w.tenant_id AND cs.key = 'general.company_name') AS company_name,
+             (SELECT bs.value FROM sys.settings bs
+               WHERE bs.tenant_id = w.tenant_id AND bs.key = 'messages.builtin') AS builtin,
              coalesce(ws.value = 'true'::jsonb, false) AS wa_enabled,
              EXISTS (SELECT 1 FROM dist.channel_accounts ca
                       WHERE ca.tenant_id = w.tenant_id AND ca.channel = 'whatsapp' AND ca.provider = 'meta'
