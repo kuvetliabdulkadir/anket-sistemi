@@ -29,8 +29,8 @@ const KATEGORI_KURALLARI: { onek: string; kategori: AuditCategory }[] = [
   { onek: 'report.questionRespondents', kategori: 'sensitive' },
   // Faz 4 / 4.11: müşteri takip listesi (ad, maskeli telefon, puan)
   { onek: 'followUp.', kategori: 'sensitive' },
-  // Rapor erişim listesi (göç 075): kimin raporu göreceği bir yetki değişikliğidir
-  { onek: 'report.access', kategori: 'permission' },
+  // Rapor erişim listesi (göç 075): kimin raporu göreceği bir yetki değişikliğidir (tam eylem adı: report.accessDenied ile çakışmasın)
+  { onek: 'report.accessChanged', kategori: 'permission' },
   // Özel erişimli rapora listede olmayanın denemesi: güvenlik açısından hassas olaylarla birlikte
   { onek: 'report.accessDenied', kategori: 'sensitive' },
   // Dışa aktarma
@@ -68,6 +68,7 @@ const KATEGORI_KURALLARI: { onek: string; kategori: AuditCategory }[] = [
   { onek: 'messageTemplate', kategori: 'setting' },
   { onek: 'surveyCategory.', kategori: 'setting' },
   { onek: 'reportTag.', kategori: 'setting' },
+  { onek: 'portal.', kategori: 'setting' },
 ];
 
 /** Eşleşme bulunamayan kod: ekranda gizlenmesin diye bir gruba konur. */
