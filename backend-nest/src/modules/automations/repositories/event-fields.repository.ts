@@ -12,10 +12,11 @@ export interface AlanSatiri {
   name_key: string;
   kind: 'text' | 'number' | 'date' | 'choice';
   choices: string[];
+  in_messages: boolean;
   created_at: Date;
 }
 
-const KOLONLAR = sql`id::text AS id, code, label, name_key, kind, choices, created_at`;
+const KOLONLAR = sql`id::text AS id, code, label, name_key, kind, choices, in_messages, created_at`;
 
 @Injectable()
 export class EventFieldsRepository {
@@ -73,20 +74,21 @@ export class EventFieldsRepository {
       key: string;
       kind: string;
       choices: string[];
+      inMessages: boolean;
       userId: string;
     },
   ): Promise<AlanSatiri | null> {
     const { rows } = await sql<AlanSatiri>`
-      INSERT INTO dist.event_fields (tenant_id, code, label, name_key, kind, choices, created_by)
+      INSERT INTO dist.event_fields (tenant_id, code, label, name_key, kind, choices, in_messages, created_by)
       VALUES (${v.tenantId}::bigint, ${v.code}, ${v.label}, ${v.key}, ${v.kind},
-              ${JSON.stringify(v.choices)}::jsonb, ${v.userId}::bigint)
+              ${JSON.stringify(v.choices)}::jsonb, ${v.inMessages}, ${v.userId}::bigint)
       ON CONFLICT DO NOTHING
       RETURNING ${KOLONLAR}
     `.execute(trx);
     return rows[0] ?? null;
   }
 
-  /** Ad ve (seçimli alanda) seçenekler değişir; kod ve tür sabit. */
+  /** Ad, (seçimli alanda) seçenekler ve "mesajda kullan" değişir; kod ve tür sabit. */
   async update(
     trx: Kysely<DB>,
     tenantId: string,
@@ -94,9 +96,11 @@ export class EventFieldsRepository {
     label: string,
     key: string,
     choices: string[],
+    inMessages: boolean,
   ): Promise<void> {
     await sql`
-      UPDATE dist.event_fields SET label = ${label}, name_key = ${key}, choices = ${JSON.stringify(choices)}::jsonb
+      UPDATE dist.event_fields SET label = ${label}, name_key = ${key}, choices = ${JSON.stringify(choices)}::jsonb,
+             in_messages = ${inMessages}
        WHERE tenant_id = ${tenantId}::bigint AND id = ${id}::bigint
     `.execute(trx);
   }

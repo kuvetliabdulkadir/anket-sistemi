@@ -2,7 +2,7 @@
 // Düz metin + basit HTML: dışarıdan resim / iz pikseli YOK (mail-text.ts ile aynı kural), logo yerine
 // kurum adı başlıkta yazılır. Bütün değerler HTML'de kaçırılır. Şablonla düzenleme 5. adımda.
 import { kacir } from '../../mail/lib/mail-text.js';
-import { smsMetni, tarihYaz } from './sms-text.js';
+import { smsMetni, tarihYaz, type SmsDegiskenleri } from './sms-text.js';
 
 export interface DavetPostasiGirdisi {
   tur: 'invite' | 'reminder';
@@ -15,6 +15,8 @@ export interface DavetPostasiGirdisi {
   abonelik?: string;
   /** Ayarlar → Mesaj şablonları'ndaki e-posta şablonu (5. adım); yoksa yerleşik metin */
   sablon?: { subject: string; body: string } | null;
+  /** şablon değişkenleri: soyad, birim, olay tarihi, olay alanları (lib/message-vars.ts) */
+  ek?: Pick<SmsDegiskenleri, 'soyad' | 'birim' | 'olayTarihi' | 'olay'>;
 }
 
 export interface DavetPostasi {
@@ -70,7 +72,7 @@ export function davetPostasi(g: DavetPostasiGirdisi): DavetPostasi {
 }
 
 /**
- * Şablonlu posta: konu ve gövde yer tutucuları doldurulur ({ad}, {anket_adi}, {son_tarih}, {link}).
+ * Şablonlu posta: konu ve gövde yer tutucuları doldurulur ({ad}, {soyad}, {anket_adi}, {son_tarih}, {link} …; liste lib/placeholders.ts).
  * Gövde düz metin; HTML'de paragraflar kaçırılarak yazılır. "Anketi aç" düğmesi ve abonelik
  * bağlantısı her zaman eklenir (şablonda {link} olsa da kişi düğmeyi görsün).
  */
@@ -79,6 +81,8 @@ function sablonluPosta(
   sb: { subject: string; body: string },
 ): DavetPostasi {
   const degisken = {
+    ...g.ek,
+    kurum: g.kurum,
     ad: g.ad,
     anketAdi: g.anketAdi,
     sonTarih: g.sonTarih,

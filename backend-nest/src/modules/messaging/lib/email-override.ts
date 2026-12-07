@@ -1,14 +1,11 @@
 // Gönderim / otomatik kural bazında e-posta konusu ve gövdesi. Planlı ve otomatik gönderim AYNI
-// kuralı kullanır. Sınırlar ve yer tutucular Ayarlar → Mesaj şablonlarıyla aynı. Saf, testli.
+// kuralı kullanır. Sınırlar ve yer tutucular Ayarlar → Mesaj şablonlarıyla aynı (lib/placeholders.ts). Saf, testli.
+import { asilAd, taniniyor, tutucular } from './placeholders.js';
 
 /** Konu üst sınırı (şablon DTO'suyla aynı). */
 export const EPOSTA_KONU_EN_UZUN = 200;
 /** Gövde üst sınırı (e-posta şablonuyla aynı). */
 export const EPOSTA_GOVDE_EN_UZUN = 4000;
-
-const YER_TUTUCULAR = ['ad', 'anket_adi', 'son_tarih', 'link'];
-const tutucular = (s: string) =>
-  [...s.matchAll(/\{([a-z_]+)\}/g)].map((m) => m[1]!);
 
 /** Boşluktan ibaret ya da verilmemiş → boş. */
 const bos = (v: unknown) => typeof v !== 'string' || !v.trim();
@@ -24,6 +21,8 @@ export const epostaMetniBos = (konu: unknown, govde: unknown) =>
 export function epostaMetniHatasi(
   konu: unknown,
   govde: unknown,
+  /** kurumun mesaja açık olay alanı kodları */
+  alanKodlari: readonly string[] = [],
 ): Record<string, string> | null {
   if (epostaMetniBos(konu, govde)) return null;
   if (bos(konu)) return { emailSubject: 'required' };
@@ -33,11 +32,11 @@ export function epostaMetniHatasi(
   if (k.length > EPOSTA_KONU_EN_UZUN) return { emailSubject: 'tooLong' };
   if (g.length > EPOSTA_GOVDE_EN_UZUN) return { emailBody: 'tooLong' };
   const kt = tutucular(k).find(
-    (x) => !YER_TUTUCULAR.includes(x) || x === 'link',
+    (x) => !taniniyor(x, alanKodlari) || asilAd(x) === 'link',
   );
   if (kt) return { emailSubject: `unknownPlaceholder:${kt}` };
   const gt = tutucular(g);
-  const gb = gt.find((x) => !YER_TUTUCULAR.includes(x));
+  const gb = gt.find((x) => !taniniyor(x, alanKodlari));
   if (gb) return { emailBody: `unknownPlaceholder:${gb}` };
   if (!gt.includes('link')) return { emailBody: 'linkRequired' };
   return null;

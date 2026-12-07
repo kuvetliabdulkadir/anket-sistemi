@@ -22,6 +22,7 @@ import {
   epostaMetniHatasi,
 } from '../../messaging/lib/email-override.js';
 import { davetPostasi } from '../../messaging/lib/invite-mail.js';
+import { ornekEk } from '../../messaging/lib/message-vars.js';
 import { MailSendError } from '../../mail/mail.types.js';
 import { MailService } from '../../mail/services/mail.service.js';
 import { smsMetni } from '../../messaging/lib/sms-text.js';
@@ -649,6 +650,7 @@ export class WizardService {
       anketAdi: anket.title,
       sonTarih: new Date(Date.now() + gun * 86_400_000),
       link: this.tokens.link('ornek-test-linki'),
+      ...ornekEk(''),
     });
     const idemKey = `test:${randomUUID()}`;
     let sonuc: { providerMsgId: string; segments: number } | { hata: string };
@@ -732,6 +734,7 @@ export class WizardService {
       link: this.tokens.link('ornek-test-linki'),
       sonTarih: new Date(Date.now() + gun * 86_400_000),
       sablon,
+      ek: ornekEk(''),
     });
     const idemKey = `test:${randomUUID()}`;
     let sonuc: { providerMsgId: string; segments: number } | { hata: string };

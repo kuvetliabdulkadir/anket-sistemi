@@ -11,6 +11,7 @@ import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
 import { WavesRepository } from '../../dispatch/repositories/waves.repository.js';
 import { MailService } from '../../mail/services/mail.service.js';
+import { MessageFieldsRepository } from '../../messaging/repositories/message-fields.repository.js';
 import { WhatsappSwitchService } from '../../messaging/services/whatsapp-switch.service.js';
 import {
   cakisiyor,
@@ -47,6 +48,7 @@ export class AutomationsService {
     private readonly dalgalar: WavesRepository,
     private readonly waAnahtar: WhatsappSwitchService,
     private readonly posta: MailService,
+    private readonly alanlar: MessageFieldsRepository,
   ) {}
 
   async meta(user: SessionUser) {
@@ -168,6 +170,7 @@ export class AutomationsService {
       etkin,
       await this.types.codes(user.tenantId),
       !etkin || !wa || waSablonlar.length > 0,
+      await this.alanlar.kodlar(user.tenantId),
     );
     if (h) throw ruleErrors.validation(h);
     if (!etkin) return;

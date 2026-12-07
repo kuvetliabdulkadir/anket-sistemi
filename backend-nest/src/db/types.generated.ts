@@ -297,6 +297,7 @@ export interface DistEventFields {
   created_at: Generated<Timestamp>;
   created_by: Int8 | null;
   id: Generated<Int8>;
+  in_messages: Generated<boolean>;
   kind: string;
   label: string;
   name_key: string;

@@ -203,6 +203,13 @@ export interface EventField {
   kind: EventFieldKind;
   choices: string[];
   eventCount: number; // değeri taşıyan olay sayısı (bilgi; silmeyi engellemez)
+  inMessages: boolean; // mesajda {kod} değişkeni olarak kullanılabilir (varsayılan kapalı; hassas alan sızmasın)
+}
+
+/** Mesaj yer tutucuları: temel değişkenler + mesaja açık olay alanları, sabit örnek değerleriyle */
+export interface PlaceholderList {
+  base: { key: string; sample: string }[];
+  eventFields: { code: string; label: string; sample: string }[];
 }
 
 export const settingsApi = {
@@ -247,8 +254,8 @@ export const eventTypesApi = {
 /** Olay alanları: 422 {label|kind|choices|fields:'limit'}, 409 ad çakışması */
 export const eventFieldsApi = {
   list: () => apiFetch<EventField[]>('/settings/event-fields'),
-  create: (body: { label: string; kind: EventFieldKind; choices?: string[] }) => apiFetch<EventField>('/settings/event-fields', { method: 'POST', body }),
-  update: (id: string, body: { label?: string; choices?: string[] }) => apiFetch<EventField>(`/settings/event-fields/${id}`, { method: 'PATCH', body }),
+  create: (body: { label: string; kind: EventFieldKind; choices?: string[]; inMessages?: boolean }) => apiFetch<EventField>('/settings/event-fields', { method: 'POST', body }),
+  update: (id: string, body: { label?: string; choices?: string[]; inMessages?: boolean }) => apiFetch<EventField>(`/settings/event-fields/${id}`, { method: 'PATCH', body }),
   remove: (id: string) => apiFetch<void>(`/settings/event-fields/${id}`, { method: 'DELETE' }),
 };
 
@@ -345,6 +352,11 @@ export const apiKeysApi = {
   list: () => apiFetch<{ items: ApiKeyItem[] }>('/settings/api-keys'),
   create: (body: ApiKeyBody) => apiFetch<{ id: string; key: string; name: string; prefix: string; scopes: ApiKeyScope[] }>('/settings/api-keys', { method: 'POST', body }),
   revoke: (id: string) => apiFetch<void>(`/settings/api-keys/${id}`, { method: 'DELETE' }),
+};
+
+/** Mesaj yer tutucuları ve örnekleri (şablon ekranı yetkisi: messageTemplates.manage) */
+export const placeholdersApi = {
+  list: () => apiFetch<PlaceholderList>('/settings/placeholders'),
 };
 
 export const messageTemplatesApi = {

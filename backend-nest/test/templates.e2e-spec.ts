@@ -182,6 +182,63 @@ describe('mesaj şablonları — metin kuralları', () => {
     expect(res.body.details?.text ?? res.body.fields?.text).toContain('unknownPlaceholder');
   });
 
+  it('yeni değişkenler ve takma adlar kabul edilir; konuda {link} yine olmaz', async () => {
+    const oturum = await giris(ADMIN);
+    await sunucu
+      .post('/api/message-templates')
+      .set('Cookie', oturum)
+      .send(govde({ text: '{ad} {soyad} {ad_soyad} {birim} {kurum} {olay_tarihi} {bayi_adi} {islem_tarihi} {link}' }))
+      .expect(201);
+    const eposta = {
+      name: 'Posta',
+      kind: 'invite',
+      channel: 'email',
+      corporate: true,
+      text: '{ad_soyad}: {link}',
+    };
+    await sunucu
+      .post('/api/message-templates')
+      .set('Cookie', oturum)
+      .send({ ...eposta, subject: '{birim} anketi' })
+      .expect(201);
+    await sunucu
+      .post('/api/message-templates')
+      .set('Cookie', oturum)
+      .send({ ...eposta, subject: 'Anket {link}' })
+      .expect(422);
+  });
+
+  it('olay alanı yalnız "mesajda kullan" açıksa geçerli; kapatılınca ya da silinince tanımsız', async () => {
+    const oturum = await giris(ADMIN);
+    const kod = 'f_a1b2c3d4e5';
+    await pool.query('DELETE FROM dist.event_fields WHERE tenant_id = $1', [tenantId]);
+    await pool.query(
+      `INSERT INTO dist.event_fields (tenant_id, code, label, name_key, kind, in_messages)
+       VALUES ($1, $2, 'Ürün', 'urun', 'text', false)`,
+      [tenantId, kod],
+    );
+    const dene = () =>
+      sunucu
+        .post('/api/message-templates')
+        .set('Cookie', oturum)
+        .send(govde({ text: `Ürün {${kod}} {link}` }));
+    const red = await dene().expect(422);
+    expect(red.body.details?.text ?? red.body.fields?.text).toBe(`unknownPlaceholder:${kod}`);
+
+    await pool.query('UPDATE dist.event_fields SET in_messages = true WHERE tenant_id = $1', [tenantId]);
+    await dene().expect(201);
+
+    // Uç: yalnız açık alanlar, örnek değerle
+    const yp = await sunucu.get('/api/settings/placeholders').set('Cookie', oturum).expect(200);
+    expect(yp.body.base.map((b: { key: string }) => b.key)).toContain('soyad');
+    expect(yp.body.eventFields).toEqual([{ code: kod, label: 'Ürün', sample: 'Örnek metin' }]);
+
+    await pool.query('DELETE FROM dist.event_fields WHERE tenant_id = $1', [tenantId]);
+    await dene().expect(422);
+    const okur = await giris(OKUR);
+    await sunucu.get('/api/settings/placeholders').set('Cookie', okur).expect(403);
+  });
+
   it('davet metninde {link} zorunlu, hatırlatmada değil', async () => {
     const oturum = await giris(ADMIN);
     await sunucu

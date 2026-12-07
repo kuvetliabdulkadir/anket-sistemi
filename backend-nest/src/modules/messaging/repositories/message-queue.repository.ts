@@ -25,6 +25,13 @@ export interface KuyrukMesaji {
   wave_state: string;
   closes_at: Date | null;
   first_name: string;
+  last_name: string;
+  /** kişinin birimi (yer tutucu {birim}) */
+  unit_name: string | null;
+  /** daveti açan olay (otomatik kural): işlem tarihi GG.AA.YYYY, alan değerleri ve alan türleri; olay yoksa null */
+  event_date: string | null;
+  event_attributes: Record<string, string | number> | null;
+  event_kinds: Record<string, string> | null;
   phone_enc: Buffer | null;
   sms_ok: boolean;
   person_active: boolean;
@@ -68,8 +75,12 @@ const KUYRUK_SECIMI = sql`
              w.tenant_id::text AS tenant_id,
              i.id::text AS invitation_id, i.token_ver, i.progress_state::text AS progress_state,
              w.state::text AS wave_state, w.closes_at,
-             p.first_name, p.phone_enc, p.sms_ok, (p.status = 'active') AS person_active,
+             p.first_name, p.last_name, p.phone_enc, p.sms_ok, (p.status = 'active') AS person_active,
              s.title AS survey_title,
+             (SELECT un.name FROM org.units un WHERE un.id = p.unit_id) AS unit_name,
+             ev.event_date, ev.attributes AS event_attributes,
+             CASE WHEN ev.attributes IS NOT NULL THEN (SELECT jsonb_object_agg(ef.code, ef.kind)
+                    FROM dist.event_fields ef WHERE ef.tenant_id = w.tenant_id AND ef.in_messages) END AS event_kinds,
              CASE WHEN a.kind = 'invite' AND w.sms_text IS NOT NULL THEN w.sms_text
                   ELSE coalesce(CASE WHEN t.channel = 'sms' THEN t.body END, d.body) END AS body,
              sp.reason AS suppression,
@@ -94,6 +105,12 @@ const KUYRUK_SECIMI = sql`
         JOIN dist.waves w ON w.id = i.wave_id
         JOIN survey.surveys s ON s.id = w.survey_id
         JOIN people.persons p ON p.id = i.person_id
+        -- otomatik kuralın tek kişilik gönderiminde daveti açan olay (yoksa boş)
+        LEFT JOIN LATERAL (
+               SELECT to_char(e.occurred_on, 'DD.MM.YYYY') AS event_date, e.attributes
+                 FROM dist.automation_runs ar JOIN dist.automation_events e ON e.id = ar.event_id
+                WHERE ar.wave_id = w.id AND ar.person_id = p.id
+                LIMIT 1) ev ON true
         LEFT JOIN dist.message_templates t
                ON t.id = CASE a.kind WHEN 'invite' THEN w.invite_template_id ELSE w.reminder_template_id END
               AND t.status = 'active'

@@ -1,13 +1,22 @@
 // SMS metninin doldurulması ve yeniden deneme aralığı — saf yardımcılar.
 //
-// Yer tutucular Ayarlar → Mesaj şablonları ile aynı: {ad} {anket_adi} {son_tarih} {link}.
+// Yer tutucular lib/placeholders.ts'teki tek listeden ({ad} {soyad} {anket_adi} {son_tarih} {link} …).
 // Metin veritabanına yazılmaz; işleyici her gönderimde yeniden üretir.
+import { doldur } from './placeholders.js';
 
 export interface SmsDegiskenleri {
   ad: string;
   anketAdi: string;
   sonTarih: Date | null;
   link: string;
+  /** verilmeyen değer boş yazılır */
+  soyad?: string;
+  birim?: string;
+  kurum?: string;
+  /** olay tarihi GG.AA.YYYY (olay yoksa boş) */
+  olayTarihi?: string;
+  /** olay alanı kodu → yazılacak değer */
+  olay?: Record<string, string>;
 }
 
 /** Son gün Türkiye saatiyle "25.11.2026" biçiminde. */
@@ -22,13 +31,19 @@ export function tarihYaz(t: Date): string {
 
 /** Şablondaki yer tutucuları doldurur. Tanınmayan yer tutucu olduğu gibi kalır. */
 export function smsMetni(sablon: string, d: SmsDegiskenleri): string {
-  const degerler: Record<string, string> = {
+  const soyad = d.soyad ?? '';
+  return doldur(sablon, {
+    ...(d.olay ?? {}),
     ad: d.ad,
+    soyad,
+    ad_soyad: [d.ad, soyad].filter(Boolean).join(' '),
     anket_adi: d.anketAdi,
     son_tarih: d.sonTarih ? tarihYaz(d.sonTarih) : '',
     link: d.link,
-  };
-  return sablon.replace(/\{(\w+)\}/g, (tam, ad: string) => degerler[ad] ?? tam);
+    birim: d.birim ?? '',
+    kurum: d.kurum ?? '',
+    olay_tarihi: d.olayTarihi ?? '',
+  });
 }
 
 /** Şablon bulunamazsa kullanılan metinler (gönderim yine de anlamlı olsun). */

@@ -32,6 +32,8 @@ export interface AlanGirdisi {
   label?: unknown;
   kind?: unknown;
   choices?: unknown;
+  /** mesajda {değişken} olarak kullanılabilsin mi (varsayılan hayır) */
+  inMessages?: unknown;
 }
 
 @Injectable()
@@ -62,6 +64,7 @@ export class EventFieldsService {
       label: a.label,
       kind: a.kind,
       choices: a.choices,
+      inMessages: a.in_messages,
       eventCount: kullanim.get(a.code) ?? 0,
       createdAt: a.created_at.toISOString(),
     }));
@@ -93,9 +96,17 @@ export class EventFieldsService {
     return sonuc;
   }
 
+  /** Verilmemişse varsayılan; verilmişse boolean olmalı. */
+  private temizBayrak(ham: unknown, varsayilan: boolean): boolean {
+    if (ham === undefined) return varsayilan;
+    if (typeof ham !== 'boolean') throw hata.validation({ inMessages: 'invalid' });
+    return ham;
+  }
+
   async create(user: SessionUser, b: AlanGirdisi, ip: string | null) {
     this.ensureSuper(user);
     const ad = this.temizAd(b.label);
+    const inMessages = this.temizBayrak(b.inMessages, false);
     const kind = b.kind as AlanTuru;
     if (!ALAN_TURLERI.includes(kind)) throw hata.validation({ kind: 'invalid' });
     const secenekler = this.temizSecenekler(kind, b.choices);
@@ -112,6 +123,7 @@ export class EventFieldsService {
         key,
         kind,
         choices: secenekler,
+        inMessages,
         userId: user.userId,
       });
       if (!a) throw hata.conflict();
@@ -121,10 +133,17 @@ export class EventFieldsService {
         action: 'event_field.create',
         subjectType: 'event_field',
         subjectId: a.id,
-        meta: { code: a.code, label: ad, kind },
+        meta: { code: a.code, label: ad, kind, inMessages },
         ip,
       });
-      return { id: a.id, code: a.code, label: ad, kind, choices: secenekler };
+      return {
+        id: a.id,
+        code: a.code,
+        label: ad,
+        kind,
+        choices: secenekler,
+        inMessages,
+      };
     });
   }
 
@@ -139,21 +158,29 @@ export class EventFieldsService {
       a.kind === 'choice'
         ? this.temizSecenekler('choice', b.choices ?? a.choices)
         : [];
+    const inMessages = this.temizBayrak(b.inMessages, a.in_messages);
     const key = fold(ad);
     if (await this.repo.keyTaken(user.tenantId, key, id)) throw hata.conflict();
     await this.repo.transaction(async (trx) => {
-      await this.repo.update(trx, user.tenantId, id, ad, key, secenekler);
+      await this.repo.update(trx, user.tenantId, id, ad, key, secenekler, inMessages);
       await this.audit.append(trx, {
         tenantId: user.tenantId,
         actorId: user.userId,
         action: 'event_field.update',
         subjectType: 'event_field',
         subjectId: id,
-        meta: { code: a.code, from: a.label, to: ad },
+        meta: { code: a.code, from: a.label, to: ad, inMessages },
         ip,
       });
     });
-    return { id, code: a.code, label: ad, kind: a.kind, choices: secenekler };
+    return {
+      id,
+      code: a.code,
+      label: ad,
+      kind: a.kind,
+      choices: secenekler,
+      inMessages,
+    };
   }
 
   async remove(user: SessionUser, id: string, ip: string | null) {

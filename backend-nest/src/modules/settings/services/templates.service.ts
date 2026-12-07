@@ -5,7 +5,8 @@
 // yönetiyor (tasarım 7.9).
 //
 // Dört kural:
-//   1. Metin yer tutucu içerir: {ad} {anket_adi} {son_tarih} {link}. Tanınmayan yer
+//   1. Metin yer tutucu içerir (liste: messaging/lib/placeholders.ts; olay alanı yalnız "mesajda kullan"
+//      açıksa). Tanınmayan yer
 //      tutucu reddedilir — gönderimde "{isim}" diye giden bir SMS kimseye yardım etmez.
 //   2. Davet şablonunda {link} ZORUNLU: linksiz davet anlamsız.
 //   3. Kanal + tür başına tek varsayılan; varsayılan şablon silinemez. Silebilmek için
@@ -20,11 +21,10 @@ import { ApiError } from '../../../common/http/api-error.js';
 import { squash } from '../../../common/text/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { WhatsappTemplateStatusService } from '../../messaging/services/whatsapp-template-status.service.js';
+import { asilAd, tanimsizBul, tutucular } from '../../messaging/lib/placeholders.js';
+import { MessageFieldsRepository } from '../../messaging/repositories/message-fields.repository.js';
 import type { TemplateDto } from '../dto/template.dto.js';
 import { TemplatesRepository, type TemplateRow } from '../repositories/templates.repository.js';
-
-/** Şablon metninde kullanılabilen yer tutucular. */
-const YER_TUTUCULAR = ['ad', 'anket_adi', 'son_tarih', 'link'] as const;
 
 /** SMS tek parça sınırı 160 karakter; yer tutucular dolunca metin uzar, bu yüzden uyarı
  *  değil sınır koymuyoruz — yalnız üst sınır (veritabanını ve sağlayıcıyı korumak için). */
@@ -70,6 +70,7 @@ export class TemplatesService {
     private readonly repo: TemplatesRepository,
     private readonly audit: AuditService,
     private readonly waOnay: WhatsappTemplateStatusService,
+    private readonly alanlar: MessageFieldsRepository,
   ) {}
 
   async list(user: SessionUser): Promise<MessageTemplateFull[]> {
@@ -82,7 +83,7 @@ export class TemplatesService {
     dto: TemplateDto,
     ip: string | null,
   ): Promise<MessageTemplateFull> {
-    const veri = await this.onayli(user, this.dogrula(dto));
+    const veri = await this.onayli(user, this.dogrula(dto, await this.alanKodlari(user)));
 
     const id = await this.repo.transaction(async (trx) => {
       const yeni = await this.repo.insert(trx, user.tenantId, { ...veri, userId: user.userId });
@@ -108,7 +109,7 @@ export class TemplatesService {
     ip: string | null,
   ): Promise<MessageTemplateFull> {
     const mevcut = await this.sahiplik(user, id);
-    const veri = await this.onayli(user, this.dogrula(dto));
+    const veri = await this.onayli(user, this.dogrula(dto, await this.alanKodlari(user)));
 
     await this.repo.transaction(async (trx) => {
       await this.repo.update(trx, id, { ...veri, userId: user.userId });
@@ -208,6 +209,11 @@ export class TemplatesService {
 
   // --- Yardımcılar ---
 
+  /** Kurumun mesaja açık olay alanı kodları. */
+  private alanKodlari(user: SessionUser): Promise<string[]> {
+    return this.alanlar.kodlar(user.tenantId);
+  }
+
   /** WhatsApp şablonuysa onay durumunu Meta'dan ekler; SMS'te null. */
   private async onayli<T extends { channel: string; waTemplateName: string | null; waLang: string }>(
     user: SessionUser,
@@ -251,7 +257,7 @@ export class TemplatesService {
     };
   }
 
-  private dogrula(dto: TemplateDto): {
+  private dogrula(dto: TemplateDto, alanKodlari: readonly string[]): {
     name: string;
     kind: string;
     channel: string;
@@ -271,8 +277,8 @@ export class TemplatesService {
     if (body.length > (eposta ? EPOSTA_EN_FAZLA : EN_FAZLA_UZUNLUK)) throw templateErrors.validation({ text: 'tooLong' });
 
     // Tanınmayan yer tutucu: gönderimde çözülmeyeceği için metinde ham kalır.
-    const bulunanlar = [...body.matchAll(/\{([a-z_]+)\}/g)].map((m) => m[1]!);
-    const tanimsiz = bulunanlar.find((x) => !YER_TUTUCULAR.includes(x as never));
+    const bulunanlar = tutucular(body);
+    const tanimsiz = tanimsizBul(body, alanKodlari);
     if (tanimsiz) throw templateErrors.validation({ text: `unknownPlaceholder:${tanimsiz}` });
 
     // E-posta: konu zorunlu, aynı yer tutucular; devralma kodu e-postayla gitmez
@@ -280,8 +286,9 @@ export class TemplatesService {
     if (eposta) {
       subject = squash(dto.subject ?? '');
       if (!subject) throw templateErrors.validation({ subject: 'required' });
-      const konuTutucu = [...subject.matchAll(/\{([a-z_]+)\}/g)].map((m) => m[1]!);
-      const konuTanimsiz = konuTutucu.find((x) => !YER_TUTUCULAR.includes(x as never) || x === 'link');
+      const konuTanimsiz = tutucular(subject).find(
+        (x) => tanimsizBul(`{${x}}`, alanKodlari) !== undefined || asilAd(x) === 'link',
+      );
       if (konuTanimsiz) throw templateErrors.validation({ subject: `unknownPlaceholder:${konuTanimsiz}` });
     }
 

@@ -1,6 +1,7 @@
 // Otomatik gönderim kurallarının saf kısmı (Faz 3 / 3.11): katalog, varsayılanlar, doğrulama,
 // gönderim zamanı, çakışma. Sözleşme: frontend/packages/api/src/automations.ts. Birim testli.
 import { epostaMetniHatasi } from '../../messaging/lib/email-override.js';
+import { tanimsizBul } from '../../messaging/lib/placeholders.js';
 
 /** Olay kataloğu. Şimdilik yalnız Excel ile içe aktarılan olaylar; kişinin tarih alanına dayalı
  *  olaylar (işe başladı, yıl dönümü) Kişiler'de işe giriş tarihi alanı olmadığı için yok. */
@@ -159,12 +160,14 @@ const tamSayi = (v: unknown, en: number, cok: number) =>
  * metinde {link} bulunmalı (bunlar serviste/burada `etkin` ile). Sahte API'deki sıra: ad → anket → metin.
  * `ozelKodlar`: kurumun özel olay türü kodları (işlem türü yoktur, category verilirse hata).
  * `waSablonVar`: kurumda onaylı WhatsApp şablonu var mı (serviste sorgulanır; WhatsApp seçiliyse bakılır).
+ * `alanKodlari`: kurumun mesaja açık olay alanı kodları (metinde {f_…} yer tutucusu için).
  */
 export function kuralHatasi(
   c: RuleConfig,
   etkin: boolean,
   ozelKodlar: readonly string[] = [],
   waSablonVar = true,
+  alanKodlari: readonly string[] = [],
 ): Record<string, string> | null {
   if (!c.name?.trim() || c.name.trim().length > 80) return { name: 'required' };
   const hazir = OLAYLAR.find((o) => o.type === c.eventType);
@@ -229,10 +232,18 @@ export function kuralHatasi(
     return { waTemplateId: 'waNoTemplate' };
   // E-posta metni yalnız e-posta kanalı seçiliyse denetlenir (aksi halde yok sayılır; planlı gönderimle aynı kural)
   if (c.channels.includes('email')) {
-    const epHata = epostaMetniHatasi(c.emailSubject, c.emailBody);
+    const epHata = epostaMetniHatasi(
+      c.emailSubject,
+      c.emailBody,
+      alanKodlari,
+    );
     if (epHata) return epHata;
   }
-  // Metin yalnız SMS kanalında zorunlu
+  // SMS metninde tanınmayan yer tutucu reddedilir (e-postayla aynı kaynak); metin yalnız SMS kanalında zorunlu
+  if (c.channels.includes('sms') && c.smsText) {
+    const t = tanimsizBul(c.smsText, alanKodlari);
+    if (t) return { smsText: `unknownPlaceholder:${t}` };
+  }
   if (etkin && c.channels.includes('sms') && !c.smsText?.includes('{link}'))
     return { smsText: 'link' };
   return null;

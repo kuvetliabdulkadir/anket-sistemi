@@ -17,6 +17,7 @@ import { BrandingController } from './controllers/branding.controller.js';
 import { SettingsRepository } from './repositories/settings.repository.js';
 import { SettingsService } from './services/settings.service.js';
 import { RetentionPurgeService } from './services/retention-purge.service.js';
+import { PlaceholdersController } from './controllers/placeholders.controller.js';
 import { TemplatesController } from './controllers/templates.controller.js';
 import { TemplatesRepository } from './repositories/templates.repository.js';
 import { TemplatesService } from './services/templates.service.js';
@@ -27,6 +28,7 @@ import { TemplatesService } from './services/templates.service.js';
     SettingsController,
     BrandingController, // girişsiz: kurum logosu
     TemplatesController,
+    PlaceholdersController,
     SmsSettingsController,
     EmailSettingsController,
     WhatsappSettingsController,

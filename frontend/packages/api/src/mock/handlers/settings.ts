@@ -352,7 +352,7 @@ export const eventFieldHandlers = [
   http.post('/api/settings/event-fields', async ({ request }) => {
     await delay(200);
     if (!isAdmin()) return forbidden();
-    const b = (await request.json()) as { label?: string; kind?: EventFieldKind; choices?: string[] };
+    const b = (await request.json()) as { label?: string; kind?: EventFieldKind; choices?: string[]; inMessages?: boolean };
     const label = (b.label ?? '').trim().replace(/\s+/g, ' ');
     if (!label) return invalid({ label: 'required' });
     if (!b.kind || !['text', 'number', 'date', 'choice'].includes(b.kind)) return invalid({ kind: 'invalid' });
@@ -360,7 +360,7 @@ export const eventFieldHandlers = [
     if (b.kind === 'choice' && choices.length < 2) return invalid({ choices: 'invalid' });
     if (EVENT_FIELDS.length >= 30) return invalid({ fields: 'limit' });
     if (EVENT_FIELDS.some((f) => fold(f.label) === fold(label))) return HttpResponse.json({ code: 'CONFLICT' }, { status: 409 });
-    const f: EventField = { id: `ef-${Date.now()}`, code: `f_${String(EVENT_FIELDS.length + 1).padStart(10, '0')}`, label, kind: b.kind, choices, eventCount: 0 };
+    const f: EventField = { id: `ef-${Date.now()}`, code: `f_${String(EVENT_FIELDS.length + 1).padStart(10, '0')}`, label, kind: b.kind, choices, eventCount: 0, inMessages: false };
     EVENT_FIELDS.push(f);
     return HttpResponse.json(f);
   }),
@@ -369,7 +369,7 @@ export const eventFieldHandlers = [
     if (!isAdmin()) return forbidden();
     const f = EVENT_FIELDS.find((x) => x.id === params.id);
     if (!f) return HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 });
-    const b = (await request.json()) as { label?: string; choices?: string[] };
+    const b = (await request.json()) as { label?: string; choices?: string[]; inMessages?: boolean };
     const label = (b.label ?? f.label).trim().replace(/\s+/g, ' ');
     if (!label) return invalid({ label: 'required' });
     if (EVENT_FIELDS.some((x) => x.id !== f.id && fold(x.label) === fold(label))) return HttpResponse.json({ code: 'CONFLICT' }, { status: 409 });
@@ -379,6 +379,7 @@ export const eventFieldHandlers = [
       f.choices = choices;
     }
     f.label = label;
+    if (typeof b.inMessages === 'boolean') f.inMessages = b.inMessages;
     return HttpResponse.json(f);
   }),
   http.delete('/api/settings/event-fields/:id', async ({ params }) => {
@@ -388,6 +389,20 @@ export const eventFieldHandlers = [
     if (i < 0) return HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 });
     EVENT_FIELDS.splice(i, 1);
     return new HttpResponse(null, { status: 204 });
+  }),
+  // Mesaj yer tutucuları: sabit örnekler; olay alanları yalnız inMessages açık olanlar
+  http.get('/api/settings/placeholders', async () => {
+    await delay(100);
+    const base = [
+      ['ad', 'Ayşe'], ['soyad', 'Yılmaz'], ['ad_soyad', 'Ayşe Yılmaz'], ['anket_adi', 'Müşteri memnuniyeti anketi'],
+      ['son_tarih', '25.12.2026'], ['link', 'https://anket.example/a/ornek'], ['birim', 'Kadıköy Şube'],
+      ['kurum', 'Örnek Kurum'], ['olay_tarihi', '20.12.2026'],
+    ].map(([key, sample]) => ({ key, sample }));
+    const ornek = { date: '20.12.2026', number: '1250', choice: 'Seçenek', text: 'Örnek metin' };
+    return HttpResponse.json({
+      base,
+      eventFields: EVENT_FIELDS.filter((f) => f.inMessages).map((f) => ({ code: f.code, label: f.label, sample: ornek[f.kind] })),
+    });
   }),
 ];
 

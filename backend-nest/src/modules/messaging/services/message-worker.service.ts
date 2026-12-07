@@ -14,6 +14,7 @@ import { MailSendError } from '../../mail/mail.types.js';
 import { MailService } from '../../mail/services/mail.service.js';
 import { PeopleCryptoService } from '../../people/services/people-crypto.service.js';
 import { davetPostasi } from '../lib/invite-mail.js';
+import { ekDegiskenler } from '../lib/message-vars.js';
 import { UnsubscribeService } from './unsubscribe.service.js';
 import {
   EN_COK_DENEME,
@@ -178,6 +179,7 @@ export class MessageWorkerService {
       kurum: m.company_name ?? '',
       link,
       sonTarih: m.closes_at,
+      ek: ekDegiskenler(m),
       abonelik: this.abonelik.link(m.person_id),
       sablon:
         m.email_subject && m.email_body
@@ -221,6 +223,7 @@ export class MessageWorkerService {
       anketAdi: m.survey_title,
       sonTarih: m.closes_at,
       link,
+      ...ekDegiskenler(m),
     });
     try {
       const sonuc = await this.driver.send({

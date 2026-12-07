@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { AuditService } from '../../../audit/audit.service.js';
 import { ApiError } from '../../../common/http/api-error.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
+import { ornekEk } from '../../messaging/lib/message-vars.js';
 import { smsMetni } from '../../messaging/lib/sms-text.js';
 import {
   SMS_DRIVER,
@@ -162,6 +163,7 @@ export class AutomationActivityService {
       anketAdi: await this.repo.surveyTitle(k.survey_id),
       sonTarih: new Date(Date.now() + (k.config.linkDays ?? 7) * 86_400_000),
       link: this.tokens.link('ornek-test-linki'),
+      ...ornekEk(''),
     });
     const idemKey = `test:${randomUUID()}`;
     let hata: string | undefined;

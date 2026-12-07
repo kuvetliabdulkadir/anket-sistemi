@@ -38,6 +38,7 @@ import { WhatsappRouter } from './services/whatsapp-router.service.js';
 import { WhatsappTemplateStatusService } from './services/whatsapp-template-status.service.js';
 import { WhatsappSwitchService } from './services/whatsapp-switch.service.js';
 import { MessageQueueRepository } from './repositories/message-queue.repository.js';
+import { MessageFieldsRepository } from './repositories/message-fields.repository.js';
 import { ChannelAccountsModule } from './channel-accounts.module.js';
 import { SmsDriverBuilder } from './services/sms-driver.builder.js';
 import { InviteTokenService } from './services/invite-token.service.js';
@@ -68,6 +69,7 @@ import { SmsRouter } from './services/sms-router.service.js';
     UnsubscribeService,
     UnsubscribeRateLimitGuard,
     MessageQueueRepository,
+    MessageFieldsRepository,
     SmsDriverBuilder,
     InviteTokenService,
     MessageWorkerService,
@@ -85,6 +87,7 @@ import { SmsRouter } from './services/sms-router.service.js';
     WhatsappSwitchService,
   ],
   exports: [
+    MessageFieldsRepository,
     InviteTokenService,
     MessageWorkerService,
     ChannelAccountsModule,
