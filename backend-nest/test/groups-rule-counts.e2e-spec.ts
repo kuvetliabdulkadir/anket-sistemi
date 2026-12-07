@@ -2,7 +2,7 @@
 // eşitliği (8 Aralık 2026). Liste ucu toplu hesaba geçti; detay, önizleme ve kaydetme
 // tek grup hesabını kullanmaya devam ediyor. İkisi her kural × kapsam bileşiminde aynı
 // sayıyı vermeli: kapsam içi / dışı ayrımı, kurum izolasyonu, birim/rol/kaynak kuralları,
-// var olmayan birim, boş kural ve 250'den çok grup (sorgu parçalara bölünür).
+// var olmayan birim, boş kural ve 1000'den çok grup (sorgu parçalara bölünür).
 //
 // Kendi iki kiracısını ('e2e-group-counts', '-2') kurar; kişileri her koşuda yeniden yazar.
 process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
@@ -292,15 +292,15 @@ describe('dinamik grup sayımı: toplu = grup başına', () => {
     expect(a.get('herkes')).toEqual({ inScope: 24, outOfScope: 24 });
   });
 
-  it('250 grubu aşan liste parçalara bölünür, sonuç değişmez', async () => {
+  it('1000 grubu aşan liste parçalara bölünür, sonuç değişmez', async () => {
     const liste = kurallar();
-    const gruplar = Array.from({ length: 520 }, (_, n) => ({
+    const gruplar = Array.from({ length: 1100 }, (_, n) => ({
       id: `g${n}`,
       rules: liste[n % liste.length]!,
     }));
     const scope = kapsamlar().altAgacACalisan;
     const toplu = await repo.ruleCounts(tenantId, gruplar, scope);
-    expect(toplu.size).toBe(520);
+    expect(toplu.size).toBe(1100);
     const tekler = new Map<number, unknown>();
     for (let k = 0; k < liste.length; k++) {
       tekler.set(k, await repo.ruleCount(tenantId, liste[k]!, scope));

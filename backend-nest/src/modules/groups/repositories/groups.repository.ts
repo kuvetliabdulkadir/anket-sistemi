@@ -100,10 +100,13 @@ const OKUNMUS_KISI: KuralKolonlari = {
 };
 
 /**
- * Toplu sayımda tek sorgudaki grup sayısı: grup başına iki sütun, PostgreSQL bir sorguda
- * en çok 1664 sütun döndürür. 500 grup = 2 sorgu.
+ * Toplu sayımda tek sorgudaki grup sayısı: grup başına bir sütun, PostgreSQL bir sorguda
+ * en çok 1664 sütun döndürür. 1000 gruba kadar tek sorgu.
  */
-const TOPLU_SAYIM_PARCA = 250;
+const TOPLU_SAYIM_PARCA = 1000;
+
+/** Toplu sayımda kapsam dışı kişinin ağırlığı (2^32): kapsam içi sayı bunun altında kalır. */
+const KAPSAM_DISI_KAT = 4294967296;
 
 /** Yalnız rakamdan oluşan kimlikler; ::bigint dönüşümünü patlatacak değerler atılır. */
 function sayisal(ids: readonly string[]): string[] {
@@ -238,8 +241,11 @@ export class GroupsRepository {
 
   /**
    * Birçok dinamik grubun üye sayıları tek seferde (liste ucu). Grup başına sorgu yerine
-   * kiracının aktif kişileri BİR KEZ okunur (birim yolu, kaynak, roller, kapsam), her grubun
-   * kuralı bu satırlara `count(*) FILTER` olarak uygulanır. Sonuç ruleCount ile aynıdır
+   * kiracının aktif kişileri BİR KEZ okunur ve kuralın baktığı dört değere göre (birim yolu,
+   * kaynak, roller, kapsam) sayılarak gruplanır: 5000 kişi birkaç düzine satıra iner. Her
+   * grubun kuralı bu satırlara TEK bir toplam olarak uygulanır: kapsam içi kişi 1, kapsam dışı
+   * KAPSAM_DISI_KAT sayar; toplam bölünerek ikisi ayrılır (kural ifadesi ve birim alt sorgusu
+   * grup başına bir kez kalır, planlama yarıya iner). Sonuç ruleCount ile aynıdır
    * (test/groups-rule-counts.e2e-spec.ts karşılaştırır).
    */
   async ruleCounts(
@@ -254,30 +260,45 @@ export class GroupsRepository {
       const parca = gruplar.slice(bas, bas + TOPLU_SAYIM_PARCA);
       const sutunlar = parca.map((g, n) => {
         const kural = this.ruleFragment(tenantId, g.rules, OKUNMUS_KISI);
-        return sql`count(*) FILTER (WHERE ${kural} AND k.ic)::int AS ${sql.ref(`i${n}`)},
-                   count(*) FILTER (WHERE ${kural} AND NOT k.ic)::int AS ${sql.ref(`d${n}`)}`;
+        // ic NULL ise (kapsam belirsiz) CASE NULL döner ve kişi iki sayıya da girmez: ruleCount gibi
+        return sql`sum(k.n * CASE WHEN k.ic THEN 1 WHEN NOT k.ic THEN ${sql.lit(KAPSAM_DISI_KAT)}::bigint END)
+                     FILTER (WHERE ${kural}) AS ${sql.ref(`g${n}`)}`;
       });
 
-      const { rows } = await sql<Record<string, number>>`
-        WITH k AS MATERIALIZED (
-          SELECT cu.path, p.source::text AS source,
-                 ARRAY(SELECT r.code FROM people.person_roles pr
-                         JOIN people.roles r ON r.id = pr.role_id
-                        WHERE pr.person_id = p.id) AS roller,
-                 (${kapsam}) AS ic
+      const { rows } = await sql<Record<string, string | null>>`
+        WITH kisi AS MATERIALIZED (
+          -- Kişi başına bir satır; roller düz LEFT JOIN ile (sıralı: aynı küme aynı dizi).
+          -- İki toplu kümeyi birleştiren biçim, yeni yüklenmiş tabloda (istatistik eskiyken)
+          -- iç içe döngü planına düşüp saniyeler sürüyordu.
+          SELECT cu.path, p.source::text AS source, (${kapsam}) AS ic,
+                 coalesce(array_agg(r.code ORDER BY r.code) FILTER (WHERE r.code IS NOT NULL),
+                          '{}'::text[]) AS roller
             FROM people.persons p
-            JOIN org.units cu ON cu.id = p.unit_id
+            -- Birim yolu kişi başına birincil anahtardan (LIMIT 1 alt sorguyu ayrı tutar):
+            -- düz JOIN, kişi tablosu istatistikte boş görünürken (büyük aktarım sonrası) her
+            -- kişi için birim tablosunu baştan sona taramaya düşüyordu.
+            CROSS JOIN LATERAL (
+              SELECT u.path FROM org.units u WHERE u.id = p.unit_id LIMIT 1
+            ) cu
+            LEFT JOIN people.person_roles pr ON pr.person_id = p.id
+            LEFT JOIN people.roles r ON r.id = pr.role_id
            WHERE p.tenant_id = ${tenantId}::bigint
              AND p.status = 'active'
+           GROUP BY p.id, cu.path
+        ),
+        k AS MATERIALIZED (
+          SELECT path, source, roller, ic, count(*)::int AS n FROM kisi GROUP BY 1, 2, 3, 4
         )
         SELECT ${sql.join(sutunlar, sql`, `)} FROM k
       `.execute(this.db);
 
       const satir = rows[0] ?? {};
       parca.forEach((g, n) => {
+        const toplam = BigInt(satir[`g${n}`] ?? 0);
+        const kat = BigInt(KAPSAM_DISI_KAT);
         sonuc.set(g.id, {
-          inScope: satir[`i${n}`] ?? 0,
-          outOfScope: satir[`d${n}`] ?? 0,
+          inScope: Number(toplam % kat),
+          outOfScope: Number(toplam / kat),
         });
       });
     }
