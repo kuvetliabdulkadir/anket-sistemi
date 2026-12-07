@@ -25,6 +25,8 @@ import { MailModule } from '../mail/mail.module.js';
 import { RecurrencesController } from './controllers/recurrences.controller.js';
 import { RecurrencesRepository } from './repositories/recurrences.repository.js';
 import { RecurrenceService } from './services/recurrence.service.js';
+import { RecurrenceNotifyService } from './services/recurrence-notify.service.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import { IdempotencyService } from '../../common/http/idempotency.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { GroupsModule } from '../groups/groups.module.js';
@@ -53,6 +55,7 @@ import { SurveyDispatchService } from './services/survey-dispatch.service.js';
     MessagingModule,
     SchedulerModule,
     MailModule, // e-posta kanalı hazır mı, test e-postası (çok kanallı 6. adım)
+    NotificationsModule, // tekrarlama bildirimleri (zil)
   ],
   // Sıra önemli: /waves/wizard ve /waves/drafts/:id, /waves/:id'den önce eşleşmeli.
   controllers: [
@@ -76,6 +79,7 @@ import { SurveyDispatchService } from './services/survey-dispatch.service.js';
     // Faz 6 / 6.6: tekrarlayan gönderim (zamanlayıcıya açılışta kaydolur)
     RecurrencesRepository,
     RecurrenceService,
+    RecurrenceNotifyService,
   ],
   exports: [AudienceService, WavesRepository],
 })

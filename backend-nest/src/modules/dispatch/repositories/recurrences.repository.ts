@@ -184,11 +184,30 @@ export class RecurrencesRepository {
     trx: Kysely<DB> | null,
     id: string,
     sebep: 'manual' | 'permission' | 'survey',
-  ): Promise<void> {
-    await sql`
+  ): Promise<boolean> {
+    const { rows } = await sql`
       UPDATE dist.recurrences SET status = 'paused', pause_reason = ${sebep}, updated_at = now()
        WHERE id = ${id}::bigint AND status = 'active'
+      RETURNING id
     `.execute(trx ?? this.db);
+    return rows.length > 0;
+  }
+
+  /** Bildirim alıcısı: tanımlayan (etkin değilse null). */
+  async tanimlayan(userId: string): Promise<{
+    tenantId: string;
+    name: string;
+    email: string | null;
+  } | null> {
+    const { rows } = await sql<{
+      tenantId: string;
+      name: string;
+      email: string | null;
+    }>`
+      SELECT tenant_id::text AS "tenantId", name, email FROM iam.users
+       WHERE id = ${userId}::bigint AND status = 'active' AND purged_at IS NULL
+    `.execute(this.db);
+    return rows[0] ?? null;
   }
 
   async resume(

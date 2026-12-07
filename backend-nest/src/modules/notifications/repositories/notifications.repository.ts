@@ -5,7 +5,12 @@ import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 
 export type BildirimTuru =
-  'dispatch_done' | 'results_open' | 'action_assigned' | 'action_overdue';
+  | 'dispatch_done'
+  | 'results_open'
+  | 'action_assigned'
+  | 'action_overdue'
+  | 'recurrence_skipped'
+  | 'recurrence_paused';
 
 export interface YeniBildirim {
   tenantId: string;

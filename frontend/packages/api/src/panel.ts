@@ -36,10 +36,11 @@ export interface Me {
 
 export interface Notification {
   id: string;
-  // Gerçek sunucu: dispatch_done, results_open, action_assigned, action_overdue (göç 050).
+  // Gerçek sunucu: dispatch_done, results_open, action_assigned, action_overdue (göç 050), recurrence_skipped, recurrence_paused (göç 073).
   // export_ready / sms_low / pending_user yalnız sahte API'de kaldı.
   kind:
     | 'dispatch_done' | 'results_open' | 'action_assigned' | 'action_overdue'
+    | 'recurrence_skipped' | 'recurrence_paused'
     | 'export_ready' | 'sms_low' | 'pending_user';
   text: string;
   createdAt: string;

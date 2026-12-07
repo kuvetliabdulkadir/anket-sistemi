@@ -29,6 +29,7 @@ import {
   RecurrencesRepository,
   type TekrarSatiri,
 } from '../repositories/recurrences.repository.js';
+import { RecurrenceNotifyService } from './recurrence-notify.service.js';
 import { WizardService } from './wizard.service.js';
 
 const hata = {
@@ -65,6 +66,7 @@ export class RecurrenceService implements OnModuleInit {
     private readonly wizard: WizardService,
     private readonly scheduler: SchedulerService,
     private readonly audit: AuditService,
+    private readonly bildirim: RecurrenceNotifyService,
   ) {}
 
   onModuleInit(): void {
@@ -99,13 +101,15 @@ export class RecurrenceService implements OnModuleInit {
     // Uzun kesinti: dönemin süresi zaten bitmişse açılmaz; şimdiden sonraki ilk döneme geçilir
     if (closes.getTime() <= simdi.getTime()) {
       const s = ilerleyenDonem(takvim, no, bitis, simdi);
-      return this.repo.advance(
+      const ilerledi = await this.repo.advance(
         r.id,
         r.runs_done,
         s ? s.n : no,
         s?.at ?? null,
         'missed',
       );
+      if (ilerledi) await this.bildirim.atlandi(r, no, 'missed');
+      return ilerledi;
     }
 
     let hataKodu: string | null = null;
@@ -137,15 +141,25 @@ export class RecurrenceService implements OnModuleInit {
       } else throw e;
     }
     const s = sonrakiDonem(takvim, no, bitis);
-    return this.repo.advance(r.id, r.runs_done, no, s?.at ?? null, hataKodu);
+    const ilerledi = await this.repo.advance(
+      r.id,
+      r.runs_done,
+      no,
+      s?.at ?? null,
+      hataKodu,
+    );
+    // Atlanan dönem: tanımlayana haber (yalnız dönemi ilerleten tur gönderir)
+    if (ilerledi && hataKodu) await this.bildirim.atlandi(r, no, hataKodu);
+    return ilerledi;
   }
 
   private async duraklat(
     r: TekrarSatiri,
     sebep: 'permission' | 'survey',
   ): Promise<boolean> {
-    await this.repo.pause(null, r.id, sebep);
+    const duraklatildi = await this.repo.pause(null, r.id, sebep);
     this.log.warn(`Tekrarlama ${r.id} duraklatıldı: ${sebep}`);
+    if (duraklatildi) await this.bildirim.duraklatildi(r, sebep);
     return false;
   }
 
