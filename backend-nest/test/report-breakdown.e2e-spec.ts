@@ -468,4 +468,66 @@ describe('aksiyon puanı (Faz 6 / 6.3): rapor hesabı ve gizliliğiyle', () => {
       ]);
     }
   });
+
+  it('sorumlu üç puanı da yalnız raporu görebiliyorsa görür: rapor izni kalkınca ve birimi kapsamdan çıkınca boş', async () => {
+    const izleyiciId = (
+      await pool.query(
+        `SELECT id::text AS id FROM iam.users WHERE tenant_id=$1 AND email=$2`,
+        [tenantId, IZLEYICI],
+      )
+    ).rows[0].id as string;
+    // İzleyici (kapsamı A) sorumlu; başlangıç puanı var, ara sonuç takip gönderiminden
+    const a = await ac({ unitId: birim.A, ownerId: izleyiciId, followUpWaveId: dalgaId });
+    expect(a.baseline).toMatchObject({ score: 5, n: 8 });
+    const detay = async () => {
+      const oturum = cerez(
+        await sunucu
+          .post('/api/auth/login')
+          .send({ email: IZLEYICI, password: PAROLA })
+          .expect(200),
+      );
+      return (
+        await sunucu.get(`/api/actions/${a.id}`).set('Cookie', oturum).expect(200)
+      ).body;
+    };
+    const bos = { baseline: null, outcome: null };
+    expect(await detay()).toMatchObject({
+      baseline: { score: 5 },
+      outcome: { score: 5 },
+    });
+
+    // Sabitlenmiş sonuç da aynı kurala tabi
+    await pool.query(
+      `UPDATE act.actions SET outcome='{"score":5,"n":8,"metric":"avg"}' WHERE id=$1`,
+      [a.id],
+    );
+
+    // 1) Rapor izni kalkar: aksiyonu yine görür ama puanları görmez
+    const c = await pool.connect();
+    try {
+      await rolYaz(c, tenantId, 'E2E Kırılım', ['action.view', 'action.manage']);
+      expect(await detay()).toMatchObject(bos);
+    } finally {
+      await rolYaz(c, tenantId, 'E2E Kırılım', [
+        'report.view',
+        'action.view',
+        'action.manage',
+      ]);
+      c.release();
+    }
+    expect(await detay()).toMatchObject({ baseline: { score: 5 }, outcome: { score: 5 } });
+
+    // 2) Birimi kapsamdan çıkar (A → B): sorumlu olduğu için aksiyonu görür, puanları görmez
+    const kapsam = (id: string, yol: string) =>
+      pool.query(
+        `UPDATE iam.role_assignments SET unit_id=$2, unit_path=$3::ltree WHERE user_id=$1`,
+        [izleyiciId, id, yol],
+      );
+    await kapsam(birim.B, `${KOK}.b`);
+    try {
+      expect(await detay()).toMatchObject(bos);
+    } finally {
+      await kapsam(birim.A, `${KOK}.a`);
+    }
+  });
 });

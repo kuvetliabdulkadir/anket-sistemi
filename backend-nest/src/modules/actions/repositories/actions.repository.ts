@@ -192,6 +192,14 @@ export class ActionsRepository {
     return rows[0]?.x === true;
   }
 
+  /** Anketin sahibi mi (raporda tüm birimleri görür) */
+  async anketSahibi(surveyId: string, userId: string): Promise<boolean> {
+    const { rows } = await sql<{ x: boolean }>`
+      SELECT EXISTS (SELECT 1 FROM survey.surveys WHERE id = ${surveyId}::bigint AND owner_id = ${userId}::bigint) AS x
+    `.execute(this.db);
+    return rows[0]?.x === true;
+  }
+
   async followers(actionId: string): Promise<{ id: string; name: string }[]> {
     const { rows } = await sql<{ id: string; name: string }>`
       SELECT u.id::text AS id, u.name FROM act.followers f

@@ -172,6 +172,8 @@ export class ReportBreakdownService {
   } | null> {
     try {
       const b = await this.ctx.acikBaglam(user, anketId, waveId, true);
+      // Uç dışından çağrılır (aksiyon detayı/oluşturma): rapor izni burada da aranır
+      if (!b.izin('report.view')) return null;
       // İstenen gönderim tek başına seçili olmalı (tek gönderimli raporda seçici kapalıdır ama
       // seçili küme zaten yalnız odur); karışık küme puanı verilmez
       const tekBasina =

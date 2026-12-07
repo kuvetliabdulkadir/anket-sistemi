@@ -50,6 +50,8 @@ interface Kim {
   user: SessionUser;
   scope: Scope;
   manage: boolean;
+  /** report.view: puanlar rapordan gelir */
+  rapor: boolean;
 }
 
 @Injectable()
@@ -68,6 +70,7 @@ export class ActionsService {
       user,
       scope: y.scope,
       manage: y.permissions.includes('action.manage'),
+      rapor: y.permissions.includes('report.view'),
     };
   }
 
@@ -572,9 +575,20 @@ export class ActionsService {
     return { outcome, final: false };
   }
 
+  /**
+   * Başlangıç, ara ve sonuç puanı rapordan gelir; üçü de yalnız raporu görebilene gösterilir (sorumlu da olsa):
+   * report.view + rapor erişimi (özel listede, göç 075) + birim kapsamı (anket sahibi ve sınırsız kapsam hepsini görür).
+   */
+  private async puanGorur(k: Kim, d: AksiyonDetayi): Promise<boolean> {
+    if (!k.rapor) return false;
+    if (!d.survey_id) return true;
+    if (!(await this.repo.raporuGorur(d.survey_id, k.user.userId))) return false;
+    if (k.scope.unlimited || this.kapsamda(k.scope, d.unit_path)) return true;
+    return this.repo.anketSahibi(d.survey_id, k.user.userId);
+  }
+
   private async detay(k: Kim, d: AksiyonDetayi) {
-    // Puanlar rapordan gelir: özel erişimli ankette listede olmayan (sorumlu da olsa) puanı görmez (göç 075)
-    const puanGorur = !d.survey_id || (await this.repo.raporuGorur(d.survey_id, k.user.userId));
+    const puanGorur = await this.puanGorur(k, d);
     const [takipci, notlar, son] = await Promise.all([
       this.repo.followers(d.id),
       this.repo.updates(d.id),
