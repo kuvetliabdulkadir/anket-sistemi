@@ -10,6 +10,10 @@ import { PeopleRepository } from '../repositories/people.repository.js';
 import { aktifBirim, kisiCakismasiniCevir, kisiDenetimi, peopleErrors } from '../lib/people-shared.js';
 import type { BulkResult } from '../people.types.js';
 
+/** Sayısal kimlikleri sayı sırasıyla dizer (önce uzunluk, sonra metin: baştaki sıfır yok). */
+const idSirasi = (a: string, b: string): number =>
+  a.length - b.length || (a < b ? -1 : a > b ? 1 : 0);
+
 @Injectable()
 export class PeopleBulkService {
   constructor(
@@ -89,7 +93,12 @@ export class PeopleBulkService {
           kisiler.map((p) => p.id),
           dto.action === 'addToGroup' ? 'keyShare' : 'update',
         );
-        for (const id of dto.ids) {
+        // Gruba eklemede üyelikler de ID sırasıyla yazılır: aynı (grup, kişi) üyeliğini yazan
+        // ikinci işlem birincinin bitmesini bekler; iki yönetici aynı kişileri farklı sırayla
+        // eklerse ortada birbirini bekliyordu. Diğer işlemlerde sıra önemsiz (kilit baştan alındı).
+        const sira =
+          dto.action === 'addToGroup' ? [...dto.ids].sort(idSirasi) : dto.ids;
+        for (const id of sira) {
           const p = bulunanlar.get(id);
           // Kapsam dışı ya da olmayan kimlik: sessizce atlanır (varlığını bile söylemeyiz).
           if (!p) {

@@ -26,6 +26,8 @@ import { WavesRepository } from '../src/modules/dispatch/repositories/waves.repo
 import { cerez, kullaniciYaz } from './helpers/e2e.js';
 
 const ADMIN = 'e2e-bulk-lock-admin@ozbag.local';
+/** İkinci yönetici: aynı gruba aynı kişileri ters sırayla ekleyen. */
+const ADMIN2 = 'e2e-bulk-lock-admin2@ozbag.local';
 const PAROLA = 'E2eParola123';
 const KISI = 60;
 const TUR = 4;
@@ -43,6 +45,7 @@ let adminId: string;
 let anketId: string;
 let surumId: string;
 let oturum: string;
+let oturum2: string;
 /** Açılan kişiler, ID'ye göre artan sırada. */
 let kisiler: { id: string; i: number }[] = [];
 
@@ -74,6 +77,12 @@ beforeAll(async () => {
     await sunucu
       .post('/api/auth/login')
       .send({ email: ADMIN, password: PAROLA })
+      .expect(200),
+  );
+  oturum2 = cerez(
+    await sunucu
+      .post('/api/auth/login')
+      .send({ email: ADMIN2, password: PAROLA })
       .expect(200),
   );
   kisiler = await kisilerAc();
@@ -212,6 +221,14 @@ async function veriKur(): Promise<void> {
       'E2E Toplu Admini',
       true,
     );
+    await kullaniciYaz(
+      c,
+      tenantId,
+      await hashPassword(PAROLA),
+      ADMIN2,
+      'E2E Toplu Admini 2',
+      true,
+    );
     anketId =
       (
         await c.query(
@@ -279,12 +296,17 @@ async function kisilerAc(): Promise<{ id: string; i: number }[]> {
   return sonuc.sort((a, b) => Number(a.id) - Number(b.id));
 }
 
-/** Toplu işlem, seçim TERS ID sırasıyla. Hemen başlar. */
-function toplu(action: string, value?: string) {
+/** Toplu işlem; seçim varsayılan TERS ID sırasıyla. Hemen başlar. */
+function toplu(
+  action: string,
+  value?: string,
+  secenek: { duz?: boolean; kim?: string } = {},
+) {
+  const ids = kisiler.map((k) => k.id);
   return sunucu
     .post('/api/people/bulk')
-    .set('Cookie', oturum)
-    .send({ action, ids: kisiler.map((k) => k.id).reverse(), value })
+    .set('Cookie', secenek.kim ?? oturum)
+    .send({ action, ids: secenek.duz ? ids : ids.reverse(), value })
     .then((r) => r);
 }
 
@@ -355,18 +377,20 @@ const bekle = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * Toplu işlemi ve karşı işlemi TUR kez aynı anda çalıştırır; hataları toplar.
- * `hazirla` her turdan önce durumu kurar, `karsi` karşı işlemi başlatır.
+ * `hazirla` her turdan önce durumu kurar, `karsi` karşı işlemi başlatır. `ayar`: tur sayısı ve
+ * karşı işlemin kaç ms sonra başlayacağı (kısa işlemlerde üst üste binmek için 0'a yakın).
  */
 async function yaris(
   hazirla: (tur: number) => Promise<unknown>,
   islem: () => ReturnType<typeof toplu>,
   karsi: (hazirlik: unknown) => Promise<string | null>,
+  ayar: { tur?: number; gecikme?: (tur: number) => number } = {},
 ) {
   const hatalar: string[] = [];
-  for (let tur = 1; tur <= TUR; tur++) {
+  for (let tur = 1; tur <= (ayar.tur ?? TUR); tur++) {
     const hazirlik = await hazirla(tur);
     const t = islem();
-    await bekle(10 + tur * 8);
+    await bekle(ayar.gecikme ? ayar.gecikme(tur) : 10 + tur * 8);
     const [res, kod] = await Promise.all([t, karsi(hazirlik)]);
     if (res.status !== 201 && res.status !== 200)
       hatalar.push(`toplu ${res.status}`);
@@ -451,5 +475,31 @@ describe('toplu işlem ile gönderim / Excel aktarımı aynı anda', () => {
       gonder,
     );
     expect(hatalar).toEqual([]);
+  }, 120_000);
+
+  it('iki yönetici aynı gruba aynı kişileri ters sırayla ekler: kilitlenme yok', async () => {
+    // Aynı (grup, kişi) üyeliğini yazan ikinci işlem birincinin bitmesini bekler; ikisi
+    // üyelikleri farklı sırayla yazarsa ortada birbirini bekleyebilir.
+    const hatalar = await yaris(
+      durumSifirla,
+      () => toplu('addToGroup', grupId),
+      async () => {
+        const res = await toplu('addToGroup', grupId, {
+          duz: true,
+          kim: oturum2,
+        });
+        return res.status === 200 || res.status === 201
+          ? null
+          : `ikinci ${res.status}`;
+      },
+      // Gruba ekleme kısa sürer: ikinci istek 0–33 ms arasında başlasın
+      { tur: 12, gecikme: (tur) => (tur - 1) * 3 },
+    );
+    expect(hatalar).toEqual([]);
+    const uye = await pool.query(
+      'SELECT count(*)::int AS n FROM people.group_members WHERE group_id = $1',
+      [grupId],
+    );
+    expect(uye.rows[0].n).toBe(KISI);
   }, 120_000);
 });
