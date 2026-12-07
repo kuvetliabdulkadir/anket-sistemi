@@ -135,16 +135,22 @@ export class PeopleService {
    * Rol EKLEMEK serbest: kişi zaten o işi yapıyordur, geçmişi bozmaz. ÇIKARMAK ise
    * yalnız o rolle hiç davet/cevap üretilmemişse serbest; üretilmişse rapor kırılımı
    * sahipsiz kalacağı için engellenir.
+   *
+   * Eş zamanlılık: kişi satırı kilitlendikten SONRA aynı transaction'da çağrılır. Davet
+   * yazımı da kişiyi kilitlediği için ya davet önce biter ve burada görülür, ya da davet
+   * bu transaction'ı bekler ve yeni rolü okur. Roller de kilit altında yeniden okunur.
    */
   private async rolCikarmaKurali(
+    trx: Kysely<DB>,
+    tenantId: string,
     personId: string,
-    mevcutKodlar: readonly string[],
     yeniKodlar: readonly string[],
   ): Promise<void> {
+    const mevcutKodlar = await this.roles.personCodes(tenantId, personId, trx);
     const cikan = mevcutKodlar.filter((k) => !yeniKodlar.includes(k));
     if (cikan.length === 0) return;
 
-    const kullanilan = await this.roles.usedCodes(personId, cikan);
+    const kullanilan = await this.roles.usedCodes(trx, personId, cikan);
     if (kullanilan.length > 0) {
       throw peopleErrors.validation({ roles: 'inUse' });
     }
@@ -477,11 +483,13 @@ export class PeopleService {
     const degisenler = personChanges(kendisi, n, birim, telefon);
     const mevcutRoller = await this.roles.personCodes(user.tenantId, kendisi.id);
     const rolYazimi = await this.rolKimlikleri(user.tenantId, dto, mevcutRoller, scope);
-    if (rolYazimi) await this.rolCikarmaKurali(kendisi.id, mevcutRoller, rolYazimi.codes);
 
     await this.cakismayiCevir(() =>
       this.repo.transaction(async (trx) => {
         await this.repo.lockPerson(trx, kendisi.id);
+        if (rolYazimi) {
+          await this.rolCikarmaKurali(trx, user.tenantId, kendisi.id, rolYazimi.codes);
+        }
         await this.repo.updatePerson(trx, kendisi.id, {
           firstName: n.first,
           lastName: n.last,

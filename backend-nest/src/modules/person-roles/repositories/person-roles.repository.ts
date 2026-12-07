@@ -103,8 +103,15 @@ export class PersonRolesRepository {
    * Not: iki kolon da Faz 3'e kadar boş (gönderim modülü henüz yok), yani kural bugün
    * hiçbir satırı engellemiyor. Buraya şimdi yazılmasının sebebi, o modül gelince
    * kuralın kendiliğinden yürürlüğe girmesi.
+   *
+   * Kişi satırı kilitlendikten sonra aynı transaction'da çağrılır (davet yazımı da o satırı
+   * kilitler); yoksa araya giren davet görülmeden rol düşebilir.
    */
-  async usedCodes(personId: string, codes: readonly string[]): Promise<string[]> {
+  async usedCodes(
+    trx: Kysely<DB>,
+    personId: string,
+    codes: readonly string[],
+  ): Promise<string[]> {
     if (codes.length === 0) return [];
     const { rows } = await sql<{ code: string }>`
       SELECT DISTINCT kod AS code FROM (
@@ -113,19 +120,23 @@ export class PersonRolesRepository {
         SELECT person_type_snap AS kod FROM dist.invitations WHERE person_id = ${personId}::bigint
       ) k
        WHERE kod = ANY(${[...codes]}::text[])
-    `.execute(this.db);
+    `.execute(trx);
 
     return rows.map((r) => r.code);
   }
 
-  /** Kişinin bugünkü rol kodları. */
-  async personCodes(tenantId: string, personId: string): Promise<string[]> {
+  /** Kişinin bugünkü rol kodları (db: kilit altında okumak için açık transaction). */
+  async personCodes(
+    tenantId: string,
+    personId: string,
+    db: Kysely<DB> = this.db,
+  ): Promise<string[]> {
     const { rows } = await sql<{ code: string }>`
       SELECT r.code FROM people.person_roles pr
         JOIN people.roles r ON r.id = pr.role_id
        WHERE pr.person_id = ${personId}::bigint AND r.tenant_id = ${tenantId}::bigint
        ORDER BY r.sort
-    `.execute(this.db);
+    `.execute(db);
 
     return rows.map((r) => r.code);
   }

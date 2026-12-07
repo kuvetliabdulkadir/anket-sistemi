@@ -216,6 +216,12 @@ export class WavesRepository {
     `.execute(trx);
     const dalga = rows[0]!.id;
     if (g.personIds.length) {
+      // Kişiler önce kilitlenir (ID sırasıyla, kilitlenme olmasın), rol ondan sonra okunur:
+      // aynı anda rol kaldıran kişi güncellemesi ya bu daveti görür ya da bunu bekletir.
+      // Kilit ayrı sorguda: INSERT'in görüntüsü kilit alındıktan sonra açılmalı.
+      await sql`
+        SELECT 1 FROM people.persons WHERE id = ANY(${g.personIds}::bigint[]) ORDER BY id FOR SHARE
+      `.execute(trx);
       await sql`
         INSERT INTO dist.invitations (wave_id, person_id, token_hash, unit_id_snap, unit_path_snap, person_type_snap)
         SELECT ${dalga}::bigint, p.id,

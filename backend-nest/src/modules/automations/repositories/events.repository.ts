@@ -306,6 +306,8 @@ export class EventsRepository {
       RETURNING id::text AS id
     `.execute(trx);
     const dalga = rows[0]!.id;
+    // Kişi önce kilitlenir, rol ondan sonra okunur (elle gönderimle aynı kural, bkz. waves.repository).
+    await sql`SELECT 1 FROM people.persons WHERE id = ${v.kisi.id}::bigint FOR SHARE`.execute(trx);
     await sql`
       INSERT INTO dist.invitations (wave_id, person_id, token_hash, unit_id_snap, unit_path_snap, person_type_snap)
       VALUES (${dalga}::bigint, ${v.kisi.id}::bigint,
