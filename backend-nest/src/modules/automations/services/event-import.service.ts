@@ -20,7 +20,6 @@ import {
   TUR_ADI_EN_FAZLA,
   turAnahtari,
 } from '../lib/event-types.js';
-import { OLAYLAR } from '../lib/rule-rules.js';
 import { EventsRepository } from '../repositories/events.repository.js';
 import { EventProcessorService } from './event-processor.service.js';
 import { EventFieldsService } from './event-fields.service.js';

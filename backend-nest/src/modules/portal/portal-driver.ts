@@ -33,7 +33,20 @@ export interface PortalDriver {
 }
 /** Varsayılan kapalı durumlar (göç 072'deki varsayılanla aynı); kurum kendi listesini ayarlayabilir */
 export const KAPALI_DURUMLAR = ['closed', 'done', 'resolved', 'kapandi', 'kapali', 'cozuldu'];
+/**
+ * Durum adını karşılaştırma için sadeleştirir: küçük harf, Türkçe harfler ASCII'ye (ı→i, ç→c, ş→s, ğ→g, ö→o, ü→u).
+ * Böylece "KAPANDI", "Kapandı" ve "kapandi" aynı sayılır; "BİTTİ".toLowerCase()'in bıraktığı birleşik nokta da düşer.
+ */
+export function durumAnahtari(s: unknown): string {
+  return String(s ?? '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/ı/g, 'i');
+}
 /** Portalın döndürdüğü durum (metin ya da sayı) kurumun kapalı listesinde mi */
 export function durumKapali(liste: string[], durum: unknown): boolean {
-  return liste.includes(String(durum ?? '').trim().toLowerCase());
+  const d = durumAnahtari(durum);
+  return d !== '' && liste.some((x) => durumAnahtari(x) === d);
 }

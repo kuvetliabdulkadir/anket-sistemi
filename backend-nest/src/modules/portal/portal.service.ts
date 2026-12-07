@@ -11,7 +11,7 @@ import { decrypt, encrypt, loadKey } from '../../common/security/crypto.js';
 import { deriveKey } from '../../common/security/keys.js';
 import type { SessionUser } from '../auth/repositories/auth.repository.js';
 import { SchedulerService } from '../scheduler/services/scheduler.service.js';
-import { durumKapali, PortalHata, type PortalBaglanti } from './portal-driver.js';
+import { durumKapali, KAPALI_DURUMLAR, PortalHata, type PortalBaglanti } from './portal-driver.js';
 import { portalSurucusu } from './portal-drivers.js';
 import { PortalRepository, type BaglantiSatiri } from './portal.repository.js';
 
@@ -65,7 +65,7 @@ export class PortalService implements OnModuleInit {
     if (!b)
       return { configured: false, driver: 'sandbox', baseUrl: null, createPath: '/tickets', statusPath: '/tickets/{id}', authKind: 'none',
         authHeader: null, secretSet: false, secretLast4: null, webhookSecretSet: false, webhookLast4: null, webhookUrl: null, enabled: false, pollEnabled: true,
-        closedStatuses: ['closed', 'done', 'resolved', 'kapandi', 'kapali', 'cozuldu'] };
+        closedStatuses: [...KAPALI_DURUMLAR] };
     return {
       configured: true, driver: b.driver, baseUrl: b.base_url, createPath: b.create_path, statusPath: b.status_path,
       authKind: b.auth_kind, authHeader: b.auth_header, secretSet: !!b.secret_enc, secretLast4: b.secret_last4,
