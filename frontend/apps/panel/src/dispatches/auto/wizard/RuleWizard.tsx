@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ApiError, automationsApi, type Me, type RuleConfig, type WizardMeta } from '@anket/api';
+import { ApiError, automationsApi, type Channel, type Me, type RuleConfig, type WizardMeta } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, ErrorState, Skeleton } from '@anket/ui';
 import { Note } from '../../../components/formBits';
@@ -17,7 +17,7 @@ import { useToast } from '../../../toast';
 import { useScope, useWizardMeta } from '../../queries';
 import { Stepper } from '../../wizard/Stepper';
 import { usePlaceholders, type KnownFn } from '../../../lib/placeholders';
-import { channelErrors } from '../../wizard/state';
+import { channelErrors, kanalDurumlari, kullanilabilir, type KanalDurumu } from '../../wizard/state';
 import { aqk, useAutoMeta, useRule } from '../queries';
 import { StepMessage, StepRuleSummary } from './StepsMessage';
 import { StepTiming, StepRules } from './StepsTiming';
@@ -44,7 +44,10 @@ function withChannelDefaults(c: RuleConfig): RuleConfig {
 }
 
 /** Adım hataları (çeviri anahtarı: auto.err.* ; kanal/SMS için wizard.err.*) */
-function stepErrors(i: number, c: RuleConfig, wm: WizardMeta, isKnown: KnownFn): Record<string, string> {
+function stepErrors(
+  i: number, c: RuleConfig, wm: WizardMeta, isKnown: KnownFn,
+  kanal: { durum: Record<Channel, KanalDurumu>; onceki: readonly Channel[] },
+): Record<string, string> {
   const e: Record<string, string> = {};
   if (i === 0) {
     if (!c.surveyId) e.surveyId = 'surveyRequired';
@@ -56,7 +59,7 @@ function stepErrors(i: number, c: RuleConfig, wm: WizardMeta, isKnown: KnownFn):
     if (c.linkDays < 1) e.linkDays = 'min1';
     if (c.reminder.enabled && c.reminder.afterDays < 1) e.reminder = 'min1';
   }
-  if (i === 4) Object.assign(e, channelErrors(c, wm, isKnown));
+  if (i === 4) Object.assign(e, channelErrors(c, wm, isKnown, kanal));
   return e;
 }
 
@@ -80,8 +83,12 @@ export function RuleWizard({ me }: { me: Me }) {
   useEffect(() => {
     if (c) return;
     if (id && rule.data) setC(withChannelDefaults(structuredClone(rule.data.config)));
-    if (!id && meta.data) setC(withChannelDefaults(structuredClone(meta.data.defaults)));
-  }, [rule.data, meta.data]); // eslint-disable-line react-hooks/exhaustive-deps
+    // Yeni kural kullanılamayan kanalla (ör. SMS yetkisi yok) başlamaz
+    if (!id && meta.data && wmeta.data) {
+      const yeni = withChannelDefaults(structuredClone(meta.data.defaults));
+      setC({ ...yeni, channels: kullanilabilir(yeni.channels, kanalDurumlari(wmeta.data, me)) });
+    }
+  }, [rule.data, meta.data, wmeta.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = useMutation({
     mutationFn: async (activate: boolean) => {
@@ -103,7 +110,9 @@ export function RuleWizard({ me }: { me: Me }) {
   }
   if (!c || !meta.data || !wmeta.data) return <div className="list-skeleton"><Skeleton height={40} /><Skeleton height={360} /></div>;
 
-  const errors = stepErrors(step, c, wmeta.data, ph.isKnown);
+  // Kayıttaki kanallar: mevcut kuralda yetkisiz kanal kalabilir (kaldırılabilir), yenisi eklenemez
+  const kanal = { durum: kanalDurumlari(wmeta.data, me), onceki: id && rule.data ? withChannelDefaults(rule.data.config).channels : [] };
+  const errors = stepErrors(step, c, wmeta.data, ph.isKnown, kanal);
   const shown = show ? errors : {};
   const patch = (p: Partial<RuleConfig>) => setC({ ...c, ...p });
   const survey = wmeta.data.surveys.find((s) => s.id === c.surveyId);
@@ -119,7 +128,9 @@ export function RuleWizard({ me }: { me: Me }) {
     setReached((r) => Math.max(r, step + 1));
   };
   // Etkinleştirmeden önce tüm adımlar geçerli olmalı
-  const allValid = STEPS.every((_, i) => Object.keys(stepErrors(i, c, wmeta.data!, ph.isKnown)).length === 0);
+  const allValid = STEPS.every((_, i) => Object.keys(stepErrors(i, c, wmeta.data!, ph.isKnown, kanal)).length === 0);
+  // Etkinleştirmede kuraldaki her kanal kullanılabilir olmalı (sunucu da 403 CHANNEL_NOT_ALLOWED verir)
+  const kanalEngeli = c.channels.some((ch) => kanal.durum[ch] !== 'ok');
   const apiErr = save.error instanceof ApiError ? save.error : null;
   // Etkin/duraklatılmış kural düzenlenirken durumu değişmez: yalnız "Kaydet"
   const live = !!id && rule.data?.status !== 'draft';
@@ -142,7 +153,7 @@ export function RuleWizard({ me }: { me: Me }) {
       <div className="wz-main rw-main">
         {body}
         {save.isError && (
-          <Note tone="error">{apiErr?.code === 'VALIDATION' ? t('auto.err.server') : t('wizard.apiErr.other')}</Note>
+          <Note tone="error">{apiErr?.code === 'VALIDATION' ? t('auto.err.server') : apiErr?.code === 'CHANNEL_NOT_ALLOWED' ? t('auto.err.channelNotAllowed') : t('wizard.apiErr.other')}</Note>
         )}
       </div>
       <footer className="wz-foot">
@@ -157,7 +168,7 @@ export function RuleWizard({ me }: { me: Me }) {
         )}
         {!last && <Button onClick={next}>{t('wizard.next')}</Button>}
         {last && !live && (
-          <Button loading={save.isPending && save.variables === true} disabled={!allValid} onClick={() => save.mutate(true)}>{t('auto.activate')}</Button>
+          <Button loading={save.isPending && save.variables === true} disabled={!allValid || kanalEngeli} onClick={() => save.mutate(true)}>{t('auto.activate')}</Button>
         )}
       </footer>
     </>

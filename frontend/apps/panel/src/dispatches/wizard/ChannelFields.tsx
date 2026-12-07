@@ -6,14 +6,13 @@ import { ArrowDown, ArrowUp, Mail, MessageCircle, MessageSquare, RotateCcw, Send
 import { ApiError, wizardApi, type Channel, type ChannelTemplate, type Me, type WizardMeta } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Badge, Button } from '@anket/ui';
-import { can } from '../../auth';
 import { Note } from '../../components/formBits';
 import { usePlaceholders } from '../../lib/placeholders';
 import { sampleWhatsapp } from '../../lib/sms';
 import { useToast } from '../../toast';
 import { MessageComposer } from './MessageComposer';
 import { SmsComposer } from './SmsComposer';
-import { EMAIL_BODY_MAX, EMAIL_SUBJECT_MAX, KANAL_SIRASI, emailEdit, kanalEkle, kanalTasi } from './state';
+import { EMAIL_BODY_MAX, EMAIL_SUBJECT_MAX, KANAL_SIRASI, emailEdit, kanalDurumlari, kanalEkle, kanalTasi } from './state';
 
 export interface ChannelValue {
   channels: Channel[];
@@ -57,14 +56,8 @@ export function ChannelFields({ value: s, onChange, meta, me, errors, extra }: P
   const toast = useToast();
   const ph = usePlaceholders();
   const vars = ph.chips(!!extra.events);
-  const allowed: Record<Channel, boolean> = {
-    sms: can(me, 'channel.sms') && meta.features.smsProvider,
-    whatsapp: meta.features.whatsapp && can(me, 'channel.whatsapp'),
-    email: meta.features.email && can(me, 'channel.email'),
-  };
-  // Kanal kapalıysa sebebi: Ayarlar'da açılmamış mı, yetki mi
-  const kapaliNeden = (c: Channel) =>
-    c === 'whatsapp' && !meta.features.whatsapp ? 'off' : c === 'email' && !meta.features.email ? 'emailOff' : 'perm';
+  // Kanal kullanılabilir mi; değilse sebebi (yetki / sağlayıcı ayarı)
+  const durum = kanalDurumlari(meta, me);
   const flip = (c: Channel) =>
     onChange({ channels: s.channels.includes(c) ? s.channels.filter((x) => x !== c) : kanalEkle(s.channels, c) });
   const coklu = s.channels.length > 1;
@@ -93,16 +86,18 @@ export function ChannelFields({ value: s, onChange, meta, me, errors, extra }: P
   const card = (c: Channel) => {
     const Icon = ICONS[c];
     const on = s.channels.includes(c);
+    const ok = durum[c] === 'ok';
     return (
-      <label key={c} className={'wz-chcard' + (on ? ' is-on' : '') + (!allowed[c] ? ' is-off' : '')}>
-        <input type="checkbox" checked={on} disabled={!allowed[c]} onChange={() => flip(c)} />
+      <label key={c} className={'wz-chcard' + (on ? ' is-on' : '') + (!ok ? ' is-off' : '')}>
+        {/* Kullanılamayan kanal görünür ama seçilemez; önceden seçiliyse kaldırılabilir */}
+        <input type="checkbox" checked={on} disabled={!ok && !on} onChange={() => flip(c)} />
         <Icon size={18} />
         <span className="wz-chcard__body">
           <span className="wz-chcard__title">
             {t(`waves.channel.${c}`)}
-            {!allowed[c] && kapaliNeden(c) !== 'perm' && <Badge>{t('wizard.ch.notSet')}</Badge>}
+            {durum[c] === 'provider' && <Badge>{t('wizard.ch.notSet')}</Badge>}
           </span>
-          <span className="muted small">{allowed[c] ? t(`wizard.ch.${c}Text`) : t(`wizard.ch.${kapaliNeden(c)}Text`)}</span>
+          <span className="muted small">{ok ? t(`wizard.ch.${c}Text`) : t(`wizard.ch.${durum[c]}Text`)}</span>
         </span>
       </label>
     );

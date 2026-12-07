@@ -35,6 +35,8 @@ export const ruleErrors = {
     new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', f),
   // Otomatik gönderim isimlidir: isimli gönderim izni olmayan etkinleştiremez
   named: () => new ApiError(HttpStatus.FORBIDDEN, 'NAMED_NOT_ALLOWED'),
+  // Kanal izni (channel.sms / channel.whatsapp / channel.email) yok
+  channel: () => new ApiError(HttpStatus.FORBIDDEN, 'CHANNEL_NOT_ALLOWED'),
 };
 
 @Injectable()
@@ -111,6 +113,28 @@ export class AutomationsService {
         kardesler,
       ),
     };
+  }
+
+  /**
+   * Kanal izni: yetkisiz kanal eklenemez; etkinleştirmede (yeni etkin kural, taslak/duraklatılmış
+   * kuralı açma) kuraldaki her kanal izinli olmalı. Mevcut kuraldaki yetkisiz kanal kaldırılabilir,
+   * kanalı değiştirmeyen düzenleme ve durdurma serbest; çalışan kural kendiliğinden durdurulmaz.
+   */
+  private async kanalIzni(
+    user: SessionUser,
+    c: RuleConfig,
+    onceki: readonly string[],
+    etkinlestirme: boolean,
+  ): Promise<void> {
+    if (user.isSuperAdmin) return;
+    const y = await this.perms.forUser(user.userId, false);
+    const kanallar: readonly string[] = Array.isArray(c.channels) ? c.channels : [];
+    const yasak = kanallar.filter(
+      (k) =>
+        !y.permissions.includes(`channel.${k}`) &&
+        (etkinlestirme || !onceki.includes(k)),
+    );
+    if (yasak.length) throw ruleErrors.channel();
   }
 
   /** Biçim + (etkinleştirmede) anket yayında ve metinde {link}. */
@@ -229,6 +253,7 @@ export class AutomationsService {
     ip: string | null,
   ): Promise<{ id: string }> {
     const config = kuralNormalle(ham);
+    await this.kanalIzni(user, config, [], activate);
     await this.denetle(user, config, activate);
     const id = await this.repo.insert({
       tenantId: user.tenantId,
@@ -256,6 +281,13 @@ export class AutomationsService {
   ): Promise<void> {
     const config = kuralNormalle(ham);
     const k = await this.bul(user, id);
+    // Etkin kuralı kaydetmek etkinleştirme sayılmaz (çalışan kural kanal izni yüzünden kilitlenmesin)
+    await this.kanalIzni(
+      user,
+      config,
+      kuralNormalle(k.config).channels,
+      activate && k.status !== 'active',
+    );
     await this.denetle(user, config, activate || k.status === 'active');
     await this.repo.update(id, config, activate ? 'active' : null);
     await this.kaydet(
@@ -288,7 +320,9 @@ export class AutomationsService {
     ip: string | null,
   ): Promise<void> {
     const k = await this.bul(user, id);
-    // Sürdürmek etkinleştirmektir: kural hâlâ geçerli olmalı (anket yayında, {link} var)
+    // Sürdürmek etkinleştirmektir: kural hâlâ geçerli olmalı (anket yayında, {link} var, kanallar izinli)
+    const kanalli = kuralNormalle(k.config);
+    await this.kanalIzni(user, kanalli, kanalli.channels, true);
     await this.denetle(user, k.config, true);
     if (
       !(await this.repo.setStatus(
@@ -310,6 +344,8 @@ export class AutomationsService {
     ip: string | null,
   ): Promise<{ id: string }> {
     const k = await this.bul(user, id);
+    // Kopya yeni kuraldır: yetkisiz kanalı taşıyamaz
+    await this.kanalIzni(user, kuralNormalle(k.config), [], false);
     const ad = `${k.config.name} (kopya)`.slice(0, 80);
     const yeni = await this.repo.insert({
       tenantId: user.tenantId,

@@ -1,6 +1,7 @@
 // Gönderim sihirbazının durumu: tek nesne, adımlar bunu okur/değiştirir. Taslak olarak aynen saklanır.
 // Doğrulama adım adım yapılır; son adımdaki engeller (eşik, ulaşılamayan) sunucuda da tekrar kontrol edilir.
-import type { AudiencePreview, AudienceSpec, Cadence, Channel, PrivacyMode, WaveBody, WizardMeta, WizardSurvey } from '@anket/api';
+import type { AudiencePreview, AudienceSpec, Cadence, Channel, Me, Permission, PrivacyMode, WaveBody, WizardMeta, WizardSurvey } from '@anket/api';
+import { can } from '../../auth';
 import { unknownError, unknownVars, type KnownFn } from '../../lib/placeholders';
 
 export const STEPS = ['survey', 'audience', 'channel', 'schedule', 'review'] as const;
@@ -67,13 +68,30 @@ export function toLocalInput(d: Date): string {
 }
 export const fromLocalInput = (v: string) => (v ? new Date(v).toISOString() : '');
 
-export function initialState(meta: WizardMeta): WizardState {
+/**
+ * Kanal kullanılabilir mi; değilse sebebi. Yetki önce bakılır (ayarı bu kullanıcı düzeltemez).
+ * Sunucu da denetler: planlı gönderimde 403, otomatik kuralda 403 CHANNEL_NOT_ALLOWED.
+ */
+export type KanalDurumu = 'ok' | 'perm' | 'provider';
+export function kanalDurumlari(meta: WizardMeta, me: Me | undefined): Record<Channel, KanalDurumu> {
+  const d = (izin: Permission, ayarli: boolean): KanalDurumu => (!can(me, izin) ? 'perm' : !ayarli ? 'provider' : 'ok');
+  return {
+    sms: d('channel.sms', meta.features.smsProvider),
+    whatsapp: d('channel.whatsapp', meta.features.whatsapp),
+    email: d('channel.email', meta.features.email),
+  };
+}
+/** Kullanılamayan kanalları seçimden çıkarır (taslaktan / varsayılandan gelen) */
+export const kullanilabilir = (kanallar: readonly Channel[], durum: Record<Channel, KanalDurumu>) =>
+  kanallar.filter((c) => durum[c] === 'ok');
+
+export function initialState(meta: WizardMeta, durum: Record<Channel, KanalDurumu>): WizardState {
   const tomorrow = new Date(Date.now() + 86400000);
   tomorrow.setHours(9, 0, 0, 0);
   const invite = meta.templates.find((x) => x.kind === 'invite');
   return {
     surveyId: null, name: '', audience: emptyAudience(),
-    channels: meta.features.smsProvider ? ['sms'] : [],
+    channels: durum.sms === 'ok' ? ['sms'] : [],
     smsTemplateId: invite?.id ?? '', smsText: invite?.text ?? '',
     sendMode: 'sequential',
     waTemplateId: meta.waTemplates.find((x) => x.isDefault)?.id ?? meta.waTemplates[0]?.id ?? '',
@@ -112,10 +130,17 @@ export function channelErrors(
   s: { channels: Channel[]; smsText: string; emailSubject?: string | null; emailBody?: string | null },
   meta: WizardMeta,
   isKnown?: KnownFn,
+  /** Kanal durumu + kayıtta zaten olan kanallar (mevcut kuralda yetkisiz kanal kalabilir, yenisi eklenemez) */
+  kanal?: { durum: Record<Channel, KanalDurumu>; onceki?: readonly Channel[] },
 ): Record<string, string> {
   const e: Record<string, string> = {};
   const bilinmeyen = (text: string) => (isKnown ? unknownVars(text, isKnown) : []);
-  if (!s.channels.length) e.channels = 'channelRequired';
+  if (!s.channels.length) {
+    // Hiç kullanılabilir kanal yoksa sebep açıkça söylenir; seçim yapılamadığı için ilerlenemez
+    e.channels = kanal && !Object.values(kanal.durum).includes('ok') ? 'noChannelAvailable' : 'channelRequired';
+  } else if (kanal && s.channels.some((c) => kanal.durum[c] !== 'ok' && !(kanal.onceki ?? []).includes(c))) {
+    e.channels = 'channelUnavailable';
+  }
   // WhatsApp yalnız Meta'da onaylı şablonla gider: hiç yoksa seçilemez
   if (s.channels.includes('whatsapp') && !meta.waTemplates.length) e.waTemplateId = 'waNoTemplate';
   if (s.channels.includes('sms') && !s.smsText.trim()) e.smsText = 'smsRequired';
@@ -136,7 +161,7 @@ export function channelErrors(
 }
 
 /** Adımın alan hataları: alan adı → çeviri anahtarı (panel:wizard.err.*) */
-export function stepErrors(step: StepKey, s: WizardState, meta: WizardMeta, pv?: AudiencePreview, isKnown?: KnownFn): Record<string, string> {
+export function stepErrors(step: StepKey, s: WizardState, meta: WizardMeta, pv?: AudiencePreview, isKnown?: KnownFn, durum?: Record<Channel, KanalDurumu>): Record<string, string> {
   const e: Record<string, string> = {};
   const sv = meta.surveys.find((x) => x.id === s.surveyId);
   if (step === 'survey') {
@@ -148,7 +173,7 @@ export function stepErrors(step: StepKey, s: WizardState, meta: WizardMeta, pv?:
     if (audienceEmpty(s.audience)) e.audience = 'audienceEmpty';
     else if (pv && pv.total === 0) e.audience = 'audienceZero';
   }
-  if (step === 'channel') Object.assign(e, channelErrors(s, meta, isKnown));
+  if (step === 'channel') Object.assign(e, channelErrors(s, meta, isKnown, durum && { durum }));
   if (step === 'schedule') {
     const start = s.startMode === 'later' ? Date.parse(s.startAt) : Date.now();
     if (s.startMode === 'later' && !(start > Date.now())) e.startAt = 'startPast';

@@ -438,9 +438,10 @@ describe('kural yönetimi', () => {
         [IZINSIZ],
       )
     ).id;
+    // Kanal izni de verilir: bu test yalnız isimli gönderim iznini sınar
     await pool.query(
       `INSERT INTO iam.role_permissions (role_id, permission_id)
-       SELECT $1, id FROM iam.permissions WHERE name = 'automation.manage'`,
+       SELECT $1, id FROM iam.permissions WHERE name IN ('automation.manage', 'channel.sms')`,
       [rol],
     );
     try {
@@ -459,8 +460,74 @@ describe('kural yönetimi', () => {
     } finally {
       await pool.query(
         `DELETE FROM iam.role_permissions WHERE role_id = $1
-           AND permission_id = (SELECT id FROM iam.permissions WHERE name = 'automation.manage')`,
+           AND permission_id IN (SELECT id FROM iam.permissions WHERE name IN ('automation.manage', 'channel.sms'))`,
         [rol],
+      );
+    }
+  });
+
+  it('kanal izni: yetkisiz kanal eklenemez ve kural açılamaz; kanalı değiştirmeyen düzenleme, durdurma ve kaldırma serbest', async () => {
+    const kim = await q(
+      `SELECT u.id::text AS id, ra.role_id::text AS rol FROM iam.users u
+         JOIN iam.role_assignments ra ON ra.user_id = u.id WHERE lower(u.email) = lower($1)`,
+      [IZINSIZ],
+    );
+    const sahip = (
+      await q(`SELECT owner_id::text AS id FROM survey.surveys WHERE id=$1`, [anketId])
+    ).id;
+    // SMS izni yok, e-posta izni var
+    const izinler = ['automation.manage', 'dispatch.named', 'channel.email'];
+    await pool.query(
+      `INSERT INTO iam.role_permissions (role_id, permission_id)
+       SELECT $1, id FROM iam.permissions WHERE name = ANY($2::text[])`,
+      [kim.rol, izinler],
+    );
+    // Yönetici açtığı kuralları ve anketi izni kısıtlı kullanıcıya devreder
+    const devret = async (id: string) =>
+      pool.query(`UPDATE dist.automation_rules SET owner_id=$2 WHERE id=$1`, [id, kim.id]);
+    const durum = async (id: string) =>
+      (await q(`SELECT status::text AS s FROM dist.automation_rules WHERE id=$1`, [id])).s;
+    const etkin = await olustur();
+    const taslak = await olustur({ channels: ['sms', 'email'] }, false);
+    await devret(etkin);
+    await devret(taslak);
+    await pool.query(`UPDATE survey.surveys SET owner_id=$2 WHERE id=$1`, [anketId, kim.id]);
+    try {
+      const o = await giris(IZINSIZ);
+      const put = (id: string, o2: Record<string, unknown>, activate = false) =>
+        sunucu.put(`/api/automations/${id}`).set('Cookie', o).send({ config: kural(o2), activate });
+      const reddedildi = (r: { body: { code: string } }) => expect(r.body.code).toBe('CHANNEL_NOT_ALLOWED');
+
+      // Çalışan kural kendiliğinden durmaz; kanalı değiştirmeyen düzenleme serbest
+      await put(etkin, { name: 'Yeni ad' }).expect(204);
+      expect(await durum(etkin)).toBe('active');
+      // Durdurma serbest; yeniden açma (sürdür ya da etkinleştirerek kaydet) engellenir
+      await sunucu.post(`/api/automations/${etkin}/pause`).set('Cookie', o).expect(204);
+      reddedildi(await sunucu.post(`/api/automations/${etkin}/resume`).set('Cookie', o).expect(403));
+      reddedildi(await put(etkin, { name: 'Yeni ad' }, true).expect(403));
+      expect(await durum(etkin)).toBe('paused');
+      // Kopya yeni kuraldır: yetkisiz kanalı taşıyamaz
+      reddedildi(await sunucu.post(`/api/automations/${etkin}/duplicate`).set('Cookie', o).expect(403));
+
+      // Yetkisiz kanal kaldırılabilir, geri eklenemez
+      await put(taslak, { channels: ['email'] }).expect(204);
+      reddedildi(await put(taslak, { channels: ['email', 'sms'] }).expect(403));
+
+      // Yeni kural: yetkisiz kanal taslakta bile eklenemez; izinli kanalla açılır
+      reddedildi(
+        await sunucu.post('/api/automations').set('Cookie', o).send({ config: kural(), activate: false }).expect(403),
+      );
+      await sunucu
+        .post('/api/automations')
+        .set('Cookie', o)
+        .send({ config: kural({ channels: ['email'] }), activate: false })
+        .expect(201);
+    } finally {
+      await pool.query(`UPDATE survey.surveys SET owner_id=$2 WHERE id=$1`, [anketId, sahip]);
+      await pool.query(
+        `DELETE FROM iam.role_permissions WHERE role_id = $1
+           AND permission_id IN (SELECT id FROM iam.permissions WHERE name = ANY($2::text[]))`,
+        [kim.rol, izinler],
       );
     }
   });

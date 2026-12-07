@@ -4,7 +4,7 @@
 import { Link, useNavigate } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Copy, Info, Pause, Pencil, Play, Plus, Workflow } from 'lucide-react';
-import { automationsApi, type Me, type RuleStatus, type RuleSummary } from '@anket/api';
+import { ApiError, automationsApi, type Me, type RuleStatus, type RuleSummary } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Badge, Button, EmptyState, ErrorState, Skeleton, type Tone } from '@anket/ui';
 import { Menu, type MenuItem } from '../../surveys/editor/Menu';
@@ -39,7 +39,8 @@ export function AutoListPage({ me }: { me: Me }) {
       toast(t(`auto.toast.${kind}`));
       qc.invalidateQueries({ queryKey: aqk.all });
     },
-    onError: () => toast(t('surveys.toast.error')),
+    // Sürdürmede kanal izni eksikse sebep söylenir
+    onError: (e) => toast(t(e instanceof ApiError && e.code === 'CHANNEL_NOT_ALLOWED' ? 'auto.err.channelNotAllowed' : 'surveys.toast.error')),
   });
 
   const items = (r: RuleSummary): MenuItem[] => {

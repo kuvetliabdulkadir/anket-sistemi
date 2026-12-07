@@ -22,7 +22,7 @@ import { useToast } from '../../toast';
 import { useAudiencePreview, useScope, useWizardMeta, wqk } from '../queries';
 import { LaunchDialog } from './LaunchDialog';
 import { PhoneDialog } from './PhoneDialog';
-import { applySurvey, audienceEmpty, blockers, initialState, STEPS, stepErrors, type WizardState } from './state';
+import { applySurvey, audienceEmpty, blockers, initialState, kanalDurumlari, kullanilabilir, STEPS, stepErrors, type WizardState } from './state';
 import { StepAudience } from './StepAudience';
 import { StepChannel } from './StepChannel';
 import { Stepper } from './Stepper';
@@ -56,10 +56,14 @@ export function WizardPage({ me }: { me: Me }) {
   // Açılış: taslaktan veya ?anket= ile gelen anketle başla (bir kez)
   useEffect(() => {
     if (s || !meta.data || (draftId && !draft.data && !draft.isError)) return;
-    const base = initialState(meta.data);
+    // Varsayılan ve taslaktan gelen kanallar kullanıcının kullanabildikleriyle sınırlı (yetki + sağlayıcı)
+    const durum = kanalDurumlari(meta.data, me);
+    const base = initialState(meta.data, durum);
     const stored = draft.data?.state as Partial<WizardState> | undefined;
     const sv = meta.data.surveys.find((x) => x.id === (stored?.surveyId ?? sp.get('anket')));
-    const init = stored ? { ...base, ...stored, ack: false } : sv ? applySurvey(base, sv) : base;
+    const init = stored
+      ? { ...base, ...stored, channels: kullanilabilir(stored.channels ?? base.channels, durum), ack: false }
+      : sv ? applySurvey(base, sv) : base;
     setS(init);
     kayitli.current = JSON.stringify(init);
     if (stored?.surveyId) setReached(STEPS.length - 1);
@@ -105,9 +109,10 @@ export function WizardPage({ me }: { me: Me }) {
   if (!meta.data || !s) return <div className="list-skeleton"><Skeleton height={40} /><Skeleton height={360} /></div>;
 
   const m = meta.data;
+  const durum = kanalDurumlari(m, me);
   const key = STEPS[step];
   const preview = spec && !audienceEmpty(spec) ? pv.data : undefined;
-  const errors = stepErrors(key, s, m, preview, ph.isKnown);
+  const errors = stepErrors(key, s, m, preview, ph.isKnown, durum);
   const sv = m.surveys.find((x) => x.id === s.surveyId);
   const last = step === STEPS.length - 1;
   const blocked = blockers(s, m, preview).length > 0 || pv.isFetching || !preview || (s.privacy === 'anonymous' && !s.ack);
@@ -116,7 +121,7 @@ export function WizardPage({ me }: { me: Me }) {
   // önceden yalnız "İleri" o anki adımı denetliyordu; taslaktan açılınca ya da başlığa tıklayınca
   // boş adımlar atlanıp gönderim başlatılabiliyordu.
   const hataliAdim = (kadar: number) =>
-    STEPS.slice(0, kadar).findIndex((k) => Object.keys(stepErrors(k, s!, m, preview, ph.isKnown)).length > 0);
+    STEPS.slice(0, kadar).findIndex((k) => Object.keys(stepErrors(k, s!, m, preview, ph.isKnown, durum)).length > 0);
 
   function go(i: number) {
     if (i > step) {

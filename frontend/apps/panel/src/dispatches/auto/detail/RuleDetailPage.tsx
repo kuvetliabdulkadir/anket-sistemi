@@ -51,7 +51,8 @@ export function RuleDetailPage() {
       qc.invalidateQueries({ queryKey: aqk.all });
       if (kind === 'demo') setTab('log');
     },
-    onError: () => toast(t('surveys.toast.error')),
+    // Sürdürmede kanal izni eksikse sebep söylenir
+    onError: (e) => toast(t(e instanceof ApiError && e.code === 'CHANNEL_NOT_ALLOWED' ? 'auto.err.channelNotAllowed' : 'surveys.toast.error')),
   });
 
   const back = <Link to="/gonderimler/otomatik" className="back-link"><ArrowLeft size={16} aria-hidden="true" />{t('auto.tabRules')}</Link>;

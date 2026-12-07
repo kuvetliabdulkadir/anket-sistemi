@@ -87,6 +87,14 @@ test.describe('04 · Gönderim Sihirbazı, Tekrarlayan ve Otomatik Kurallar — 
 
     await test.step('Adım 3 (Kanal & Mesaj): kanal seçenekleri görünür ve sonraki adıma geçilir', async () => {
       await expect(page.locator('#wz-h3, .wz-main h2').first()).toBeVisible();
+      // İK rolünde yalnız SMS izni var: SMS seçili gelir; WhatsApp ve e-posta görünür ama seçilemez, sebebi yazılır
+      const kart = (ad: string) => page.locator('.wz-chcard').filter({ hasText: ad });
+      await expect(kart('SMS').locator('input')).toBeChecked();
+      for (const ad of ['WhatsApp', 'E-posta']) {
+        await expect(kart(ad).locator('input')).toBeDisabled();
+        await expect(kart(ad).locator('input')).not.toBeChecked();
+        await expect(kart(ad)).toContainText('Bu kanaldan gönderim yetkiniz bulunmuyor.');
+      }
       await page.getByRole('button', { name: /Devam/i }).click();
     });
 

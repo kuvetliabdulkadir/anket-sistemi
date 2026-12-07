@@ -1047,6 +1047,8 @@
       "waNoTemplate": "Meta'da onaylı WhatsApp davet şablonu yok. Ayarlar → Mesaj şablonları'ndan ekleyin ya da WhatsApp'ı kaldırın.",
       "email_disabled": "E-posta hesabı ayarlı değil (Ayarlar → E-posta).",
       "channelRequired": "En az bir kanal seçin.",
+      "noChannelAvailable": "Kullanabileceğiniz kanal yok: kanal yetkiniz bulunmuyor ya da sağlayıcı ayarları tamamlanmamış. Yöneticinizle görüşün.",
+      "channelUnavailable": "Seçili kanallardan biri kullanılamıyor. Kaldırıp devam edin.",
       "smsRequired": "SMS metni boş olamaz.",
       "unknownPlaceholder": "Tanınmayan değişken: {name}",
       "smsNoLink": "SMS metninde '{link}' değişkeni olmalı; yoksa kişi ankete ulaşamaz.",
@@ -1162,9 +1164,8 @@
       "whatsappText": "Onaylı WhatsApp şablonuyla gider.",
       "emailText": "Kişinin e-posta adresine davet gider.",
       "notSet": "Ayarlı değil",
-      "offText": "Ayarlar → WhatsApp'tan açılmadı.",
-      "emailOffText": "Ayarlar → E-posta'da hesap yok.",
-      "permText": "Bu kanalı kullanma yetkiniz yok.",
+      "providerText": "Bu kanal için sağlayıcı ayarları tamamlanmamış.",
+      "permText": "Bu kanaldan gönderim yetkiniz bulunmuyor.",
       "modeTitle": "Birden fazla kanal",
       "mode": {
         "sequential": "Sırayla (önerilen)",
@@ -1521,7 +1522,10 @@
       "nameRequired": "Kural adı boş olamaz.",
       "min1": "En az 1 olmalı.",
       "channelRequired": "En az bir kanal seçin.",
+      "noChannelAvailable": "Kullanabileceğiniz kanal yok: kanal yetkiniz bulunmuyor ya da sağlayıcı ayarları tamamlanmamış. Yöneticinizle görüşün.",
+      "channelUnavailable": "Seçili kanallardan biri kullanılamıyor. Kaldırıp devam edin.",
       "waNoTemplate": "Meta'da onaylı WhatsApp davet şablonu yok. Ayarlar → Mesaj şablonları'ndan ekleyin ya da WhatsApp'ı kaldırın.",
+      "channelNotAllowed": "Bu kanaldan gönderim yetkiniz bulunmuyor: yetkisiz kanal eklenemez, bu kanalı içeren kural etkinleştirilemez. Kanalı kaldırabilir ya da kuralı durdurabilirsiniz.",
       "server": "Kural kaydedilemedi: anket yayında olmalı, en az bir kanal seçili olmalı ve SMS metninde '{link}' bulunmalı."
     },
     "w": {
