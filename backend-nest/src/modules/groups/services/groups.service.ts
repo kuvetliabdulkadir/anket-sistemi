@@ -31,7 +31,6 @@ import type { GroupBodyDto } from '../dto/group-body.dto.js';
 import type { MembersDto } from '../dto/members.dto.js';
 import type { PreviewDto } from '../dto/preview.dto.js';
 import { rulesOf } from '../lib/group-rules.js';
-import { sinirliParalel } from '../lib/limited-map.js';
 import {
   GroupsRepository,
   type GroupRow,
@@ -71,9 +70,6 @@ const MAX_ROWS = 500;
 
 /** Kural önizlemesinde gösterilen örnek kişi sayısı (ekran ilk 20'yi listeliyor). */
 const SAMPLE = 20;
-
-/** Listede aynı anda çalışan dinamik grup sayımı (havuzun geri kalanı öteki isteklere kalır). */
-const DINAMIK_SAYIM_PARALEL = 3;
 
 /** Kuralda kabul edilen kaynak değerleri; DTO yalnız "metin" diyebildiği için burada
  *  denetlenir. Tür değerleri artık sabit liste DEĞİL: kurumun rol kataloğundan gelir. */
@@ -128,23 +124,14 @@ export class GroupsService {
       yetki.scope,
     );
 
-    // Dinamik grupların kuralları farklı olduğu için tek sorguda toplanamaz; sorgular
-    // paralel gider ama en çok DINAMIK_SAYIM_PARALEL tane: hepsi birden giderse havuz
-    // dolar ve öteki kullanıcıların istekleri bekler.
-    const dinamikSayilar = new Map<string, MemberCount>(
-      await sinirliParalel(
-        satirlar.filter((x) => x.is_dynamic),
-        DINAMIK_SAYIM_PARALEL,
-        async (g) =>
-          [
-            g.id,
-            await this.repo.ruleCount(
-              user.tenantId,
-              this.rulesOf(g),
-              yetki.scope,
-            ),
-          ] as [string, MemberCount],
-      ),
+    // Dinamik grupların sayıları da toplu: kişiler bir kez okunur, her kural o satırlara
+    // uygulanır (eskiden grup başına bir sorgu: 500 grupta 500 sorgu, havuz doluyordu).
+    const dinamikSayilar = await this.repo.ruleCounts(
+      user.tenantId,
+      satirlar
+        .filter((x) => x.is_dynamic)
+        .map((g) => ({ id: g.id, rules: this.rulesOf(g) })),
+      yetki.scope,
     );
 
     return satirlar.map((g) =>

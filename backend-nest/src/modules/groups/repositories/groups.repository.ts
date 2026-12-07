@@ -10,7 +10,7 @@
 // Değerler her zaman parametre olarak gider; SQL metnine hiçbir kullanıcı verisi gömülmez.
 // Kimlik dizileri de parametre (${ids}::bigint[]); rakam dışı kimlik önceden atılır (sayisal).
 import { Inject, Injectable } from '@nestjs/common';
-import { sql, type Kysely } from 'kysely';
+import { sql, type Kysely, type RawBuilder } from 'kysely';
 import { KATLA_FROM, KATLA_TO } from '../../../common/text/text.js';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
@@ -68,6 +68,42 @@ const GROUP_SELECT = sql`
   u.name AS created_by_name, g.last_used_at, g.status,
   g.xmin::text::bigint AS version
 `;
+
+/**
+ * Kural koşulunun baktığı kişi alanları. Varsayılan: tek kişi satırı (p + cu). Toplu sayım
+ * aynı kuralı kişilerin bir kez okunmuş hâline (k) uygular; kural anlamı tek yerde kalır.
+ */
+interface KuralKolonlari {
+  /** birim yolu (ltree) */
+  path: RawBuilder<unknown>;
+  /** kayıt kaynağı (metin) */
+  source: RawBuilder<unknown>;
+  /** kişinin rolleri arasında bu kod var mı */
+  rolVar: (kod: string) => RawBuilder<unknown>;
+}
+
+const KISI_SATIRI: KuralKolonlari = {
+  path: sql`cu.path`,
+  source: sql`p.source::text`,
+  rolVar: (kod) => sql`EXISTS (
+          SELECT 1 FROM people.person_roles pr
+            JOIN people.roles pr_r ON pr_r.id = pr.role_id
+           WHERE pr.person_id = p.id AND pr_r.code = ${kod}
+        )`,
+};
+
+/** Toplu sayımda kişilerin bir kez okunmuş hâli (ruleCounts'taki k). */
+const OKUNMUS_KISI: KuralKolonlari = {
+  path: sql`k.path`,
+  source: sql`k.source`,
+  rolVar: (kod) => sql`${kod} = ANY(k.roller)`,
+};
+
+/**
+ * Toplu sayımda tek sorgudaki grup sayısı: grup başına iki sütun, PostgreSQL bir sorguda
+ * en çok 1664 sütun döndürür. 500 grup = 2 sorgu.
+ */
+const TOPLU_SAYIM_PARCA = 250;
 
 /** Yalnız rakamdan oluşan kimlikler; ::bigint dönüşümünü patlatacak değerler atılır. */
 function sayisal(ids: readonly string[]): string[] {
@@ -177,8 +213,7 @@ export class GroupsRepository {
 
   /**
    * Dinamik bir grubun (ya da henüz kaydedilmemiş bir kuralın) üye sayıları.
-   * Kural grup başına değiştiği için tek sorguda toplanamaz; gruplar az olduğundan
-   * dinamik grup başına bir sayım sorgusu kabul edilebilir bir maliyet.
+   * Tek grup (detay, önizleme, kaydetme). Listede birçok grup için ruleCounts kullanılır.
    */
   async ruleCount(
     tenantId: string,
@@ -199,6 +234,54 @@ export class GroupsRepository {
     `.execute(this.db);
 
     return { inScope: rows[0]?.ic ?? 0, outOfScope: rows[0]?.dis ?? 0 };
+  }
+
+  /**
+   * Birçok dinamik grubun üye sayıları tek seferde (liste ucu). Grup başına sorgu yerine
+   * kiracının aktif kişileri BİR KEZ okunur (birim yolu, kaynak, roller, kapsam), her grubun
+   * kuralı bu satırlara `count(*) FILTER` olarak uygulanır. Sonuç ruleCount ile aynıdır
+   * (test/groups-rule-counts.e2e-spec.ts karşılaştırır).
+   */
+  async ruleCounts(
+    tenantId: string,
+    gruplar: readonly { id: string; rules: readonly GroupRule[] }[],
+    scope: Scope,
+  ): Promise<Map<string, MemberCount>> {
+    const sonuc = new Map<string, MemberCount>();
+    const kapsam = this.scopeFragment(scope);
+
+    for (let bas = 0; bas < gruplar.length; bas += TOPLU_SAYIM_PARCA) {
+      const parca = gruplar.slice(bas, bas + TOPLU_SAYIM_PARCA);
+      const sutunlar = parca.map((g, n) => {
+        const kural = this.ruleFragment(tenantId, g.rules, OKUNMUS_KISI);
+        return sql`count(*) FILTER (WHERE ${kural} AND k.ic)::int AS ${sql.ref(`i${n}`)},
+                   count(*) FILTER (WHERE ${kural} AND NOT k.ic)::int AS ${sql.ref(`d${n}`)}`;
+      });
+
+      const { rows } = await sql<Record<string, number>>`
+        WITH k AS MATERIALIZED (
+          SELECT cu.path, p.source::text AS source,
+                 ARRAY(SELECT r.code FROM people.person_roles pr
+                         JOIN people.roles r ON r.id = pr.role_id
+                        WHERE pr.person_id = p.id) AS roller,
+                 (${kapsam}) AS ic
+            FROM people.persons p
+            JOIN org.units cu ON cu.id = p.unit_id
+           WHERE p.tenant_id = ${tenantId}::bigint
+             AND p.status = 'active'
+        )
+        SELECT ${sql.join(sutunlar, sql`, `)} FROM k
+      `.execute(this.db);
+
+      const satir = rows[0] ?? {};
+      parca.forEach((g, n) => {
+        sonuc.set(g.id, {
+          inScope: satir[`i${n}`] ?? 0,
+          outOfScope: satir[`d${n}`] ?? 0,
+        });
+      });
+    }
+    return sonuc;
   }
 
   /** Statik grubun kapsam içi üyeleri (ada göre sıralı). */
@@ -372,7 +455,11 @@ export class GroupsRepository {
    * "kuralsız dinamik grup herkesi kapsar" demek, yanlışlıkla tüm kuruma gönderim
    * yapılmasına açık kapı bırakırdı. Kitle hesabı (dispatch) da kullanır, bu yüzden açık.
    */
-  ruleFragment(tenantId: string, rules: readonly GroupRule[]) {
+  ruleFragment(
+    tenantId: string,
+    rules: readonly GroupRule[],
+    k: KuralKolonlari = KISI_SATIRI,
+  ) {
     if (rules.length === 0) return sql`FALSE`;
 
     const parcalar = rules.map((r) => {
@@ -382,29 +469,25 @@ export class GroupsRepository {
           SELECT su.path FROM org.units su
            WHERE su.id = ${r.value}::bigint AND su.tenant_id = ${tenantId}::bigint
         )`;
-        if (r.op === 'under') return sql`cu.path <@ ${yol}`;
-        if (r.op === 'eq') return sql`cu.path = ${yol}`;
+        if (r.op === 'under') return sql`${k.path} <@ ${yol}`;
+        if (r.op === 'eq') return sql`${k.path} = ${yol}`;
         // neq NULL-guvenli: birim kaydi yoksa alt sorgu NULL doner ve `path <> NULL`
         // de NULL olurdu, yani "o birimde olmayanlar" kurali grubu BOSALTIRDI.
         // IS DISTINCT FROM ile dogru anlam: var olmayan birimde kimse yok, herkes uyar.
-        return sql`cu.path IS DISTINCT FROM ${yol}`;
+        return sql`${k.path} IS DISTINCT FROM ${yol}`;
       }
 
       // Tür koşulu artık ROLE bakıyor: kişi birden çok rol taşıyabildiği için soru
       // "türü bu mu" değil, "rolleri arasında bu var mı". neq'in karşılığı NOT EXISTS;
       // birim koşulundaki NULL tuzağı burada yok, rolü olmayan kişi doğal olarak uymaz.
       if (r.field === 'type') {
-        const varMi = sql`EXISTS (
-          SELECT 1 FROM people.person_roles pr
-            JOIN people.roles pr_r ON pr_r.id = pr.role_id
-           WHERE pr.person_id = p.id AND pr_r.code = ${r.value}
-        )`;
+        const varMi = k.rolVar(r.value);
         return r.op === 'neq' ? sql`NOT ${varMi}` : varMi;
       }
 
       return r.op === 'neq'
-        ? sql`p.source::text <> ${r.value}`
-        : sql`p.source::text = ${r.value}`;
+        ? sql`${k.source} <> ${r.value}`
+        : sql`${k.source} = ${r.value}`;
     });
 
     return sql`(${sql.join(parcalar, sql` AND `)})`;
