@@ -110,7 +110,7 @@ async function bootstrap() {
   const panelAdresi = cfg.get<string>('PANEL_URL') ?? '';
   if (
     cfg.get<string>('NODE_ENV') !== 'production' &&
-    /^https:\/\//.test(panelAdresi) &&
+    panelAdresi.startsWith('https://') &&
     !/^https:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(panelAdresi)
   ) {
     new Logger('Bootstrap').error(

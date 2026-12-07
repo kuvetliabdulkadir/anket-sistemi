@@ -33,7 +33,7 @@ export function tarihYaz(t: Date): string {
 export function smsMetni(sablon: string, d: SmsDegiskenleri): string {
   const soyad = d.soyad ?? '';
   return doldur(sablon, {
-    ...(d.olay ?? {}),
+    ...d.olay,
     ad: d.ad,
     soyad,
     ad_soyad: [d.ad, soyad].filter(Boolean).join(' '),

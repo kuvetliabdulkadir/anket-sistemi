@@ -62,7 +62,8 @@ export class EventProcessorService {
       sadeceKural,
     )) {
       try {
-        (await this.kural(e, k, simdi)) ? sonuc.planned++ : sonuc.skipped++;
+        if (await this.kural(e, k, simdi)) sonuc.planned++;
+        else sonuc.skipped++;
       } catch (err) {
         // Bir kuralın hatası diğerlerini durdurmasın
         this.log.error(
