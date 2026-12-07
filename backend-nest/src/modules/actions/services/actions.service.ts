@@ -7,6 +7,7 @@
 //   - Durum değiştirme: yönetici ya da sorumlu (sorumlu iptal edemez).
 //   - Not ekleme: yönetici, sorumlu ya da takipçi.
 //   - Sorumlu / takipçi adayı: etkin, aksiyon izni olan, birimi kapsamında gören kullanıcı (G3).
+// Yetki kararları: lib/action-permissions.ts. Puanlar: action-score.service.ts.
 // Not metni işlem loguna yazılmaz (act.updates'te kalır); logda yalnız olay ve alan adları.
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
@@ -15,7 +16,6 @@ import { squash } from '../../../common/text/text.js';
 import { scopeCovers, type Scope } from '../../auth/lib/scope.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
-import { ReportBreakdownService } from '../../reports/services/report-breakdown.service.js';
 import type {
   ActionBodyDto,
   ActionFollowersDto,
@@ -39,6 +39,7 @@ import {
   notYazabilir,
 } from '../lib/action-permissions.js';
 import { ActionNotifyService } from './action-notify.service.js';
+import { ActionScoreService } from './action-score.service.js';
 import {
   ActionsRepository,
   type AksiyonDetayi,
@@ -68,7 +69,7 @@ export class ActionsService {
     private readonly repo: ActionsRepository,
     private readonly perms: PermissionsService,
     private readonly audit: AuditService,
-    private readonly raporlar: ReportBreakdownService,
+    private readonly puanlar: ActionScoreService,
     private readonly bildirim: ActionNotifyService,
   ) {}
 
@@ -219,18 +220,13 @@ export class ActionsService {
     );
     if (Object.keys(f).length) throw hata.validation(f);
 
-    // Başlangıç puanı (K5–K6): açanın raporda gördüğü hesapla; eşik altı / sayısal değil → boş
-    const puan =
-      surveyId && lineage
-        ? await this.raporlar.questionScore(
-            user,
-            surveyId,
-            waveId,
-            lineage,
-            v.unitId,
-          )
-        : null;
-    const baseline = puan ? { ...puan, at: new Date().toISOString() } : null;
+    const baseline = await this.puanlar.baslangic(
+      user,
+      surveyId,
+      waveId,
+      lineage,
+      v.unitId,
+    );
 
     const id = await this.repo.transaction(async (trx) => {
       const yeni = await this.repo.insert(trx, {
@@ -555,53 +551,12 @@ export class ActionsService {
     };
   }
 
-  /**
-   * Sonuç puanı (K7, G6): sabitlenmişse o; değilse takip gönderiminden okuyanın raporda gördüğü
-   * hesapla. Takip gönderimi bittiyse ve okuyan birimi tam görüyorsa sabitlenir (sonra veri
-   * saklama süresiyle silinse de sonuç kalır).
-   */
-  private async sonuc(
-    k: Kim,
-    d: AksiyonDetayi,
-  ): Promise<{ outcome: Record<string, unknown> | null; final: boolean }> {
-    if (d.outcome) return { outcome: d.outcome, final: true };
-    if (!d.follow_up_wave_id || !d.survey_id || !d.question_lineage_id)
-      return { outcome: null, final: false };
-    const puan = await this.raporlar.questionScore(
-      k.user,
-      d.survey_id,
-      d.follow_up_wave_id,
-      d.question_lineage_id,
-      d.unit_id,
-    );
-    if (!puan) return { outcome: null, final: false };
-    const outcome = { ...puan, at: new Date().toISOString() };
-    if (d.follow_up_done && birimKapsamda(k.scope, d.unit_path)) {
-      await this.repo.setOutcome(d.id, outcome);
-      return { outcome, final: true };
-    }
-    return { outcome, final: false };
-  }
-
-  /**
-   * Başlangıç, ara ve sonuç puanı rapordan gelir; üçü de yalnız raporu görebilene gösterilir (sorumlu da olsa):
-   * report.view + rapor erişimi (özel listede, göç 075) + birim kapsamı (anket sahibi ve sınırsız kapsam hepsini görür).
-   */
-  private async puanGorur(k: Kim, d: AksiyonDetayi): Promise<boolean> {
-    if (!k.rapor) return false;
-    if (!d.survey_id) return true;
-    if (!(await this.repo.raporuGorur(d.survey_id, k.user.userId)))
-      return false;
-    if (k.scope.unlimited || birimKapsamda(k.scope, d.unit_path)) return true;
-    return this.repo.anketSahibi(d.survey_id, k.user.userId);
-  }
-
   private async detay(k: Kim, d: AksiyonDetayi) {
-    const puanGorur = await this.puanGorur(k, d);
+    const puanGorur = await this.puanlar.gorur(k, d);
     const [takipci, notlar, son] = await Promise.all([
       this.repo.followers(d.id),
       this.repo.updates(d.id),
-      puanGorur ? this.sonuc(k, d) : { outcome: null, final: false },
+      puanGorur ? this.puanlar.sonuc(k, d) : { outcome: null, final: false },
     ]);
     const rol = aksiyonRolu(
       k,

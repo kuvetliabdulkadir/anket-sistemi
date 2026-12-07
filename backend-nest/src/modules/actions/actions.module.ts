@@ -16,6 +16,7 @@ import { ReportsModule } from '../reports/reports.module.js';
 import { ActionsController } from './controllers/actions.controller.js';
 import { ActionsRepository } from './repositories/actions.repository.js';
 import { ActionNotifyService } from './services/action-notify.service.js';
+import { ActionScoreService } from './services/action-score.service.js';
 import { ActionsService } from './services/actions.service.js';
 
 @Module({
@@ -23,7 +24,12 @@ import { ActionsService } from './services/actions.service.js';
   // MailModule: atama ve gecikme postaları (6.4)
   imports: [AuthModule, ReportsModule, MailModule, NotificationsModule],
   controllers: [ActionsController],
-  providers: [ActionsRepository, ActionsService, ActionNotifyService],
+  providers: [
+    ActionsRepository,
+    ActionsService,
+    ActionNotifyService,
+    ActionScoreService,
+  ],
   // zamanlayıcı: gecikme postası turu
   exports: [ActionsService, ActionNotifyService],
 })
