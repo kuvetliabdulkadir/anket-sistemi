@@ -48,6 +48,22 @@ test.describe('04 · Gönderim Sihirbazı, Tekrarlayan ve Otomatik Kurallar — 
 
     await test.step('Adım 2 (Hedef kitle): kitle sekmelerini gez ve "Herkes" seç', async () => {
       await expect(page.locator('#wz-h2')).toBeVisible();
+      // Kişiler sekmesi önde açılır: tek tek seçim, seçilenler listesi ve listeden çıkarma
+      await expect(page.locator('#wz-tab-people')).toHaveAttribute('aria-selected', 'true');
+      const kisiler = page.locator('.wz-people');
+      await expect(kisiler.getByText(/Henüz kişi seçilmedi/)).toBeVisible();
+      const ilkKisi = kisiler.locator('tbody input[type="checkbox"]').first();
+      await expect(ilkKisi).toBeVisible();
+      await ilkKisi.check();
+      await expect(kisiler.getByText('Seçilen kişiler (1)')).toBeVisible();
+      await kisiler.locator('.selist__remove').first().click();
+      await expect(kisiler.getByText('Seçilen kişiler (0)')).toBeVisible();
+      await expect(ilkKisi).not.toBeChecked();
+      // Başlıktaki kutu listelenenlerin hepsini seçer ve bırakır
+      await kisiler.locator('thead input[type="checkbox"]').check();
+      await expect(kisiler.locator('.selist__item').first()).toBeVisible();
+      await kisiler.locator('thead input[type="checkbox"]').uncheck();
+      await expect(kisiler.getByText('Seçilen kişiler (0)')).toBeVisible();
       // Sekmeler arasında gez: Gruplar -> Herkes
       await page.locator('#wz-tab-groups').click();
       await page.locator('#wz-tab-everyone').click();

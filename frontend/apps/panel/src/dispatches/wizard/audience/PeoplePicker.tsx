@@ -8,6 +8,8 @@ import { usePeopleSearch } from '../../queries';
 interface Props {
   selected: string[];
   onToggle: (id: string, name: string) => void;
+  /** Listelenenlerin hepsini seç / bırak */
+  onToggleMany: (people: { id: string; name: string }[], on: boolean) => void;
   type?: string;
 }
 
@@ -20,7 +22,7 @@ function Yes({ ok, label }: { ok: boolean; label: string }) {
   );
 }
 
-export function PeoplePicker({ selected, onToggle, type }: Props) {
+export function PeoplePicker({ selected, onToggle, onToggleMany, type }: Props) {
   const { t } = useTranslation('panel');
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
@@ -30,6 +32,7 @@ export function PeoplePicker({ selected, onToggle, type }: Props) {
   }, [text]);
   const { data, isFetching } = usePeopleSearch(q, type);
   const items = data?.items ?? [];
+  const hepsiSecili = items.length > 0 && items.every((p) => selected.includes(p.id));
 
   return (
     <div className="ppick">
@@ -42,7 +45,11 @@ export function PeoplePicker({ selected, onToggle, type }: Props) {
         <table className="table table--compact">
           <thead>
             <tr>
-              <th scope="col"><span className="sr-only">{t('wizard.aud.select')}</span></th>
+              <th scope="col" className="table__check">
+                <input type="checkbox" aria-label={t('wizard.aud.selectAllShown')} title={t('wizard.aud.selectAllShown')}
+                  disabled={items.length === 0} checked={hepsiSecili}
+                  onChange={() => onToggleMany(items.map((p) => ({ id: p.id, name: p.name })), !hepsiSecili)} />
+              </th>
               <th scope="col">{t('wizard.aud.colName')}</th>
               <th scope="col">{t('wizard.aud.colType')}</th>
               <th scope="col">{t('wizard.aud.colUnit')}</th>

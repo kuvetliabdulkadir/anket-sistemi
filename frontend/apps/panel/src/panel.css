@@ -1119,3 +1119,7 @@ a { text-decoration: none; }
 .ra-cands__row.is-selected { background: var(--row-hover); }
 .ra-cands__row input { accent-color: var(--primary); }
 .ra-viewers { margin: 4px 0 0; padding-left: 18px; }
+
+/* --- Gönderim sihirbazı: Kişiler sekmesinde seçilenler listesi --- */
+.wz-people { display: flex; flex-direction: column; gap: 10px; }
+.wz-people > .link-btn { align-self: flex-start; }

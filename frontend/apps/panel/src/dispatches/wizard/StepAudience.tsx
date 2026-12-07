@@ -6,6 +6,7 @@ import type { AudienceScope, AudienceSpec } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { EmptyState, Skeleton, Switch } from '@anket/ui';
 import { RadioCard } from '../../components/formBits';
+import { SelectedList } from '../../components/SelectedList';
 import { usePersonRoles } from '../../hooks/usePersonRoles';
 import { ExcludeBox } from './audience/ExcludeBox';
 import { PeoplePicker } from './audience/PeoplePicker';
@@ -26,7 +27,8 @@ const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter(
 
 export function StepAudience({ s, scope, error, onChange }: Props) {
   const { t } = useTranslation('panel');
-  const [tab, setTab] = useState<Tab>('units');
+  // Tek tek kişi seçimi öne çıksın diye ilk açılışta Kişiler sekmesi gelir
+  const [tab, setTab] = useState<Tab>('people');
   const a = s.audience;
   // Rol çipleri kurumun kataloğundan; pasif rol yalnız zaten seçiliyse görünür.
   const { roles } = usePersonRoles();
@@ -68,8 +70,25 @@ export function StepAudience({ s, scope, error, onChange }: Props) {
 
       <div id="wz-tabpanel" role="tabpanel" aria-labelledby={`wz-tab-${tab}`} className="wz-tabpanel">
         {tab === 'people' && (
-          <PeoplePicker selected={a.people} type={a.types.length === 1 ? a.types[0] : undefined}
-            onToggle={(id, name) => set({ people: toggle(a.people, id) }, { [id]: name })} />
+          <div className="wz-people">
+            <SelectedList
+              title={t('wizard.aud.pickedTitle', { count: a.people.length })}
+              items={a.people.map((id) => ({ id, name: s.names[id] ?? id }))}
+              emptyText={t('wizard.aud.pickedEmpty')}
+              removeLabel={(name) => t('wizard.aud.pickedRemove', { name })}
+              onRemove={(id) => set({ people: a.people.filter((x) => x !== id) })}
+            />
+            {a.people.length > 1 && (
+              <button type="button" className="link-btn small" onClick={() => set({ people: [] })}>{t('wizard.aud.pickedClear')}</button>
+            )}
+            <PeoplePicker selected={a.people} type={a.types.length === 1 ? a.types[0] : undefined}
+              onToggle={(id, name) => set({ people: toggle(a.people, id) }, { [id]: name })}
+              onToggleMany={(list, on) => {
+                const ids = list.map((p) => p.id);
+                const people = on ? [...new Set([...a.people, ...ids])] : a.people.filter((x) => !ids.includes(x));
+                set({ people }, Object.fromEntries(list.map((p) => [p.id, p.name])));
+              }} />
+          </div>
         )}
         {tab === 'groups' && (
           <ul className="wz-checklist">
