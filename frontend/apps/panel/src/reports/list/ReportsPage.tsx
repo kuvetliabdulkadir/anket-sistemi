@@ -15,7 +15,6 @@ import { Link } from 'react-router';
 import { useTranslation } from '@anket/i18n';
 import { Button, EmptyState, ErrorState, Skeleton } from '@anket/ui';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { ucHenuzYok } from '../../lib/listState';
 import { useCategories } from '../../surveys/queries';
 import { useReportList } from '../queries';
 import { ReportFilters, useReportParams } from './ReportFilters';
@@ -29,8 +28,7 @@ export function ReportsPage() {
   const p = useReportParams();
   const wide = useMediaQuery('(min-width: 900px)');
   const cats = useCategories().data ?? [];
-  const { data, isLoading, isError, error, refetch } = useReportList(p.query);
-  const ucYok = isError && ucHenuzYok(error);
+  const { data, isLoading, isError, refetch } = useReportList(p.query);
   const items = data?.items ?? [];
   // Süzgeçler yalnız süzülecek bir liste varken görünür: yükleme hatasında ve hiç kayıt yokken gizlenir
   // (süzgeç sonucu boşsa görünür kalır, yoksa süzgeç temizlenemezdi).
@@ -46,9 +44,9 @@ export function ReportsPage() {
         <div className="list-skeleton" aria-busy="true">
           {Array.from({ length: 5 }, (_, i) => <Skeleton key={i} height={56} />)}
         </div>
-      ) : (isError || !data) && !ucYok ? (
+      ) : isError || !data ? (
         <ErrorState title={t('reports.loadError')} action={<Button variant="secondary" onClick={() => refetch()}>{t('error.retry')}</Button>} />
-      ) : ucYok || (items.length === 0 && !p.filtered) ? (
+      ) : items.length === 0 && !p.filtered ? (
         <EmptyState icon={BarChart3} title={t('reports.emptyTitle')} text={t('reports.emptyText')}
           action={<Link to="/gonderimler"><Button variant="secondary">{t('menu.dispatches')}</Button></Link>} />
       ) : items.length === 0 ? (

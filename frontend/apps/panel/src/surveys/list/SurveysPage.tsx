@@ -18,7 +18,6 @@ import { surveyListApi, type SurveySummary } from '@anket/api';
 import { formatDate, useTranslation } from '@anket/i18n';
 import { Button, EmptyState, ErrorState, Skeleton } from '@anket/ui';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { ucHenuzYok } from '../../lib/listState';
 import { downloadXlsx } from '../../lib/xlsx';
 import { useToast } from '../../toast';
 import { NewSurveyModal } from '../NewSurveyModal';
@@ -39,7 +38,7 @@ export function SurveysPage({ startNew = false }: { startNew?: boolean }) {
   const toast = useToast();
   const p = useListParams();
   const wide = useMediaQuery('(min-width: 900px)');
-  const { data, isLoading, isError, error, refetch } = useSurveyList(p.query);
+  const { data, isLoading, isError, refetch } = useSurveyList(p.query);
   const { data: cats = [] } = useCategories();
   const actions = useSurveyActions();
   const [newOpen, setNewOpen] = useState(startNew);
@@ -99,8 +98,6 @@ export function SurveysPage({ startNew = false }: { startNew?: boolean }) {
 
   // Süzgeçler yalnız süzülecek bir liste varken görünür: yükleme hatasında ve hiç kayıt yokken gizlenir
   // (süzgeç sonucu boşsa görünür kalır, yoksa süzgeç temizlenemezdi).
-  // Uç henüz yoksa hata değil, boş liste gösterilir.
-  const ucYok = isError && ucHenuzYok(error);
   const showFilters = !isError && !noSurveysAtAll;
 
   return (
@@ -108,7 +105,7 @@ export function SurveysPage({ startNew = false }: { startNew?: boolean }) {
       <div className="page-head">
         <h1 className="page-title">{t('menu.surveys')}</h1>
         {/* Hiç anket yokken düğme yalnız boş ekranda görünür (üstte çift olmasın) */}
-        {!(ucYok || noSurveysAtAll) && newBtn}
+        {!noSurveysAtAll && newBtn}
       </div>
 
       {showFilters && <StatusTabs value={p.query.status} counts={data?.counts} onChange={p.setStatus} />}
@@ -128,9 +125,9 @@ export function SurveysPage({ startNew = false }: { startNew?: boolean }) {
         <div className="list-skeleton" aria-busy="true">
           {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} height={52} />)}
         </div>
-      ) : isError && !ucYok ? (
+      ) : isError ? (
         <ErrorState title={t('surveys.loadError')} action={<Button variant="secondary" onClick={() => refetch()}>{t('error.retry')}</Button>} />
-      ) : ucYok || noSurveysAtAll ? (
+      ) : noSurveysAtAll ? (
         <EmptyState icon={ClipboardList} title={t('surveys.emptyTitle')} text={t('surveys.emptyText')} action={newBtn} />
       ) : items.length === 0 ? (
         <EmptyState
