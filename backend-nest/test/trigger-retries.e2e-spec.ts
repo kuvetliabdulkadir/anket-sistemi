@@ -8,7 +8,7 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { hashPassword } from '../src/modules/auth/lib/password.js';
-import { ActionTriggerService } from '../src/modules/automations/services/action-trigger.service.js';
+import { ActionTriggerService, tetikKaydi } from '../src/modules/automations/services/action-trigger.service.js';
 import { TEKRAR_SINIRI } from '../src/modules/automations/repositories/action-rules.repository.js';
 import { kullaniciYaz } from './helpers/e2e.js';
 
@@ -17,6 +17,7 @@ let pool: Pool;
 let servis: ActionTriggerService;
 let tenantId: string;
 let dalgaId: string;
+let anketId: string;
 let birimId: string;
 let sayac = 0;
 
@@ -40,6 +41,8 @@ afterAll(async () => {
 async function temizle() {
   const w = `SELECT id FROM dist.waves WHERE tenant_id=$1`;
   await pool.query('DELETE FROM act.trigger_retries WHERE tenant_id=$1', [tenantId]);
+  await pool.query('DELETE FROM act.actions WHERE tenant_id=$1', [tenantId]);
+  await pool.query("DELETE FROM sys.settings WHERE tenant_id=$1 AND key='actions.auto'", [tenantId]);
   await pool.query(`DELETE FROM dist.invitations WHERE wave_id IN (${w})`, [tenantId]);
   await pool.query('DELETE FROM dist.waves WHERE tenant_id=$1', [tenantId]);
   await pool.query('DELETE FROM people.persons WHERE tenant_id=$1', [tenantId]);
@@ -76,18 +79,18 @@ async function kur() {
     )
   ).id;
   await pool.query(`UPDATE survey.surveys SET deleted_at = now() WHERE tenant_id=$1 AND deleted_at IS NULL`, [tenantId]);
-  const anket = (
+  anketId = (
     await q(`INSERT INTO survey.surveys (tenant_id, title, owner_id, state) VALUES ($1,'Tetik tekrar',$2,'live') RETURNING id`, [
       tenantId,
       sahip,
     ])
   ).id;
-  const surum = (await q(`INSERT INTO survey.versions (survey_id, no) VALUES ($1,1) RETURNING id`, [anket])).id;
+  const surum = (await q(`INSERT INTO survey.versions (survey_id, no) VALUES ($1,1) RETURNING id`, [anketId])).id;
   dalgaId = (
     await q(
       `INSERT INTO dist.waves (tenant_id, survey_id, version_id, name, privacy_mode, min_group, state, opens_at, closes_at, created_by)
        VALUES ($1,$2,$3,'Dalga','named',5,'sending', now() - interval '1 day', now() + interval '7 days', $4) RETURNING id`,
-      [tenantId, anket, surum, sahip],
+      [tenantId, anketId, surum, sahip],
     )
   ).id;
 }
@@ -177,6 +180,65 @@ describe('tetikleyici yeniden deneme turu', () => {
     );
     const biten = await servis.tekrarTuru(tenantId);
     expect(biten).toBe(1);
+    expect(await satir(davet)).toBeUndefined();
+  });
+
+  // Gerçek aksiyon açılışı: isimli bağlam + kuralsız otomatik mod (sys.settings actions.auto), düşük puanlı NPS cevabı
+  async function isimliDavet(): Promise<{ davet: string; kayit: ReturnType<typeof tetikKaydi> }> {
+    const i = ++sayac;
+    const kisi = (
+      await q(`INSERT INTO people.persons (tenant_id, first_name, last_name, unit_id) VALUES ($1,$2,'Kişi',$3) RETURNING id`, [
+        tenantId,
+        `Isimli${i}`,
+        birimId,
+      ])
+    ).id;
+    const davet = (
+      await q(
+        `INSERT INTO dist.invitations (wave_id, person_id, token_hash, unit_id_snap, unit_path_snap, person_type_snap)
+         VALUES ($1,$2,$3,$4,'e2e_tetik'::ltree,'customer') RETURNING id`,
+        [dalgaId, kisi, Buffer.from(`tetik-tekrar-${dalgaId}-${i}`), birimId],
+      )
+    ).id as string;
+    const kayit = tetikKaydi(
+      { tenantId, surveyId: anketId, waveId: dalgaId, personId: kisi, invitationId: davet, privacyMode: 'named', unitId: birimId, unitPath: 'e2e_tetik' },
+      { q1: 2 },
+      new Map([['q1', 'nps']]),
+    );
+    return { davet, kayit };
+  }
+  const satirYaz = (davet: string, kayit: unknown) =>
+    pool.query(
+      `INSERT INTO act.trigger_retries (invitation_id, tenant_id, context, attempts, next_try_at)
+       VALUES ($1,$2,$3::jsonb,0, now() - interval '1 minute')`,
+      [davet, tenantId, JSON.stringify(kayit)],
+    );
+  const aksiyonSayisi = async (davet: string) =>
+    Number((await q('SELECT count(*) AS n FROM act.actions WHERE source_invitation_id=$1', [davet])).n);
+
+  it('isimli cevap: otomatik mod düşük puanda tam 1 aksiyon açar, satır silinir', async () => {
+    await pool.query(
+      `INSERT INTO sys.settings (tenant_id, key, value) VALUES ($1,'actions.auto','{"enabled":true,"threshold":6,"minN":10}'::jsonb)
+       ON CONFLICT (tenant_id, key) DO UPDATE SET value = EXCLUDED.value`,
+      [tenantId],
+    );
+    const { davet, kayit } = await isimliDavet();
+    await satirYaz(davet, kayit);
+    const biten = await servis.tekrarTuru(tenantId);
+    expect(biten).toBe(1);
+    expect(await aksiyonSayisi(davet)).toBe(1);
+    expect(await satir(davet)).toBeUndefined();
+  });
+
+  it('mükerrer yok: aynı bağlam yeniden çalışınca aksiyon sayısı 1 kalır (tekil indeks), satır yine silinir', async () => {
+    const { davet, kayit } = await isimliDavet();
+    await satirYaz(davet, kayit);
+    expect(await servis.tekrarTuru(tenantId)).toBe(1);
+    expect(await aksiyonSayisi(davet)).toBe(1);
+    // aksiyonAcOtomatik ON CONFLICT DO NOTHING → null döner, hata sayılmaz → satır hatasız kapanır
+    await satirYaz(davet, kayit);
+    expect(await servis.tekrarTuru(tenantId)).toBe(1);
+    expect(await aksiyonSayisi(davet)).toBe(1);
     expect(await satir(davet)).toBeUndefined();
   });
 });
