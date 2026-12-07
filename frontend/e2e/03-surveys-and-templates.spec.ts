@@ -108,11 +108,16 @@ test.describe('03 · Anketlerim, Editör ve Şablonlar — Derin E2E', () => {
       .filter({ hasNotText: /Yeni/i })
       .first();
     await expect(firstSurvey).toBeVisible();
+    const href = await firstSurvey.getAttribute('href');
     await firstSurvey.click();
+    // Sayfa kodu yüklenene kadar liste ekranda kalır; sekmeleri yeni sayfa gelince say
+    await expect(page.locator(`main a[href="${href}"]`)).toHaveCount(0, { timeout: 15_000 });
     await assertHealthyScreen(page, 'anket-detay');
 
-    // Detaydaki sekmeleri (Genel / Gönderimler vb.) gez
-    const detailTabs = page.locator('main [role="tab"]');
+    // Sayfanın ana sekmelerini gez (taslakta editör bölümleri). Yalnız ilk sekme grubu sayılır:
+    // editörün "Düzenle" bölümünde iç sekmeler de var, bölüm değişince onlar kaybolur.
+    const detailTabs = page.locator('main [role="tablist"]').first().locator('[role="tab"]');
+    await expect(detailTabs.first()).toBeVisible();
     const count = await detailTabs.count();
     for (let i = 0; i < count; i++) {
       await detailTabs.nth(i).click();

@@ -9,7 +9,6 @@
 /* Kategori listesi yokken (boş durum) tek sütun kalır; mesaj dar sol sütuna sıkışmaz, tam genişlikte ortalanır */
 .tlayout__main:only-child { grid-column: 1 / -1; }
 /* .fbar__search satır içi flex için yazıldı; burada dikey sütunda olduğundan esneme kapatılır (yoksa 220px yükseklik alır) */
-.tsearch { flex: none; max-width: 420px; }
 
 /* --- Kategori listesi --- */
 .tnav { position: sticky; top: 8px; }
@@ -111,7 +110,6 @@
 }
 @media (max-width: 899px) {
   .tlayout { grid-template-columns: 1fr; gap: 12px; }
-  .tsearch { max-width: none; }
 }
 @media (max-width: 639px) {
   .tgrid { grid-template-columns: 1fr; }

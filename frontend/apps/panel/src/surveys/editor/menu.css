@@ -1,0 +1,38 @@
+/* Açılır menü */
+.menu { position: relative; display: inline-flex; }
+.menu__pop {
+  /* Konum JS'ten (inline top + left/right) gelir; fixed olduğu için tablo/kart
+     overflow kırpmasına takılmaz. */
+  position: fixed;
+  z-index: 40;
+  min-width: 220px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 4px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-pop);
+}
+/* Yön (sağ/sol) artık inline konumdan gelir; sınıflar yalnız işaret amaçlı */
+.menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.menu__item:hover:not(:disabled),
+.menu__item:focus-visible { background: var(--row-hover); outline: none; }
+.menu__item:disabled { color: var(--text-3); cursor: default; }
+.menu__item.is-danger { color: var(--error); }
+.menu__item--back { color: var(--text-2); border-bottom: 1px solid var(--border); border-radius: 6px 6px 0 0; margin-bottom: 2px; }
+.menu__label { flex: 1; }
+.menu__hint { color: var(--text-3); font-size: 12px; }

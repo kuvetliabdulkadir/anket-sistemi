@@ -1,14 +1,4 @@
 /* Anket detayı: başlık satırı, özet kartı (anahtar–değer listesi), sürümler. */
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 10px;
-  color: var(--text-2);
-  font-size: 14px;
-  text-decoration: none;
-}
-.back-link:hover { color: var(--primary); }
 
 .detail-head { align-items: flex-start; }
 .detail-head__title { display: flex; flex-direction: column; gap: 8px; min-width: 0; }

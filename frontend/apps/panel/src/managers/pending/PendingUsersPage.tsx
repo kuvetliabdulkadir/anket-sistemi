@@ -105,7 +105,7 @@ export function PendingUsersPage() {
                       <td>{u.email || '—'}</td>
                       <td className="wdate">{davetZamani(u)}</td>
                       <td>{u.invitedBy ?? '—'}</td>
-                      <td className={u.expired ? 'wdate is-err' : 'wdate'}>{baglanti(u)}</td>
+                      <td className={u.expired ? 'wdate is-danger-text' : 'wdate'}>{baglanti(u)}</td>
                       <td className="num">{acts(u)}</td>
                     </tr>
                   ))}
@@ -118,7 +118,7 @@ export function PendingUsersPage() {
                 <li key={u.id} className="scard">
                   <div className="table__main"><strong>{u.name}</strong><span className="table__sub">{u.email}</span></div>
                   <span className="muted small">{t('mgr.pending.invitedAt')}: {davetZamani(u)}</span>
-                  <span className="muted small">{t('mgr.pending.expiresAt')}: {baglanti(u)}</span>
+                  <span className="muted small">{t('mgr.pending.expiresAt')}: <span className={u.expired ? 'is-danger-text' : undefined}>{baglanti(u)}</span></span>
                   {acts(u)}
                 </li>
               ))}

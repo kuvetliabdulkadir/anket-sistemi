@@ -1,6 +1,6 @@
 // Panelin sayfa yönlendirmesi. Her yönetim sayfası yetki kontrolünden (Guard) geçer.
 // Yönetim yetkisi olmayan kişi ana sayfaya gelince "yetkiniz yok" görür.
-import { useState, type ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { ApiError } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
@@ -14,40 +14,43 @@ import { PasswordChangePage } from './auth/PasswordChangePage';
 import { TotpPage } from './auth/TotpPage';
 import { TotpSetupPage } from './auth/TotpSetupPage';
 import { useSingleTab } from './hooks/useSingleTab';
-import { DashboardPage } from './dashboard/DashboardPage';
-import { DispatchesPage } from './dispatches/list/DispatchesPage';
-import { WizardPage } from './dispatches/wizard/WizardPage';
-import { WaveDetailPage } from './dispatches/detail/WaveDetailPage';
-import { AutoListPage } from './dispatches/auto/AutoListPage';
 import { canAutomate } from './dispatches/auto/DispatchTabs';
-import { RuleDetailPage } from './dispatches/auto/detail/RuleDetailPage';
-import { RuleWizard } from './dispatches/auto/wizard/RuleWizard';
-import { RecurringPage } from './dispatches/recurring/RecurringPage';
-import { ActionsPage } from './actions/ActionsPage';
-import { ReportsPage } from './reports/list/ReportsPage';
-import { ReportPage } from './reports/report/ReportPage';
-import { PrintReport } from './reports/report/export/PrintReport';
-import { PeoplePage } from './people/list/PeoplePage';
-import { ImportWizard } from './people/import/ImportWizard';
-import { DeactivateWizard } from './people/import/DeactivateWizard';
-import { ImportsTab } from './people/import/ImportsTab';
-import { GroupsPage } from './people/groups/GroupsPage';
-import { UnitsPage } from './units/UnitsPage';
-import { UnitImportWizard } from './units/import/UnitImportWizard';
-import { UnitImportsTab } from './units/import/UnitImportsTab';
-import { ManagersPage } from './managers/list/ManagersPage';
-import { PendingUsersPage } from './managers/pending/PendingUsersPage';
-import { PackagesPage } from './managers/packages/PackagesPage';
-import { ManagerDetailPage } from './managers/detail/ManagerDetailPage';
-import { SettingsPage } from './settings/SettingsPage';
-import { LogsPage } from './logs/LogsPage';
 import { Shell } from './layout/Shell';
 import { MENU } from './menu';
 import { Guard, NotFound } from './pages/SimplePages';
-import { SurveyDetailPage } from './surveys/detail/SurveyDetailPage';
-import { SurveysPage } from './surveys/list/SurveysPage';
-import { SurveyEditorPage } from './surveys/SurveyEditorPage';
-import { TemplatesPage } from './templates/TemplatesPage';
+
+// Yönetim sayfaları ihtiyaç anında yüklenir; giriş, parola ve 2FA ekranları yukarıda doğrudan gelir.
+// Sayfa dosyaları isimli dışa aktarım kullandığı için lazy'ye default olarak verilir.
+const DashboardPage = lazy(() => import('./dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const DispatchesPage = lazy(() => import('./dispatches/list/DispatchesPage').then((m) => ({ default: m.DispatchesPage })));
+const WizardPage = lazy(() => import('./dispatches/wizard/WizardPage').then((m) => ({ default: m.WizardPage })));
+const WaveDetailPage = lazy(() => import('./dispatches/detail/WaveDetailPage').then((m) => ({ default: m.WaveDetailPage })));
+const AutoListPage = lazy(() => import('./dispatches/auto/AutoListPage').then((m) => ({ default: m.AutoListPage })));
+const RuleDetailPage = lazy(() => import('./dispatches/auto/detail/RuleDetailPage').then((m) => ({ default: m.RuleDetailPage })));
+const RuleWizard = lazy(() => import('./dispatches/auto/wizard/RuleWizard').then((m) => ({ default: m.RuleWizard })));
+const RecurringPage = lazy(() => import('./dispatches/recurring/RecurringPage').then((m) => ({ default: m.RecurringPage })));
+const ActionsPage = lazy(() => import('./actions/ActionsPage').then((m) => ({ default: m.ActionsPage })));
+const ReportsPage = lazy(() => import('./reports/list/ReportsPage').then((m) => ({ default: m.ReportsPage })));
+const ReportPage = lazy(() => import('./reports/report/ReportPage').then((m) => ({ default: m.ReportPage })));
+const PrintReport = lazy(() => import('./reports/report/export/PrintReport').then((m) => ({ default: m.PrintReport })));
+const PeoplePage = lazy(() => import('./people/list/PeoplePage').then((m) => ({ default: m.PeoplePage })));
+const ImportWizard = lazy(() => import('./people/import/ImportWizard').then((m) => ({ default: m.ImportWizard })));
+const DeactivateWizard = lazy(() => import('./people/import/DeactivateWizard').then((m) => ({ default: m.DeactivateWizard })));
+const ImportsTab = lazy(() => import('./people/import/ImportsTab').then((m) => ({ default: m.ImportsTab })));
+const GroupsPage = lazy(() => import('./people/groups/GroupsPage').then((m) => ({ default: m.GroupsPage })));
+const UnitsPage = lazy(() => import('./units/UnitsPage').then((m) => ({ default: m.UnitsPage })));
+const UnitImportWizard = lazy(() => import('./units/import/UnitImportWizard').then((m) => ({ default: m.UnitImportWizard })));
+const UnitImportsTab = lazy(() => import('./units/import/UnitImportsTab').then((m) => ({ default: m.UnitImportsTab })));
+const ManagersPage = lazy(() => import('./managers/list/ManagersPage').then((m) => ({ default: m.ManagersPage })));
+const PendingUsersPage = lazy(() => import('./managers/pending/PendingUsersPage').then((m) => ({ default: m.PendingUsersPage })));
+const PackagesPage = lazy(() => import('./managers/packages/PackagesPage').then((m) => ({ default: m.PackagesPage })));
+const ManagerDetailPage = lazy(() => import('./managers/detail/ManagerDetailPage').then((m) => ({ default: m.ManagerDetailPage })));
+const SettingsPage = lazy(() => import('./settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const LogsPage = lazy(() => import('./logs/LogsPage').then((m) => ({ default: m.LogsPage })));
+const SurveyDetailPage = lazy(() => import('./surveys/detail/SurveyDetailPage').then((m) => ({ default: m.SurveyDetailPage })));
+const SurveysPage = lazy(() => import('./surveys/list/SurveysPage').then((m) => ({ default: m.SurveysPage })));
+const SurveyEditorPage = lazy(() => import('./surveys/SurveyEditorPage').then((m) => ({ default: m.SurveyEditorPage })));
+const TemplatesPage = lazy(() => import('./templates/TemplatesPage').then((m) => ({ default: m.TemplatesPage })));
 
 export function App() {
   const { t } = useTranslation('panel');
@@ -136,7 +139,10 @@ export function App() {
   const guarded = (el: ReactNode) => <Guard me={me} allow={surveysItem.visible}>{el}</Guard>;
   const sender = (el: ReactNode) => <Guard me={me} allow={dispatchItem.visible}>{el}</Guard>;
 
+  // Yazdırma görünümü iskelet dışında açılır; yüklenirken açılış ekranı görünür.
+  // Panel içindeki sayfaların yüklenme göstergesi Shell'de.
   return (
+    <Suspense fallback={<div className="boot-screen" role="status" aria-label={t('loading')}><BrandLogo className="boot-screen__logo" yedek="amblem" /></div>}>
     <Routes>
       {/* PDF baskı görünümü panel iskeleti olmadan açılır */}
       <Route path="raporlar/:id/yazdir" element={<Guard me={me} allow={reportItem.visible}><PrintReport /></Guard>} />
@@ -195,5 +201,6 @@ export function App() {
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
+    </Suspense>
   );
 }

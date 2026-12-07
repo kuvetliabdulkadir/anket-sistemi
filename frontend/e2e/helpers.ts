@@ -113,6 +113,8 @@ export async function setMockSession(
 /** Sayfa içeriğinin boş olmadığını ve ham çeviri anahtarı sızdırmadığını doğrular. */
 export async function assertHealthyScreen(page: Page, pathLabel: string) {
   await expect(page.locator('.boot-screen')).toHaveCount(0, { timeout: 15_000 });
+  // Sayfa kodu ihtiyaç anında yüklenir (React.lazy); yükleme göstergesi kalkana kadar bekle
+  await expect(page.locator('.page-loading')).toHaveCount(0, { timeout: 15_000 });
   const main = page.locator('main, #root').first();
   await expect(main, `${pathLabel}: ana içerik görünmüyor`).toBeVisible();
   await page.waitForTimeout(250);

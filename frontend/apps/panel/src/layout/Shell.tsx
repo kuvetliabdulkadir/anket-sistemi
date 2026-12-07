@@ -1,8 +1,9 @@
 // Panel iskeleti: sol menü + üst bar + sayfa içeriği.
 // Yönetim yetkisi olmayan çalışanda sol menü yoktur.
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Outlet } from 'react-router';
 import type { Me } from '@anket/api';
+import { Skeleton } from '@anket/ui';
 import { hasManagement } from '../auth';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
@@ -53,7 +54,16 @@ export function Shell({ me }: { me: Me }) {
       <div className="main">
         <Topbar me={me} onOpenMenu={withMenu ? () => setMobileOpen(true) : undefined} />
         <main className={'content' + (withMenu ? '' : ' content--narrow')}>
-          <Outlet />
+          {/* Sayfalar ihtiyaç anında yüklenir; yüklenirken menü ve üst bar yerinde kalır */}
+          <Suspense
+            fallback={
+              <div className="page-loading" role="status">
+                <Skeleton height={240} />
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

@@ -147,7 +147,10 @@ test.describe('06 · Kişiler, Gruplar, Birimler, Yöneticiler ve Denetim Loglar
       .filter({ hasNotText: /Bekleyen|Paket/i })
       .first();
     if ((await firstMgr.count()) > 0) {
+      const href = await firstMgr.getAttribute('href');
       await firstMgr.click();
+      // Sayfa kodu yüklenene kadar liste ekranda kalır; sekmeleri yeni sayfa gelince say
+      await expect(page.locator(`main a[href="${href}"]`)).toHaveCount(0, { timeout: 15_000 });
       await assertHealthyScreen(page, 'yonetici-detay');
       const tabs = page.locator('main [role="tab"]');
       const count = await tabs.count();

@@ -1,47 +1,5 @@
 /* Anketlerim listesi: sekmeler, süzgeç çubuğu, katılım/kilit hücreleri, kart görünümü, toplu işlem çubuğu. */
 
-/* --- Durum sekmeleri --- */
-.stabs {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin: 18px 0 14px;
-  border-bottom: 1px solid var(--border);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.stabs::-webkit-scrollbar { display: none; }
-.stabs__tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-  height: 40px;
-  padding: 0 12px;
-  border: none;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  background: none;
-  color: var(--text-2);
-  font: inherit;
-  cursor: pointer;
-}
-.stabs__tab:hover { color: var(--text); }
-.stabs__tab.is-active { color: var(--text); border-bottom-color: var(--primary); font-weight: 600; }
-.stabs__tab--archive { color: var(--text-3); }
-.stabs__count {
-  min-width: 22px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--field);
-  color: var(--text-2);
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-.stabs__tab.is-active .stabs__count { background: rgba(214, 176, 146, 0.15); color: var(--primary); }
-
 /* --- Süzgeç çubuğu --- */
 .fbar {
   display: flex;

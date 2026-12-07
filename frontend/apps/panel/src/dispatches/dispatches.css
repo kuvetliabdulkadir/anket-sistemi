@@ -2,7 +2,6 @@
 
 /* --- Hücreler --- */
 .wstatus { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-.wdate { white-space: nowrap; }
 .wchannels { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); }
 .wchannels__item { display: inline-flex; }
 .wdelivery { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }

@@ -136,7 +136,6 @@
 .wz-var:hover { color: var(--text); border-color: var(--border-strong); }
 .wz-counter { margin: 0; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .wz-phone { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 14px; border: 1px solid var(--border); border-radius: 18px; background: var(--bg); }
-.wz-phone__bubble { padding: 10px 12px; border-radius: 14px 14px 14px 4px; background: var(--field); font-size: 13px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* --- Zamanlama --- */
 .wz-reminder { display: flex; flex-direction: column; gap: 10px; }

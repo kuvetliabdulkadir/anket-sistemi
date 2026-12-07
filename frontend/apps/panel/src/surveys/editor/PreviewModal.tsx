@@ -2,6 +2,7 @@
 // Doldurma uygulamasının /onizleme sayfası çerçevede açılır; anket ona postMessage ile gönderilir.
 // Mesajlar yalnız doldurma adresine gider ve yalnız oradan gelen kabul edilir. Cevaplar kaydedilmez.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import './preview.css';
 import { Eye, EyeOff, ListTree, Monitor, RotateCcw, Smartphone, X } from 'lucide-react';
 import { isPreviewMessage, type Answers, type DraftContent, type PreviewMessage } from '@anket/api';
 import { useTranslation } from '@anket/i18n';

@@ -111,8 +111,6 @@
 .dstats__go:focus-visible { outline: none; }
 .dstats__go:focus-visible::after { outline: 2px solid var(--primary); outline-offset: 0; }
 .dwaves { overflow-x: auto; }
-.table--compact th, .table--compact td { padding: 10px 8px; }
-.table .num { text-align: right; }
 .dwaves__failed { color: var(--error); font-weight: 600; }
 
 /* --- Karşılama --- */

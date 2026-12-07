@@ -39,6 +39,8 @@ test.describe('08 · Editör çakışması', () => {
 
     const baslik = page.locator('input.ed-title');
     const pencere = page.getByRole('dialog', { name: /başka yerde değiştirildi/i });
+    // Editör kodu ihtiyaç anında yüklenir: taslak ekrana gelmeden "başkası kaydetti" taklidi yapılmaz
+    await expect(baslik).toHaveValue('Çakışma Anketi', { timeout: 15_000 });
 
     await test.step('Benimkini yine de kaydet: buradaki hal sunucuya yazılır', async () => {
       await baskasiKaydetsin(page, 'Öbür Taraf 1');

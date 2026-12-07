@@ -14,9 +14,6 @@
   .wave-head__acts .ui-btn { flex: 1 1 auto; }
 }
 
-.wave-band { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; padding: 10px 14px; border-radius: var(--radius-sm); background: rgba(122, 128, 144, 0.18); color: var(--text-2); }
-.wave-band.is-info { background: rgba(107, 155, 209, 0.15); color: var(--info); }
-
 .wave-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 
 /* Teslim hunisi */
@@ -52,7 +49,6 @@
 .wave-empty { text-align: center; padding: 24px 12px; }
 .wave-people__tools { display: flex; gap: 8px; align-items: center; }
 .wave-people__tools .ui-input { width: auto; height: 32px; }
-.row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; white-space: nowrap; }
 
 /* Hatırlatma zaman çizelgesi */
 .wave-timeline { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 14px; }

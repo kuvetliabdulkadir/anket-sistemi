@@ -4,6 +4,7 @@
 // Not alanı uyarısı: açıklamaya kişisel veri yazılmaz (anonim ankette kimlik ele verebilir).
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
+import './actions.css';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import {

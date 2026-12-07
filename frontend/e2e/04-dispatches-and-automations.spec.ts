@@ -160,7 +160,10 @@ test.describe('04 · Gönderim Sihirbazı, Tekrarlayan ve Otomatik Kurallar — 
       .filter({ hasNotText: /Yeni|Tekrarlayan|Otomatik/i })
       .first();
     await expect(firstWave).toBeVisible();
+    const href = await firstWave.getAttribute('href');
     await firstWave.click();
+    // Sayfa kodu yüklenene kadar liste ekranda kalır; sekmeleri yeni sayfa gelince say
+    await expect(page.locator(`main a[href="${href}"]`)).toHaveCount(0, { timeout: 15_000 });
     await assertHealthyScreen(page, 'gonderim-detay');
 
     // Detaydaki sekmeler (Kişiler, Başarısızlar, Hatırlatmalar vb.)

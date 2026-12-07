@@ -11,6 +11,7 @@ import '@anket/ui/tokens.css';
 import '@anket/ui/ui.css';
 import '@anket/survey-renderer/renderer.css'; // editördeki canlı soru görünümü için
 import './panel.css';
+import './shared.css';
 import { App } from './App';
 import { API_MODE, LIVE_GROUPS } from './config';
 import { ToastProvider } from './toast';

@@ -53,6 +53,8 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       strictPort: true,
       proxy: { '/api': { target: API, changeOrigin: false } },
+      // Sunucu açılır açılmaz giriş dosyasından başlayarak modülleri çevirir; ilk açılış beklemez
+      warmup: { clientFiles: ['./src/main.tsx'] },
     },
   };
 });

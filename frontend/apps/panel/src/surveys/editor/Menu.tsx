@@ -2,6 +2,7 @@
 // Alt menüsü olan öğe (ör. "Tipi değiştir") aynı kutuda alt listeyi açar, "Geri" ile dönülür.
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType, type KeyboardEvent, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react';
+import './menu.css';
 
 export interface MenuItem {
   label: string;

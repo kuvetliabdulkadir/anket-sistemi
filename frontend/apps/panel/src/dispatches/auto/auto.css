@@ -1,7 +1,6 @@
 /* Otomatik gönderimler: liste bandı, kural sihirbazı ek parçaları, detay sekmeleri, olay günlüğü, takip listesi.
    Sihirbaz iskeleti (.wsteps, .wz-*) wizard.css'ten, kart ve bantlar detail.css ve dashboard.css'ten gelir. */
 .auto-band { margin-top: 0; }
-a.stabs__tab { text-decoration: none; } /* sekmeler sayfa bağlantısı (NavLink) */
 .rw-main { max-width: 860px; }
 .rw-tree { max-height: 320px; overflow: auto; padding: 4px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
 .rw-delay { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
