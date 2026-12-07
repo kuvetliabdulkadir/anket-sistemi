@@ -361,6 +361,22 @@ describe('kitle — yetki ve kapsam', () => {
       hasPhone: false,
     });
   });
+
+  it('kişi arama sayfalı: 2. sayfa 50 satır kaydırır, toplam aynı kalır; geçersiz sayfa 400', async () => {
+    const r = (
+      await sunucu
+        .get('/api/audience/people?q=kitle&type=employee&page=2')
+        .set('Cookie', oturum)
+        .expect(200)
+    ).body;
+    expect(r).toEqual({ items: [], total: 3 });
+    for (const page of ['0', 'abc', '1001']) {
+      await sunucu
+        .get(`/api/audience/people?q=kitle&page=${page}`)
+        .set('Cookie', oturum)
+        .expect(400);
+    }
+  });
 });
 
 describe('kitle — önizleme', () => {

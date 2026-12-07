@@ -133,8 +133,9 @@ export interface WaveBody {
 export const wizardApi = {
   meta: () => apiFetch<WizardMeta>('/waves/wizard'),
   scope: () => apiFetch<AudienceScope>('/audience/scope'),
-  people: (q: string, type?: string) =>
-    apiFetch<{ items: PersonRow[]; total: number }>(`/audience/people?${new URLSearchParams({ q, ...(type ? { type } : {}) })}`),
+  /** 50'şer sayfa; page 1'den */
+  people: (q: string, type?: string, page = 1) =>
+    apiFetch<{ items: PersonRow[]; total: number }>(`/audience/people?${new URLSearchParams({ q, ...(type ? { type } : {}), ...(page > 1 ? { page: String(page) } : {}) })}`),
   preview: (spec: AudienceSpec, channels: Channel[]) =>
     apiFetch<AudiencePreview>('/audience/preview', { method: 'POST', body: { spec, channels } }),
   /** Başlatır (hemen) veya planlar. Davet oluşturulamayan kişiler "skipped" olarak döner (kısmi sonuç). */

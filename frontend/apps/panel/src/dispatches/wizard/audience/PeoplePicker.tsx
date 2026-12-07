@@ -1,8 +1,10 @@
-// Kişi arama + çoklu seçim tablosu (Kişiler sekmesi). Ad veya sicil/cari koduyla aranır; en fazla 50 sonuç.
+// Kişi arama + çoklu seçim tablosu (Kişiler sekmesi). Ad veya sicil/cari koduyla aranır; 50'şer sonuç, "Daha fazla yükle" ile devamı.
 // Telefon durumu sütunda görünür (ulaşılabilirlik için).
 import { useEffect, useState } from 'react';
 import { Check, Minus, Search } from 'lucide-react';
 import { useTranslation } from '@anket/i18n';
+import { Button } from '@anket/ui';
+import { Note } from '../../../components/formBits';
 import { usePeopleSearch } from '../../queries';
 
 interface Props {
@@ -10,6 +12,8 @@ interface Props {
   onToggle: (id: string, name: string) => void;
   /** Listelenenlerin hepsini seç / bırak */
   onToggleMany: (people: { id: string; name: string }[], on: boolean) => void;
+  /** Tek tek seçim sınırı doldu: seçili olmayanlar işaretlenemez */
+  full: boolean;
   type?: string;
 }
 
@@ -22,7 +26,7 @@ function Yes({ ok, label }: { ok: boolean; label: string }) {
   );
 }
 
-export function PeoplePicker({ selected, onToggle, onToggleMany, type }: Props) {
+export function PeoplePicker({ selected, onToggle, onToggleMany, full, type }: Props) {
   const { t } = useTranslation('panel');
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
@@ -30,8 +34,9 @@ export function PeoplePicker({ selected, onToggle, onToggleMany, type }: Props) 
     const id = window.setTimeout(() => setQ(text.trim()), 300);
     return () => window.clearTimeout(id);
   }, [text]);
-  const { data, isFetching } = usePeopleSearch(q, type);
-  const items = data?.items ?? [];
+  const { data, isFetching, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = usePeopleSearch(q, type);
+  const items = data?.pages.flatMap((s) => s.items) ?? [];
+  const total = data?.pages.at(-1)?.total ?? 0;
   const hepsiSecili = items.length > 0 && items.every((p) => selected.includes(p.id));
 
   return (
@@ -47,7 +52,7 @@ export function PeoplePicker({ selected, onToggle, onToggleMany, type }: Props) 
             <tr>
               <th scope="col" className="table__check">
                 <input type="checkbox" aria-label={t('wizard.aud.selectAllShown')} title={t('wizard.aud.selectAllShown')}
-                  disabled={items.length === 0} checked={hepsiSecili}
+                  disabled={items.length === 0 || (full && !hepsiSecili)} checked={hepsiSecili}
                   onChange={() => onToggleMany(items.map((p) => ({ id: p.id, name: p.name })), !hepsiSecili)} />
               </th>
               <th scope="col">{t('wizard.aud.colName')}</th>
@@ -60,7 +65,8 @@ export function PeoplePicker({ selected, onToggle, onToggleMany, type }: Props) 
             {items.map((p) => (
               <tr key={p.id} className={selected.includes(p.id) ? 'is-selected' : undefined}>
                 <td className="table__check">
-                  <input type="checkbox" aria-label={t('wizard.aud.selectPerson', { name: p.name })} checked={selected.includes(p.id)} onChange={() => onToggle(p.id, p.name)} />
+                  <input type="checkbox" aria-label={t('wizard.aud.selectPerson', { name: p.name })} checked={selected.includes(p.id)}
+                    disabled={full && !selected.includes(p.id)} onChange={() => onToggle(p.id, p.name)} />
                 </td>
                 <td>{p.name}</td>
                 <td className="muted">{t(`wizard.type.${p.type}`)}</td>
@@ -70,9 +76,23 @@ export function PeoplePicker({ selected, onToggle, onToggleMany, type }: Props) 
             ))}
           </tbody>
         </table>
-        {data && items.length === 0 && <p className="muted ppick__empty">{t('wizard.aud.noResult')}</p>}
+        {data && !isError && items.length === 0 && <p className="muted ppick__empty">{t('wizard.aud.noResult')}</p>}
       </div>
-      {data && data.total > items.length && <p className="muted small">{t('wizard.aud.more', { shown: items.length, total: data.total })}</p>}
+      {/* Bağlantı hatası boş sonuçla karışmasın: açık mesaj + Tekrar dene */}
+      {isError && (
+        <div className="ppick__foot">
+          <Note tone="error">{t('wizard.aud.searchError')}</Note>
+          <Button variant="secondary" onClick={() => refetch()}>{t('error.retry')}</Button>
+        </div>
+      )}
+      {total > items.length && (
+        <div className="ppick__foot">
+          <span className="muted small">{t('wizard.aud.more', { shown: items.length.toLocaleString('tr-TR'), total: total.toLocaleString('tr-TR') })}</span>
+          {hasNextPage && (
+            <Button variant="secondary" disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>{t('wizard.aud.loadMore')}</Button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

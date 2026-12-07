@@ -1,6 +1,6 @@
 // Gönderim ekranlarının sunucu sorguları (önbellek anahtarları tek yerde).
 // "Gönderiliyor" durumunda liste ve detay 5 sn'de bir kendiliğinden yenilenir (tasarım 7.4.3).
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { wavesApi, wizardApi, type AudienceSpec, type Channel, type WaveListQuery } from '@anket/api';
 
 const LIVE_MS = 5000;
@@ -36,8 +36,16 @@ export const useWave = (id: string) =>
 
 export const useWizardMeta = () => useQuery({ queryKey: wqk.wizard, queryFn: wizardApi.meta });
 export const useScope = () => useQuery({ queryKey: wqk.scope, queryFn: wizardApi.scope, staleTime: 60_000 });
+/** Kişi arama: 50'şer sayfa, "Daha fazla yükle" ile sonraki sayfa */
 export const usePeopleSearch = (q: string, type?: string) =>
-  useQuery({ queryKey: ['wizard', 'people', q, type], queryFn: () => wizardApi.people(q, type), placeholderData: (prev) => prev });
+  useInfiniteQuery({
+    queryKey: ['wizard', 'people', q, type],
+    queryFn: ({ pageParam }) => wizardApi.people(q, type, pageParam),
+    initialPageParam: 1,
+    getNextPageParam: (son, hepsi) =>
+      son.items.length > 0 && hepsi.reduce((n, s) => n + s.items.length, 0) < son.total ? hepsi.length + 1 : undefined,
+    placeholderData: (prev) => prev,
+  });
 /** Kitle önizlemesi: seçim değiştikçe (bileşen 300 ms bekletir) yeniden hesaplanır */
 export const useAudiencePreview = (spec: AudienceSpec, channels: Channel[], enabled: boolean) =>
   useQuery({

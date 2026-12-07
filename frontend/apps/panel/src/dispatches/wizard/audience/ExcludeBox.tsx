@@ -22,7 +22,7 @@ export function ExcludeBox({ spec, scope, names, onChange }: Props) {
     return () => window.clearTimeout(id);
   }, [text]);
   const { data } = usePeopleSearch(q);
-  const results = q.length >= 2 ? (data?.items ?? []).filter((p) => !spec.excludePeople.includes(p.id)).slice(0, 6) : [];
+  const results = q.length >= 2 ? (data?.pages[0]?.items ?? []).filter((p) => !spec.excludePeople.includes(p.id)).slice(0, 6) : [];
 
   const chip = (label: string, onRemove: () => void, key: string) => (
     <li key={key} className="wz-chip">

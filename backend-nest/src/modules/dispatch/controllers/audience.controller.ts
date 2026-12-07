@@ -41,14 +41,14 @@ export class AudienceController {
     return this.service.scope(user);
   }
 
-  /** Kişi arama (en çok 50 satır). */
+  /** Kişi arama: 50'şer sayfa (page 1'den). */
   @Get('people')
   @RequirePermission('dispatch.send')
   people(
     @CurrentUser() user: SessionUser,
     @Query() q: AudiencePeopleQueryDto,
   ): Promise<{ items: AudiencePerson[]; total: number }> {
-    return this.service.searchPeople(user, q.q ?? '', q.type);
+    return this.service.searchPeople(user, q.q ?? '', q.type, q.page ?? 1);
   }
 
   /** Kitle önizlemesi: tekil sayı, kaynaklar, ulaşılamayanlar. Hiçbir şey yazmaz. */

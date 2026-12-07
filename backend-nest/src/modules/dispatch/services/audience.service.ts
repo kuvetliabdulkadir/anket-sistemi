@@ -77,6 +77,7 @@ export class AudienceService {
     user: SessionUser,
     q: string,
     type?: string,
+    page = 1,
   ): Promise<{ items: AudiencePerson[]; total: number }> {
     const kapsam = await this.kapsam(user);
     const filtre = {
@@ -87,7 +88,7 @@ export class AudienceService {
     const [satirlar, total] = await Promise.all([
       this.people.list(user.tenantId, kapsam, filtre, {
         limit: ARAMA_SINIRI,
-        offset: 0,
+        offset: (page - 1) * ARAMA_SINIRI,
       }),
       this.people.count(user.tenantId, kapsam, filtre),
     ]);

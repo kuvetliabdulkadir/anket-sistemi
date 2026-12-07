@@ -90,10 +90,11 @@ export const wizardHandlers = [
     const p = new URL(request.url).searchParams;
     const q = foldName(p.get('q') ?? '');
     const type = p.get('type');
+    const page = Math.max(1, Number(p.get('page')) || 1);
     const list = people
       .filter((x) => x.active && (!type || x.type === type))
       .filter((x) => !q || foldName(`${x.firstName} ${x.lastName}`).includes(q) || x.externalRef.toLowerCase().includes(q));
-    const items = list.slice(0, 50).map((x) => ({
+    const items = list.slice((page - 1) * 50, page * 50).map((x) => ({
       id: x.id, name: `${x.firstName} ${x.lastName}`, type: x.type,
       unit: units.find((u) => u.id === x.unitId)?.name ?? '', hasPhone: !!x.phone,
     }));

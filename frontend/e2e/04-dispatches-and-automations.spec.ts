@@ -54,8 +54,19 @@ test.describe('04 · Gönderim Sihirbazı, Tekrarlayan ve Otomatik Kurallar — 
       await expect(kisiler.getByText(/Henüz kişi seçilmedi/)).toBeVisible();
       const ilkKisi = kisiler.locator('tbody input[type="checkbox"]').first();
       await expect(ilkKisi).toBeVisible();
+      // Sayaç hep görünür; sonuçlar 50'şer, "Daha fazla yükle" ile devamı gelir
+      await expect(kisiler.locator('.wz-limit')).toHaveText('0 / 5.000');
+      await expect(kisiler.locator('tbody tr')).toHaveCount(50);
+      await kisiler.getByRole('button', { name: 'Daha fazla yükle' }).click();
+      await expect(kisiler.locator('tbody tr')).toHaveCount(100);
       await ilkKisi.check();
       await expect(kisiler.getByText('Seçilen kişiler (1)')).toBeVisible();
+      await expect(kisiler.locator('.wz-limit')).toHaveText('1 / 5.000');
+      // Arama değişince seçim korunur
+      await kisiler.locator('input[type="search"]').fill('zzzz-yok');
+      await expect(kisiler.getByText('Aramaya uyan kişi yok.')).toBeVisible();
+      await expect(kisiler.getByText('Seçilen kişiler (1)')).toBeVisible();
+      await kisiler.locator('input[type="search"]').fill('');
       await kisiler.locator('.selist__remove').first().click();
       await expect(kisiler.getByText('Seçilen kişiler (0)')).toBeVisible();
       await expect(ilkKisi).not.toBeChecked();

@@ -5,11 +5,14 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsInt,
   IsIn,
   IsOptional,
   IsString,
   Matches,
   MaxLength,
+  Max,
+  Min,
   ValidateNested,
 } from 'class-validator';
 
@@ -46,4 +49,6 @@ export class AudiencePreviewDto {
 export class AudiencePeopleQueryDto {
   @IsOptional() @IsString() @MaxLength(100) q?: string;
   @IsOptional() @Matches(ROL) type?: string;
+  /** 50'şer sayfa (Daha fazla yükle) */
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(1000) page?: number;
 }

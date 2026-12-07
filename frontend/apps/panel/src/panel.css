@@ -1123,3 +1123,7 @@ a { text-decoration: none; }
 /* --- Gönderim sihirbazı: Kişiler sekmesinde seçilenler listesi --- */
 .wz-people { display: flex; flex-direction: column; gap: 10px; }
 .wz-people > .link-btn { align-self: flex-start; }
+/* Tek tek seçim sayacı (4.850 / 5.000): 4.500 sonrası sarı */
+.wz-limit { margin: 0; align-self: flex-end; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-2); }
+.wz-limit.is-warn { color: var(--warning); font-weight: 600; }
+.ppick__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 8px; }

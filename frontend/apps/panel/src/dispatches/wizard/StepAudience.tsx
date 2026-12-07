@@ -5,7 +5,7 @@ import { Check, Users } from 'lucide-react';
 import type { AudienceScope, AudienceSpec } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { EmptyState, Skeleton, Switch } from '@anket/ui';
-import { RadioCard } from '../../components/formBits';
+import { Note, RadioCard } from '../../components/formBits';
 import { SelectedList } from '../../components/SelectedList';
 import { usePersonRoles } from '../../hooks/usePersonRoles';
 import { ExcludeBox } from './audience/ExcludeBox';
@@ -25,11 +25,19 @@ interface Props {
 
 const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
+// Tek tek kişi seçimi sınırı (sunucu DTO'su da 5000); grup ve birim seçimi bu sınıra tabi değil
+const KISI_SINIRI = 5000;
+const UYARI_ESIGI = 4500;
+const sayi = (n: number) => n.toLocaleString('tr-TR');
+
 export function StepAudience({ s, scope, error, onChange }: Props) {
   const { t } = useTranslation('panel');
   // Tek tek kişi seçimi öne çıksın diye ilk açılışta Kişiler sekmesi gelir
   const [tab, setTab] = useState<Tab>('people');
+  // Toplu seçim sınırı aşacaksa hiçbiri eklenmez, kullanıcıya bu not gösterilir (sessiz kısmi seçim yok)
+  const [topluNot, setTopluNot] = useState<string | null>(null);
   const a = s.audience;
+  const dolu = a.people.length >= KISI_SINIRI;
   // Rol çipleri kurumun kataloğundan; pasif rol yalnız zaten seçiliyse görünür.
   const { roles } = usePersonRoles();
   const chipRoles = roles.filter((r) => r.status === 'active' || a.types.includes(r.code));
@@ -71,20 +79,44 @@ export function StepAudience({ s, scope, error, onChange }: Props) {
       <div id="wz-tabpanel" role="tabpanel" aria-labelledby={`wz-tab-${tab}`} className="wz-tabpanel">
         {tab === 'people' && (
           <div className="wz-people">
+            <p className={'wz-limit' + (a.people.length >= UYARI_ESIGI ? ' is-warn' : '')} aria-live="polite">
+              {t('wizard.aud.limitCounter', { count: sayi(a.people.length), max: sayi(KISI_SINIRI) })}
+            </p>
+            {dolu ? (
+              <Note tone="warn">{t('wizard.aud.limitFull')}</Note>
+            ) : a.people.length >= UYARI_ESIGI ? (
+              <Note tone="warn">{t('wizard.aud.limitNear', { max: sayi(KISI_SINIRI) })}</Note>
+            ) : null}
+            {topluNot && <Note tone="warn">{topluNot}</Note>}
             <SelectedList
               title={t('wizard.aud.pickedTitle', { count: a.people.length })}
               items={a.people.map((id) => ({ id, name: s.names[id] ?? id }))}
               emptyText={t('wizard.aud.pickedEmpty')}
               removeLabel={(name) => t('wizard.aud.pickedRemove', { name })}
-              onRemove={(id) => set({ people: a.people.filter((x) => x !== id) })}
+              onRemove={(id) => { setTopluNot(null); set({ people: a.people.filter((x) => x !== id) }); }}
             />
             {a.people.length > 1 && (
-              <button type="button" className="link-btn small" onClick={() => set({ people: [] })}>{t('wizard.aud.pickedClear')}</button>
+              <button type="button" className="link-btn small" onClick={() => { setTopluNot(null); set({ people: [] }); }}>{t('wizard.aud.pickedClear')}</button>
             )}
-            <PeoplePicker selected={a.people} type={a.types.length === 1 ? a.types[0] : undefined}
-              onToggle={(id, name) => set({ people: toggle(a.people, id) }, { [id]: name })}
+            <PeoplePicker selected={a.people} full={dolu} type={a.types.length === 1 ? a.types[0] : undefined}
+              onToggle={(id, name) => {
+                // Sınırda yalnız çıkarma yapılır (kutu da kapalıdır; çift güvence)
+                if (dolu && !a.people.includes(id)) return;
+                setTopluNot(null);
+                set({ people: toggle(a.people, id) }, { [id]: name });
+              }}
               onToggleMany={(list, on) => {
                 const ids = list.map((p) => p.id);
+                if (on) {
+                  const yeni = ids.filter((id) => !a.people.includes(id));
+                  if (a.people.length + yeni.length > KISI_SINIRI) {
+                    setTopluNot(t('wizard.aud.bulkTooMany', {
+                      count: sayi(yeni.length), max: sayi(KISI_SINIRI), left: sayi(KISI_SINIRI - a.people.length),
+                    }));
+                    return;
+                  }
+                }
+                setTopluNot(null);
                 const people = on ? [...new Set([...a.people, ...ids])] : a.people.filter((x) => !ids.includes(x));
                 set({ people }, Object.fromEntries(list.map((p) => [p.id, p.name])));
               }} />
