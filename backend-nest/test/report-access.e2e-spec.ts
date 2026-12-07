@@ -19,6 +19,7 @@ import { sistemOturumu } from '../src/modules/reports/lib/report-access.js';
 import { ReportBreakdownService } from '../src/modules/reports/services/report-breakdown.service.js';
 import { DATABASE } from '../src/db/db.module.js';
 import type { Database } from '../src/db/kysely.js';
+import { ActionsRepository } from '../src/modules/actions/repositories/actions.repository.js';
 import { ManagerTransferRepository } from '../src/modules/managers/repositories/manager-transfer.repository.js';
 import { cerez, kullaniciYaz, rolYaz } from './helpers/e2e.js';
 
@@ -415,5 +416,16 @@ describe('Erişim denetim kaydı', () => {
     await rapor(LISTEDEKI, 200);
     expect(await kayitlar('report.viewed', listedekiId)).toBeGreaterThanOrEqual(once);
     expect(await kayitlar('report.viewed', listedekiId)).toBeGreaterThan(0);
+  });
+});
+
+describe('Aksiyon puanı', () => {
+  it('özel ankette listede olmayan (sorumlu olsa da) aksiyonda puanı göremez; sahip ve listedeki görür', async () => {
+    const repo = app.get(ActionsRepository, { strict: false });
+    expect(await repo.raporuGorur(anketId, genisId)).toBe(true); // standart
+    await ozel(listedekiId);
+    expect(await repo.raporuGorur(anketId, genisId)).toBe(false);
+    expect(await repo.raporuGorur(anketId, listedekiId)).toBe(true);
+    expect(await repo.raporuGorur(anketId, sahipId)).toBe(true);
   });
 });

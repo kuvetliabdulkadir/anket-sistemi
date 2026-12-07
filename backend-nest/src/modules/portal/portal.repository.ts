@@ -137,9 +137,9 @@ export class PortalRepository {
   async aksiyonBilgisi(actionId: string) {
     const { rows } = await sql<{
       title: string; description: string | null; priority: string; due_on: string | null;
-      unit_name: string | null; owner_name: string; owner_email: string | null; state: string;
+      unit_name: string | null; owner_name: string; owner_email: string | null; state: string; survey_id: string | null;
     }>`
-      SELECT a.state::text AS state, a.title, a.description, a.priority::text AS priority, to_char(a.due_on, 'YYYY-MM-DD') AS due_on,
+      SELECT a.state::text AS state, a.survey_id::text AS survey_id, a.title, a.description, a.priority::text AS priority, to_char(a.due_on, 'YYYY-MM-DD') AS due_on,
              un.name AS unit_name, u.name AS owner_name, u.email AS owner_email
         FROM act.actions a JOIN iam.users u ON u.id = a.owner_id LEFT JOIN org.units un ON un.id = a.unit_id
        WHERE a.id = ${actionId}::bigint

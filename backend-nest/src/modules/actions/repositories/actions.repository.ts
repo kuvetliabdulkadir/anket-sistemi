@@ -11,6 +11,7 @@ import type { Database } from '../../../db/kysely.js';
 import type { DB } from '../../../db/types.generated.js';
 import type { Scope } from '../../auth/lib/scope.js';
 import { kapsamSql } from '../../auth/lib/scope-sql.js';
+import { raporErisimSql } from '../../reports/lib/report-access.js';
 import type { AksiyonDurumu } from '../lib/action-rules.js';
 
 const GECIKMIS = sql`(a.due_on < (now() AT TIME ZONE 'Europe/Istanbul')::date
@@ -183,6 +184,12 @@ export class ActionsRepository {
          AND ${this.gorunur(userId, scope)}
     `.execute(this.db);
     return rows[0] ?? null;
+  }
+
+  /** Kişi bu anketin raporuna kapıdan girebilir mi (rapor erişim modu + liste; kapsam ayrıca uygulanır) */
+  async raporuGorur(surveyId: string, userId: string): Promise<boolean> {
+    const { rows } = await sql<{ x: boolean }>`SELECT ${raporErisimSql({ userId, sistem: false }, sql`${surveyId}::bigint`)} AS x`.execute(this.db);
+    return rows[0]?.x === true;
   }
 
   async followers(actionId: string): Promise<{ id: string; name: string }[]> {

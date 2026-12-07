@@ -573,10 +573,12 @@ export class ActionsService {
   }
 
   private async detay(k: Kim, d: AksiyonDetayi) {
+    // Puanlar rapordan gelir: özel erişimli ankette listede olmayan (sorumlu da olsa) puanı görmez (göç 075)
+    const puanGorur = !d.survey_id || (await this.repo.raporuGorur(d.survey_id, k.user.userId));
     const [takipci, notlar, son] = await Promise.all([
       this.repo.followers(d.id),
       this.repo.updates(d.id),
-      this.sonuc(k, d),
+      puanGorur ? this.sonuc(k, d) : { outcome: null, final: false },
     ]);
     const yonetici = k.manage && this.kapsamda(k.scope, d.unit_path);
     const sorumlu = d.owner_id === k.user.userId;
@@ -589,7 +591,7 @@ export class ActionsService {
       followUpWave: d.follow_up_wave_id
         ? { id: d.follow_up_wave_id, name: d.follow_up_wave_name ?? '' }
         : null,
-      baseline: d.baseline,
+      baseline: puanGorur ? d.baseline : null,
       outcome: son.outcome,
       /** true: takip gönderimi bitti, sonuç sabit; false: ara sonuç */
       outcomeFinal: son.final,

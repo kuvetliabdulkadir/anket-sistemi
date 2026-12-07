@@ -9,6 +9,13 @@ export interface PortalTalep {
   unitName: string | null;
   ownerName: string;
   ownerEmail: string | null;
+  /** Paneldeki aksiyon sayfası (girişli) */
+  actionUrl: string;
+  /**
+   * Paneldeki rapor (girişli; açan kişinin izni, birim kapsamı ve rapor erişim listesi ayrıca denetlenir).
+   * Bağlantı yalnız adrestir: puan ya da yorum taşımaz, iletilmesi erişim vermez. Anketsiz aksiyonda null.
+   */
+  reportUrl: string | null;
 }
 export interface PortalBaglanti {
   driver: 'sandbox' | 'http';

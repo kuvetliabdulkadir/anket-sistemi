@@ -19,6 +19,10 @@ export const trTarih = (g: string) => g.split('-').reverse().join('.');
 export const aksiyonLinki = (panelUrl: string, id: string) =>
   `${panelUrl.replace(/\/+$/, '')}/aksiyonlar/${id}`;
 
+/** Panel bağlantısı: /raporlar/:anketId (girişli; erişim panelde denetlenir) */
+export const raporLinki = (panelUrl: string, surveyId: string) =>
+  `${panelUrl.replace(/\/+$/, '')}/raporlar/${surveyId}`;
+
 /** Sorumluya atama postası. */
 export function atamaPostasi(v: {
   ad: string;

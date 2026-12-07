@@ -18,6 +18,7 @@ let kapaliKurum: string; // bağlantısı kapalı
 let kisiAcik: string;
 let kisiKapali: string;
 let olusturma = 0; // portala giden talep açma isteği sayısı
+let sonGovde: Record<string, unknown> | null = null; // portala giden son talep gövdesi
 
 const q = async (s: string, p: unknown[] = []) => (await pool.query(s, p)).rows[0];
 
@@ -60,7 +61,10 @@ beforeAll(async () => {
   await baglanti(kapaliKurum, false);
 
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
-    if (init?.method === 'POST') olusturma++;
+    if (init?.method === 'POST') {
+      olusturma++;
+      sonGovde = JSON.parse(String(init.body)) as Record<string, unknown>;
+    }
     return new Response(JSON.stringify({ id: `E2E-Q-${olusturma}` }), { status: 200, headers: { 'content-type': 'application/json' } });
   });
 });
@@ -85,6 +89,24 @@ describe('portal kuyruğu', () => {
     await portal.tur(new Date(), acikKurum);
     expect(olusturma).toBe(1);
     expect((await talep(a)).state).toBe('sent');
+  });
+
+  it('talep gövdesi aksiyon ve rapor bağlantısını taşır (girişli adres), puan ya da yorum taşımaz', async () => {
+    const anket = (
+      await q(`INSERT INTO survey.surveys (tenant_id, title, owner_id) VALUES ($1,'Portal rapor',$2) RETURNING id::text AS id`, [
+        acikKurum,
+        kisiAcik,
+      ])
+    ).id as string;
+    const a = await aksiyon(acikKurum, kisiAcik);
+    await pool.query(`UPDATE act.actions SET survey_id=$2, baseline='{"score": 3.1, "n": 7}' WHERE id=$1`, [a, anket]);
+    await portal.tur(new Date(), acikKurum);
+    expect(sonGovde).toMatchObject({ reference: a });
+    expect(String(sonGovde!.actionUrl)).toMatch(new RegExp(`/aksiyonlar/${a}$`));
+    expect(String(sonGovde!.reportUrl)).toMatch(new RegExp(`/raporlar/${anket}$`));
+    expect(JSON.stringify(sonGovde)).not.toMatch(/score|baseline|comment/i);
+    await pool.query('DELETE FROM act.actions WHERE id=$1', [a]);
+    await pool.query('UPDATE survey.surveys SET deleted_at=now() WHERE id=$1', [anket]);
   });
 
   it('kapanmış ya da iptal aksiyon kuyruğa girmez, portala gitmez', async () => {

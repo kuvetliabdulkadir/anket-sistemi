@@ -10,6 +10,7 @@ import { ApiError } from '../../common/http/api-error.js';
 import { decrypt, encrypt, loadKey } from '../../common/security/crypto.js';
 import { deriveKey } from '../../common/security/keys.js';
 import type { SessionUser } from '../auth/repositories/auth.repository.js';
+import { aksiyonLinki, raporLinki } from '../actions/lib/action-mail.js';
 import { SchedulerService } from '../scheduler/services/scheduler.service.js';
 import { durumKapali, KAPALI_DURUMLAR, PortalHata, type PortalBaglanti } from './portal-driver.js';
 import { portalSurucusu } from './portal-drivers.js';
@@ -37,6 +38,10 @@ export class PortalService implements OnModuleInit {
     private readonly audit: AuditService,
     private readonly scheduler: SchedulerService,
   ) {}
+
+  private panelUrl(): string {
+    return this.cfg.get<string>('PANEL_URL') ?? 'http://localhost:5173';
+  }
 
   onModuleInit(): void {
     this.scheduler.adimEkle((simdi, kiraci) => this.tur(simdi, kiraci));
@@ -163,6 +168,8 @@ export class PortalService implements OnModuleInit {
             const dis = await surucu.ac({
               reference: t.action_id, title: bilgi.title, description: bilgi.description, priority: bilgi.priority,
               dueOn: bilgi.due_on, unitName: bilgi.unit_name, ownerName: bilgi.owner_name, ownerEmail: bilgi.owner_email,
+              actionUrl: aksiyonLinki(this.panelUrl(), t.action_id),
+              reportUrl: bilgi.survey_id ? raporLinki(this.panelUrl(), bilgi.survey_id) : null,
             });
             await this.repo.gonderildi(t.id, dis);
             n++;
