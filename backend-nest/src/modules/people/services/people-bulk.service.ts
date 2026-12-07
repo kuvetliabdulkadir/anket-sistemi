@@ -81,6 +81,14 @@ export class PeopleBulkService {
 
     await kisiCakismasiniCevir(() =>
       this.repo.transaction(async (trx) => {
+        // Seçilen kişiler baştan, ID sırasıyla kilitlenir: gönderim ve Excel aktarımı da bu
+        // sırayı kullanır. İstek sırasıyla tek tek kilitlemek onlarla çapraz bekleyip
+        // kilitlenmeye (deadlock) yol açıyordu. Gruba eklemede yabancı anahtar düzeyi yeter.
+        await this.repo.lockPeople(
+          trx,
+          kisiler.map((p) => p.id),
+          dto.action === 'addToGroup' ? 'keyShare' : 'update',
+        );
         for (const id of dto.ids) {
           const p = bulunanlar.get(id);
           // Kapsam dışı ya da olmayan kimlik: sessizce atlanır (varlığını bile söylemeyiz).

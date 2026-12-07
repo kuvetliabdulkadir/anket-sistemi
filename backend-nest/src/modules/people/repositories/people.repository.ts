@@ -407,11 +407,19 @@ export class PeopleRepository {
    * Çok kişiyi tek seferde, ID sırasıyla kilitler. Toplu işler (Excel aktarımı) bunu başta
    * çağırır: gönderim de alıcıları ID sırasıyla kilitlediği için iki işlem birbirini
    * çapraz beklemez (kilitlenme/deadlock olmaz).
+   *
+   * `keyShare`: yalnız kişiye bağlı satır yazılacaksa (gruba ekleme). Yabancı anahtarın zaten
+   * alacağı en hafif kilit; gönderimin FOR SHARE'ini bekletmez, yalnız sırayı baştan sabitler.
    */
-  async lockPeople(trx: Kysely<DB>, ids: readonly string[]): Promise<void> {
+  async lockPeople(
+    trx: Kysely<DB>,
+    ids: readonly string[],
+    mod: 'update' | 'keyShare' = 'update',
+  ): Promise<void> {
     if (ids.length === 0) return;
+    const kilit = mod === 'keyShare' ? sql`FOR KEY SHARE` : sql`FOR UPDATE`;
     await sql`
-      SELECT 1 FROM people.persons WHERE id = ANY(${[...ids]}::bigint[]) ORDER BY id FOR UPDATE
+      SELECT 1 FROM people.persons WHERE id = ANY(${[...ids]}::bigint[]) ORDER BY id ${kilit}
     `.execute(trx);
   }
 
