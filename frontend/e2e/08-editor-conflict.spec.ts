@@ -1,7 +1,7 @@
 // Editör çakışması: anketi başkası kaydettiyse (409) otomatik kayıt durur, değişiklik habersiz silinmez.
 // "Başkası kaydetti" sahte API'ye sayfa içinden doğrudan PUT atılarak taklit edilir (etag değişir).
 import { expect, test, type Page } from '@playwright/test';
-import { PANEL_URL, setMockSession } from './helpers';
+import { PANEL_URL, mockBranding, setMockSession } from './helpers';
 
 /** Sunucudaki taslağı başka biri kaydetmiş gibi değiştirir (başlık yeni değer, etag yenilenir) */
 async function baskasiKaydetsin(page: Page, title: string) {
@@ -23,6 +23,7 @@ async function baskasiKaydetsin(page: Page, title: string) {
 
 test.describe('08 · Editör çakışması', () => {
   test.beforeEach(async ({ page }) => {
+    await mockBranding(page); // logo isteği ağa çıkmasın (konsolda bağlantı hatası olmasın)
     await setMockSession(page, { role: 'admin' });
   });
 
