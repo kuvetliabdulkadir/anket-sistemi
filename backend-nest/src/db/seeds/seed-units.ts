@@ -12,7 +12,7 @@ import { Pool } from 'pg';
 
 /**
  * Başlangıç türleri. Kodlar (company, building…) dış bütünleşmelerin tutunduğu değerdir
- * ve değişmez; ad ve ikon panelden düzenlenebilir. Liste arayüzdeki tanıtım verisiyle
+ * ve değişmez; ad ve ikon panelden düzenlenebilir. Liste arayüzün sahte API verisiyle
  * aynı tutuldu (frontend/packages/api/src/mock/data/org.ts).
  */
 const TURLER = [

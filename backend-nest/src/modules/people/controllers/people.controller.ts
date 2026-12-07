@@ -1,10 +1,8 @@
-// Kişi uçları (okuma + ekleme/düzenleme). Sözleşme: frontend/packages/api/src/people.ts.
+// Kişi uçları: liste, dışa aktarma, ekleme/düzenleme, toplu işlem, pasife alma, geçmiş ve
+// telefonu açma. Sözleşme: frontend/packages/api/src/people.ts.
 //
-// Guard dizilişi: SessionGuard + PermissionGuard. Hepsi "Kişileri yönet" izni ister
-// (tanıtım sürümündeki sahte API de böyle davranıyor).
-//
-// Kalan uçlar sonraki adımda: pasife al/aktifleştir, geçmiş, toplu işlem ve telefonu
-// açma (ona ayrıca @RequireStepUp() takılacak).
+// Guard dizilişi: SessionGuard + PermissionGuard; hepsi "Kişileri yönet" izni ister.
+// Telefonu açmanın 2FA/step-up kontrolü serviste (red de kayda geçsin diye).
 import {
   Body,
   Controller,

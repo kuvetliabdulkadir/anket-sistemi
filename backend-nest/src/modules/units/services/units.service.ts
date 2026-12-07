@@ -1,7 +1,6 @@
 // Birim ağacının iş kuralları. Uçların sözleşmesi: frontend/packages/api/src/units.ts
 //
-// Kurallar (tanıtım sürümündeki sahte API ile birebir aynı tutuldu, yoksa ekran
-// gerçek API'ye geçince başka davranır):
+// Kurallar (arayüzün sahte API'si de aynısını uygular; Playwright testleri ona karşı koşar):
 //   - Aynı üst birim altında aynı adlı iki birim olmaz (Türkçe harf duyarsız karşılaştırma)
 //   - Kod kurum genelinde tekil
 //   - Birim kendisinin altına taşınamaz (döngü)

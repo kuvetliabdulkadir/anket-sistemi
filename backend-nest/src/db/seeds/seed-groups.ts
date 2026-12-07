@@ -1,4 +1,4 @@
-// Deneme grupları tohumu (yalnız GELİŞTİRME/tanıtım için).
+// Deneme grupları tohumu (yalnız GELİŞTİRME ve deneme ortamı için).
 //
 // Neden gerekiyor: Gruplar ekranı boş veritabanında boş görünüyor. Statik ve dinamik
 // grubun farkını, kapsam dışı üye sayacını ve pasif grup satırını görmek için elle

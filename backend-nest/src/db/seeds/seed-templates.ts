@@ -1,4 +1,4 @@
-// Deneme şablonları tohumu (yalnız GELİŞTİRME/tanıtım için).
+// Deneme şablonları tohumu (yalnız GELİŞTİRME ve deneme ortamı için).
 //
 // Neden gerekiyor: Şablonlar ekranı boş veritabanında boş görünüyor; "Kullan", önizleme ve
 // "Şablondan başla" akışlarını denemek için herkese açık şablon gerekiyor (kullanıcı isteği 19 Kasım).

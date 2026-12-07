@@ -1,4 +1,4 @@
-// Deneme kişileri tohumu (yalnız GELİŞTİRME/tanıtım için).
+// Deneme kişileri tohumu (yalnız GELİŞTİRME ve deneme ortamı için).
 //
 // Neden gerekiyor: Kişiler ekranı boş veritabanında boş görünüyor; süzgeçleri, sayfalamayı
 // ve "kilitli kayıt" davranışını görmek için elle 30 kişi girmek gerekiyordu.

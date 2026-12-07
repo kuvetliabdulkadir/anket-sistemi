@@ -13,7 +13,7 @@
 //   services/whatsapp-switch.service.ts    WhatsApp aç/kapa okuması (sys.settings, 5.9c)
 //   lib/channel-choice.ts                  kişi başına kanal seçimi, SMS yedeği kuralı (5.9)
 //   services/iletimerkezi.driver.ts        İleti Merkezi sürücüsü
-//   services/sms-driver.factory.ts         izin listesi sarmalayıcısı (üretim dışı); eski .env seçimi
+//   services/sms-driver.factory.ts         izin listesi sarmalayıcısı (üretim dışı)
 //   services/sms-balance.service.ts        bakiye: kurum başına 5 dk önbellek, pano + Ayarlar (5.4)
 //   services/delivery-report.service.ts    iletildi raporu: zamanlayıcı sorar (5.5, göç 046)
 //   services/sms-router.service.ts         SMS_DRIVER: kurumun hesabıyla gönderim, önbellek (5.3)

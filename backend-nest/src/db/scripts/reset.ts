@@ -1,5 +1,5 @@
 // Geliştirme aracı: bütün şemaları ve migration kaydını siler.
-// Laravel'in migrate:fresh komutunun yerini tutar; SQL dosyalarında DROP SCHEMA satırı olmasın diye ayrı duruyor.
+// SQL göç dosyalarında DROP SCHEMA satırı olmasın diye ayrı duruyor.
 //
 // Kullanım: npm run db:reset   (yalnız geliştirmede; üretimde çalıştırılmaz)
 import { Pool } from 'pg';
