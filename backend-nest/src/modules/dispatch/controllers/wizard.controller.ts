@@ -29,13 +29,17 @@ import {
   TestSmsDto,
   WaveBodyDto,
 } from '../dto/wave.dto.js';
+import { WizardTestService } from '../services/wizard-test.service.js';
 import { WizardService } from '../services/wizard.service.js';
 
 @Controller('waves')
 @UseGuards(SessionGuard, PermissionGuard)
 @ApiTags('Gönderim')
 export class WizardController {
-  constructor(private readonly service: WizardService) {}
+  constructor(
+    private readonly service: WizardService,
+    private readonly testler: WizardTestService,
+  ) {}
 
   /** Sihirbazın açılış bilgisi: anketler, şablonlar, yetkiler. */
   @Get('wizard')
@@ -85,7 +89,7 @@ export class WizardController {
     @Body() body: TestEmailDto,
     @Req() req: Request,
   ): Promise<void> {
-    return this.service.sendTestEmail(user, body, istekIp(req));
+    return this.testler.sendTestEmail(user, body, istekIp(req));
   }
 
   /** Kendi telefonuna tek test SMS'i (saatte en çok 5). */
@@ -97,6 +101,6 @@ export class WizardController {
     @Body() body: TestSmsDto,
     @Req() req: Request,
   ): Promise<void> {
-    return this.service.sendTest(user, body, istekIp(req));
+    return this.testler.sendTest(user, body, istekIp(req));
   }
 }

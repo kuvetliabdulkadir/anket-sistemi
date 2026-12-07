@@ -39,6 +39,7 @@ import { AudienceService } from './services/audience.service.js';
 import { WizardController } from './controllers/wizard.controller.js';
 import { WavesRepository } from './repositories/waves.repository.js';
 import { WizardService } from './services/wizard.service.js';
+import { WizardTestService } from './services/wizard-test.service.js';
 import { WavesController } from './controllers/waves.controller.js';
 import { WaveActionsRepository } from './repositories/wave-actions.repository.js';
 import { WaveReadRepository } from './repositories/wave-read.repository.js';
@@ -70,6 +71,7 @@ import { SurveyDispatchService } from './services/survey-dispatch.service.js';
     AudienceService,
     WavesRepository,
     WizardService,
+    WizardTestService,
     IdempotencyService,
     WaveReadRepository,
     WaveActionsRepository,

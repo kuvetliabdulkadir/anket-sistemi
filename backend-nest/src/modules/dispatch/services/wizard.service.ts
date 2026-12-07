@@ -1,15 +1,14 @@
 // Gönderim sihirbazının iş kuralları (Faz 3 / Adım 3.5). Sözleşme: dispatchWizard.ts
-// (meta, create, saveDraft, getDraft, sendTest). Referans: mock/handlers/wizard.ts.
+// (meta, create, saveDraft, getDraft). Test gönderimleri: wizard-test.service.ts.
+// Referans: mock/handlers/wizard.ts.
 //
 // POST /waves hata sırası (sahte API ile aynı):
 //   404 SURVEY_NOT_FOUND → 409 SURVEY_NOT_PUBLISHED → 403 isimli yetkisi → 422 VALIDATION
 //   (kanal, başlangıç, bitiş, hatırlatma, metin) → 422 AUDIENCE_BELOW_THRESHOLD → 422 AUDIENCE_EMPTY
 // Gönderim "planlı" yazılır; hemen başlıyorsa zamanlayıcının başlatma adımı aynı istekte çalışır
 // (anket aktif olur, davet SMS'leri kuyruğa girer). Kitle önizlemeyle aynı hesaptan çıkar.
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
+import { Inject, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
-import { ApiError } from '../../../common/http/api-error.js';
 import {
   IdempotencyService,
   requestHash,
@@ -21,27 +20,12 @@ import {
   epostaMetni,
   epostaMetniHatasi,
 } from '../../messaging/lib/email-override.js';
-import { davetPostasi } from '../../messaging/lib/invite-mail.js';
-import { ornekEk } from '../../messaging/lib/message-vars.js';
-import { MailSendError } from '../../mail/mail.types.js';
 import { MailService } from '../../mail/services/mail.service.js';
-import { smsMetni } from '../../messaging/lib/sms-text.js';
-import {
-  SMS_DRIVER,
-  SmsSendError,
-  type SmsDriver,
-} from '../../messaging/messaging.types.js';
-import { InviteTokenService } from '../../messaging/services/invite-token.service.js';
+import { SMS_DRIVER, type SmsDriver } from '../../messaging/messaging.types.js';
 import { WhatsappSwitchService } from '../../messaging/services/whatsapp-switch.service.js';
-import { PeopleCryptoService } from '../../people/services/people-crypto.service.js';
 import { SchedulerService } from '../../scheduler/services/scheduler.service.js';
 import { durumAdi } from '../../surveys/lib/survey-doc.js';
-import type {
-  DraftBodyDto,
-  TestEmailDto,
-  TestSmsDto,
-  WaveBodyDto,
-} from '../dto/wave.dto.js';
+import type { DraftBodyDto, WaveBodyDto } from '../dto/wave.dto.js';
 import { ulasilamaz } from '../lib/audience.js';
 import {
   etkinEsik,
@@ -54,6 +38,7 @@ import {
   WavesRepository,
   type AnketSatiri,
 } from '../repositories/waves.repository.js';
+import { ayar, hatalar } from '../lib/wizard-errors.js';
 import { AudienceService } from './audience.service.js';
 import {
   donemAdi,
@@ -102,33 +87,6 @@ const istanbulGunu = (d: Date) =>
 const istanbulSaati = (d: Date) =>
   istanbul(d, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
-/** Bir saatte en çok test SMS'i (kötüye kullanım ve kredi israfına karşı). */
-const TEST_SAATLIK_SINIR = 5;
-
-const hatalar = {
-  surveyNotFound: () => new ApiError(HttpStatus.NOT_FOUND, 'SURVEY_NOT_FOUND'),
-  notPublished: () => new ApiError(HttpStatus.CONFLICT, 'SURVEY_NOT_PUBLISHED'),
-  forbidden: () => new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN'),
-  validation: (f: Record<string, string>) =>
-    new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', f),
-  belowThreshold: (min: number) =>
-    new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'AUDIENCE_BELOW_THRESHOLD', {
-      min: String(min),
-    }),
-  empty: () => new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'AUDIENCE_EMPTY'),
-  waveNotFound: () => new ApiError(HttpStatus.NOT_FOUND, 'WAVE_NOT_FOUND'),
-  keyRequired: () =>
-    new ApiError(HttpStatus.BAD_REQUEST, 'IDEMPOTENCY_KEY_REQUIRED'),
-  rateLimited: () =>
-    new ApiError(HttpStatus.TOO_MANY_REQUESTS, 'RATE_LIMITED', {
-      minutes: '60',
-    }),
-  smsFailed: (reason: string) =>
-    new ApiError(HttpStatus.BAD_GATEWAY, 'SMS_FAILED', { reason }),
-};
-
-const ayar = (a: AnketSatiri) => a.doc?.settings ?? {};
-
 @Injectable()
 export class WizardService {
   constructor(
@@ -138,8 +96,6 @@ export class WizardService {
     private readonly idem: IdempotencyService,
     private readonly audit: AuditService,
     private readonly scheduler: SchedulerService,
-    private readonly tokens: InviteTokenService,
-    private readonly crypto: PeopleCryptoService,
     @Inject(SMS_DRIVER) private readonly driver: SmsDriver,
     private readonly waAnahtar: WhatsappSwitchService,
     private readonly tekrarlar: RecurrencesRepository,
@@ -617,156 +573,5 @@ export class WizardService {
     const d = await this.repo.getDraft(user.tenantId, user.userId, id);
     if (!d) throw hatalar.waveNotFound();
     return d;
-  }
-
-  /* ---------- test SMS'i ---------- */
-
-  /** Kendi telefonuna tek SMS; sonuçlara karışmaz. Link çalışmaz (örnek). */
-  async sendTest(
-    user: SessionUser,
-    b: TestSmsDto,
-    ip: string | null,
-  ): Promise<void> {
-    const [anket] = await this.repo.ownSurveys(
-      user.tenantId,
-      user.userId,
-      b.surveyId,
-    );
-    if (!anket) throw hatalar.surveyNotFound();
-    const mHata = metinDenetle(b.smsText);
-    if (mHata) throw hatalar.validation({ smsText: mHata });
-    const tel = await this.repo.userPhone(user.userId);
-    if (!tel.phone_enc) throw hatalar.validation({ phone: 'missing' });
-    if ((await this.repo.testCountLastHour(user.userId)) >= TEST_SAATLIK_SINIR)
-      throw hatalar.rateLimited();
-
-    const numara = this.crypto.decryptPhone(tel.phone_enc);
-    const gun =
-      typeof ayar(anket).defaultDays === 'number'
-        ? (ayar(anket).defaultDays as number)
-        : 14;
-    const metin = smsMetni(b.smsText!.trim(), {
-      ad: user.name.split(' ')[0] ?? user.name,
-      anketAdi: anket.title,
-      sonTarih: new Date(Date.now() + gun * 86_400_000),
-      link: this.tokens.link('ornek-test-linki'),
-      ...ornekEk(''),
-    });
-    const idemKey = `test:${randomUUID()}`;
-    let sonuc: { providerMsgId: string; segments: number } | { hata: string };
-    try {
-      sonuc = await this.driver.send({
-        to: numara,
-        text: metin,
-        ref: idemKey,
-        tenantId: user.tenantId,
-      });
-    } catch (e) {
-      sonuc = { hata: e instanceof SmsSendError ? e.reason : 'temporary' };
-    }
-    await this.repo.insertTestMessage({
-      userId: user.userId,
-      toBidx: this.crypto.phoneIndex(numara),
-      idemKey,
-      sonuc,
-    });
-    await this.repo.transaction((trx) =>
-      this.audit.append(trx, {
-        tenantId: user.tenantId,
-        actorId: user.userId,
-        action: 'wave.test',
-        subjectType: 'survey',
-        subjectId: anket.id,
-        meta: { survey: anket.title, ok: !('hata' in sonuc) },
-        ip,
-      }),
-    );
-    if ('hata' in sonuc) throw hatalar.smsFailed(sonuc.hata);
-  }
-
-  /** Kendi e-postasına test daveti (6. adım): seçilen e-posta şablonuyla ya da yerleşik metinle. */
-  async sendTestEmail(
-    user: SessionUser,
-    b: TestEmailDto,
-    ip: string | null,
-  ): Promise<void> {
-    const [anket] = await this.repo.ownSurveys(
-      user.tenantId,
-      user.userId,
-      b.surveyId,
-    );
-    if (!anket) throw hatalar.surveyNotFound();
-    if (!user.email) throw hatalar.validation({ email: 'missing' });
-    if (!(await this.posta.hazirMi(user.tenantId)))
-      throw hatalar.validation({ channels: 'email_disabled' });
-    const metinHata = epostaMetniHatasi(b.emailSubject, b.emailBody);
-    if (metinHata) throw hatalar.validation(metinHata);
-    // Gönderim bazında düzenlenen metin varsa şablonun yerine geçer
-    let sablon: { subject: string; body: string } | null = epostaMetni(
-      b.emailSubject,
-      b.emailBody,
-    );
-    if (!sablon && b.emailTemplateId) {
-      if (
-        !(await this.repo.channelTemplateOk(
-          user.tenantId,
-          user.userId,
-          'email',
-          b.emailTemplateId,
-        ))
-      )
-        throw hatalar.validation({ emailTemplateId: 'template' });
-      const g = await this.repo.templateBody(b.emailTemplateId);
-      if (g?.subject) sablon = { subject: g.subject, body: g.body };
-    }
-    if ((await this.repo.testCountLastHour(user.userId)) >= TEST_SAATLIK_SINIR)
-      throw hatalar.rateLimited();
-
-    const gun =
-      typeof ayar(anket).defaultDays === 'number'
-        ? (ayar(anket).defaultDays as number)
-        : 14;
-    const p = davetPostasi({
-      tur: 'invite',
-      ad: user.name.split(' ')[0] ?? user.name,
-      anketAdi: anket.title,
-      kurum: '',
-      link: this.tokens.link('ornek-test-linki'),
-      sonTarih: new Date(Date.now() + gun * 86_400_000),
-      sablon,
-      ek: ornekEk(''),
-    });
-    const idemKey = `test:${randomUUID()}`;
-    let sonuc: { providerMsgId: string; segments: number } | { hata: string };
-    try {
-      const r = await this.posta.send({
-        to: user.email,
-        ...p,
-        subject: `[Test] ${p.subject}`,
-        tenantId: user.tenantId,
-      });
-      sonuc = { providerMsgId: r.messageId, segments: 0 };
-    } catch (e) {
-      sonuc = { hata: e instanceof MailSendError ? e.code : 'SEND_FAILED' };
-    }
-    await this.repo.insertTestMessage({
-      userId: user.userId,
-      channel: 'email',
-      toBidx: this.crypto.emailIndex(user.email),
-      idemKey,
-      sonuc,
-    });
-    await this.repo.transaction((trx) =>
-      this.audit.append(trx, {
-        tenantId: user.tenantId,
-        actorId: user.userId,
-        action: 'wave.test',
-        subjectType: 'survey',
-        subjectId: anket.id,
-        meta: { survey: anket.title, channel: 'email', ok: !('hata' in sonuc) },
-        ip,
-      }),
-    );
-    if ('hata' in sonuc) throw hatalar.validation({ email: 'send_failed' });
   }
 }
