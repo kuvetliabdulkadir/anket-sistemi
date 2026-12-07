@@ -60,16 +60,18 @@ export class ReportContextService {
     user: SessionUser,
     anketId: string,
     istenen: string | null,
+    /** true: reddedilen erişim kayda yazılmaz (aksiyon puanı gibi dolaylı okumalar) */
+    sessiz = false,
   ): Promise<RaporBaglami> {
     if (!/^\d{1,18}$/.test(anketId)) throw reportErrors.notFound();
     const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
-    const anket = await this.repo.access(
-      user.tenantId,
-      anketId,
-      raporKimi(user),
-      yetki.scope,
-    );
-    if (!anket) throw reportErrors.notFound();
+    const kim = raporKimi(user);
+    const anket = await this.repo.access(user.tenantId, anketId, kim, yetki.scope);
+    if (!anket) {
+      // Özel erişimli ankete listede olmayanın denemesi kayda geçer; yanıt yine "yok" (404)
+      if (!kim.sistem && !sessiz) await this.repo.recordDenied(user.tenantId, user.userId, anketId);
+      throw reportErrors.notFound();
+    }
     await this.release.release(anketId);
 
     const k: KapsamKosulu = {
@@ -115,8 +117,9 @@ export class ReportContextService {
     user: SessionUser,
     anketId: string,
     istenen: string | null,
+    sessiz = false,
   ): Promise<RaporBaglami> {
-    const b = await this.baglam(user, anketId, istenen);
+    const b = await this.baglam(user, anketId, istenen, sessiz);
     if (b.locked) throw reportErrors.locked();
     return b;
   }

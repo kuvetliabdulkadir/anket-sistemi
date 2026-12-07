@@ -383,3 +383,37 @@ describe('Erişim yönetimi uçları (yalnız sahip)', () => {
     }
   });
 });
+
+describe('Erişim denetim kaydı', () => {
+  const kayitlar = async (action: string, actor: string) =>
+    Number(
+      (
+        await pool.query(
+          `SELECT count(*) FROM audit.log WHERE tenant_id=$1 AND action=$2 AND actor_id=$3 AND subject_id=$4`,
+          [tenantId, action, actor, String(anketId)],
+        )
+      ).rows[0].count,
+    );
+
+  // Önceki testler aynı kişiyle 404 aldığından 10 dk tekrar sınırı devrede olabilir: sayım farkla yapılır
+  it('özel ankette listede olmayanın denemesi yazılır, kısa sürede tekrar yazılmaz; standartta yazılmaz', async () => {
+    const once = await kayitlar('report.accessDenied', genisId);
+    await rapor(GENIS, 200); // standart: kayıt yok
+    expect(await kayitlar('report.accessDenied', genisId)).toBe(once);
+    await ozel();
+    await rapor(GENIS, 404);
+    const sonra = await kayitlar('report.accessDenied', genisId);
+    expect(sonra).toBeGreaterThan(0);
+    expect(sonra - once).toBeLessThanOrEqual(1);
+    await rapor(GENIS, 404);
+    expect(await kayitlar('report.accessDenied', genisId)).toBe(sonra);
+  });
+
+  it('listedeki kişinin görüntülemesi "report.viewed" olarak yazılır', async () => {
+    await ozel(listedekiId);
+    const once = await kayitlar('report.viewed', listedekiId);
+    await rapor(LISTEDEKI, 200);
+    expect(await kayitlar('report.viewed', listedekiId)).toBeGreaterThanOrEqual(once);
+    expect(await kayitlar('report.viewed', listedekiId)).toBeGreaterThan(0);
+  });
+});

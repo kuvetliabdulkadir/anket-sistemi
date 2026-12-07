@@ -196,6 +196,7 @@
       "report": {
         "viewed": "Rapor görüntülendi",
         "accessChanged": "Rapor erişimi değiştirildi",
+        "accessDenied": "Özel erişimli rapor açılmak istendi (erişim yok)",
         "exported": "Rapor çıktısı alındı",
         "rawCommentOpened": "Ham yorum açıldı",
         "rawCommentsExported": "Ham yorumlar dışa aktarıldı",

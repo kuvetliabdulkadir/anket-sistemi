@@ -171,7 +171,7 @@ export class ReportBreakdownService {
     waveId: string | null;
   } | null> {
     try {
-      const b = await this.ctx.acikBaglam(user, anketId, waveId);
+      const b = await this.ctx.acikBaglam(user, anketId, waveId, true);
       // İstenen gönderim tek başına seçili olmalı (tek gönderimli raporda seçici kapalıdır ama
       // seçili küme zaten yalnız odur); karışık küme puanı verilmez
       const tekBasina =
@@ -211,7 +211,7 @@ export class ReportBreakdownService {
   /** Anketin en son rapor kaynağı (otomatik gönderimde aynı kurala ait gönderimler tek kaynaktır): zamanlayıcı bununla puan ister. */
   async sonKaynak(user: SessionUser, anketId: string): Promise<{ id: string; dalgalar: string[] } | null> {
     try {
-      const b = await this.ctx.acikBaglam(user, anketId, null);
+      const b = await this.ctx.acikBaglam(user, anketId, null, true);
       const k = b.ks[b.ks.length - 1];
       return k ? { id: k.id, dalgalar: k.dalgalar } : null;
     } catch (e) {

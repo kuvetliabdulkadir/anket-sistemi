@@ -31,6 +31,8 @@ const KATEGORI_KURALLARI: { onek: string; kategori: AuditCategory }[] = [
   { onek: 'followUp.', kategori: 'sensitive' },
   // Rapor erişim listesi (göç 075): kimin raporu göreceği bir yetki değişikliğidir
   { onek: 'report.access', kategori: 'permission' },
+  // Özel erişimli rapora listede olmayanın denemesi: güvenlik açısından hassas olaylarla birlikte
+  { onek: 'report.accessDenied', kategori: 'sensitive' },
   // Dışa aktarma
   { onek: 'peopleExported', kategori: 'export' },
   { onek: 'export.', kategori: 'export' },

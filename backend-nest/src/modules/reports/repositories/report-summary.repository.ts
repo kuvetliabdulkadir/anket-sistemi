@@ -160,7 +160,28 @@ export class ReportSummaryRepository {
   }
 
   /** "Rapor görüntülendi" kaydı; aynı kişi aynı raporu kısa sürede tekrar açarsa yazılmaz. */
-  async recordView(
+  recordView(tenantId: string, userId: string, anketId: string, ip: string | null): Promise<void> {
+    return this.kaydet('report.viewed', tenantId, userId, anketId, ip);
+  }
+
+  /**
+   * Özel erişimli ankette listede olmayan kişinin denemesi (göç 075). Yalnız anket gerçekten özel ve
+   * kişi sahip/listede değilse yazılır (yanlış kimlik ya da kapsam dışı 404'ler kayda girmez).
+   */
+  async recordDenied(tenantId: string, userId: string, anketId: string): Promise<void> {
+    const { rows } = await sql<{ x: number }>`
+      SELECT 1 AS x FROM survey.surveys s
+       WHERE s.tenant_id = ${tenantId}::bigint AND s.id = ${anketId}::bigint AND s.deleted_at IS NULL
+         AND s.report_access = 'restricted' AND s.owner_id <> ${userId}::bigint
+         AND NOT EXISTS (SELECT 1 FROM survey.report_viewers v
+                          WHERE v.survey_id = s.id AND v.user_id = ${userId}::bigint)
+    `.execute(this.db);
+    if (rows.length) await this.kaydet('report.accessDenied', tenantId, userId, anketId, null);
+  }
+
+  /** Denetim satırı; aynı kişi + rapor + eylem kısa sürede tekrar yazılmaz. */
+  private async kaydet(
+    action: 'report.viewed' | 'report.accessDenied',
     tenantId: string,
     userId: string,
     anketId: string,
@@ -170,19 +191,12 @@ export class ReportSummaryRepository {
       const yakin = await sql<{ x: number }>`
         SELECT 1 AS x FROM audit.log
          WHERE tenant_id = ${tenantId}::bigint AND actor_id = ${userId}::bigint
-           AND action = 'report.viewed' AND subject_type = 'survey' AND subject_id = ${anketId}
+           AND action = ${action} AND subject_type = 'survey' AND subject_id = ${anketId}
            AND created_at > now() - ${GORUNTULEME_ARALIGI}
          LIMIT 1
       `.execute(trx);
       if (yakin.rows.length) return;
-      await this.audit.append(trx, {
-        tenantId,
-        actorId: userId,
-        action: 'report.viewed',
-        subjectType: 'survey',
-        subjectId: anketId,
-        ip,
-      });
+      await this.audit.append(trx, { tenantId, actorId: userId, action, subjectType: 'survey', subjectId: anketId, ip });
     });
   }
 }
