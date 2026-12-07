@@ -115,11 +115,28 @@ export class SyncApplyService {
       deactivated: 0,
       skippedRows: [],
     };
-    /** Dosyada eşleşen kişiler: "listede olmayan" hesabı bunların dışındakilere bakar. */
-    const eslesenIds: string[] = [];
+    // Dosyada eşleşen kişiler ("listede olmayan" hesabı bunların dışındakilere bakar) ve
+    // güncellenecek olanlar döngüden ÖNCE bulunur: hepsi başta ID sırasıyla kilitlensin.
+    const { eslesenIds, guncellenecek } = this.eslesenler(plan, body, kayitlar);
 
     try {
       await this.repo.transaction(async (trx) => {
+        // "Listede olmayanlar" da başta bulunur. Sorgu transaction dışından okuduğu için
+        // döngünün yazdıkları zaten görünmezdi: sonuç döngüden sonra sormakla aynı.
+        const eksikler = body.deactivateMissing
+          ? await this.repo.missing(
+              user.tenantId,
+              scope,
+              body.deactivateMissing.unitId,
+              body.deactivateMissing.type,
+              eslesenIds,
+            )
+          : [];
+        // Güncellenecek ve pasife alınacak herkes tek sorguda, ID sırasıyla kilitlenir.
+        // Gönderim de alıcıları ID sırasıyla kilitler; dosya sırasıyla tek tek kilitlemek
+        // iki işlemi çapraz bekletip kilitlenmeye (deadlock) yol açıyordu.
+        await this.people.lockPeople(trx, [...guncellenecek, ...eksikler.map((k) => k.id)]);
+
         const gruplar = new Map<string, string | null>(); // grup adı -> kimlik (tek kez sorulsun)
 
         for (const satir of plan) {
@@ -147,7 +164,6 @@ export class SyncApplyService {
             sonuc.unchanged += 1;
             personId = satir.matchId;
             outcome = 'skip'; // şemadaki "skip" = dokunulmadı
-            if (personId) eslesenIds.push(personId);
           } else if (satir.status === 'duplicate') {
             const karar = body.decisions[satir.rowNo];
             // Karar verilmemiş olası tekrar yazılmaz: sistem tahminle kayıt açmaz.
@@ -166,7 +182,6 @@ export class SyncApplyService {
               personId = hedef.id;
               outcome = 'update';
               sonuc.updated += 1;
-              eslesenIds.push(hedef.id);
             } else {
               personId = await this.ekle(trx, user, satir.write, gerekce);
               outcome = 'add';
@@ -186,7 +201,6 @@ export class SyncApplyService {
             personId = eslesen.id;
             outcome = 'update';
             sonuc.updated += 1;
-            eslesenIds.push(eslesen.id);
           } else {
             personId = await this.ekle(trx, user, satir.write, gerekce);
             outcome = 'add';
@@ -208,15 +222,6 @@ export class SyncApplyService {
 
         // --- Gelen listede olmayanlar: yalnız kullanıcı onayladıysa ---
         if (body.deactivateMissing) {
-          const kapsamDisi = body.deactivateMissing;
-          const eksikler = await this.repo.missing(
-            user.tenantId,
-            scope,
-            kapsamDisi.unitId,
-            kapsamDisi.type,
-            eslesenIds,
-          );
-
           for (const k of eksikler) {
             await this.people.lockPerson(trx, k.id);
             await this.people.setStatus(trx, k.id, false);
@@ -423,6 +428,39 @@ export class SyncApplyService {
   }
 
   /** Eşleşme haritalarını kimlik -> kayıt biçimine çevirir (karar satırları için). */
+  /**
+   * Döngüyle aynı dallar: hangi var olan kişiler dosyada eşleşti (değişmeyenler dahil) ve
+   * hangileri güncellenecek. Döngüden önce hesaplanır ki kilitler başta alınabilsin.
+   */
+  private eslesenler(
+    plan: readonly PlannedRow[],
+    body: CommitInput,
+    kayitlar: ReadonlyMap<string, ExistingRow>,
+  ): { eslesenIds: string[]; guncellenecek: string[] } {
+    const eslesenIds: string[] = [];
+    const guncellenecek: string[] = [];
+    for (const satir of plan) {
+      if (satir.status === 'error' || !satir.write) continue;
+      if (satir.status === 'unchanged') {
+        if (satir.matchId) eslesenIds.push(satir.matchId);
+      } else if (satir.status === 'duplicate') {
+        const karar = body.decisions[satir.rowNo];
+        if (karar?.action !== 'update') continue;
+        const hedefId = karar.targetId ?? satir.candidates[0]?.id;
+        if (hedefId && kayitlar.has(hedefId)) {
+          eslesenIds.push(hedefId);
+          guncellenecek.push(hedefId);
+        }
+      } else if (satir.status === 'update' && body.mode !== 'onlyNew') {
+        if (satir.matchId && kayitlar.has(satir.matchId)) {
+          eslesenIds.push(satir.matchId);
+          guncellenecek.push(satir.matchId);
+        }
+      }
+    }
+    return { eslesenIds, guncellenecek };
+  }
+
   private byId(lookup: SyncLookup): Map<string, ExistingRow> {
     const map = new Map<string, ExistingRow>();
     for (const r of lookup.byRef.values()) map.set(r.id, r);

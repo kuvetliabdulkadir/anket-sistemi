@@ -403,6 +403,18 @@ export class PeopleRepository {
     await sql`SELECT 1 FROM people.persons WHERE id = ${id}::bigint FOR UPDATE`.execute(trx);
   }
 
+  /**
+   * Çok kişiyi tek seferde, ID sırasıyla kilitler. Toplu işler (Excel aktarımı) bunu başta
+   * çağırır: gönderim de alıcıları ID sırasıyla kilitlediği için iki işlem birbirini
+   * çapraz beklemez (kilitlenme/deadlock olmaz).
+   */
+  async lockPeople(trx: Kysely<DB>, ids: readonly string[]): Promise<void> {
+    if (ids.length === 0) return;
+    await sql`
+      SELECT 1 FROM people.persons WHERE id = ANY(${[...ids]}::bigint[]) ORDER BY id FOR UPDATE
+    `.execute(trx);
+  }
+
   async insertPerson(
     trx: Kysely<DB>,
     tenantId: string,

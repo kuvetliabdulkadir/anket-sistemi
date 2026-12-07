@@ -404,6 +404,8 @@ export class ImportsService {
       let sayi = 0;
 
       await this.repo.transaction(async (trx) => {
+        // Hepsi başta, ID sırasıyla kilitlenir (gönderimle aynı sıra: kilitlenme olmaz)
+        await this.people.lockPeople(trx, kisiler.map((k) => k.id));
         for (const k of kisiler) {
           // Önizlemeden beri durum değişmiş olabilir: zaten pasif ya da kilitli olan atlanır.
           if (k.status !== 'active' || k.source === 'integration') continue;
