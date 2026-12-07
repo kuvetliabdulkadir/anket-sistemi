@@ -7,6 +7,7 @@ import { formatDate, formatDateTime, useTranslation } from '@anket/i18n';
 import { Badge, Button, PrivacyBadge } from '@anket/ui';
 import { useCategories } from '../queries';
 import { Deadline, Participation, StatusWithHint } from '../list/cells';
+import { ReportAccessCard } from '../reportAccess/ReportAccessCard';
 
 export function GeneralTab({ s, onPreview }: { s: SurveyDetail; onPreview: () => void }) {
   const { t } = useTranslation('panel');
@@ -67,6 +68,8 @@ export function GeneralTab({ s, onPreview }: { s: SurveyDetail; onPreview: () =>
           ))}
         </ol>
       </section>
+
+      <ReportAccessCard surveyId={s.id} />
     </div>
   );
 }

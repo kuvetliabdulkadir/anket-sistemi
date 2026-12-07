@@ -88,6 +88,24 @@ export interface CreateSurveyBody {
   title: string;
   categoryId: string | null;
   source: SurveySource;
+  /** Rapor erişimi; verilmezse standart */
+  reportAccess?: ReportAccessMode;
+}
+
+/**
+ * Rapor erişimi (göç 075). standard: rapor izni + birim kapsamı (bugünkü kural).
+ * restricted: yalnız anketi oluşturan ve listedekiler (onlar da kendi birim kapsamıyla);
+ * tüm birimlere yetkili yönetici ve süper yönetici de bu kurala tabidir. Yalnız sahip değiştirir.
+ */
+export type ReportAccessMode = 'standard' | 'restricted';
+export interface ReportViewer {
+  id: string;
+  name: string;
+  email: string | null;
+}
+export interface ReportAccess {
+  mode: ReportAccessMode;
+  viewers: ReportViewer[];
 }
 
 /** Kayıt sonucu: yeni etag ve kayıt saati */
@@ -178,6 +196,13 @@ export const surveysApi = {
     apiFetch<SaveResult>(`/surveys/${id}/draft`, { method: 'PUT', body: { ...content, etag } }),
   publish: (id: string) => apiFetch<SurveyDraft>(`/surveys/${id}/publish`, { method: 'POST' }),
   newVersion: (id: string) => apiFetch<SurveyDraft>(`/surveys/${id}/new-version`, { method: 'POST' }),
+  /** Rapor erişimi: yalnız anketin sahibi okur/değiştirir (başkasına 404) */
+  reportAccess: (id: string) => apiFetch<ReportAccess>(`/surveys/${id}/report-access`),
+  saveReportAccess: (id: string, body: { mode: ReportAccessMode; viewerIds: string[] }) =>
+    apiFetch<ReportAccess>(`/surveys/${id}/report-access`, { method: 'PUT', body }),
+  /** Listeye eklenebilecek kişiler: rapor görme izni olan etkin kullanıcılar (en çok 50) */
+  reportAccessCandidates: (id: string, q: string) =>
+    apiFetch<{ items: ReportViewer[] }>(`/surveys/${id}/report-access/candidates?q=${encodeURIComponent(q)}`),
   /** Excel/CSV dosyasını yükler; sunucu okur, önizleme ve hatalı satırları döner */
   importQuestions: (file: File) => {
     const form = new FormData();

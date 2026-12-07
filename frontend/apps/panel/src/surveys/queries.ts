@@ -11,6 +11,7 @@ export const qk = {
   templates: ['templates'] as const,
   library: ['library'] as const,
   meta: ['meta', 'survey'] as const,
+  reportAccess: (id: string) => ['survey', id, 'report-access'] as const,
 };
 
 export const useMySurveys = () => useQuery({ queryKey: qk.surveys, queryFn: surveysApi.list });
@@ -21,3 +22,14 @@ export const useSurveyDetail = (id: string) =>
 export const useCategories = () => useQuery({ queryKey: qk.categories, queryFn: categoriesApi.list, staleTime: 5 * 60_000 });
 export const useTemplates = () => useQuery({ queryKey: qk.templates, queryFn: templatesApi.list });
 export const useSurveyMeta = () => useQuery({ queryKey: qk.meta, queryFn: metaApi.survey, staleTime: Infinity });
+
+// Rapor erişimi (yalnız sahip): mod + liste ve eklenebilecek kişiler
+export const useReportAccess = (id: string) =>
+  useQuery({ queryKey: qk.reportAccess(id), queryFn: () => surveysApi.reportAccess(id), retry: false });
+export const useReportAccessCandidates = (id: string, q: string, enabled: boolean) =>
+  useQuery({
+    queryKey: [...qk.reportAccess(id), 'candidates', q] as const,
+    queryFn: () => surveysApi.reportAccessCandidates(id, q),
+    enabled,
+    placeholderData: (prev) => prev,
+  });

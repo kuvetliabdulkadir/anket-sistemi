@@ -286,7 +286,8 @@
     "category": "Kategori",
     "categoryHint": "İsteğe bağlı. Şablonlarda ve listelerde gruplamaya yarar.",
     "create": "Oluştur",
-    "createError": "Anket oluşturulamadı. Tekrar deneyin."
+    "createError": "Anket oluşturulamadı. Tekrar deneyin.",
+    "reportAccessHint": "Özel erişimde raporu görecek kişileri anket sayfasındaki Rapor erişimi kartından seçersiniz. Kimseyi seçmezseniz raporu yalnız siz görürsünüz."
   },
   "category": {
     "placeholder": "Kategori seçin veya yazın",
@@ -702,6 +703,34 @@
     "failed": "Şablon kaydedilemedi. Tekrar deneyin."
   },
   "loading": "Yükleniyor",
+  "reportAccess": {
+    "title": "Rapor erişimi",
+    "mode": {
+      "standard": "Standart erişim",
+      "standardText": "Rapor görme izni olan yöneticiler kendi birimlerinin sonuçlarını görür.",
+      "restricted": "Özel erişim",
+      "restrictedText": "Raporu yalnız siz ve seçtiğiniz kişiler görür. Tüm birimlere yetkili yöneticiler ve süper yönetici de bu kurala tabidir."
+    },
+    "onlyOwner": "Raporu yalnız siz görüyorsunuz.",
+    "viewersCount": "Siz ve {count} kişi",
+    "scopeNote": "Listedeki kişiler yalnız kendi birimlerinin sonuçlarını görür. İsim görme ve dışa aktarma için ayrıca izinleri olmalıdır.",
+    "edit": "Düzenle",
+    "drawerTitle": "Raporu kimler görebilir",
+    "search": "Kişi ara",
+    "searchPlaceholder": "Ad veya e-posta",
+    "searchHint": "Yalnız rapor görme izni olan etkin kullanıcılar listelenir.",
+    "noMatch": "Eşleşen kişi yok.",
+    "moreResults": "İlk 50 sonuç gösteriliyor; aramayı daraltın.",
+    "selected": "Seçilenler ({count})",
+    "noneSelected": "Henüz kimse seçilmedi. Böyle kaydederseniz raporu yalnız siz görürsünüz.",
+    "remove": "{name} adlı kişiyi çıkar",
+    "save": "Kaydet",
+    "cancel": "Vazgeç",
+    "saved": "Rapor erişimi kaydedildi.",
+    "saveError": "Kaydedilemedi. Tekrar deneyin.",
+    "invalidViewers": "Seçilen kişilerden biri artık rapor görme iznine sahip değil. Listeyi yenileyip tekrar deneyin.",
+    "loadError": "Rapor erişimi yüklenemedi."
+  },
   "surveyDetail": {
     "back": "Anketlerim",
     "tabsLabel": "Anket bölümleri",

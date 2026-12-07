@@ -1,8 +1,11 @@
 // Anket oluşturucunun sahte API'si. Her kişi yalnız KENDİ anketini görür (K2);
 // başkasının anketi "bulunamadı" döner (varlığı da sızdırılmaz). Veri bellekte, yenileyince başa döner.
 import { delay, http, HttpResponse } from 'msw';
-import type { Category, CreateSurveyBody, DraftContent, ImportPreview, LibraryItem, SurveyDraft } from '../../surveys';
-import { matchName } from '../../text';
+import type {
+  Category, CreateSurveyBody, DraftContent, ImportPreview, LibraryItem, ReportAccessMode, SurveyDraft,
+} from '../../surveys';
+import { effectivePerms, managers } from '../data/managers';
+import { foldName, matchName } from '../../text';
 import type { Question } from '../../types';
 import {
   cloneSections, DEFAULT_SETTINGS, DEFAULT_THANKS, DEFAULT_WELCOME, importedSections,
@@ -18,6 +21,19 @@ import { visibleTemplate } from './templates';
 
 const library: LibraryItem[] = [...seedLibrary];
 const imports = new Set<string>(); // önizlemesi yapılmış dosyalar
+
+// Rapor erişimi: anket kimliği → mod ve liste (yoksa standart, boş)
+const erisimler = new Map<string, { mode: ReportAccessMode; viewerIds: string[] }>();
+/** Aday: rapor görme izni olan etkin yönetici (sahip hariç) */
+const raporGorenler = () =>
+  managers
+    .filter((m) => m.status === 'active' && m.id !== currentUser().id && (m.isAdmin || effectivePerms(m).includes('report.view')))
+    .map((m) => ({ id: m.id, name: m.name, email: m.email }));
+const erisimGorunumu = (id: string) => {
+  const e = erisimler.get(id) ?? { mode: 'standard' as const, viewerIds: [] };
+  const hepsi = managers.map((m) => ({ id: m.id, name: m.name, email: m.email }));
+  return { mode: e.mode, viewers: hepsi.filter((m) => e.viewerIds.includes(m.id)) };
+};
 
 const canCreate = () => {
   const me = currentUser();
@@ -131,6 +147,34 @@ export const surveyHandlers = [
     await delay(400);
     Object.assign(s, { published: false, version: s.version + 1, etag: newEtag(), updatedAt: new Date().toISOString() });
     return HttpResponse.json(view(s));
+  }),
+
+  /* ---------- Rapor erişimi (göç 075): yalnız sahip ---------- */
+  http.get('/api/surveys/:id/report-access', ({ params }) => {
+    const id = String(params.id);
+    if (!own(id)) return notFound();
+    return HttpResponse.json(erisimGorunumu(id));
+  }),
+  http.get('/api/surveys/:id/report-access/candidates', ({ params, request }) => {
+    if (!own(String(params.id))) return notFound();
+    const q = new URL(request.url).searchParams.get('q') ?? '';
+    const items = raporGorenler()
+      .filter((m) => !q.trim() || foldName(m.name).includes(foldName(q)) || m.email.toLowerCase().includes(q.trim().toLowerCase()))
+      .slice(0, 50);
+    return HttpResponse.json({ items });
+  }),
+  http.put('/api/surveys/:id/report-access', async ({ params, request }) => {
+    const id = String(params.id);
+    if (!own(id)) return notFound();
+    const body = (await request.json()) as { mode: ReportAccessMode; viewerIds: string[] };
+    const adaylar = new Set(raporGorenler().map((m) => m.id));
+    const ids = [...new Set(body.viewerIds)].filter((x) => x !== currentUser().id);
+    if (ids.some((x) => !adaylar.has(x)))
+      return HttpResponse.json({ code: 'VALIDATION', fields: { viewerIds: 'invalid' } }, { status: 422 });
+    await delay(300);
+    erisimler.set(id, { mode: body.mode, viewerIds: ids });
+    record({ ...actor(), category: 'permission', action: 'report.accessChanged', target: own(id)!.title });
+    return HttpResponse.json(erisimGorunumu(id));
   }),
 
   /* ---------- Excel'den soru içe aktarma ---------- */

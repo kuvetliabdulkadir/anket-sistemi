@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Copy, Download, FilePlus2, FileSpreadsheet, LayoutTemplate, Upload, type LucideIcon } from 'lucide-react';
 import {
   ApiError, QUESTION_IMPORT_SAMPLE_URL, surveysApi,
-  type Category, type ImportPreview, type SurveySource,
+  type Category, type ImportPreview, type ReportAccessMode, type SurveySource,
 } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Badge, Button, EmptyState, Field, Modal, Skeleton } from '@anket/ui';
@@ -13,6 +13,7 @@ import { parseCsv } from '../lib/sheetReader';
 import { buildXlsx, downloadBlob } from '../lib/xlsx';
 import { CategoryPicker } from './CategoryPicker';
 import { qk, useCategories, useMySurveys, useTemplates } from './queries';
+import { ReportAccessModeField } from './reportAccess/ReportAccessModeField';
 import { StatusBadge } from './StatusBadge';
 
 type Step = 'source' | 'template' | 'copy' | 'import' | 'details';
@@ -27,6 +28,7 @@ export function NewSurveyModal({ open, onClose }: { open: boolean; onClose: () =
   const [title, setTitle] = useState('');
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [titleError, setTitleError] = useState('');
+  const [reportAccess, setReportAccess] = useState<ReportAccessMode>('standard');
 
   function reset() {
     setStep('source');
@@ -34,6 +36,7 @@ export function NewSurveyModal({ open, onClose }: { open: boolean; onClose: () =
     setTitle('');
     setCategoryId(null);
     setTitleError('');
+    setReportAccess('standard');
     create.reset();
   }
   function close() {
@@ -50,7 +53,7 @@ export function NewSurveyModal({ open, onClose }: { open: boolean; onClose: () =
   }
 
   const create = useMutation({
-    mutationFn: () => surveysApi.create({ title: title.trim(), categoryId, source }),
+    mutationFn: () => surveysApi.create({ title: title.trim(), categoryId, source, reportAccess }),
     onSuccess: ({ id }) => {
       qc.invalidateQueries({ queryKey: qk.surveys });
       close();
@@ -123,6 +126,8 @@ export function NewSurveyModal({ open, onClose }: { open: boolean; onClose: () =
           <Field label={t('newSurvey.category')} htmlFor="ns-cat" hint={t('newSurvey.categoryHint')}>
             <CategoryPicker id="ns-cat" value={categoryId} onChange={setCategoryId} />
           </Field>
+          <ReportAccessModeField name="ns-access" value={reportAccess} onChange={setReportAccess} />
+          {reportAccess === 'restricted' && <p className="muted small">{t('newSurvey.reportAccessHint')}</p>}
           {create.isError && <p className="form-error" role="alert">{t('newSurvey.createError')}</p>}
         </form>
       )}

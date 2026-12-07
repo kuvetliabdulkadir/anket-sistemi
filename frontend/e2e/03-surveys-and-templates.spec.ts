@@ -122,6 +122,50 @@ test.describe('03 · Anketlerim, Editör ve Şablonlar — Derin E2E', () => {
     errs.assertClean('anket detay sekmeleri');
   });
 
+  test('Rapor erişimi: yeni ankette seçim, detayda Özel erişime geçip kişi ekleme ve çıkarma', async ({ page }) => {
+    const errs = watchErrors(page);
+    await page.goto(`${PANEL_URL}/anketler`);
+
+    await test.step('Yeni anket penceresinde Standart varsayılan, Özel seçilince açıklama çıkar', async () => {
+      await page.getByRole('button', { name: /Yeni anket/i }).click();
+      const modal = page.getByRole('dialog');
+      await modal.locator('.source-card').first().click();
+      await expect(modal.getByRole('radio', { name: /Standart erişim/ })).toBeChecked();
+      await modal.getByRole('radio', { name: /Özel erişim/ }).check();
+      await expect(modal.getByText(/Rapor erişimi kartından seçersiniz/)).toBeVisible();
+      await page.keyboard.press('Escape');
+    });
+
+    await test.step('Detay → Rapor erişimi kartı → Özel + kişi seç → kaydet', async () => {
+      // Taslağın bağlantısı editöre gider; detay sayfası olan ilk anketi seç
+      await expect(page.locator('main a[href^="/anketler/"]:not([href$="/duzenle"])').first()).toBeAttached();
+      const hrefs = await page.locator('main a[href^="/anketler/"]').evaluateAll((l) => l.map((a) => a.getAttribute('href') ?? ''));
+      const detay = hrefs.find((h) => /^\/anketler\/[^/]+$/.test(h));
+      expect(detay).toBeTruthy();
+      await page.goto(`${PANEL_URL}${detay}`);
+      const kart = page.locator('section', { has: page.getByRole('heading', { name: 'Rapor erişimi' }) });
+      await expect(kart.getByText('Standart erişim')).toBeVisible();
+      await kart.getByRole('button', { name: 'Düzenle' }).click();
+      const cekmece = page.getByRole('dialog', { name: 'Raporu kimler görebilir' });
+      await cekmece.getByRole('radio', { name: /Özel erişim/ }).check();
+      await expect(cekmece.getByText(/Henüz kimse seçilmedi/)).toBeVisible();
+      const ilk = cekmece.locator('.ra-cands input[type="checkbox"]').first();
+      await expect(ilk).toBeVisible();
+      await ilk.check();
+      await expect(cekmece.getByText('Seçilenler (1)')).toBeVisible();
+      // Seçilenler listesinden tek tıkla çıkar, sonra yeniden seç
+      await cekmece.locator('.selist__remove').first().click();
+      await expect(cekmece.getByText('Seçilenler (0)')).toBeVisible();
+      await ilk.check();
+      await cekmece.getByRole('button', { name: 'Kaydet' }).click();
+      await expect(cekmece).toBeHidden();
+      await expect(kart.getByText('Özel erişim')).toBeVisible();
+      await expect(kart.getByText('Siz ve 1 kişi')).toBeVisible();
+    });
+
+    errs.assertClean('rapor erişimi');
+  });
+
   test('Şablonlar: kategori & arama filtreleme, şablon önizleme çekmecesi ve şablondan anket oluşturma', async ({
     page,
   }) => {

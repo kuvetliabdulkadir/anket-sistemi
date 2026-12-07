@@ -1089,3 +1089,33 @@ a { text-decoration: none; }
 
 /* Dış API anahtarı: bir kez gösterilen uzun değer taşmasın */
 .apikey { display: block; padding: 8px 10px; word-break: break-all; user-select: all; background: var(--surface-2, #f4f4f5); border-radius: 6px; }
+
+/* --- Seçilenler listesi (components/SelectedList) --- */
+.selist { display: flex; flex-direction: column; gap: 6px; }
+.selist__title { margin: 0; font-weight: 600; font-size: 14px; }
+.selist__items { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.selist__item {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--field); font-size: 13px;
+}
+.selist__remove {
+  display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+  border: none; border-radius: 999px; background: transparent; color: var(--text-2); cursor: pointer;
+}
+.selist__remove:hover, .selist__remove:focus-visible { background: var(--row-hover); color: var(--text); }
+
+/* --- Rapor erişimi (surveys/reportAccess) --- */
+.ra-mode { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; padding: 0; border: none; }
+.ra-mode__legend { margin: 0 0 6px; padding: 0; font-weight: 600; font-size: 14px; }
+.ra-mode__opt { display: flex; align-items: flex-start; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
+.ra-mode__opt.is-on { border-color: var(--primary); }
+.ra-mode__opt input { margin-top: 3px; accent-color: var(--primary); }
+.ra-mode__opt > span { display: flex; flex-direction: column; gap: 2px; }
+.ra-people { display: flex; flex-direction: column; gap: 10px; }
+.ra-cands { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; max-height: 280px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.ra-cands:empty { display: none; }
+.ra-cands__row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; cursor: pointer; }
+.ra-cands li + li .ra-cands__row { border-top: 1px solid var(--border); }
+.ra-cands__row.is-selected { background: var(--row-hover); }
+.ra-cands__row input { accent-color: var(--primary); }
+.ra-viewers { margin: 4px 0 0; padding-left: 18px; }
