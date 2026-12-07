@@ -4,19 +4,14 @@
 // Puan eşiğin altında ve n >= minN ise yönlendirme çözülür, aksiyon açılır. Aynı kural+birim için AÇIK
 // aksiyon varken yenisi açılmaz (göç 065 kısmi tekil indeks). Hata bir kuralı atlatır, turu bozmaz.
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
-import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { ActionNotifyService } from '../../actions/services/action-notify.service.js';
 import { PortalService } from '../../portal/portal.service.js';
+import { sistemOturumu } from '../../reports/lib/report-access.js';
 import { ReportBreakdownService } from '../../reports/services/report-breakdown.service.js';
 import { SchedulerService } from '../../scheduler/services/scheduler.service.js';
 import { puan10, yolCoz, type YolBaglami, type YolSatiri } from '../lib/action-routing.js';
 import { ActionRulesRepository, type AksiyonKurali } from '../repositories/action-rules.repository.js';
 
-/** Zamanlayıcı için sistem oturumu: kurumun tüm kapsamını görür (süper yönetici), gerçek kullanıcı değildir. */
-const sistemOturumu = (tenantId: string): SessionUser => ({
-  sessionId: '0', userId: '0', tenantId, name: 'Sistem', email: null, isSuperAdmin: true,
-  mustChangePassword: false, stepupAt: null, codeStepupAt: null, totpConfirmed: false, totpPending: false,
-});
 
 @Injectable()
 export class ReportTriggerService implements OnModuleInit {
