@@ -19,7 +19,6 @@ export const SMS_SURUCULERI = [
   { id: 'iletimerkezi', name: 'İleti Merkezi', balance: true },
   { id: 'log', name: 'Sahte sürücü (log)', balance: false },
 ] as const;
-export type SmsSurucuKimligi = (typeof SMS_SURUCULERI)[number]['id'];
 
 /** Ayarlar'daki açık alanlar (gizli değer ayrı). */
 export interface SmsAyarlari {

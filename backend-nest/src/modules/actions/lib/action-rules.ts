@@ -10,7 +10,6 @@ export const DURUMLAR = [
 export type AksiyonDurumu = (typeof DURUMLAR)[number];
 
 export const ONCELIKLER = ['low', 'medium', 'high'] as const;
-export type Oncelik = (typeof ONCELIKLER)[number];
 
 /** Kim değiştiriyor: yönetici (action.manage) mi, yalnız sorumlu mu. */
 export type Rol = 'manager' | 'owner';

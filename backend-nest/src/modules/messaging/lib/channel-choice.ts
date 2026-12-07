@@ -6,9 +6,6 @@
 //   all         uygun her kanaldan (aynı link). Biri olmazsa diğerleri etkilenmez, geçiş yok.
 
 export type Kanal = 'sms' | 'whatsapp' | 'email';
-export type GonderimModu = 'sequential' | 'all';
-/** Eski adı (5.9): gönderilebilir kanal. */
-export type GonderimKanali = Kanal;
 
 /** Sihirbazda / ekranda varsayılan sıra (kullanıcı kararı 27 Kasım). */
 export const VARSAYILAN_SIRA: readonly Kanal[] = ['sms', 'whatsapp', 'email'];

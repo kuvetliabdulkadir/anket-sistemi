@@ -6,7 +6,6 @@
 const GUN = 86_400_000;
 const TR = 3 * 3_600_000;
 
-export type DonemTuru = '30d' | 'quarter' | 'year' | 'custom';
 export type Birim = 'week' | 'month';
 
 /** İstanbul'daki takvim günü/ayı → o anın UTC zamanı. */

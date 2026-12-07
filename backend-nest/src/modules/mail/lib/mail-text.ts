@@ -1,8 +1,6 @@
 // E-posta metinleri (Faz 5 / 5.7). Saf, testli. Düz metin + basit HTML (biçim dışarıdan yüklenmez:
 // görsel / iz pikseli yok). Değerler HTML'de kaçırılır.
 
-export type PostaTuru = 'invite' | 'reset' | 'test';
-
 /** HTML kaçırma (anket davet postası da kullanır). */
 export const kacir = (s: string) =>
   s.replace(

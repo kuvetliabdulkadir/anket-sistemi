@@ -89,5 +89,3 @@ export function useSettingForm<T>({ queryKey, load, save, onSaved, fields }: Opt
     reset: () => { if (q.data) setDraft((d) => (d && fields ? { ...d, ...pick(q.data!, fields) } : q.data!)); setErrors({}); setFailed(false); },
   };
 }
-
-export type SettingForm<T> = ReturnType<typeof useSettingForm<T>>;

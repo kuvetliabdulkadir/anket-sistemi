@@ -42,5 +42,3 @@ export function useActionParams() {
 
   return { query, durum, filtered, set, clear: () => setSp(new URLSearchParams(), { replace: true }) };
 }
-
-export type ActionParams = ReturnType<typeof useActionParams>;
