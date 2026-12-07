@@ -22,6 +22,8 @@ export interface ListeSatiri {
   category_id: string | null;
   state: string;
   privacy: string | null;
+  /** kullanıcı anketin sahibi mi (pano: "Aktif anketlerim" yalnız kendi anketleri) */
+  sahip?: boolean;
   start: Date | null;
   end_at: Date | null;
   wave_count: number;

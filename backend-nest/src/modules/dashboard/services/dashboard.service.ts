@@ -119,21 +119,25 @@ export class DashboardService {
     const simdi = Date.now();
     const aralik = donem(q.period, q.from, q.to, simdi);
     const once = oncekiDonem(aralik);
-    const [dalgalar, canli, raporlu, kendi, oncekiAktif] = await Promise.all([
+    const [dalgalar, canli, raporlu, kendi, oncekiAktif, aktif] = await Promise.all([
       this.repo.dalgalar(b, new Date(once[0]), new Date(aralik[1])),
       this.anketler(b, ['live']),
       this.anketler(b, RAPORLU),
       this.repo.anketiVar(b),
       this.repo.aktifAnda(b, new Date(aralik[0])),
+      this.repo.aktifAnketlerim(b),
     ]);
     const simdiki = toplam(dalgalar, aralik);
     const onceki = toplam(dalgalar, once);
+    // "Aktif anketlerim" ve "Kilitli" kartları kişinin KENDİ yayındaki anketleri (yanlarındaki
+    // liste kartı ve /anketler?durum=aktif ile aynı küme); kapsamdaki başkasının anketi sayılmaz
+    const benim = canli.filter((x) => x.satir.sahip);
     return {
-      activeSurveys: kpi(canli.length, oncekiAktif),
+      activeSurveys: kpi(aktif, oncekiAktif),
       invitesSent: kpi(simdiki.sent, onceki.sent || null),
       // Toplam olduğu için kilitli anketlerin katılımı da içindedir (sahte API ile aynı)
       avgParticipation: kpi(simdiki.rate, onceki.sent ? onceki.rate : null),
-      lockedSurveys: canli.filter((x) => x.oge.locked).length,
+      lockedSurveys: benim.filter((x) => x.oge.locked).length,
       hasAnySurvey: kendi || raporlu.length > 0,
     };
   }

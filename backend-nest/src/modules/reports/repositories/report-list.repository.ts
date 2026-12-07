@@ -51,6 +51,7 @@ export class ReportListRepository {
            ${f.categoryId ? sql`AND s.category_id = ${f.categoryId}::bigint` : sql``}
       )
       SELECT a.id::text AS id, a.title, a.category_id::text AS category_id, a.state, a.privacy,
+             (${sahip}) AS sahip,
              w.start, w.end_at, w.wave_count, w.esikler,
              inv.invited, rs.n, rs.gorunur, rs.son_gun, rs.son_an
         FROM a

@@ -158,16 +158,24 @@ export class DashboardRepository {
     return rows;
   }
 
-  /** Belirli bir anda yayında olan (açık gönderimi bulunan) küme anketleri. */
+  /** "Aktif anketlerim": kişinin yayındaki anketleri; anket listesindeki "Aktif" sekmesiyle aynı tanım. */
+  async aktifAnketlerim(b: Bakan): Promise<number> {
+    const { rows } = await sql<{ n: number }>`
+      SELECT count(*)::int AS n FROM survey.surveys
+       WHERE tenant_id = ${b.tenantId}::bigint AND owner_id = ${b.userId}::bigint
+         AND state = 'live' AND deleted_at IS NULL
+    `.execute(this.db);
+    return rows[0]?.n ?? 0;
+  }
+
+  /** Belirli bir anda yayında olan (açık gönderimi bulunan) KENDİ anketleri ("Aktif anketlerim" karşılaştırması). */
   async aktifAnda(b: Bakan, an: Date): Promise<number> {
     const { rows } = await sql<{ n: number }>`
       SELECT count(DISTINCT x.survey_id)::int AS n
         FROM dist.waves x JOIN survey.surveys s ON s.id = x.survey_id AND s.deleted_at IS NULL
        WHERE x.tenant_id = ${b.tenantId}::bigint AND NOT x.is_test AND x.state NOT IN ${BASLAMIS}
          AND x.opens_at <= ${an} AND x.closes_at >= ${an}
-         AND ${erisim(b)}
-         AND (s.owner_id = ${b.userId}::bigint OR EXISTS (
-               SELECT 1 FROM dist.invitations i WHERE i.wave_id = x.id AND ${kapsamSql(b.scope, 'i.unit_path_snap')}))
+         AND s.owner_id = ${b.userId}::bigint
     `.execute(this.db);
     return rows[0]?.n ?? 0;
   }
