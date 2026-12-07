@@ -9,6 +9,7 @@ import type { DB } from '../../../db/types.generated.js';
 import type { Scope } from '../../auth/lib/scope.js';
 import { kapsamSql } from '../../auth/lib/scope-sql.js';
 import { TEKRAR_SINIRI } from '../../automations/repositories/action-rules.repository.js';
+import { raporErisimSql } from '../../reports/lib/report-access.js';
 
 export interface Bakan {
   tenantId: string;
@@ -33,6 +34,10 @@ const BASLAMIS = sql`('draft', 'scheduled')`;
 /** Gönderim bu kişinin pano kümesinde mi; davet sayımı da aynı koşulla daraltılır. */
 const sahip = (b: Bakan, anket: RawBuilder<unknown>) =>
   sql`EXISTS (SELECT 1 FROM survey.surveys s WHERE s.id = ${anket} AND s.owner_id = ${b.userId}::bigint)`;
+
+/** Anket bazında rapor erişimi (göç 075): özel erişimli ankette listede olmayan pano kümesine girmez. */
+const erisim = (b: Bakan) =>
+  raporErisimSql({ userId: b.userId, sistem: false }, sql`x.survey_id`);
 
 @Injectable()
 export class DashboardRepository {
@@ -68,6 +73,7 @@ export class DashboardRepository {
        WHERE x.tenant_id = ${b.tenantId}::bigint AND NOT x.is_test AND x.state NOT IN ${BASLAMIS}
          AND x.opens_at >= ${from} AND x.opens_at <= ${to}
          AND (${sahip(b, sql`x.survey_id`)} OR c.sent > 0)
+         AND ${erisim(b)}
          ${yalniz.surveyId ? sql`AND x.survey_id = ${yalniz.surveyId}::bigint` : sql``}
          ${yalniz.automation ? sql`AND x.automation_rule_id IS NOT NULL` : sql``}
        ORDER BY x.opens_at DESC, x.id DESC
@@ -109,6 +115,7 @@ export class DashboardRepository {
            AND x.automation_rule_id IS NULL
            AND x.opens_at >= ${from} AND x.opens_at <= ${to}
            AND (${sahip(b, sql`x.survey_id`)} OR c.sent > 0)
+           AND ${erisim(b)}
          ORDER BY x.opens_at DESC, x.id DESC
          LIMIT ${limit}
       ) son ORDER BY "opensAt", id
@@ -146,7 +153,7 @@ export class DashboardRepository {
         JOIN dist.waves x ON x.id = r.wave_id
         JOIN survey.questions q ON q.id = a.question_id
        WHERE r.wave_id = ANY(${dalgalar}::bigint[]) AND NOT r.is_test AND r.release_no IS NOT NULL
-         AND a.value_num IS NOT NULL AND a.option_id IS NULL AND ${kr}
+         AND a.value_num IS NOT NULL AND a.option_id IS NULL AND ${kr} AND ${erisim(b)}
     `.execute(this.db);
     return rows;
   }
@@ -158,6 +165,7 @@ export class DashboardRepository {
         FROM dist.waves x JOIN survey.surveys s ON s.id = x.survey_id AND s.deleted_at IS NULL
        WHERE x.tenant_id = ${b.tenantId}::bigint AND NOT x.is_test AND x.state NOT IN ${BASLAMIS}
          AND x.opens_at <= ${an} AND x.closes_at >= ${an}
+         AND ${erisim(b)}
          AND (s.owner_id = ${b.userId}::bigint OR EXISTS (
                SELECT 1 FROM dist.invitations i WHERE i.wave_id = x.id AND ${kapsamSql(b.scope, 'i.unit_path_snap')}))
     `.execute(this.db);

@@ -8,6 +8,7 @@ import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import type { Scope } from '../../auth/lib/scope.js';
 import { kapsamSql } from '../../auth/lib/scope-sql.js';
+import { raporErisimSql } from '../lib/report-access.js';
 import type { ListeSatiri } from '../lib/report-view.js';
 
 export interface ListeSuzgeci {
@@ -46,6 +47,7 @@ export class ReportListRepository {
           FROM survey.surveys s
          WHERE s.tenant_id = ${tenantId}::bigint AND s.deleted_at IS NULL
            AND s.state::text IN (${sql.join(f.states)})
+           AND ${raporErisimSql({ userId, sistem: false }, sql`s.id`)}
            ${f.categoryId ? sql`AND s.category_id = ${f.categoryId}::bigint` : sql``}
       )
       SELECT a.id::text AS id, a.title, a.category_id::text AS category_id, a.state, a.privacy,

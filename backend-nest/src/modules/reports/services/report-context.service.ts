@@ -20,6 +20,7 @@ import {
   type AnketBasligi,
   type KapsamKosulu,
 } from '../repositories/report-summary.repository.js';
+import { raporKimi } from '../lib/report-access.js';
 import { ReleaseService } from './release.service.js';
 
 export const reportErrors = {
@@ -65,7 +66,7 @@ export class ReportContextService {
     const anket = await this.repo.access(
       user.tenantId,
       anketId,
-      user.userId,
+      raporKimi(user),
       yetki.scope,
     );
     if (!anket) throw reportErrors.notFound();

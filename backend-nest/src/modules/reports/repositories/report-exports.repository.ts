@@ -5,6 +5,7 @@ import { sql } from 'kysely';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import { AuditService } from '../../../audit/audit.service.js';
+import { raporErisimSql } from '../lib/report-access.js';
 
 export interface IsSatiri {
   id: string;
@@ -72,6 +73,7 @@ export class ReportExportsRepository {
              e.scope->>'source' AS "waveId", e.raw, e.state, e.created_at AS "createdAt"
         FROM report.exports e JOIN survey.surveys s ON s.id = e.survey_id
        WHERE e.tenant_id = ${tenantId}::bigint AND e.requested_by = ${userId}::bigint AND e.id = ${id}::bigint
+         AND ${raporErisimSql({ userId, sistem: false }, sql`e.survey_id`)}
     `.execute(this.db);
     return rows[0] ?? null;
   }

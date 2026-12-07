@@ -9,6 +9,7 @@ import type { Database } from '../../../db/kysely.js';
 import { AuditService } from '../../../audit/audit.service.js';
 import type { Scope } from '../../auth/lib/scope.js';
 import { kapsamSql, type YolKolonu } from '../../auth/lib/scope-sql.js';
+import { raporErisimSql, type RaporKimi } from '../lib/report-access.js';
 import type { DalgaSatiri } from '../lib/report-sources.js';
 import type { PuanSatiri, SoruBilgisi } from '../lib/report-summary.js';
 
@@ -44,9 +45,10 @@ export class ReportSummaryRepository {
   async access(
     tenantId: string,
     anketId: string,
-    userId: string,
+    kim: RaporKimi,
     scope: Scope,
   ): Promise<AnketBasligi | null> {
+    const userId = kim.userId;
     const { rows } = await sql<AnketBasligi>`
       SELECT s.id::text AS id, s.title, s.state::text AS state, (s.owner_id = ${userId}::bigint) AS sahip,
              d.definition->>'subtitle' AS subtitle,
@@ -63,6 +65,7 @@ export class ReportSummaryRepository {
         ) d ON true
        WHERE s.tenant_id = ${tenantId}::bigint AND s.id = ${anketId}::bigint AND s.deleted_at IS NULL
          AND s.state IN ('live', 'closed', 'archived')
+         AND ${raporErisimSql(kim, sql`s.id`)}
          AND (s.owner_id = ${userId}::bigint OR EXISTS (
                SELECT 1 FROM dist.invitations i JOIN dist.waves x ON x.id = i.wave_id
                 WHERE x.survey_id = s.id AND x.state NOT IN ${BASLAMIS}
