@@ -6,14 +6,14 @@ Uçların sözleşmesi frontend tarafında durur: `../frontend/packages/api/src/
 ## Gerçek uçlar (Faz 1–6 + WhatsApp webhook + otomatik aksiyon)
 
 Tüm ana modüller gerçek PostgreSQL veritabanı üzerinde çalışır (`src/modules/` altında 26 klasör,
-`src/db/sql/` altında 74 göç dosyası `001` → `074`):
+`src/db/sql/` altında 75 göç dosyası `001` → `075`):
 
 | Alan | Ne var |
 | --- | --- |
 | Giriş / oturum / 2FA | `/api/auth/login`, `logout`, parola değiştirme/sıfırlama/davet, TOTP kurulum/onay/kurtarma, hassas işlemlerde step-up, `/api/me` |
 | Rehber ve kurum | Birimler (`/api/units`, ağaç, taşıma, Excel aktarımı), Kişiler (`/api/people`, şifreli telefon/e-posta, gerekçeli telefon açma), Roller (`/api/person-roles`), Gruplar (`/api/groups`, sabit + kurallı), Excel içe aktarma (`/api/imports`) |
 | Yöneticiler ve ayarlar | Yönetici ve yetki paketleri (`/api/managers`, 25 izin / 8 hassas), genel/marka/logo/saklama/kanal ayarları ve mesaj şablonları (`/api/settings/*`) |
-| Anket oluşturucu | Anketler, taslak/yayın/sürüm kilidi, şablonlar, soru bankası, kategoriler, rapor etiketleri (`/api/surveys/*`, `/api/templates/*`, `/api/library/*`) |
+| Anket oluşturucu | Anketler, taslak/yayın/sürüm kilidi, şablonlar, soru bankası, kategoriler, rapor etiketleri, anket bazında rapor erişimi (Standart/Özel + raporu görebilecekler listesi, `/api/surveys/:id/report-access`) (`/api/surveys/*`, `/api/templates/*`, `/api/library/*`) |
 | Gönderim ve doldurma | Çok kanallı gönderim sihirbazı (SMS/WhatsApp/E-posta), tekrarlayan dönemler, otomatik gönderim kuralları, girişsiz doldurma (`/api/f/*`, cihaz kilidi, SMS koduyla devralma) |
 | Mesajlaşma ve webhook | İleti Merkezi SMS, Meta WhatsApp Cloud API, SMTP e-posta + abonelikten çık (`/api/abonelik/*`), Meta WhatsApp webhook'u (`/api/webhook/whatsapp`) |
 | Raporlar, pano, aksiyonlar | Raporlar (anonim eşik, adımlı görünürlük, maskeli/ham yorumlar, dışa aktarma, takip listesi), Genel Bakış panosu, aksiyon takibi, bildirimler, değiştirilemez denetim kaydı |
