@@ -1,5 +1,5 @@
 // Gönderim sihirbazının iş kuralları (Faz 3 / Adım 3.5). Sözleşme: dispatchWizard.ts
-// (meta, create, saveDraft, getDraft). Test gönderimleri: wizard-test.service.ts.
+// (meta, create). Test gönderimleri: wizard-test.service.ts, taslak: wizard-draft.service.ts.
 // Referans: mock/handlers/wizard.ts.
 //
 // POST /waves hata sırası (sahte API ile aynı):
@@ -25,7 +25,7 @@ import { SMS_DRIVER, type SmsDriver } from '../../messaging/messaging.types.js';
 import { WhatsappSwitchService } from '../../messaging/services/whatsapp-switch.service.js';
 import { SchedulerService } from '../../scheduler/services/scheduler.service.js';
 import { durumAdi } from '../../surveys/lib/survey-doc.js';
-import type { DraftBodyDto, WaveBodyDto } from '../dto/wave.dto.js';
+import type { WaveBodyDto } from '../dto/wave.dto.js';
 import { ulasilamaz } from '../lib/audience.js';
 import {
   etkinEsik,
@@ -528,50 +528,5 @@ export class WizardService {
       return dalga;
     });
     return { id, created: h.ulasilan.length };
-  }
-
-  /* ---------- taslak ---------- */
-
-  async saveDraft(
-    user: SessionUser,
-    b: DraftBodyDto,
-  ): Promise<{ id: string; created: boolean }> {
-    const surveyId =
-      typeof b.state.surveyId === 'string' ? b.state.surveyId : null;
-    const [anket] = surveyId
-      ? await this.repo.ownSurveys(user.tenantId, user.userId, surveyId)
-      : [];
-    if (!anket) throw hatalar.validation({ surveyId: 'required' });
-    if (JSON.stringify(b.state).length > 200_000)
-      throw hatalar.validation({ state: 'tooLarge' });
-    const ad =
-      (typeof b.state.name === 'string' && b.state.name.trim()) || anket.title;
-    if (
-      b.id &&
-      (await this.repo.updateDraft(user.tenantId, user.userId, b.id, {
-        surveyId: anket.id,
-        name: ad,
-        state: b.state,
-      }))
-    ) {
-      return { id: b.id, created: false };
-    }
-    const privacy = ayar(anket).privacy === 'named' ? 'named' : 'anonymous';
-    const id = await this.repo.insertDraft(user.tenantId, user.userId, {
-      surveyId: anket.id,
-      name: ad,
-      privacy,
-      state: b.state,
-    });
-    return { id, created: true };
-  }
-
-  async getDraft(
-    user: SessionUser,
-    id: string,
-  ): Promise<{ id: string; state: unknown }> {
-    const d = await this.repo.getDraft(user.tenantId, user.userId, id);
-    if (!d) throw hatalar.waveNotFound();
-    return d;
   }
 }

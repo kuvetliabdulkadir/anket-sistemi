@@ -29,6 +29,7 @@ import {
   TestSmsDto,
   WaveBodyDto,
 } from '../dto/wave.dto.js';
+import { WizardDraftService } from '../services/wizard-draft.service.js';
 import { WizardTestService } from '../services/wizard-test.service.js';
 import { WizardService } from '../services/wizard.service.js';
 
@@ -39,6 +40,7 @@ export class WizardController {
   constructor(
     private readonly service: WizardService,
     private readonly testler: WizardTestService,
+    private readonly taslaklar: WizardDraftService,
   ) {}
 
   /** Sihirbazın açılış bilgisi: anketler, şablonlar, yetkiler. */
@@ -69,7 +71,7 @@ export class WizardController {
     @Body() body: DraftBodyDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<{ id: string }> {
-    const r = await this.service.saveDraft(user, body);
+    const r = await this.taslaklar.saveDraft(user, body);
     res.status(r.created ? HttpStatus.CREATED : HttpStatus.OK);
     return { id: r.id };
   }
@@ -77,7 +79,7 @@ export class WizardController {
   @Get('drafts/:id')
   @RequirePermission('dispatch.send')
   getDraft(@CurrentUser() user: SessionUser, @Param('id') id: string) {
-    return this.service.getDraft(user, id);
+    return this.taslaklar.getDraft(user, id);
   }
 
   /** Kendi e-postasına test daveti (6. adım; SMS testiyle aynı saatlik sınır). */
