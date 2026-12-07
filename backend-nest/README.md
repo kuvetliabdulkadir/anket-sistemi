@@ -6,7 +6,7 @@ Uçların sözleşmesi frontend tarafında durur: `../frontend/packages/api/src/
 ## Gerçek uçlar (Faz 1–6 + WhatsApp webhook + otomatik aksiyon)
 
 Tüm ana modüller gerçek PostgreSQL veritabanı üzerinde çalışır (`src/modules/` altında 26 klasör,
-`src/db/sql/` altında 73 göç dosyası `001` → `073`):
+`src/db/sql/` altında 74 göç dosyası `001` → `074`):
 
 | Alan | Ne var |
 | --- | --- |
