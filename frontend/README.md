@@ -48,4 +48,14 @@ durur (yerel deneme derlemesi için: `VITE_YEREL_DERLEME=1`).
 ```powershell
 npm run typecheck    # tür kontrolü (tüm workspace'ler)
 npm run build        # derleme (apps/panel/dist + apps/fill/dist)
+npm run test:e2e     # Playwright, sahte API ile (backend gerekmez)
+npm run test:e2e:live  # Playwright, gerçek backend + test veritabanı
 ```
+
+Playwright testleri yerelde kurulu **Google Chrome**'u kullanır (`channel: 'chrome'`); Chrome yoksa
+`npx playwright install chrome`. CI'da (`CI=1`) Playwright'ın Chromium'u kullanılır:
+`npx playwright install --with-deps chromium`.
+
+`test:e2e:live` için önce `backend-nest/.env` ve `.env.test` hazır olmalı, test veritabanı
+`npm run db:test:prepare` ile kurulmuş olmalı. Backend 3100, panel 5185, doldurma 5186 portunda açılır;
+gerçek SMS/e-posta gönderilmez.
