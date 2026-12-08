@@ -13,6 +13,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsObject,
   IsOptional,
   IsString,
   MaxLength,
@@ -31,7 +32,8 @@ class EventImportDto {
   /** Satırda tür adı yoksa kullanılır (hazır tür kodu ya da kurumun özel tür kodu). */
   @IsOptional() @IsString() @MaxLength(40) eventType?: string;
   /** Satırlar tek tek serviste denetlenir (hatalı satır reddedilmez, sebebiyle atlanır). */
-  @IsArray() @ArrayMaxSize(20_000) rows!: OlaySatirGirdisi[];
+  // Her satır nesne olmalı: [null] gibi gövde 500 yerine 400 alır (güvenlik raporu D14)
+  @IsArray() @ArrayMaxSize(20_000) @IsObject({ each: true }) rows!: OlaySatirGirdisi[];
   /** true: yalnız geçmiş olarak kaydet (sayılır, anket gönderilmez — K17). */
   @IsOptional() @IsBoolean() historyOnly?: boolean;
   /** true: satırlardaki yeni tür adları açılır; değilse yeni ad varsa yalnız {needsConfirm, newTypes} döner. */

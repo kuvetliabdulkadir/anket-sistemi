@@ -917,6 +917,10 @@ describe('olay içe aktarma ve işleme', () => {
       .send({ eventType: 'sale_completed', rows: [] })
       .expect(403);
   });
+
+  it('nesne olmayan satır 500 değil 400 alır (D14)', async () => {
+    await iceAktar([null as unknown as object]).expect(400);
+  });
 });
 
 describe('kaçıncı tekrar ve geçmiş yükleme (K17)', () => {
