@@ -10,6 +10,7 @@ import {
   raporKilitli,
 } from '../lib/privacy-rules.js';
 import {
+  cevapSinirlari,
   kaynaklar,
   seciciAcik,
   secim,
@@ -121,6 +122,29 @@ export class ReportContextService {
       secili.reduce((n, x) => n + f(x), 0);
     const esik = raporEsigi(secili.flatMap((x) => x.minGroups));
     const gorunur = top((x) => x.gorunur);
+    const gosterimEsigi = esikUygulanir({
+      anonim,
+      kisiDokumuIzni: izin('report.respondentList'),
+    })
+      ? esik
+      : 0;
+    // Soru başına cevap sınırı (güvenlik O15): isteğe bağlı soruda yeni cevaplayanlar eşiğe ulaşınca
+    // sayılır; kapanmış ankette yalnız durağan kural. Yalnız anonim ankette (isimli kapsam dışı:
+    // anonimlik vaadi yok, eski davranış). Eşik seçimden bağımsız (kaynak sınırı her görünümde
+    // aynı kalsın): anketin en sıkı eşiği.
+    if (anonim && gosterimEsigi > 0) {
+      const { yanitlar, cevaplar } = await this.repo.cevapSayilari(
+        ks.flatMap((x) => x.dalgalar),
+        k,
+      );
+      k.cevap = cevapSinirlari(
+        ks,
+        yanitlar,
+        cevaplar,
+        raporEsigi(ks.flatMap((x) => x.minGroups)),
+        !kapali,
+      );
+    }
 
     return {
       anket,
@@ -131,12 +155,7 @@ export class ReportContextService {
       acik,
       anonim,
       esik,
-      gosterimEsigi: esikUygulanir({
-        anonim,
-        kisiDokumuIzni: izin('report.respondentList'),
-      })
-        ? esik
-        : 0,
+      gosterimEsigi,
       gorunur,
       locked: raporKilitli({ anonim, gorunur, esik }),
       sinirli,

@@ -11,6 +11,8 @@ import type { Scope } from '../../auth/lib/scope.js';
 import { kapsamSql, type YolKolonu } from '../../auth/lib/scope-sql.js';
 import { raporErisimSql, type RaporKimi } from '../lib/report-access.js';
 import type {
+  CevapSayisi,
+  CevapSiniri,
   DalgaSatiri,
   PartiSayisi,
   PartiSiniri,
@@ -31,7 +33,23 @@ export interface KapsamKosulu {
   scope: Scope;
   /** Kaynak başına parti sınırı (güvenlik O5); yoksa her görünür cevap sayılır. */
   sinir?: PartiSiniri | null;
+  /** Soru × gönderim başına cevap sınırı (güvenlik O15); yoksa her görünür cevap sayılır. */
+  cevap?: CevapSiniri | null;
 }
+
+/**
+ * Bir CEVABIN (resp.answers satırı; `q` soru, `r` cevap takma adı) sonuçlarda sayılıp
+ * sayılmayacağı: sorusunun o gönderimdeki sınırı içinde mi (O15). Kart, "Diğer" metinleri,
+ * özet KPI ve boyut puanı, kırılım değeri ve Genel Bakış puanı bu koşulu kullanır.
+ */
+export const cevapGorunurSql = (
+  sinir?: CevapSiniri | null,
+): RawBuilder<unknown> =>
+  sinir
+    ? sql`r.release_no <= COALESCE((SELECT t.p FROM unnest(${sinir.lineages}::uuid[], ${sinir.dalgalar}::bigint[],
+                                                          ${sinir.partiler}::int[]) AS t(l, w, p)
+                                     WHERE t.l = q.lineage_id AND t.w = r.wave_id), -1)`
+    : sql`TRUE`;
 
 /**
  * Raporda sayılan cevap: görünür (release_no dolu) ve sınır varsa gönderiminin sınırı içinde.
@@ -131,6 +149,30 @@ export class ReportSummaryRepository {
     return rows;
   }
 
+  /**
+   * Görünür cevapların gönderim × parti sayısı ve soru kökü başına soruya cevap veren sayısı
+   * (cevap sınırı için, O15). Parti sınırı (k.sinir) uygulanmış küme.
+   */
+  async cevapSayilari(
+    dalgalar: string[],
+    k: KapsamKosulu,
+  ): Promise<{ yanitlar: CevapSayisi[]; cevaplar: CevapSayisi[] }> {
+    const kosulR = sql`r.wave_id = ANY(${dalgalar}::bigint[]) AND NOT r.is_test AND ${gorunurSql(k.sinir)}
+                       AND ${kosul(k, 'r.unit_path')}`;
+    const yanitlar = await sql<CevapSayisi>`
+      SELECT r.wave_id::text AS dalga, r.release_no AS no, count(*)::int AS n
+        FROM resp.responses r WHERE ${kosulR} GROUP BY 1, 2
+    `.execute(this.db);
+    const cevaplar = await sql<CevapSayisi>`
+      SELECT r.wave_id::text AS dalga, r.release_no AS no, q.lineage_id::text AS lineage,
+             count(DISTINCT r.id)::int AS n
+        FROM resp.answers a JOIN resp.responses r ON r.id = a.response_id
+        JOIN survey.questions q ON q.id = a.question_id
+       WHERE ${kosulR} GROUP BY 1, 2, 3
+    `.execute(this.db);
+    return { yanitlar: yanitlar.rows, cevaplar: cevaplar.rows };
+  }
+
   /** Seçili gönderimlerin sürümlerindeki sorular. */
   async questions(dalgalar: string[]): Promise<SoruBilgisi[]> {
     const { rows } = await sql<SoruBilgisi>`
@@ -150,8 +192,10 @@ export class ReportSummaryRepository {
     const { rows } = await sql<PuanSatiri>`
       SELECT a.question_id::text AS "questionId", a.value_num::float AS value
         FROM resp.answers a JOIN resp.responses r ON r.id = a.response_id
+        JOIN survey.questions q ON q.id = a.question_id
        WHERE r.wave_id = ANY(${dalgalar}::bigint[]) AND NOT r.is_test AND ${gorunurSql(k.sinir)}
          AND a.value_num IS NOT NULL AND a.option_id IS NULL AND ${kosul(k, 'r.unit_path')}
+         AND ${cevapGorunurSql(k.cevap)}
     `.execute(this.db);
     return rows;
   }

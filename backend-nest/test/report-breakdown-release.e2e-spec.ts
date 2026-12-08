@@ -317,10 +317,12 @@ describe('kırılım satırında parti sınırı (O13)', () => {
     // İsteğe bağlı: aynı 5 cevaptan yalnız 1'i soruya cevap verdi → X eski sonucunda kalır
     const b = await istege();
     expect(b.X).toEqual({ n: 5, value: 4, hidden: null });
-    // Toplam da bekler (3. partide soruya 1 kişi), Y satırı ise ilerledi. Y görünseydi
-    // "X + Y + Z − toplam" Y'nin 3. partideki tek kişisini verirdi: Y tamamlayıcıyla gizlenir
-    expect(b.Y).toMatchObject({ n: null, value: null, hidden: 'complement' });
-    expect(b.total.n).toBe(20);
+    // 3. partide soruyu yalnız Y'den 1 kişi cevapladı: o cevap soru sınırında bekler (O15), Y
+    // satırı da bekler. Toplamın değeri Sorular kartıyla aynı küme (15×4 + 1 + 4×4 = 77 / 20).
+    // "Toplam − satırlar" farkı X ve Y'nin 2. partisi: 10 cevap, 5 cevaplayan — tek kişi ayrılmaz
+    expect(b.Y).toEqual({ n: 5, value: 4, hidden: null });
+    expect(b.total).toEqual({ n: 25, value: 3.9 });
+    expect(artik(b)).toBe(10);
   });
 
   it('toplamdan çıkarmayla gizli sonuca ulaşılamaz: küçük artık tamamlayıcı gizlemeyle kapanır', async () => {

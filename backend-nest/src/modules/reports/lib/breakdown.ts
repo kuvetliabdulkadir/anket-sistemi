@@ -4,6 +4,7 @@
 //   - tamamlayıcı gizleme: gizlenenlerin toplamı eşiğe ulaşana kadar en küçük görünen de gizlenir
 //     (sahte API yalnız "tek gizli grup" durumuna bakıyordu; 2+2 gibi iki küçük grup farktan bulunabiliyordu)
 import type { SoruMeta } from './question-meta.js';
+import { ikiliSinir } from './privacy-rules.js';
 import { npsOf, OLCEK_TIPLERI, olcekPuani } from './report-summary.js';
 
 export interface Olcu {
@@ -309,17 +310,9 @@ export function grupSiniri(
     if (olcuVeren?.has(id)) p.olcu++;
     partiler.set(no, p);
   }
-  let sinir = 0;
-  let n = 0;
-  let olcu = 0;
-  for (const [no, p] of [...partiler].sort((a, b) => a[0] - b[0])) {
-    n += p.n;
-    olcu += p.olcu;
-    if (n >= esik && (olcu === 0 || olcu >= esik)) {
-      sinir = no;
-      n = 0;
-      olcu = 0;
-    }
-  }
+  const sinir = ikiliSinir(
+    [...partiler].map(([no, p]) => ({ no, ...p })),
+    esik,
+  );
   return new Set([...cevaplar].filter((id) => (parti.get(id) ?? 0) <= sinir));
 }

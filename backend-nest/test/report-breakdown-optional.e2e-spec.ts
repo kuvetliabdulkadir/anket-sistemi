@@ -282,9 +282,10 @@ describe('kırılım — isteğe bağlı soruda eşik ölçüye cevap verenlere 
     expect(b.rows.some((r: Satir) => r.value === 1)).toBe(false);
   });
 
-  it('toplamda soruyu eşik altı kişi cevapladıysa toplam da gizlenir', async () => {
+  it('toplamda soruyu eşik altı kişi cevapladıysa toplamın değeri verilmez', async () => {
     const b = await kirilim('?dim=unit&measure=q:seyrek');
-    expect(b.total).toEqual({ n: null, value: null });
+    // O15'ten beri eşik altı cevaplar hiç sayılmaz: toplam cevap sayısı görünür, değer yok
+    expect(b.total).toEqual({ n: 21, value: null });
     expect(b.rows.every((r: Satir) => r.value === null)).toBe(true);
   });
 });

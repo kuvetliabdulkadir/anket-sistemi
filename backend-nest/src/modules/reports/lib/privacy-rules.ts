@@ -103,3 +103,28 @@ export function partiSiniri(
   }
   return sinir;
 }
+
+/**
+ * Cevap + ölçü birikimli parti sınırı (O13 satır, O15 soru). Partiler sırayla gezilir; sınır,
+ * birikmiş yeni cevaplar eşiğe ulaşınca VE ölçüye (soruya) cevap veren birikimi 0 ya da en az
+ * eşik olunca ilerler. Zorunlu soruda cevap veren = cevap: sonuç partiSiniri ile aynı.
+ */
+export function ikiliSinir(
+  partiler: readonly { no: number; n: number; olcu: number }[],
+  esik: number,
+): number {
+  let sinir = 0;
+  let n = 0;
+  let olcu = 0;
+  for (const p of [...partiler].sort((a, b) => a.no - b.no)) {
+    if (p.no <= 0) continue;
+    n += p.n;
+    olcu += p.olcu;
+    if (n >= esik && (olcu === 0 || olcu >= esik)) {
+      sinir = p.no;
+      n = 0;
+      olcu = 0;
+    }
+  }
+  return sinir;
+}

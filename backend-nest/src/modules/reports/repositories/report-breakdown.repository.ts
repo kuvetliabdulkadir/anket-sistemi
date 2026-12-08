@@ -6,7 +6,11 @@ import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import { kapsamSql } from '../../auth/lib/scope-sql.js';
 import type { Birim, Puan } from '../lib/breakdown.js';
-import { gorunurSql, type KapsamKosulu } from './report-summary.repository.js';
+import {
+  cevapGorunurSql,
+  gorunurSql,
+  type KapsamKosulu,
+} from './report-summary.repository.js';
 
 export interface KirilimCevabi {
   responseId: string;
@@ -49,6 +53,7 @@ export class ReportBreakdownRepository {
         JOIN resp.responses r ON r.id = a.response_id
         JOIN survey.questions q ON q.id = a.question_id
        WHERE ${gorunurler(dalgalar, k)} AND a.value_num IS NOT NULL AND a.option_id IS NULL
+         AND ${cevapGorunurSql(k.cevap)}
     `.execute(this.db);
     return rows;
   }

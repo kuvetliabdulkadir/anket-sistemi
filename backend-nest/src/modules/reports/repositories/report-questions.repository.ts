@@ -7,7 +7,11 @@ import type { Database } from '../../../db/kysely.js';
 import { kapsamSql } from '../../auth/lib/scope-sql.js';
 import type { SoruSatiri } from '../lib/question-meta.js';
 import type { CevapParcasi } from '../lib/question-results.js';
-import { gorunurSql, type KapsamKosulu } from './report-summary.repository.js';
+import {
+  cevapGorunurSql,
+  gorunurSql,
+  type KapsamKosulu,
+} from './report-summary.repository.js';
 
 const gorunurler = (
   dalgalar: string[],
@@ -53,6 +57,23 @@ export class ReportQuestionsRepository {
     return new Map(rows.map((x) => [x.v, x.n]));
   }
 
+  /**
+   * Soru kökü başına cevaplayan sayısı, cevap sınırı (O15) UYGULANMADAN. Yalnız henüz hiçbir cevabı
+   * sayılmayan "yetersiz" kartta gösterilir (eşik altı sayı, eski davranış); değer verilmez.
+   */
+  async cevaplayanlar(
+    dalgalar: string[],
+    k: KapsamKosulu,
+  ): Promise<Map<string, number>> {
+    const { rows } = await sql<{ l: string; n: number }>`
+      SELECT q.lineage_id::text AS l, count(DISTINCT a.response_id)::int AS n
+        FROM resp.answers a JOIN resp.responses r ON r.id = a.response_id
+        JOIN survey.questions q ON q.id = a.question_id
+       WHERE ${gorunurler(dalgalar, k)} GROUP BY 1
+    `.execute(this.db);
+    return new Map(rows.map((x) => [x.l, x.n]));
+  }
+
   /** Görünür cevapların soru satırları; seçenek ve matris satırı editör kimliğine çevrilmiş. */
   async parcalar(dalgalar: string[], k: KapsamKosulu): Promise<CevapParcasi[]> {
     const { rows } = await sql<CevapParcasi>`
@@ -63,7 +84,7 @@ export class ReportQuestionsRepository {
         JOIN survey.questions q ON q.id = a.question_id
         LEFT JOIN survey.question_options o ON o.id = a.option_id
         LEFT JOIN survey.matrix_rows m ON m.id = a.row_id
-       WHERE ${gorunurler(dalgalar, k)}
+       WHERE ${gorunurler(dalgalar, k)} AND ${cevapGorunurSql(k.cevap)}
     `.execute(this.db);
     return rows;
   }
@@ -83,7 +104,7 @@ export class ReportQuestionsRepository {
       SELECT count(DISTINCT a.response_id)::int AS n
         FROM resp.answers a JOIN resp.responses r ON r.id = a.response_id
         JOIN survey.questions q ON q.id = a.question_id
-       WHERE ${soru} AND ${gorunurler(dalgalar, k)}
+       WHERE ${soru} AND ${gorunurler(dalgalar, k)} AND ${cevapGorunurSql(k.cevap)}
     `.execute(this.db);
     const metin = await sql<{ t: string }>`
       SELECT c.text_masked AS t
@@ -91,7 +112,7 @@ export class ReportQuestionsRepository {
         JOIN survey.questions q ON q.id = a.question_id
         JOIN survey.question_options o ON o.id = a.option_id AND o.is_other
         JOIN resp.comments c ON c.id = a.comment_id
-       WHERE ${soru} AND ${gorunurler(dalgalar, k)}
+       WHERE ${soru} AND ${gorunurler(dalgalar, k)} AND ${cevapGorunurSql(k.cevap)}
     `.execute(this.db);
     return {
       cevaplayan: sayi.rows[0]?.n ?? 0,

@@ -175,24 +175,29 @@ function veri(q: SoruMeta, ps: CevapParcasi[], esik: number) {
 /**
  * Sorular sekmesi. `surumSayilari`: sürüm → görünür cevap sayısı (atlanan hesabı).
  * `esik`: gösterim eşiği (isimlide kişi dökümü izniyle 0).
+ * `tumCevaplayan`: soru kökü → cevap sınırı (O15) uygulanmadan cevaplayan sayısı. Henüz hiçbir cevabı
+ * sayılmayan soru kartı "0 cevap" değil, eskisi gibi gerçek sayıyla "yetersiz" görünür (sayı eşik
+ * altıdır: sınır eşiğe ulaşan birikimle açılır); değer yine verilmez.
  */
 export function soruSonuclari(
   sorular: SoruMeta[],
   parcalar: CevapParcasi[],
   surumSayilari: ReadonlyMap<string, number>,
   esik: number,
+  tumCevaplayan: ReadonlyMap<string, number> = new Map(),
 ) {
   const soruya = new Map<string, CevapParcasi[]>();
   for (const p of parcalar)
     soruya.set(p.lineage, [...(soruya.get(p.lineage) ?? []), p]);
   return sorular.map((q, i) => {
     const ps = soruya.get(q.lineage) ?? [];
-    const answered = new Set(ps.map((p) => p.responseId)).size;
+    const sayilan = new Set(ps.map((p) => p.responseId)).size;
+    const answered = sayilan || (tumCevaplayan.get(q.lineage) ?? 0);
     const gosterilen = q.versionIds.reduce(
       (n, v) => n + (surumSayilari.get(v) ?? 0),
       0,
     );
-    const insufficient = answered > 0 && answered < esik;
+    const insufficient = answered > 0 && (sayilan === 0 || sayilan < esik);
     return {
       id: q.id,
       /** soru kökü (sürümden bağımsız): aksiyon bu kimlikle açılır (Faz 6) */
@@ -205,7 +210,7 @@ export function soruSonuclari(
       skipped: q.conditional ? 0 : Math.max(0, gosterilen - answered),
       conditional: q.conditional,
       insufficient,
-      data: answered && !insufficient ? veri(q, ps, esik) : null,
+      data: sayilan && !insufficient ? veri(q, ps, esik) : null,
     };
   });
 }

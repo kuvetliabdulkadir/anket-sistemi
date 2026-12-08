@@ -2,7 +2,7 @@
 // Otomasyon her tetiklemede tek kişilik ayrı gönderim açar (Faz 3 / 3.11); raporda kural tek
 // kaynaktır, yoksa gönderim seçici yüzlerce satır olurdu. Kaynak kimliği: gönderimde kendi
 // numarası, kuralda "kural-<id>".
-import { partiSiniri, raporEsigi } from './privacy-rules.js';
+import { ikiliSinir, partiSiniri, raporEsigi } from './privacy-rules.js';
 
 /** Başlamış bir gönderim, sayıları kapsamla daraltılmış (report-summary.repository). */
 export interface DalgaSatiri {
@@ -141,4 +141,77 @@ export function sinirla(
     return { ...k, gorunur: k.gorunur - gizli };
   });
   return { ks: yeni, sinir };
+}
+
+/** Görünür cevap sayısı (gönderim × parti) ve soruya cevap veren sayısı (+ soru kökü). */
+export interface CevapSayisi {
+  dalga: string;
+  no: number;
+  n: number;
+  lineage?: string;
+}
+
+/** Soru kökü × gönderim başına parti sınırı (-1: o gönderimde sorunun hiçbir cevabı sayılmaz). */
+export interface CevapSiniri {
+  lineages: string[];
+  dalgalar: string[];
+  partiler: number[];
+}
+
+/** İsimli cevap dahil her partiyi kapsayan sınır (veritabanı int üst sınırı). */
+export const HEPSI = 2147483647;
+
+/**
+ * Soru başına cevap sınırı (güvenlik O15). Partiler CEVAPLA açılır; isteğe bağlı soruyu bir partide
+ * tek kişi cevaplamış olabilir ve kartın (puan, seçenek dağılımı) iki görüntüsü o kişiyi verirdi.
+ * Her kaynak × soru için O13'teki ikili yürüyüş: soruya cevap verenler de eşiğe ulaşınca sınır ilerler.
+ * `zamanli` false (kapanmış anket; kapanış kararı değişmez): yalnız durağan kural —
+ * kaynakta soruya cevap veren eşiğe ulaştıysa hepsi, değilse hiçbiri sayılır (tek kişinin puanı
+ * özet ortalamasına ya da boyut puanına girip kart farkından bulunmasın).
+ */
+export function cevapSinirlari(
+  ks: Kaynak[],
+  yanitlar: readonly CevapSayisi[],
+  cevaplar: readonly CevapSayisi[],
+  esik: number,
+  zamanli: boolean,
+): CevapSiniri {
+  const out: CevapSiniri = { lineages: [], dalgalar: [], partiler: [] };
+  for (const k of ks) {
+    const dalgalar = new Set(k.dalgalar);
+    const n = new Map<number, number>();
+    for (const y of yanitlar)
+      if (dalgalar.has(y.dalga)) n.set(y.no, (n.get(y.no) ?? 0) + y.n);
+    const soru = new Map<string, Map<number, number>>();
+    for (const c of cevaplar) {
+      if (!dalgalar.has(c.dalga) || !c.lineage) continue;
+      const m = soru.get(c.lineage) ?? new Map<number, number>();
+      m.set(c.no, (m.get(c.no) ?? 0) + c.n);
+      soru.set(c.lineage, m);
+    }
+    for (const [lineage, olcu] of soru) {
+      let sinir: number;
+      if (zamanli) {
+        const nolar = new Set([...n.keys(), ...olcu.keys()]);
+        sinir = ikiliSinir(
+          [...nolar].map((no) => ({
+            no,
+            n: n.get(no) ?? 0,
+            olcu: olcu.get(no) ?? 0,
+          })),
+          esik,
+        );
+        // İsimli cevaplar (parti 0) zaten görünür; anonimlerde sınır yukarıdaki yürüyüş
+      } else {
+        const toplam = [...olcu.values()].reduce((a, x) => a + x, 0);
+        sinir = toplam >= esik ? HEPSI : -1;
+      }
+      for (const d of k.dalgalar) {
+        out.lineages.push(lineage);
+        out.dalgalar.push(d);
+        out.partiler.push(sinir);
+      }
+    }
+  }
+  return out;
 }

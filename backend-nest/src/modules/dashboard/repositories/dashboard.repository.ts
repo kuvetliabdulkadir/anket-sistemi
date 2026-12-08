@@ -10,8 +10,14 @@ import type { Scope } from '../../auth/lib/scope.js';
 import { kapsamSql } from '../../auth/lib/scope-sql.js';
 import { TEKRAR_SINIRI } from '../../automations/repositories/action-rules.repository.js';
 import { raporErisimSql } from '../../reports/lib/report-access.js';
-import type { PartiSiniri } from '../../reports/lib/report-sources.js';
-import { gorunurSql } from '../../reports/repositories/report-summary.repository.js';
+import type {
+  CevapSiniri,
+  PartiSiniri,
+} from '../../reports/lib/report-sources.js';
+import {
+  cevapGorunurSql,
+  gorunurSql,
+} from '../../reports/repositories/report-summary.repository.js';
 
 export interface Bakan {
   tenantId: string;
@@ -127,12 +133,14 @@ export class DashboardRepository {
 
   /**
    * Gönderimlerin görünür sayısal cevapları ve sorunun puan bilgisi (ortalama puan için).
-   * `sinir`: raporun o gönderim için verdiği parti sınırı (O5); rapor ve pano aynı cevapları sayar.
+   * `sinir`: raporun o gönderim için verdiği parti sınırı (O5); `cevap`: soru başına cevap
+   * sınırı (O15). Rapor ve pano aynı cevapları sayar.
    */
   async puanSatirlari(
     b: Bakan,
     dalgalar: string[],
     sinir: PartiSiniri,
+    cevap: CevapSiniri | null = null,
   ): Promise<
     {
       waveId: string;
@@ -159,6 +167,7 @@ export class DashboardRepository {
         JOIN dist.waves x ON x.id = r.wave_id
         JOIN survey.questions q ON q.id = a.question_id
        WHERE r.wave_id = ANY(${dalgalar}::bigint[]) AND NOT r.is_test AND ${gorunurSql(sinir)}
+         AND ${cevapGorunurSql(cevap)}
          AND a.value_num IS NOT NULL AND a.option_id IS NULL AND ${kr} AND ${erisim(b)}
     `.execute(this.db);
     return rows;

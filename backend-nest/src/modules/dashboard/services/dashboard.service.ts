@@ -20,6 +20,7 @@ import { SmsBalanceService } from '../../messaging/services/sms-balance.service.
 import { raporEsigi } from '../../reports/lib/privacy-rules.js';
 import { olcekPuani } from '../../reports/lib/report-summary.js';
 import { listeOgesi } from '../../reports/lib/report-view.js';
+import { HEPSI, type CevapSiniri } from '../../reports/lib/report-sources.js';
 import { ReportListRepository } from '../../reports/repositories/report-list.repository.js';
 import { ReportContextService } from '../../reports/services/report-context.service.js';
 import type {
@@ -77,7 +78,11 @@ export class DashboardService {
     user: SessionUser,
     anketId: string,
     waveId: string,
-  ): Promise<{ gorunur: number; parti: number | null } | null> {
+  ): Promise<{
+    gorunur: number;
+    parti: number | null;
+    cevap: CevapSiniri | null;
+  } | null> {
     try {
       const b = await this.rapor.baglam(user, anketId, waveId);
       if (b.locked) return null;
@@ -91,6 +96,7 @@ export class DashboardService {
       return {
         gorunur: b.secili[0]!.gorunur,
         parti: b.k.sinir ? (b.k.sinir.partiler[i] ?? 0) : null,
+        cevap: b.k.cevap ?? null,
       };
     } catch (e) {
       if (e instanceof ApiError) return null;
@@ -234,15 +240,23 @@ export class DashboardService {
     const acik = await Promise.all(
       dalgalar.map((d) => this.tekBasinaAcik(user, d.surveyId, d.id)),
     );
-    // Rapor tek başına açmıyorsa 0 (hiçbiri); sınırsızsa üst sınır yok
-    const satirlar = await this.repo.puanSatirlari(
-      b,
-      dalgalar.map((d) => d.id),
-      {
-        dalgalar: dalgalar.map((d) => d.id),
-        partiler: acik.map((a) => (a ? (a.parti ?? 2147483647) : 0)),
-      },
-    );
+    // Gönderim başına: raporun o gönderim için verdiği parti ve soru sınırıyla (O5, O15).
+    // Rapor tek başına açmıyorsa puan zaten verilmez; sorgu da yapılmaz.
+    const satirlar = (
+      await Promise.all(
+        dalgalar.map((d, i) => {
+          const a = acik[i];
+          return a
+            ? this.repo.puanSatirlari(
+                b,
+                [d.id],
+                { dalgalar: [d.id], partiler: [a.parti ?? HEPSI] },
+                a.cevap,
+              )
+            : Promise.resolve([]);
+        }),
+      )
+    ).flat();
     const puan = new Map<string, number[]>();
     for (const r of satirlar) {
       const p = olcekPuani(r, r.value);

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cevapSinirlari,
+  HEPSI,
   kaynaklar,
   oncekiKaynak,
   seciciAcik,
@@ -76,5 +78,52 @@ describe('secim ve oncekiKaynak', () => {
     expect(oncekiKaynak(ks, '2')?.id).toBe('1');
     expect(oncekiKaynak(ks, '1')).toBeNull();
     expect(oncekiKaynak(ks, null)).toBeNull();
+  });
+});
+
+describe('cevapSinirlari (O15)', () => {
+  const ks = kaynaklar([dalga({ id: '1' })]);
+  // Gönderim 1: parti 1'de 10, parti 2'de 5, parti 3'te 5 cevap
+  const yanitlar = [
+    { dalga: '1', no: 1, n: 10 },
+    { dalga: '1', no: 2, n: 5 },
+    { dalga: '1', no: 3, n: 5 },
+  ];
+  const soru = (lineage: string, ...ns: number[]) =>
+    ns.map((n, i) => ({ dalga: '1', no: i + 1, n, lineage }));
+  const sinir = (s: ReturnType<typeof cevapSinirlari>, l: string) =>
+    s.partiler[s.lineages.indexOf(l)];
+
+  it('zorunlu soru partiyle birlikte ilerler; isteğe bağlı yeni cevaplayan eşiğe ulaşınca', () => {
+    const s = cevapSinirlari(
+      ks,
+      yanitlar,
+      [...soru('zorunlu', 10, 5, 5), ...soru('istege', 5, 1, 4)],
+      5,
+      true,
+    );
+    expect(sinir(s, 'zorunlu')).toBe(3);
+    // parti 2'de tek kişi: bekler; parti 3'te 1 + 4 = 5 → birlikte açılır
+    expect(sinir(s, 'istege')).toBe(3);
+    const iki = cevapSinirlari(
+      ks,
+      yanitlar.slice(0, 2),
+      soru('istege', 5, 1),
+      5,
+      true,
+    );
+    expect(sinir(iki, 'istege')).toBe(1);
+  });
+
+  it('kapanmış ankette durağan kural: eşik altı soru hiç sayılmaz, üstü hepsi', () => {
+    const s = cevapSinirlari(
+      ks,
+      yanitlar,
+      [...soru('seyrek', 1), ...soru('istege', 5, 1)],
+      5,
+      false,
+    );
+    expect(sinir(s, 'seyrek')).toBe(-1);
+    expect(sinir(s, 'istege')).toBe(HEPSI);
   });
 });

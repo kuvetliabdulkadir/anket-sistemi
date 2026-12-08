@@ -23,12 +23,17 @@ export class ReportQuestionsService {
       this.repo.parcalar(dalgalar, b.k),
       this.repo.surumSayilari(dalgalar, b.k),
     ]);
+    // Hiçbir cevabı henüz sayılmayan kart gerçek (eşik altı) sayısıyla "yetersiz" görünür
+    const tumCevaplayan = b.k.cevap
+      ? await this.repo.cevaplayanlar(dalgalar, b.k)
+      : new Map<string, number>();
     return {
       items: soruSonuclari(
         soruBirlestir(satirlar),
         parcalar,
         sayilar,
         b.gosterimEsigi,
+        tumCevaplayan,
       ),
     };
   }
