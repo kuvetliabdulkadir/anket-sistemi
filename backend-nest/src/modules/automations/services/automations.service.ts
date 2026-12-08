@@ -137,6 +137,17 @@ export class AutomationsService {
     if (yasak.length) throw ruleErrors.channel();
   }
 
+  /**
+   * Kurum izolasyonu (taslak dahil her yazmada, sürdürmede ve kopyada): anket ve birimlerin
+   * HEPSİ bu kurumda. Tek yabancı/olmayan kimlik → 422, hiçbir şey yazılmaz.
+   */
+  private async kurumDenetle(user: SessionUser, c: RuleConfig): Promise<void> {
+    if (c.surveyId && !(await this.repo.surveyInTenant(user.tenantId, c.surveyId)))
+      throw ruleErrors.validation({ surveyId: 'invalid' });
+    if (!(await this.repo.unitsInTenant(user.tenantId, c.units)))
+      throw ruleErrors.validation({ units: 'invalid' });
+  }
+
   /** Biçim + (etkinleştirmede) anket yayında ve metinde {link}. */
   private async denetle(
     user: SessionUser,
@@ -161,6 +172,7 @@ export class AutomationsService {
     const ad =
       !c.name.trim() || c.name.trim().length > 80 ? { name: 'required' } : null;
     if (ad) throw ruleErrors.validation(ad);
+    await this.kurumDenetle(user, c);
     if (etkin && !user.isSuperAdmin) {
       const y = await this.perms.forUser(user.userId, false);
       if (!y.permissions.includes('dispatch.named')) throw ruleErrors.named();
@@ -176,8 +188,6 @@ export class AutomationsService {
     ) {
       throw ruleErrors.validation({ surveyId: 'published' });
     }
-    if (c.surveyId && !etkin && !/^\d{1,18}$/.test(c.surveyId))
-      throw ruleErrors.validation({ surveyId: 'published' });
     // Kanal şablonları: kullanıcının görebildiği, onaylı WhatsApp / etkin e-posta davet şablonları
     const kanallar = Array.isArray(c.channels) ? c.channels : [];
     const wa = kanallar.includes('whatsapp');
@@ -346,6 +356,8 @@ export class AutomationsService {
     const k = await this.bul(user, id);
     // Kopya yeni kuraldır: yetkisiz kanalı taşıyamaz
     await this.kanalIzni(user, kuralNormalle(k.config), [], false);
+    // Eski hatalı kayıttaki yabancı anket/birim kopyaya taşınmaz
+    await this.kurumDenetle(user, k.config);
     const ad = `${k.config.name} (kopya)`.slice(0, 80);
     const yeni = await this.repo.insert({
       tenantId: user.tenantId,

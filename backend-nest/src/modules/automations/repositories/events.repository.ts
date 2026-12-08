@@ -30,7 +30,10 @@ export interface IslenecekKural {
   survey_id: string;
   version_id: string | null;
   config: RuleConfig;
-  /** kural sahibi hâlâ anketin sahibi ve etkin kullanıcı mı (anket devredilmiş olabilir) */
+  /**
+   * Kural sahibi hâlâ anketin sahibi ve etkin kullanıcı mı (anket devredilmiş olabilir); ayrıca
+   * anket, sahip ve birimlerin hepsi kuralın kurumunda mı (eski hatalı kayıt çalışmaz).
+   */
   owner_ok: boolean;
   owner_super: boolean;
 }
@@ -120,7 +123,15 @@ export class EventsRepository {
       SELECT k.id::text AS id, k.owner_id::text AS owner_id, k.status, k.survey_id::text AS survey_id,
              (SELECT v.id::text FROM survey.versions v WHERE v.survey_id = k.survey_id AND v.state = 'published'
                ORDER BY v.no DESC LIMIT 1) AS version_id, k.config,
-             (s.owner_id = k.owner_id AND u.status = 'active') AS owner_ok, u.is_super_admin AS owner_super
+             coalesce(s.owner_id = k.owner_id AND u.status = 'active'
+               -- Kurum izolasyonu: yabancı anket/sahip/birim taşıyan kural planlamaz, duraklatılır
+               AND s.tenant_id = k.tenant_id AND u.tenant_id = k.tenant_id
+               AND NOT EXISTS (
+                 SELECT 1 FROM jsonb_array_elements_text(
+                          CASE WHEN jsonb_typeof(k.config->'units') = 'array' THEN k.config->'units' ELSE '[]'::jsonb END) x(id)
+                  WHERE NOT EXISTS (SELECT 1 FROM org.units ou WHERE ou.tenant_id = k.tenant_id AND ou.id::text = x.id)),
+               false) AS owner_ok,
+             u.is_super_admin AS owner_super
         FROM dist.automation_rules k
         JOIN iam.users u ON u.id = k.owner_id
         LEFT JOIN survey.surveys s ON s.id = k.survey_id AND s.deleted_at IS NULL
@@ -199,13 +210,13 @@ export class EventsRepository {
     };
   }
 
-  /** Birim yolları (kuralın birim süzgeci için). */
-  async unitPaths(ids: readonly string[]): Promise<string[]> {
+  /** Birim yolları (kuralın birim süzgeci için). Yalnız kuralın kurumundaki birimler (yollar kurumlar arası çakışabilir). */
+  async unitPaths(tenantId: string, ids: readonly string[]): Promise<string[]> {
     const temiz = ids.filter((u) => /^\d{1,18}$/.test(u));
     if (!temiz.length) return [];
     const { rows } = await sql<{
       p: string;
-    }>`SELECT path::text AS p FROM org.units WHERE id = ANY(${temiz}::bigint[])`.execute(
+    }>`SELECT path::text AS p FROM org.units WHERE tenant_id = ${tenantId}::bigint AND id = ANY(${temiz}::bigint[])`.execute(
       this.db,
     );
     return rows.map((r) => r.p);

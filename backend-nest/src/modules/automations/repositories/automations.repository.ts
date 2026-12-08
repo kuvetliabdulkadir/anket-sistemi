@@ -40,11 +40,12 @@ const KURAL_SELECT = sql`
   SELECT k.id::text AS id, k.name, k.survey_id::text AS survey_id, s.title AS survey_title, k.status,
          k.event_type, k.config,
          coalesce((SELECT array_agg(u.name ORDER BY u.name) FROM org.units u
-                    WHERE u.id::text = ANY(SELECT jsonb_array_elements_text(k.config->'units'))), '{}') AS scope_names,
+                    WHERE u.tenant_id = k.tenant_id
+                      AND u.id::text = ANY(SELECT jsonb_array_elements_text(k.config->'units'))), '{}') AS scope_names,
          coalesce(o.events7, 0)::int AS events7, coalesce(o.sent7, 0)::int AS sent7,
          coalesce(o.skipped7, 0)::int AS skipped7, coalesce(o.completed7, 0)::int AS completed7
     FROM dist.automation_rules k
-    LEFT JOIN survey.surveys s ON s.id = k.survey_id
+    LEFT JOIN survey.surveys s ON s.id = k.survey_id AND s.tenant_id = k.tenant_id  -- yabancı anket adı okunmaz
     LEFT JOIN LATERAL (
       SELECT count(*) AS events7,
              count(*) FILTER (WHERE x.sonuc IN ('sent', 'completed')) AS sent7,
@@ -126,6 +127,29 @@ export class AutomationsRepository {
     return rows.length > 0;
   }
 
+  /** Kurum izolasyonu: anket bu kurumda ve silinmemiş mi (taslakta da aranır; sahiplik etkinleştirmede). */
+  async surveyInTenant(tenantId: string, surveyId: unknown): Promise<boolean> {
+    if (typeof surveyId !== 'string' || !/^\d{1,18}$/.test(surveyId)) return false;
+    const { rows } = await sql`
+      SELECT 1 FROM survey.surveys
+       WHERE id = ${surveyId}::bigint AND tenant_id = ${tenantId}::bigint
+         AND deleted_at IS NULL
+    `.execute(this.db);
+    return rows.length > 0;
+  }
+
+  /** Birimlerin HEPSİ bu kurumda mı. Tek yabancı ya da olmayan birim → false. */
+  async unitsInTenant(tenantId: string, unitIds: readonly string[]): Promise<boolean> {
+    const tekil = [...new Set(unitIds)];
+    if (tekil.length === 0) return true;
+    if (tekil.some((x) => !/^\d{1,18}$/.test(x))) return false;
+    const { rows } = await sql<{ n: number }>`
+      SELECT count(*)::int AS n FROM org.units
+       WHERE tenant_id = ${tenantId}::bigint AND id = ANY(${tekil}::bigint[])
+    `.execute(this.db);
+    return rows[0]?.n === tekil.length;
+  }
+
   async insert(v: {
     tenantId: string;
     ownerId: string;
@@ -180,7 +204,8 @@ export class AutomationsRepository {
          AND e.occurred_at >= now() - interval '30 days' AND e.source <> 'test'
          AND (${c.category}::text IS NULL OR e.category = ${c.category})
          AND (cardinality(${birimler}::bigint[]) = 0 OR EXISTS (
-               SELECT 1 FROM org.units ku WHERE ku.id = ANY(${birimler}::bigint[]) AND du.path <@ ku.path))
+               SELECT 1 FROM org.units ku WHERE ku.tenant_id = ${tenantId}::bigint
+                 AND ku.id = ANY(${birimler}::bigint[]) AND du.path <@ ku.path))
     `.execute(this.db);
     return rows[0]?.n ?? 0;
   }

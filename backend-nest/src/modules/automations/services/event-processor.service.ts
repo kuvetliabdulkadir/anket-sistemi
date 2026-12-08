@@ -81,7 +81,7 @@ export class EventProcessorService {
     simdi: Date,
   ): Promise<boolean> {
     const c: RuleConfig = k.config;
-    const birimYollari = await this.repo.unitPaths(c.units ?? []);
+    const birimYollari = await this.repo.unitPaths(e.tenant_id, c.units ?? []);
     const yetkili = k.status === 'active' && (await this.sahipYetkili(k));
     return this.repo.transaction(async (trx) => {
       const atla = async (sebep: string, kisi: string | null = null) => {
