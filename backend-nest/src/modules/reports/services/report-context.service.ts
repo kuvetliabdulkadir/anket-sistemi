@@ -45,8 +45,11 @@ export interface RaporBaglami {
   gorunur: number;
   locked: boolean;
   izin: (p: string) => boolean;
-  /** parti sınırı uygulandı mı (O5): "kaç cevap sonra yenilenir" bu izleyici için kesin değil */
-  sinirli: boolean;
+  /**
+   * Parti sınırının sebebi (O5 kapsam, O12 gönderim); null = sınır yok. Sınır varken
+   * "kaç cevap sonra yenilenir" bu izleyici için kesin değil.
+   */
+  sinirli: 'kapsam' | 'gonderim' | null;
   /** seçili kaynakların toplamı */
   top: (f: (x: Kaynak) => number) => number;
 }
@@ -92,9 +95,17 @@ export class ReportContextService {
 
     const izin = (p: string) => yetki.permissions.includes(p);
     const anonim = anket.privacy !== 'named';
-    // Parti sınırı (güvenlik O5): partiler anket geneli ≥ eşik; kapsamlı izleyiciye bir partiden
-    // tek cevap düşebilir. Onun kaynaklarında yeni cevaplar eşiğe ulaşınca görünür.
-    const sinirli = anonim && !k.tumu;
+    // Parti sınırı: partiler anket geneli ≥ eşik; ama kapsamlı izleyiciye (O5) ya da bir gönderime
+    // (O12) bir partiden tek cevap düşebilir. Kaynak başına yeni cevaplar eşiğe ulaşınca görünür.
+    // Sahip / kurum geneli: tek kaynakta partiler zaten ≥ eşik; kapanınca hepsi görünür (19 Kasım).
+    const kapali = ['closed', 'archived'].includes(anket.state);
+    const sinirli = !anonim
+      ? null
+      : !k.tumu
+        ? ('kapsam' as const)
+        : ks.length > 1 && !kapali
+          ? ('gonderim' as const)
+          : null;
     if (sinirli) {
       const s = sinirla(
         ks,

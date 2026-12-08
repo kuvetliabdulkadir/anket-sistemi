@@ -60,7 +60,9 @@ export function ReportHead({ r, onWave, onExport }: Props) {
             {r.snapshot.nextIn !== null && <> · {t('reports.meta.next', { count: r.snapshot.nextIn })}</>}
           </span>
         )}
-        {r.snapshot && r.snapshot.nextIn === null && <span>{t('reports.meta.scopedNext')}</span>}
+        {r.snapshot && r.snapshot.nextIn === null && (
+          <span>{t(r.snapshot.limit === 'wave' ? 'reports.meta.waveNext' : 'reports.meta.scopedNext')}</span>
+        )}
         {!anon && p && p.completed > 0 && <span>{t('reports.meta.live')}</span>}
       </p>
       {r.waves.length > 1 && !r.waves[0].selectable && <p className="muted small rhead__hint">{t('reports.wave.anonHint')}</p>}

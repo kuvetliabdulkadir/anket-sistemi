@@ -160,8 +160,12 @@ export class ReportsService {
     const completed = top((x) => x.n);
 
     // Anlık görüntü yalnız açık anonim ankette: kapanınca adım kalkar, rapor "canlı" (K3)
-    let snapshot: { count: number; at: string; nextIn: number | null } | null =
-      null;
+    let snapshot: {
+      count: number;
+      at: string;
+      nextIn: number | null;
+      limit: 'scope' | 'wave' | null;
+    } | null = null;
     if (anonim && !kapali) {
       const d = await this.release.durum(anketId);
       snapshot = {
@@ -169,7 +173,8 @@ export class ReportsService {
         at:
           guncellemeZamani(true, gun.sonGun, null, new Date()) ??
           new Date().toISOString(),
-        // Parti sınırlı izleyicide (O5) anket geneli sayaç yanıltır: ekran açıklama gösterir
+        // Parti sınırlı izleyicide (O5, O12) anket geneli sayaç yanıltır: ekran açıklama gösterir
+        limit: b.sinirli ? (b.sinirli === 'kapsam' ? 'scope' : 'wave') : null,
         nextIn: b.sinirli
           ? null
           : (sonrakiPartiyeKalan({
