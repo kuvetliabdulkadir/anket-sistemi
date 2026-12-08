@@ -19,10 +19,17 @@ import { readFileSync } from 'node:fs';
 const map = JSON.parse(readFileSync(new URL('./mapping.json', import.meta.url), 'utf8'));
 const env = process.env;
 
+// Yalnız bu makineye istek atılır: yanlışlıkla canlı adres verilirse gerçek sisteme veri gitmesin.
+function yerel(adres, ad) {
+  const h = new URL(adres).hostname;
+  if (!['localhost', '127.0.0.1', '[::1]'].includes(h)) throw new Error(`${ad} yalnız localhost olabilir (verilen: ${h})`);
+  return adres;
+}
+
 // ---------- ÇİP → biz (push) ----------
 async function sendEvents() {
   if (!env.API_KEY) throw new Error('API_KEY gerekli (Ayarlar → API anahtarı, kapsam events:write)');
-  const base = env.API_BASE ?? 'http://localhost:3000/api';
+  const base = yerel(env.API_BASE ?? 'http://localhost:3000/api', 'API_BASE');
   const n = Number(env.COUNT ?? 5);
   const bugun = new Date().toISOString().slice(0, 10);
   const satir = (i) => ({
@@ -64,7 +71,7 @@ async function webhookGonder(id) {
   if (!env.WEBHOOK_URL || !env.WEBHOOK_SECRET) return 'WEBHOOK_URL/WEBHOOK_SECRET yok, gönderilmedi';
   const govde = JSON.stringify({ [map.portal.webhookId]: id, [map.portal.status]: 'closed' });
   const imza = createHmac('sha256', env.WEBHOOK_SECRET).update(govde).digest('hex');
-  const r = await fetch(env.WEBHOOK_URL, {
+  const r = await fetch(yerel(env.WEBHOOK_URL, 'WEBHOOK_URL'), {
     method: 'POST',
     headers: { 'content-type': 'application/json', [map.portal.signatureHeader]: `sha256=${imza}` },
     body: govde,
@@ -111,7 +118,7 @@ function serve() {
       return json(res, 200, { talepler: Object.fromEntries(talepler), toplam: talepler.size, kayit: kayit.slice(-50) });
     }
     json(res, 404, { error: 'bilinmeyen uç' });
-  }).listen(port, () => console.log(`Sahte portal :${port}  (DROP_ONCE=${env.DROP_ONCE ?? 0}, DEDUP=${env.DEDUP ?? 1})`));
+  }).listen(port, '127.0.0.1', () => console.log(`Sahte portal :${port}  (DROP_ONCE=${env.DROP_ONCE ?? 0}, DEDUP=${env.DEDUP ?? 1})`));
 }
 
 const komut = process.argv[2];
