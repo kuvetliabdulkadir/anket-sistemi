@@ -566,10 +566,18 @@ describe('aksiyon bildirimleri (6.4)', () => {
 
   /** Bugün İstanbul 10:00 (09:00 sonrası), istenirse gün kaydırılarak. */
   // Gün İstanbul'a göre alınır (kayıt tarihleri de öyle): gece 00–03 arası UTC günü bir geride kalır
+  // SQL'de son tarih de İstanbul gününe göre yazılır; current_date veritabanının saat dilimine
+  // bağlıdır (CI'da UTC) ve gece yarısından sonra servisin "bugün"ünden bir gün geride kalır.
+  const IST_BUGUN = `(now() AT TIME ZONE 'Europe/Istanbul')::date`;
   const saat = (gun = 0, utcSaat = 7) => {
     const ist = new Date(Date.now() + 3 * 3600_000);
     return new Date(
-      Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() + gun, utcSaat),
+      Date.UTC(
+        ist.getUTCFullYear(),
+        ist.getUTCMonth(),
+        ist.getUTCDate() + gun,
+        utcSaat,
+      ),
     );
   };
 
@@ -674,11 +682,14 @@ describe('aksiyon bildirimleri (6.4)', () => {
     const yeni = await ac({ title: 'Bugün açılan' });
     await pool.query(
       `UPDATE act.actions SET created_at = now() - interval '3 days',
-              due_on = CASE id WHEN $1 THEN current_date + 1 WHEN $2 THEN current_date + 2 ELSE current_date + 5 END
+              due_on = CASE id WHEN $1 THEN ${IST_BUGUN} + 1 WHEN $2 THEN ${IST_BUGUN} + 2 ELSE ${IST_BUGUN} + 5 END
         WHERE id = ANY($3::bigint[])`,
       [yarin.id, obur.id, [yarin.id, obur.id, uzak.id]],
     );
-    await pool.query(`UPDATE act.actions SET due_on = current_date + 2 WHERE id = $1`, [yeni.id]);
+    await pool.query(
+      `UPDATE act.actions SET due_on = ${IST_BUGUN} + 2 WHERE id = $1`,
+      [yeni.id],
+    );
     await bildirim.sonPosta;
     kurucu.giden = [];
 
@@ -703,7 +714,10 @@ describe('aksiyon bildirimleri (6.4)', () => {
     // Aynı son tarih için ikinci posta yok
     expect(await bildirim.hatirlatmaTuru(saat(0, 12), tenantId)).toBe(0);
     // Son tarih ileri alındı (yine 2 gün içinde): yeni tarih için bir kez daha
-    await pool.query(`UPDATE act.actions SET due_on = current_date + 2 WHERE id = $1`, [yarin.id]);
+    await pool.query(
+      `UPDATE act.actions SET due_on = ${IST_BUGUN} + 2 WHERE id = $1`,
+      [yarin.id],
+    );
     expect(await bildirim.hatirlatmaTuru(saat(0, 13), tenantId)).toBe(1);
     expect(kurucu.giden.at(-1)!.text).toContain('Yarın biten');
     expect(kurucu.giden.at(-1)!.text).not.toContain('Öbür gün biten');
