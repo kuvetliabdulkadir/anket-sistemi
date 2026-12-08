@@ -109,6 +109,43 @@ describe('satırlar ve gizleme', () => {
     expect(s.filter((x) => x.hidden).map((x) => x.id)).toEqual(['C', 'D']);
   });
 
+  it('ölçüye eşik altı kişi cevap verdiyse grup eşiği geçse de satır gizlenir (O4)', () => {
+    // A: 8 cevap, 8'i ölçüye cevap verdi · B: 6 cevap, yalnız 1'i (isteğe bağlı soru)
+    const olcu: Record<string, number> = { A: 8, B: 1, C: 6 };
+    const r = satirlar(
+      [grup('A', 8), grup('B', 6), grup('C', 6)],
+      () => 4,
+      5,
+      (g) => olcu[g.id]!,
+    );
+    expect(r.find((x) => x.id === 'B')).toMatchObject({
+      n: null,
+      value: null,
+      hidden: 'insufficient',
+    });
+    // Gizlinin ölçü toplamı (1) eşik altı → en az cevaplı görünen de gizlenir (fark ele vermesin)
+    expect(r.find((x) => x.id === 'C')).toMatchObject({
+      value: null,
+      hidden: 'complement',
+    });
+    expect(r.find((x) => x.id === 'A')).toMatchObject({
+      n: 8,
+      value: 4,
+      hidden: null,
+    });
+  });
+
+  it('ölçüye hiç cevap verilmeyen grup gizlenmez (değer zaten boş), tamamlayıcı gerektirmez', () => {
+    const olcu: Record<string, number> = { A: 8, B: 0 };
+    const r = satirlar(
+      [grup('A', 8), grup('B', 6)],
+      (g) => (g.id === 'B' ? null : 4),
+      5,
+      (g) => olcu[g.id]!,
+    );
+    expect(r.every((x) => x.hidden === null)).toBe(true);
+  });
+
   it('eşik 0: hiçbir şey gizlenmez; görünenler değere göre', () => {
     const r = satirlar(
       [grup('A', 1), grup('B', 2)],

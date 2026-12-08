@@ -128,13 +128,25 @@ export class ReportBreakdownService {
     // Bayide toplam yalnız bayili cevaplar: bayisizler eşik altındaysa "genel − bayi toplamı"
     // farkı onları ele verirdi, toplam gizlenir
     const bayisiz = dim === 'dealer' ? cevaplar.length - kapsam.length : 0;
-    const azMi = kapsam.length < esik || (bayisiz > 0 && bayisiz < esik);
     const tum = new Set(kapsam.map((c) => c.responseId));
     // Ölçüye cevap veren kişi: "n" tüm cevap sayısıdır, soruyu boş bırakanlar da sayılır
     const lineages = new Set(qs.map((x) => x.lineage));
-    const cevapli = new Set(
-      puanlar.filter((p) => tum.has(p.responseId) && lineages.has(p.lineage)).map((p) => p.responseId),
-    ).size;
+    const olcuVeren = new Set(
+      puanlar.filter((p) => lineages.has(p.lineage)).map((p) => p.responseId),
+    );
+    const say = (ids: Iterable<string>) => {
+      let n = 0;
+      for (const id of ids) if (olcuVeren.has(id)) n++;
+      return n;
+    };
+    const cevapli = say(tum);
+    const bayisizOlcu = dim === 'dealer' ? say(cevaplar.map((c) => c.responseId)) - cevapli : 0;
+    // Eşik ölçüye cevap verenlere de uygulanır (isteğe bağlı/koşullu soruda birkaç kişinin puanı)
+    const azMi =
+      kapsam.length < esik ||
+      (bayisiz > 0 && bayisiz < esik) ||
+      (cevapli > 0 && cevapli < esik) ||
+      (bayisizOlcu > 0 && bayisizOlcu < esik);
     return {
       cevapli,
       sonuc: {
@@ -142,7 +154,7 @@ export class ReportBreakdownService {
         measures: ms,
         kind: olcu?.kind ?? 'avg',
         path,
-        rows: satirlar(gruplar, (g) => deger(g.cevaplar), esik),
+        rows: satirlar(gruplar, (g) => deger(g.cevaplar), esik, (g) => say(g.cevaplar)),
         total: {
           n: azMi ? null : kapsam.length,
           value: azMi ? null : deger(tum),

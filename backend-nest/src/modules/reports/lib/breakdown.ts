@@ -97,16 +97,23 @@ export interface Satir {
   hasChildren: boolean;
 }
 
-/** Grup satırları: eşik altı ve tamamlayıcı gizleme; görünenler değere göre, gizliler sonda. */
+/**
+ * Grup satırları: eşik altı ve tamamlayıcı gizleme; görünenler değere göre, gizliler sonda.
+ * `olcuCevapli`: gruptaki cevaplardan ÖLÇÜYE gerçekten cevap verenlerin sayısı. İsteğe bağlı/koşullu
+ * soruda grup eşiği geçse de değer birkaç kişiden hesaplanabilir: 1..eşik-1 kişiyse satır gizlenir,
+ * tamamlayıcı gizleme de bu sayıyla yapılır (hiç cevap veren yoksa değer zaten boştur).
+ */
 export function satirlar(
   gruplar: Grup[],
   deger: (g: Grup) => number | null,
   esik: number,
+  olcuCevapli?: (g: Grup) => number,
 ): Satir[] {
   const rows = gruplar
     .filter((g) => g.cevaplar.size > 0)
     .map((g) => {
-      const az = g.cevaplar.size < esik;
+      const olcu = olcuCevapli ? olcuCevapli(g) : 0;
+      const az = g.cevaplar.size < esik || (olcu > 0 && olcu < esik);
       return {
         satir: {
           id: g.id,
@@ -117,14 +124,24 @@ export function satirlar(
           hasChildren: !az && g.hasChildren,
         } as Satir,
         boyut: g.cevaplar.size,
+        olcu,
       };
     });
-  const gizli = () =>
-    rows.filter((r) => r.satir.hidden).reduce((n, r) => n + r.boyut, 0);
-  while (rows.some((r) => r.satir.hidden) && gizli() < esik) {
+  const gizli = (f: (r: (typeof rows)[number]) => number) =>
+    rows.filter((r) => r.satir.hidden).reduce((n, r) => n + f(r), 0);
+  // Gizlilerin toplamı da eşik altındaysa "genel − görünenler" farkı onları ele verir: cevap
+  // sayısı için, ölçüye cevap veren varsa onların sayısı için de ayrı ayrı bakılır.
+  const eksik = (): 'cevap' | 'olcu' | null => {
+    if (gizli((r) => r.boyut) < esik) return 'cevap';
+    const o = gizli((r) => r.olcu);
+    return o > 0 && o < esik ? 'olcu' : null;
+  };
+  while (rows.some((r) => r.satir.hidden)) {
+    const neden = eksik();
+    if (!neden) break;
     const enKucuk = rows
-      .filter((r) => !r.satir.hidden)
-      .sort((a, b) => a.boyut - b.boyut)[0];
+      .filter((r) => !r.satir.hidden && (neden === 'cevap' || r.olcu > 0))
+      .sort((a, b) => (neden === 'cevap' ? a.boyut - b.boyut : a.olcu - b.olcu))[0];
     if (!enKucuk) break;
     enKucuk.satir = {
       ...enKucuk.satir,
