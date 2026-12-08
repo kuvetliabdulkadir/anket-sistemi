@@ -35,24 +35,28 @@ export function ImportsTab({ canImport }: { canImport: boolean }) {
         <EmptyState icon={History} title={f('empty')} />
       ) : (
         <div className="table-wrap">
-          <table className="table">
+          {/* 4 sütun: yapan kişi dosyanın altında, durum sonucun altında; dar ekranda satırlar kart olur (shared.css .table--stack) */}
+          <table className="table table--stack">
             <thead>
               <tr>
-                <th scope="col">{f('at')}</th><th scope="col">{f('file')}</th><th scope="col">{f('by')}</th>
-                <th scope="col">{f('result')}</th><th scope="col">{f('status')}</th><th scope="col"><span className="sr-only">{f('report')}</span></th>
+                <th scope="col">{f('at')}</th><th scope="col">{f('file')}</th>
+                <th scope="col">{f('result')}</th><th scope="col"><span className="sr-only">{f('report')}</span></th>
               </tr>
             </thead>
             <tbody>
               {data.map((r) => (
                 <tr key={r.id}>
-                  <td className="table__num wdate">{formatDateTime(r.at)}</td>
-                  <td>
-                    <div className="table__main"><span>{r.fileName}</span><span className="table__sub">{f(`kind.${r.kind}`)}</span></div>
+                  <td className="table__num wdate stk-date">{formatDateTime(r.at)}</td>
+                  <td className="stk-main">
+                    <div className="table__main"><span className="stk-file">{r.fileName}</span><span className="table__sub">{f(`kind.${r.kind}`)} · {r.by}</span></div>
                   </td>
-                  <td>{r.by}</td>
-                  <td className="small">{r.kind === 'import' ? f('sumImport', { added: r.added, updated: r.updated, skipped: r.skipped, deactivated: r.deactivated }) : f('sumDeactivate', { count: r.deactivated })}</td>
-                  <td><Badge tone={r.status === 'done' ? 'success' : 'warning'}>{f(`st.${r.status}`)}</Badge></td>
-                  <td className="num">{r.kind === 'import' && <Button variant="ghost" size="sm" icon={FileDown} onClick={() => report(r.id, r.fileName)}>{f('report')}</Button>}</td>
+                  <td className="small stk-result">
+                    <div className="stk-result__in">
+                      <span>{r.kind === 'import' ? f('sumImport', { added: r.added, updated: r.updated, skipped: r.skipped, deactivated: r.deactivated }) : f('sumDeactivate', { count: r.deactivated })}</span>
+                      <Badge tone={r.status === 'done' ? 'success' : 'warning'}>{f(`st.${r.status}`)}</Badge>
+                    </div>
+                  </td>
+                  <td className="num stk-act">{r.kind === 'import' && <Button variant="ghost" size="sm" icon={FileDown} title={f('report')} onClick={() => report(r.id, r.fileName)}><span className="stk-act__text">{f('report')}</span></Button>}</td>
                 </tr>
               ))}
             </tbody>

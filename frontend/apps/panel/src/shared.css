@@ -181,3 +181,39 @@ a.stabs__tab { text-decoration: none; } /* sekmeler sayfa bağlantısı (NavLink
 @media (max-width: 899px) {
   .tsearch { max-width: none; }
 }
+
+/* --- Kart olabilen tablo (içe aktarma geçmişleri) ---
+   Geniş ekranda 4 sütun. 899px altında her satır kart: dosya + tarih üstte, sonuç + indir altta. */
+.table--stack .stk-file { overflow-wrap: anywhere; }
+.stk-result__in { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+@media (max-width: 1199px) {
+  .table--stack .stk-act__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+@media (max-width: 899px) {
+  .table--stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .table--stack, .table--stack tbody { display: block; }
+  .table--stack tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'main date' 'result act';
+    gap: 8px 12px; padding: 14px 16px; border-bottom: 1px solid var(--border);
+  }
+  .table--stack tr:last-child { border-bottom: none; }
+  .table--stack td { display: block; padding: 0; border: none; }
+  .table--stack .stk-main { grid-area: main; min-width: 0; }
+  .table--stack .stk-date { grid-area: date; font-size: 13px; }
+  .table--stack .stk-result { grid-area: result; min-width: 0; }
+  .table--stack .stk-act { grid-area: act; align-self: end; }
+}
+
+/* Geniş tablo kaydırma ipucu: sağda (ve kaydırınca solda) gizli sütun varsa kenarda gölge belirir.
+   background-attachment: local örtüler içerikle kayar, scroll gölgeler kenarda sabit kalır. */
+.table-wrap {
+  background:
+    linear-gradient(to right, var(--card) 30%, transparent) left / 40px 100% no-repeat local,
+    linear-gradient(to left, var(--card) 30%, transparent) right / 40px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, 0.35), transparent) left / 14px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, 0.35), transparent) right / 14px 100% no-repeat scroll,
+    var(--card);
+}
+/* Konumlu kutu: içindeki görünmez (sr-only, position:absolute) etiketler kaydırma kutusunun
+   dışına çıkıp tüm sayfayı yatay taşırmasın (1024px'te /kisiler 1426px genişliyordu) */
+.table-wrap { position: relative; }

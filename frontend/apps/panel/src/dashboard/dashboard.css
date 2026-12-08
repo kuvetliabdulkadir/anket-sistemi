@@ -111,6 +111,8 @@
 .dstats__go:focus-visible { outline: none; }
 .dstats__go:focus-visible::after { outline: 2px solid var(--primary); outline-offset: 0; }
 .dwaves { overflow-x: auto; }
+/* Telefonda kişi sayısı gizlenir: iletildi ve başarısız sütunları kesilmesin */
+@media (max-width: 479px) { .dwaves__opt { display: none; } }
 .dwaves__failed { color: var(--error); font-weight: 600; }
 
 /* --- Karşılama --- */

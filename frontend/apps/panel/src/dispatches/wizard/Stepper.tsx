@@ -13,7 +13,8 @@ interface Props {
 export function Stepper({ labels, current, reached, onGo }: Props) {
   const { t } = useTranslation('panel');
   return (
-    <ol className="wsteps" aria-label={t('wizard.stepsLabel')}>
+    // 6 ve üstü adım tablet genişliğine sığmaz: wizard.css'te 1099px altında telefon düzenine geçer
+    <ol className={'wsteps' + (labels.length > 5 ? ' wsteps--many' : '')} aria-label={t('wizard.stepsLabel')}>
       {labels.map((label, i) => {
         const state = i < current ? 'done' : i === current ? 'current' : 'next';
         return (
@@ -26,7 +27,7 @@ export function Stepper({ labels, current, reached, onGo }: Props) {
               onClick={() => onGo(i)}
             >
               <span className="wsteps__num" aria-hidden="true">{state === 'done' ? <Check size={14} /> : i + 1}</span>
-              <span className="wsteps__label">{label}</span>
+              <span className="wsteps__label" title={label}>{label}</span>
               {state === 'done' && <span className="sr-only">{t('wizard.stepDone')}</span>}
             </button>
           </li>

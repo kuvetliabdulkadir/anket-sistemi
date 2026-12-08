@@ -14,6 +14,15 @@
   color: var(--text-3); font: inherit; font-size: 14px; text-align: left; cursor: pointer;
 }
 .wsteps__btn:disabled { cursor: default; }
+/* Etiket alt satıra kırılmaz (alt çizgiler hizalı kalsın); sığmazsa "…" ile kısalır, tamamı title'da */
+.wsteps__btn { min-width: 0; }
+.wsteps__label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@media (max-width: 1099px) {
+  .wsteps--many .wsteps__label { display: none; }
+  .wsteps--many .wsteps__item.is-current .wsteps__label { display: inline; }
+  .wsteps--many .wsteps__item { flex: 0 0 auto; min-width: 44px; }
+  .wsteps--many .wsteps__item.is-current { flex: 1 1 auto; min-width: 0; }
+}
 .wsteps__num {
   display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
   width: 24px; height: 24px; border: 2px solid currentColor; border-radius: 50%; font-size: 12px; font-weight: 600;

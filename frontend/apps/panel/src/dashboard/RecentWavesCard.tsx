@@ -23,7 +23,7 @@ export function RecentWavesCard({ period }: { period: DashPeriod }) {
               <tr>
                 <th scope="col">{t('dash.waves.date')}</th>
                 <th scope="col">{t('dash.waves.survey')}</th>
-                <th scope="col" className="num">{t('dash.waves.recipients')}</th>
+                <th scope="col" className="num dwaves__opt">{t('dash.waves.recipients')}</th>
                 <th scope="col" className="num">{t('dash.waves.delivered')}</th>
                 <th scope="col" className="num">{t('dash.waves.failed')}</th>
               </tr>
@@ -33,7 +33,7 @@ export function RecentWavesCard({ period }: { period: DashPeriod }) {
                 <tr key={w.id}>
                   <td className="table__num">{formatDate(w.sentAt, { day: 'numeric', month: 'short' })}</td>
                   <td><Link to={`/gonderimler/${w.id}`} className="table__link">{w.surveyTitle}</Link></td>
-                  <td className="table__num num">{nf.format(w.recipients)}</td>
+                  <td className="table__num num dwaves__opt">{nf.format(w.recipients)}</td>
                   <td className="table__num num">{nf.format(w.delivered)}</td>
                   <td className="num">
                     {w.failed > 0 ? (
