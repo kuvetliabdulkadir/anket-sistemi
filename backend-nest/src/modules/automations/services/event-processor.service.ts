@@ -8,10 +8,11 @@
 //   olay geçerlilik aralığı / birim / işlem türü dışında → filter
 //   olayda telefon yok → no_phone        kaçıncı tekrar aralık dışı (K17) → filter
 //   kişi yok ve "oluştur" kapalı → filter
-//   kişi kuralın kitlesinde değil → filter   kişi pasif ya da seçili kanalların hiçbirine izni yok → no_consent
+//   kişi kuralın kitlesinde ya da sahibin güncel kapsamında değil → filter   kişi pasif ya da seçili kanalların hiçbirine izni yok → no_consent
 //   bu kuraldan son N günde davet aldı → frequency   son N günde başka anket aldı → recent
 import { Injectable, Logger } from '@nestjs/common';
 import { ulasilamaz } from '../../dispatch/lib/audience.js';
+import { scopeCovers, scopeCoversPerson, typesAllow, type Scope } from '../../auth/lib/scope.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
 import {
   gecerliMi,
@@ -39,12 +40,15 @@ export class EventProcessorService {
     private readonly perms: PermissionsService,
   ) {}
 
-  /** Kural sahibi bu kuralla isimli gönderim açabilir mi (anketin sahibi + dispatch.named). */
-  private async sahipYetkili(k: IslenecekKural): Promise<boolean> {
-    if (!k.owner_ok) return false;
-    if (k.owner_super) return true;
-    const y = await this.perms.forUser(k.owner_id, false);
-    return y.permissions.includes('dispatch.named');
+  /**
+   * Kural sahibi bu kuralla isimli gönderim açabilir mi (anketin sahibi + dispatch.named).
+   * Yetkiliyse GÜNCEL kapsamı döner (her olayda yeniden hesaplanır: sonradan daraltılan
+   * yöneticinin kuralı kapsam dışına gönderemez); değilse null.
+   */
+  private async sahipKapsami(k: IslenecekKural): Promise<Scope | null> {
+    if (!k.owner_ok) return null;
+    const y = await this.perms.forUser(k.owner_id, k.owner_super);
+    return k.owner_super || y.permissions.includes('dispatch.named') ? y.scope : null;
   }
 
   /** Olayı uygun kurallara uygular. `sadeceKural` verilirse yalnız o kural (test). */
@@ -82,7 +86,8 @@ export class EventProcessorService {
   ): Promise<boolean> {
     const c: RuleConfig = k.config;
     const birimYollari = await this.repo.unitPaths(e.tenant_id, c.units ?? []);
-    const yetkili = k.status === 'active' && (await this.sahipYetkili(k));
+    const kapsam = k.status === 'active' ? await this.sahipKapsami(k) : null;
+    const yetkili = kapsam !== null;
     return this.repo.transaction(async (trx) => {
       const atla = async (sebep: string, kisi: string | null = null) => {
         await this.repo.skip(trx, k.id, e.id, kisi, sebep);
@@ -121,8 +126,13 @@ export class EventProcessorService {
       let kisi = await this.repo.personByPhone(trx, e.tenant_id, e.phone_bidx);
       if (!kisi) {
         if (!c.createMissing) return atla('filter');
+        // Kapsam dışına kişi açılmaz: yeni müşteri bayiye, bayi yoksa kök birime yazılır
+        const hedefKapsamda = e.dealer_path ? scopeCovers(kapsam!, e.dealer_path) : kapsam!.allUnits;
+        if (!hedefKapsamda || !typesAllow(kapsam!, ['customer'])) return atla('filter');
         kisi = await this.repo.createCustomer(trx, e);
       }
+      // Kişi sahibin GÜNCEL kapsamında değilse kuralın kitlesinde sayılmaz (boş birim süzgeci dahil)
+      if (!scopeCoversPerson(kapsam!, kisi.unit_path, kisi.roles)) return atla('filter', kisi.id);
       if (c.personType !== 'any' && !kisi.roles.includes(c.personType))
         return atla('filter', kisi.id);
       // Kişi aktif olmalı ve seçili kanallardan en az birine ulaşılabilmeli (planlı gönderimle aynı kural)

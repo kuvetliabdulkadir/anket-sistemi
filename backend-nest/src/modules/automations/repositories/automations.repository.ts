@@ -6,6 +6,8 @@ import { sql, type Kysely, type RawBuilder } from 'kysely';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import type { DB } from '../../../db/types.generated.js';
+import { kapsamSql } from '../../auth/lib/scope-sql.js';
+import type { Scope } from '../../auth/lib/scope.js';
 import { kuralNormalle, type RuleConfig } from '../lib/rule-rules.js';
 
 export interface KuralSatiri {
@@ -138,16 +140,19 @@ export class AutomationsRepository {
     return rows.length > 0;
   }
 
-  /** Birimlerin HEPSİ bu kurumda mı. Tek yabancı ya da olmayan birim → false. */
-  async unitsInTenant(tenantId: string, unitIds: readonly string[]): Promise<boolean> {
+  /**
+   * Birimlerin HEPSİ bu kurumdaysa yolları (kapsam denetimi için); tek yabancı ya da olmayan
+   * birim → null.
+   */
+  async unitPathsInTenant(tenantId: string, unitIds: readonly string[]): Promise<string[] | null> {
     const tekil = [...new Set(unitIds)];
-    if (tekil.length === 0) return true;
-    if (tekil.some((x) => !/^\d{1,18}$/.test(x))) return false;
-    const { rows } = await sql<{ n: number }>`
-      SELECT count(*)::int AS n FROM org.units
+    if (tekil.length === 0) return [];
+    if (tekil.some((x) => !/^\d{1,18}$/.test(x))) return null;
+    const { rows } = await sql<{ p: string }>`
+      SELECT path::text AS p FROM org.units
        WHERE tenant_id = ${tenantId}::bigint AND id = ANY(${tekil}::bigint[])
     `.execute(this.db);
-    return rows[0]?.n === tekil.length;
+    return rows.length === tekil.length ? rows.map((r) => r.p) : null;
   }
 
   async insert(v: {
@@ -194,18 +199,22 @@ export class AutomationsRepository {
     return Number(r.numAffectedRows ?? 0) === 1;
   }
 
-  /** Son 30 günde bu kurala uyacak olay sayısı (birim ve işlem türü süzgeciyle; tahmin). */
-  async estimate(tenantId: string, c: RuleConfig): Promise<number> {
+  /**
+   * Son 30 günde bu kurala uyacak olay sayısı (birim ve işlem türü süzgeciyle; tahmin).
+   * Olayın bayisi kişinin kapsamında olmalı (merkezi kapsamSql); boş birim süzgeci kapsamı genişletmez.
+   */
+  async estimate(tenantId: string, c: RuleConfig, scope: Scope): Promise<number> {
     const birimler = c.units.filter((u) => /^\d{1,18}$/.test(u));
     const { rows } = await sql<{ n: number }>`
       SELECT count(*)::int AS n FROM dist.automation_events e
-        LEFT JOIN org.units du ON du.id = e.dealer_unit_id
+        LEFT JOIN org.units cu ON cu.id = e.dealer_unit_id
        WHERE e.tenant_id = ${tenantId}::bigint AND e.event_type = ${c.eventType}
          AND e.occurred_at >= now() - interval '30 days' AND e.source <> 'test'
          AND (${c.category}::text IS NULL OR e.category = ${c.category})
          AND (cardinality(${birimler}::bigint[]) = 0 OR EXISTS (
                SELECT 1 FROM org.units ku WHERE ku.tenant_id = ${tenantId}::bigint
-                 AND ku.id = ANY(${birimler}::bigint[]) AND du.path <@ ku.path))
+                 AND ku.id = ANY(${birimler}::bigint[]) AND cu.path <@ ku.path))
+         AND ${kapsamSql(scope, 'cu.path')}
     `.execute(this.db);
     return rows[0]?.n ?? 0;
   }

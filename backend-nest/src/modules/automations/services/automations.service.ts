@@ -7,6 +7,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
 import { ApiError } from '../../../common/http/api-error.js';
+import { scopeCovers } from '../../auth/lib/scope.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
 import { WavesRepository } from '../../dispatch/repositories/waves.repository.js';
@@ -138,14 +139,20 @@ export class AutomationsService {
   }
 
   /**
-   * Kurum izolasyonu (taslak dahil her yazmada, sürdürmede ve kopyada): anket ve birimlerin
+   * Kurum izolasyonu + yetki kapsamı (taslak dahil her yazmada, sürdürmede ve kopyada): anket ve birimlerin
    * HEPSİ bu kurumda. Tek yabancı/olmayan kimlik → 422, hiçbir şey yazılmaz.
    */
   private async kurumDenetle(user: SessionUser, c: RuleConfig): Promise<void> {
     if (c.surveyId && !(await this.repo.surveyInTenant(user.tenantId, c.surveyId)))
       throw ruleErrors.validation({ surveyId: 'invalid' });
-    if (!(await this.repo.unitsInTenant(user.tenantId, c.units)))
-      throw ruleErrors.validation({ units: 'invalid' });
+    const yollar = await this.repo.unitPathsInTenant(user.tenantId, c.units);
+    if (!yollar) throw ruleErrors.validation({ units: 'invalid' });
+    // Yetki kapsamı (merkezi hesap): her birim kişinin kapsamında olmalı; tek kapsam dışı → hepsi
+    // reddedilir. Boş liste "kapsamımın tamamı" demektir; çalışma anında kişi kapsamla süzülür.
+    if (!user.isSuperAdmin && yollar.length) {
+      const { scope } = await this.perms.forUser(user.userId, false);
+      if (yollar.some((p) => !scopeCovers(scope, p))) throw ruleErrors.validation({ units: 'scope' });
+    }
   }
 
   /** Biçim + (etkinleştirmede) anket yayında ve metinde {link}. */
@@ -380,10 +387,11 @@ export class AutomationsService {
     config: RuleConfig,
   ): Promise<{ events: number }> {
     return {
-      events: await this.repo.estimate(user.tenantId, {
-        ...varsayilanKural(),
-        ...config,
-      }),
+      events: await this.repo.estimate(
+        user.tenantId,
+        { ...varsayilanKural(), ...config },
+        (await this.perms.forUser(user.userId, user.isSuperAdmin)).scope,
+      ),
     };
   }
 }
