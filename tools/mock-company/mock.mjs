@@ -1,4 +1,4 @@
-// Sahte şirket sunucusu: bağımlılık yok (Node 22). Yalnız geliştirme/test içindir.
+// Sahte şirket sunucusu: bağımlılık yok (Node 24). Yalnız geliştirme/test içindir.
 // Alan adları mapping.json'da; gerçek sözleşme gelince orası ve bu dosya güncellenir, çekirdek koda dokunulmaz.
 //
 // Kullanım (kendi terminalinde):

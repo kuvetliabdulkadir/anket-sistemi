@@ -7,7 +7,7 @@
     "packages/*"
   ],
   "engines": {
-    "node": ">=22.23.4 <23"
+    "node": ">=24.23.0 <25"
   },
   "scripts": {
     "dev:panel": "npm run dev --workspace @anket/panel",

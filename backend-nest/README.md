@@ -23,7 +23,7 @@ Ayrıntılı dosya dosya rehber: `../docs/Teslim Belgesi/09-Backend-Kod-Rehberi.
 
 ## Kurulum
 
-Node sürümü `.nvmrc` ile sabit (22.23.4).
+Node sürümü `.nvmrc` ile sabit (24.23.0).
 
 ```powershell
 npm install
