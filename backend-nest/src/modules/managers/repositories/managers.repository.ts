@@ -186,6 +186,28 @@ export class ManagersRepository {
     return rows.map((r) => r.id);
   }
 
+  /** Paket bu kurumun aktif paketi mi (başka kurumun paketi atanamaz). */
+  async packageInTenant(tenantId: string, packageId: string): Promise<boolean> {
+    if (!/^\d{1,18}$/.test(packageId)) return false;
+    const { rows } = await sql`
+      SELECT 1 FROM iam.roles
+       WHERE id = ${packageId}::bigint AND tenant_id = ${tenantId}::bigint AND status = 'active'
+    `.execute(this.db);
+    return rows.length > 0;
+  }
+
+  /** Verilen birimlerin HEPSİ bu kurumda mı. Tek yabancı ya da olmayan birim → false. */
+  async unitsInTenant(tenantId: string, unitIds: readonly string[]): Promise<boolean> {
+    const tekil = [...new Set(unitIds)];
+    if (tekil.length === 0) return true;
+    if (tekil.some((x) => !/^\d{1,18}$/.test(x))) return false;
+    const { rows } = await sql<{ n: number }>`
+      SELECT count(*)::int AS n FROM org.units
+       WHERE tenant_id = ${tenantId}::bigint AND id = ANY(${tekil}::bigint[])
+    `.execute(this.db);
+    return rows[0]?.n === tekil.length;
+  }
+
   /** Verilen paketlerin izin kodları (tekrarsız). Üst yöneticinin sınırı bundan çıkar. */
   async permissionsOfRoles(roleIds: readonly string[]): Promise<string[]> {
     const sayilar = roleIds.filter((x) => /^\d+$/.test(x));

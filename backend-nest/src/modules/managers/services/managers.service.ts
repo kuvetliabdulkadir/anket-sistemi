@@ -263,6 +263,14 @@ export class ManagersService {
 
     await this.rolKodlariniDogrula(user.tenantId, dto.scope.types);
 
+    // Kurum izolasyonu: paket ve birimlerin hepsi bu kurumun olmalı; tek yabancı → hiçbiri yazılmaz.
+    if (dto.packageId && !(await this.repo.packageInTenant(user.tenantId, dto.packageId))) {
+      throw managerErrors.validation({ packageId: 'invalid' });
+    }
+    if (!(await this.repo.unitsInTenant(user.tenantId, dto.scope.unitIds))) {
+      throw managerErrors.validation({ units: 'invalid' });
+    }
+
     // Ust sinir: alt yonetici ustunun verdiginden fazlasini alamaz.
     const sinir = await this.parentLimit(user, dto.parentId ?? null);
     if (!dto.isAdmin) this.sinirlariDenetle(dto, izinler, sinir);

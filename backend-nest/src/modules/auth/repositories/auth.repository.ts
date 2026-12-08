@@ -283,6 +283,8 @@ export class AuthRepository {
     return this.db
       .selectFrom('iam.role_assignments as ra')
       .innerJoin('iam.roles as r', 'r.id', 'ra.role_id')
+      // Kurum izolasyonu: başka kurumun paketi (yanlışlıkla yazılmış olsa bile) sayılmaz.
+      .innerJoin('iam.users as u', (j) => j.onRef('u.id', '=', 'ra.user_id').onRef('u.tenant_id', '=', 'r.tenant_id'))
       .leftJoin('iam.role_permissions as rp', 'rp.role_id', 'r.id')
       .leftJoin('iam.permissions as p', 'p.id', 'rp.permission_id')
       // İzin kodu iam.permissions.name kolonunda duruyor (ör. 'report.view').
@@ -343,6 +345,8 @@ export class AuthRepository {
     const satirlar = await this.db
       .selectFrom('iam.role_assignments as ra')
       .innerJoin('iam.roles as r', 'r.id', 'ra.role_id')
+      // Kurum izolasyonu: başka kurumun paketi (yanlışlıkla yazılmış olsa bile) sayılmaz.
+      .innerJoin('iam.users as u', (j) => j.onRef('u.id', '=', 'ra.user_id').onRef('u.tenant_id', '=', 'r.tenant_id'))
       .select([
         'ra.unit_path as unitPath',
         'ra.include_descendants as includeDescendants',
