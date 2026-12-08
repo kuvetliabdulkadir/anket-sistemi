@@ -4,7 +4,7 @@
 // Kullanıcı tarafı: Google Authenticator, Microsoft Authenticator vb. QR kodu okur.
 // Sunucuda secret şifreli saklanır (common/security/crypto.ts), düz metin yalnız kurulum
 // sırasında bir kez ekrana gelir.
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { generateSecret, generateURI, verifySync } from 'otplib';
 
 /** QR'da ve uygulamada görünen ad: Ayarlar'daki şirket adı; boşsa bu. */
@@ -72,31 +72,47 @@ export function verifyTotp(secret: string, kod: string, lastStep: number | null)
   return { valid: true, timeStep };
 }
 
-/** Kurtarma kodu: okunabilir olsun diye 4'erli iki küme (ör. "7h2k-9fqd"). */
+/**
+ * Kurtarma kodu: okunabilir olsun diye 4'erli üç küme (ör. "7h2k-9fqd-m3xa", ~59 bit).
+ * 8 Aralık'tan önce üretilen kodlar 4'erli iki kümeydi; onlar da kabul edilir (O9).
+ */
 export function createRecoveryCodes(adet = KURTARMA_KODU_SAYISI): string[] {
   // Karışan harfler (l/1, o/0) alfabeden çıkarıldı.
   const alfabe = 'abcdefghjkmnpqrstuvwxyz23456789';
   const kodlar: string[] = [];
   for (let i = 0; i < adet; i++) {
-    const harfler = [...randomBytes(8)].map((b) => alfabe[b % alfabe.length]).join('');
-    kodlar.push(`${harfler.slice(0, 4)}-${harfler.slice(4, 8)}`);
+    const harfler = [...randomBytes(12)].map((b) => alfabe[b % alfabe.length]).join('');
+    kodlar.push(normalizeRecoveryCode(harfler));
   }
   return kodlar;
 }
 
-/** Kurtarma kodunun saklanan özeti. Kod kendisi veritabanına yazılmaz. */
-export function hashRecoveryCode(kod: string): Buffer {
+/**
+ * Kurtarma kodunun saklanan özeti: ana anahtardan türetilen anahtarla HMAC (güvenlik O9).
+ * Kod kendisi veritabanına yazılmaz; veritabanı tek başına sızarsa özet denenerek çözülemez.
+ */
+export function hashRecoveryCode(kod: string, anahtar: Buffer): Buffer {
+  return createHmac('sha256', anahtar).update(normalizeRecoveryCode(kod), 'utf8').digest();
+}
+
+/** 8 Aralık öncesi kodların anahtarsız özeti; yalnız eski kayıtları tanımak için. */
+function eskiOzet(kod: string): Buffer {
   return createHash('sha256').update(normalizeRecoveryCode(kod), 'utf8').digest();
 }
 
 /** Kullanıcı büyük harfle veya tiresiz yazabilir; karşılaştırma öncesi tek biçime getirilir. */
 export function normalizeRecoveryCode(kod: string): string {
   const sade = kod.toLowerCase().replace(/[^a-z0-9]/g, '');
-  return sade.length === 8 ? `${sade.slice(0, 4)}-${sade.slice(4, 8)}` : sade;
+  if (sade.length !== 8 && sade.length !== 12) return sade;
+  return sade.match(/.{4}/g)!.join('-');
 }
 
-/** Özet karşılaştırması: zamanlama sızdırmasın. */
-export function recoveryCodeMatches(kod: string, saklananOzet: Buffer): boolean {
-  const ozet = hashRecoveryCode(kod);
-  return ozet.length === saklananOzet.length && timingSafeEqual(ozet, saklananOzet);
+/**
+ * Özet karşılaştırması: zamanlama sızdırmasın. Eski (anahtarsız) özetli kodlar da kabul
+ * edilir; kullanıcı kodlarını yenileyince hepsi anahtarlı olur.
+ */
+export function recoveryCodeMatches(kod: string, saklananOzet: Buffer, anahtar: Buffer): boolean {
+  const esit = (ozet: Buffer) =>
+    ozet.length === saklananOzet.length && timingSafeEqual(ozet, saklananOzet);
+  return esit(hashRecoveryCode(kod, anahtar)) || esit(eskiOzet(kod));
 }

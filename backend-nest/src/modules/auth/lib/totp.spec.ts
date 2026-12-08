@@ -1,4 +1,5 @@
 // TOTP ve kurtarma kodu testleri. Veritabanı gerekmez.
+import { createHash } from 'node:crypto';
 import { generateSync } from 'otplib';
 import { describe, expect, it } from 'vitest';
 import {
@@ -88,10 +89,12 @@ describe('TOTP doğrulama', () => {
 });
 
 describe('kurtarma kodları', () => {
-  it('8 kod üretir, biçim 4-4', () => {
+  const ANAHTAR = Buffer.alloc(32, 7);
+
+  it('8 kod üretir, biçim 4-4-4', () => {
     const kodlar = createRecoveryCodes();
     expect(kodlar).toHaveLength(KURTARMA_KODU_SAYISI);
-    for (const k of kodlar) expect(k).toMatch(/^[a-z2-9]{4}-[a-z2-9]{4}$/);
+    for (const k of kodlar) expect(k).toMatch(/^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);
   });
 
   it('kodlar birbirinden farklı', () => {
@@ -107,15 +110,15 @@ describe('kurtarma kodları', () => {
 
   it('büyük harf ve tiresiz yazım aynı kabul edilir', () => {
     const [kod] = createRecoveryCodes(1);
-    const ozet = hashRecoveryCode(kod!);
-    expect(recoveryCodeMatches(kod!.toUpperCase(), ozet)).toBe(true);
-    expect(recoveryCodeMatches(kod!.replace('-', ''), ozet)).toBe(true);
-    expect(recoveryCodeMatches(` ${kod!} `, ozet)).toBe(true);
+    const ozet = hashRecoveryCode(kod!, ANAHTAR);
+    expect(recoveryCodeMatches(kod!.toUpperCase(), ozet, ANAHTAR)).toBe(true);
+    expect(recoveryCodeMatches(kod!.replace('-', ''), ozet, ANAHTAR)).toBe(true);
+    expect(recoveryCodeMatches(` ${kod!} `, ozet, ANAHTAR)).toBe(true);
   });
 
   it('yanlış kod eşleşmez', () => {
     const [a, b] = createRecoveryCodes(2);
-    expect(recoveryCodeMatches(b!, hashRecoveryCode(a!))).toBe(false);
+    expect(recoveryCodeMatches(b!, hashRecoveryCode(a!, ANAHTAR), ANAHTAR)).toBe(false);
   });
 
   it('normalleştirme biçimi korur', () => {
@@ -123,9 +126,29 @@ describe('kurtarma kodları', () => {
     expect(normalizeRecoveryCode('ab2cd3ef')).toBe('ab2c-d3ef');
   });
 
+  it('eski 4-4 biçimi de normalleşir', () => {
+    expect(normalizeRecoveryCode('AB2CD3EFGH45')).toBe('ab2c-d3ef-gh45');
+  });
+
+  // O9: özet anahtarlı; veritabanı tek başına sızarsa düz sha256 ile denenemez.
+  it('özet anahtara bağlı: başka anahtarla eşleşmez, düz sha256 değildir', () => {
+    const [kod] = createRecoveryCodes(1);
+    const ozet = hashRecoveryCode(kod!, ANAHTAR);
+    expect(recoveryCodeMatches(kod!, ozet, Buffer.alloc(32, 8))).toBe(false);
+    const duz = createHash('sha256').update(kod!, 'utf8').digest();
+    expect(ozet.equals(duz)).toBe(false);
+  });
+
+  it('8 Aralık öncesi anahtarsız özetli kod çalışmaya devam eder', () => {
+    const eski = 'ab2c-d3ef';
+    const eskiOzet = createHash('sha256').update(eski, 'utf8').digest();
+    expect(recoveryCodeMatches('AB2CD3EF', eskiOzet, ANAHTAR)).toBe(true);
+    expect(recoveryCodeMatches('ab2c-d3eg', eskiOzet, ANAHTAR)).toBe(false);
+  });
+
   it('özet kodu geri vermez (tek yönlü)', () => {
     const [kod] = createRecoveryCodes(1);
-    const ozet = hashRecoveryCode(kod!);
+    const ozet = hashRecoveryCode(kod!, ANAHTAR);
     expect(ozet).toHaveLength(32);
     expect(ozet.toString('utf8')).not.toContain(kod!);
   });

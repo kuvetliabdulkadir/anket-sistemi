@@ -14,6 +14,7 @@ import { ConfigService } from '@nestjs/config';
 import { AuditService } from '../../../audit/audit.service.js';
 import { ApiError, errors } from '../../../common/http/api-error.js';
 import { decrypt, encrypt, loadKey } from '../../../common/security/crypto.js';
+import { deriveKey } from '../../../common/security/keys.js';
 import { SENSITIVE_CODES } from '../../../common/security/permissions.js';
 import { superTotpZorunluMu } from '../../../common/security/totp-enforce.js';
 import { AuthRepository, type SessionUser } from '../repositories/auth.repository.js';
@@ -57,6 +58,11 @@ export class TotpService {
   /** Şifreleme anahtarı. Her çağrıda okunuyor: eksikse hata açık olsun. */
   private key(): Buffer {
     return loadKey(this.cfg.get<string>('APP_ENCRYPTION_KEY'));
+  }
+
+  /** Kurtarma kodu özetinin anahtarı (O9): ana anahtardan ayrı etiketle türetilir. */
+  private kurtarmaAnahtari(): Buffer {
+    return deriveKey(this.key(), 'recovery-code');
   }
 
   /** 1. adım: yeni secret üretir, onaylanmamış olarak kaydeder. */
@@ -104,7 +110,7 @@ export class TotpService {
 
     await this.repo.transaction(async (trx) => {
       await this.repo.confirm(trx, userId, sonuc.timeStep);
-      await this.repo.replaceRecoveryCodes(trx, userId, kodlar.map(hashRecoveryCode));
+      await this.repo.replaceRecoveryCodes(trx, userId, kodlar.map((k) => hashRecoveryCode(k, this.kurtarmaAnahtari())));
       await this.audit.append(trx, {
         tenantId,
         actorId: userId,
@@ -145,7 +151,7 @@ export class TotpService {
     this.tazeOlmali(stepupAt);
     const kodlar = createRecoveryCodes();
     await this.repo.transaction(async (trx) => {
-      await this.repo.replaceRecoveryCodes(trx, userId, kodlar.map(hashRecoveryCode));
+      await this.repo.replaceRecoveryCodes(trx, userId, kodlar.map((k) => hashRecoveryCode(k, this.kurtarmaAnahtari())));
       await this.audit.append(trx, {
         tenantId,
         actorId: userId,
@@ -347,7 +353,7 @@ export class TotpService {
     ip: string | null,
   ): Promise<boolean> {
     const kodlar = await this.repo.unusedRecoveryCodes(userId);
-    const eslesen = kodlar.find((k) => recoveryCodeMatches(kod, k.codeHash));
+    const eslesen = kodlar.find((k) => recoveryCodeMatches(kod, k.codeHash, this.kurtarmaAnahtari()));
     if (!eslesen) return false;
 
     return this.repo.transaction(async (trx) => {

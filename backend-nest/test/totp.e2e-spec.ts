@@ -5,6 +5,7 @@
 // APP_ENCRYPTION_KEY .env'de yoksa test kendi sabit anahtarını kullanır (yalnız test için).
 process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
 
+import { createHash } from 'node:crypto';
 import { ValidationPipe, Controller, Get, UseGuards } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -237,7 +238,17 @@ describe('TOTP kurulumu', () => {
     const { c } = await giris(ADMIN);
     const { recoveryCodes } = await totpKur(c);
     expect(recoveryCodes).toHaveLength(8);
-    for (const k of recoveryCodes) expect(k).toMatch(/^[a-z2-9]{4}-[a-z2-9]{4}$/);
+    for (const k of recoveryCodes) expect(k).toMatch(/^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);
+
+    // O9: saklanan özet anahtarlı; düz sha256 ile eşleşmez (veritabanı sızarsa denenemez)
+    const { rows } = await pool.query(
+      `SELECT encode(code_hash, 'hex') AS h FROM iam.totp_recovery_codes rc
+         JOIN iam.users u ON u.id = rc.user_id WHERE lower(u.email) = lower($1)`,
+      [ADMIN],
+    );
+    expect(rows).toHaveLength(8);
+    const duzler = recoveryCodes.map((k) => createHash('sha256').update(k, 'utf8').digest('hex'));
+    for (const r of rows) expect(duzler).not.toContain(r.h);
 
     const me = await sunucu.get('/api/me').set('Cookie', c).expect(200);
     expect(me.body.totpEnabled).toBe(true);
