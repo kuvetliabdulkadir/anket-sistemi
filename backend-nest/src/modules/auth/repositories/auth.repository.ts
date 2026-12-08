@@ -221,6 +221,20 @@ export class AuthRepository {
     };
   }
 
+  /** Bu oturumda son 8 saatte yanlış mevcut parolayla reddedilen parola değiştirme sayısı (O8). */
+  async countFailedPasswordChanges(tenantId: string, sessionId: string): Promise<number> {
+    const satir = await this.db
+      .selectFrom('audit.log')
+      .select((eb) => eb.fn.countAll<string>().as('n'))
+      .where('tenant_id', '=', tenantId)
+      .where('action', '=', 'auth.password_change_failed')
+      .where('subject_type', '=', 'session')
+      .where('subject_id', '=', sessionId)
+      .where('created_at', '>', new Date(Date.now() - 8 * 60 * 60 * 1000))
+      .executeTakeFirst();
+    return Number(satir?.n ?? 0);
+  }
+
   /** Tek oturumu kapatır (çıkış). */
   async revokeSession(trx: Kysely<DB>, sessionId: string): Promise<void> {
     await trx

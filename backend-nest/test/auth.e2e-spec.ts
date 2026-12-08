@@ -383,6 +383,29 @@ describe('parola değiştirme', () => {
     expect(yanlis.body.code).toBe('INVALID_CREDENTIALS');
   });
 
+  it('yanlış mevcut parola hesap sayacına işlenir, aynı oturumda 5. yanlışta oturum kapanır (O8)', async () => {
+    const c = await giris(KULLANICI);
+    const dene = () =>
+      sunucu
+        .post('/api/auth/password')
+        .set('Cookie', c)
+        .send({ currentPassword: 'yanlis', newPassword: 'GecerliParola9' });
+    for (let i = 0; i < 5; i++) expect((await dene()).status).toBe(401);
+
+    const { rows } = await pool.query(
+      'SELECT failed_login_count FROM iam.users WHERE lower(email) = lower($1)',
+      [KULLANICI],
+    );
+    expect(rows[0].failed_login_count).toBe(5);
+    // Oturum kapandı: doğru parolayla da devam edilemez
+    await sunucu.get('/api/me').set('Cookie', c).expect(401);
+    await sunucu
+      .post('/api/auth/password')
+      .set('Cookie', c)
+      .send({ currentPassword: PAROLA, newPassword: 'GecerliParola9' })
+      .expect(401);
+  });
+
   it('parola değişince kullanıcının diğer oturumları düşer', async () => {
     const eski = await giris(ADMIN);
     const yeni = await giris(ADMIN);

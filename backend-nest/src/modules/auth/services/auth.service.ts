@@ -14,6 +14,8 @@ import { hashPassword, isStrongEnough, verifyPassword } from '../lib/password.js
 /** Hatalı deneme sınırı ve kilit süresi (şemadaki yoruma göre: 10 deneme → 15 dk). */
 export const HATALI_DENEME_SINIRI = 10;
 export const KILIT_DAKIKA = 15;
+/** Bir oturumda parola değiştirirken kabul edilen yanlış mevcut parola sayısı (O8). */
+export const PAROLA_DEGISTIRME_SINIRI = 5;
 
 export interface LoginSonucu {
   sessionId: string;
@@ -181,7 +183,10 @@ export class AuthService {
   ): Promise<void> {
     // Doğrulamalar transaction dışında: hata durumunda geri alınacak bir şey olmasın.
     const ozet = await this.repo.getPasswordHash(userId);
-    if (!(await verifyPassword(mevcut, ozet))) throw errors.invalidCredentials();
+    if (!(await verifyPassword(mevcut, ozet))) {
+      await this.yanlisMevcutParola(userId, tenantId, sessionId, ip);
+      throw errors.invalidCredentials();
+    }
     if (!isStrongEnough(yeni)) throw errors.weakPassword();
 
     const yeniOzet = await hashPassword(yeni);
@@ -197,6 +202,34 @@ export class AuthService {
         subjectId: userId,
         ip,
       });
+    });
+  }
+
+  /**
+   * Yanlış mevcut parola (güvenlik O8): açık kalmış oturumla parola sınırsız denenemesin.
+   * Hesabın hatalı deneme sayacına işlenir (girişle aynı kilit); aynı oturumda 5. yanlışta
+   * oturum kapanır. Kayıt kendi transaction'ında commit edilir, hata sonra fırlatılır.
+   */
+  private async yanlisMevcutParola(
+    userId: string,
+    tenantId: string,
+    sessionId: string,
+    ip: string | null,
+  ): Promise<void> {
+    const onceki = await this.repo.countFailedPasswordChanges(tenantId, sessionId);
+    const kapat = onceki + 1 >= PAROLA_DEGISTIRME_SINIRI;
+    await this.repo.transaction(async (trx) => {
+      await this.repo.registerFailedLogin(trx, userId, HATALI_DENEME_SINIRI, KILIT_DAKIKA);
+      await this.audit.append(trx, {
+        tenantId,
+        actorId: userId,
+        action: 'auth.password_change_failed',
+        subjectType: 'session',
+        subjectId: sessionId,
+        meta: kapat ? { sessionRevoked: true } : null,
+        ip,
+      });
+      if (kapat) await this.repo.revokeSession(trx, sessionId);
     });
   }
 }

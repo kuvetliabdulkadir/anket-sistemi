@@ -86,6 +86,7 @@
         "login_failed": "Giriş reddedildi",
         "logout": "Çıkış yapıldı",
         "password_changed": "Parola değiştirildi",
+        "password_change_failed": "Parola değiştirmede mevcut parola yanlış girildi",
         "password_reset_requested": "Parola sıfırlama istendi",
         "stepup": "İkinci doğrulama yapıldı",
         "stepup_failed": "İkinci doğrulama başarısız oldu",

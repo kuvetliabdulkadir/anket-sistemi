@@ -69,7 +69,7 @@ export class AuthController {
   /** Parola değiştirme. Geçici parolayla giren kullanıcı da buraya girebilir. */
   @Post('password')
   @HttpCode(204)
-  @UseGuards(SessionGuard)
+  @UseGuards(SessionGuard, LoginRateLimitGuard)
   @AllowPasswordChange()
   async changePassword(
     @CurrentUser() user: SessionUser,
