@@ -4,11 +4,13 @@
 // Çalıştırma: npm run test:e2e:live  (önce backend-nest/.env.test hazır olmalı; adı _test ile
 // biten yerel veritabanı, bkz. backend-nest: npm run db:test:prepare)
 // Backend 3100, panel 5185 portunda açılır; geliştirme sunucularıyla çakışmaz.
+// Doldurma uygulaması 5186'da açılır. Gerçek SMS/e-posta GİTMEZ: izin listeleri ve sağlayıcı
+// aşağıda boşaltılır (süreç ortamı .env'deki değeri ezer), SMS sahte sürücüye düşer.
 import { defineConfig } from '@playwright/test';
+import { API_PORT, FILL_PORT, PANEL_PORT, TEST_ANAHTARI } from './e2e-live/ortam';
 
-const API_PORT = 3100;
-const PANEL_PORT = 5185;
 const PANEL = `http://localhost:${PANEL_PORT}`;
+const FILL = `http://localhost:${FILL_PORT}`;
 
 export default defineConfig({
   testDir: './e2e-live',
@@ -42,6 +44,24 @@ export default defineConfig({
         CORS_ORIGINS: PANEL,
         TOTP_ENFORCE: 'false',
         TRUST_PROXY: '',
+        FILL_URL: FILL,
+        APP_ENCRYPTION_KEY: TEST_ANAHTARI,
+        SMS_PROVIDER: '',
+        SMS_ALLOWLIST: '',
+        SMTP_HOST: '',
+        MAIL_ALLOWLIST: '',
+        SCHEDULER_ENABLED: 'true',
+      },
+    },
+    {
+      command: `npm run dev --workspace @anket/fill -- --port ${FILL_PORT}`,
+      url: FILL,
+      reuseExistingServer: false,
+      timeout: 60_000,
+      env: {
+        ...process.env,
+        VITE_API_MODE: 'live',
+        VITE_API_PROXY: `http://localhost:${API_PORT}`,
       },
     },
     {
