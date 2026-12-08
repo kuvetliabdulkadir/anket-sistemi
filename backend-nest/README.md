@@ -12,7 +12,7 @@ Tüm ana modüller gerçek PostgreSQL veritabanı üzerinde çalışır (`src/mo
 | --- | --- |
 | Giriş / oturum / 2FA | `/api/auth/login`, `logout`, parola değiştirme/sıfırlama/davet, TOTP kurulum/onay/kurtarma, hassas işlemlerde step-up, `/api/me` |
 | Rehber ve kurum | Birimler (`/api/units`, ağaç, taşıma, Excel aktarımı), Kişiler (`/api/people`, şifreli telefon/e-posta, gerekçeli telefon açma), Roller (`/api/person-roles`), Gruplar (`/api/groups`, sabit + kurallı), Excel içe aktarma (`/api/imports`) |
-| Yöneticiler ve ayarlar | Yönetici ve yetki paketleri (`/api/managers`, 25 izin / 8 hassas), genel/marka/logo/saklama/kanal ayarları ve mesaj şablonları (`/api/settings/*`) |
+| Yöneticiler ve ayarlar | Yönetici ve yetki paketleri (`/api/managers`, 26 izin / 8 hassas), genel/marka/logo/saklama/kanal ayarları, mesaj şablonları, yerleşik mesaj metinleri ve mesaj değişkenleri (`/api/settings/*`) |
 | Anket oluşturucu | Anketler, taslak/yayın/sürüm kilidi, şablonlar, soru bankası, kategoriler, rapor etiketleri, anket bazında rapor erişimi (Standart/Özel + raporu görebilecekler listesi, `/api/surveys/:id/report-access`) (`/api/surveys/*`, `/api/templates/*`, `/api/library/*`) |
 | Gönderim ve doldurma | Çok kanallı gönderim sihirbazı (SMS/WhatsApp/E-posta), tekrarlayan dönemler, otomatik gönderim kuralları, girişsiz doldurma (`/api/f/*`, cihaz kilidi, SMS koduyla devralma) |
 | Mesajlaşma ve webhook | İleti Merkezi SMS, Meta WhatsApp Cloud API, SMTP e-posta + abonelikten çık (`/api/abonelik/*`), Meta WhatsApp webhook'u (`/api/webhook/whatsapp`) |

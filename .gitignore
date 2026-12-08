@@ -40,3 +40,9 @@ backend-nest/coverage/
 .vite/
 playwright-report/
 test-results/
+
+# Graphify bilgi grafiği çıktıları (yerelde üretilir)
+graphify-out/
+
+# Başka araçların yerel ayar klasörü (commitlenmez)
+.agents/
