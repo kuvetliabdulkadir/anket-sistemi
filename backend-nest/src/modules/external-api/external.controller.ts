@@ -5,7 +5,7 @@
 //   POST /external/actions        aksiyon aç (actions:write)   gövde: panel aksiyon formuyla aynı
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
-import { ArrayMaxSize, IsArray, IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsObject, IsOptional, IsString, MaxLength } from 'class-validator';
 import { istekIp } from '../../common/http/request-ip.js';
 import { ActionBodyDto } from '../actions/dto/action.dto.js';
 import { ActionsService } from '../actions/services/actions.service.js';
@@ -15,7 +15,8 @@ import { ApiKeyGuard, ExternalRateLimitGuard, Scope, type DisIstek } from './api
 class DisOlayDto {
   @IsOptional() @IsString() @MaxLength(40) eventType?: string;
   /** Dış uçta tek istekte en çok 1000 satır (toplu aktarım için Excel yolu var) */
-  @IsArray() @ArrayMaxSize(1000) rows!: OlaySatirGirdisi[];
+  // Her satır nesne olmalı: [null] 500 yerine 400 alır (D14 ile aynı)
+  @IsArray() @ArrayMaxSize(1000) @IsObject({ each: true }) rows!: OlaySatirGirdisi[];
   @IsOptional() @IsBoolean() historyOnly?: boolean;
   @IsOptional() @IsBoolean() confirmNewTypes?: boolean;
 }
