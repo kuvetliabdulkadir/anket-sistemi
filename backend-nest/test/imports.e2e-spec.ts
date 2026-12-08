@@ -17,6 +17,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { ApiExceptionFilter } from '../src/common/http/api-exception.filter.js';
+import { govdeSinirlariniKur } from '../src/common/http/body-limits.js';
 import { LoginRateLimitGuard } from '../src/common/http/rate-limit.guard.js';
 import { hashPassword } from '../src/modules/auth/lib/password.js';
 import { PeopleCryptoService } from '../src/modules/people/services/people-crypto.service.js';
@@ -216,6 +217,7 @@ beforeAll(async () => {
 
   app = modul.createNestApplication<NestExpressApplication>({ logger: ['error'] });
   app.use(cookieParser());
+  govdeSinirlariniKur(app); // main.ts ile aynı gövde sınırları
   app.setGlobalPrefix('api');
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
@@ -365,6 +367,25 @@ describe('izinler', () => {
   it('oturumsuz 401 UNAUTHENTICATED', async () => {
     const res = await sunucu.get('/api/imports').expect(401);
     expect(res.body.code).toBe('UNAUTHENTICATED');
+  });
+
+  // O10: 10 MB ayrıştırıcı yalnız geçerli oturumla çalışır; oturumsuz büyük gövde 2 MB'ta kesilir
+  it('oturumsuz veya uydurma çerezli 3 MB gövde ayrıştırılmadan 413 alır, oturumlu istek okunur', async () => {
+    const buyuk = { fileName: 'x'.repeat(3 * 1024 * 1024), hash: 'h', rows: [] };
+    await sunucu.post('/api/imports/preview').send(buyuk).expect(413);
+    await sunucu
+      .post('/api/imports/preview')
+      .set('Cookie', 'anket_session=uydurma')
+      .send(buyuk)
+      .expect(413);
+    await sunucu
+      .post('/api/imports/preview')
+      .set('Cookie', 'anket_session=00000000-0000-0000-0000-000000000000')
+      .send(buyuk)
+      .expect(413);
+    const oturum = await giris(AKTARAN);
+    const res = await sunucu.post('/api/imports/preview').set('Cookie', oturum).send(buyuk);
+    expect(res.status).toBe(400); // gövde okundu, DTO doğrulaması reddetti
   });
 
   it('people.import izni olmayan kullanıcı giremez: 403 FORBIDDEN', async () => {

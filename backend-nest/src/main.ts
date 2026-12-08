@@ -6,9 +6,9 @@ import { ValidationPipe, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
-import { json } from 'express';
 import { AppModule } from './app.module.js';
 import { ApiExceptionFilter } from './common/http/api-exception.filter.js';
+import { govdeSinirlariniKur } from './common/http/body-limits.js';
 import { izinliKokenler, kokenDenetimi } from './common/http/origin-check.js';
 import { swaggerKur } from './common/http/swagger.js';
 
@@ -31,12 +31,8 @@ async function bootstrap() {
   // SameSite=Lax aynı ana alan adının alt alanlarını ayırmaz; bkz. common/http/origin-check.ts.
   app.use(kokenDenetimi(izinliKokenler((k) => cfg.get<string>(k))));
 
-  // Gövde sınırı. Excel içe aktarma uçları 10 MB (panel en çok 10 MB / 20.000 satır kabul
-  // ediyor, sheetReader.ts MAX_BYTES; 100 KB'ta ~500 satırı aşan önizleme 413 alıyordu).
-  // Geri kalan her uç 2 MB (en büyüğü logo, ~700 bin karakter): her istekte 10 MB kabul
-  // etmek, büyük gövdelerle sunucuyu yormayı kolaylaştırıyordu. İlk eşleşen ayrıştırıcı okur.
-  app.use(['/api/imports', '/api/settings/events/import'], json({ limit: '10mb' }));
-  app.useBodyParser('json', { limit: '2mb' });
+  // Gövde sınırı: içe aktarma 10 MB (yalnız geçerli oturumla, O10), geri kalan 2 MB.
+  govdeSinirlariniKur(app);
   // Frontend bütün çağrıları /api altına yapıyor (packages/api/src/client.ts).
   app.setGlobalPrefix('api');
 
