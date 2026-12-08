@@ -102,12 +102,17 @@ export interface Satir {
  * `olcuCevapli`: gruptaki cevaplardan ÖLÇÜYE gerçekten cevap verenlerin sayısı. İsteğe bağlı/koşullu
  * soruda grup eşiği geçse de değer birkaç kişiden hesaplanabilir: 1..eşik-1 kişiyse satır gizlenir,
  * tamamlayıcı gizleme de bu sayıyla yapılır (hiç cevap veren yoksa değer zaten boştur).
+ * `toplam`: toplam satırında sayılan cevaplar (verilmezse grupların birleşimi). Satır ve toplam
+ * sınırları ayrı ilerler (O13): "toplam − görünen satırlar" farkı iki kümedir, toplamda olup görünen
+ * satırda olmayan "artık" ve görünen satırda olup toplamda olmayan "fazla". İkisi de 0 ya da en az
+ * eşik olmalı; değilse önce fazlayı taşıyan, sonra en küçük görünen satır da gizlenir.
  */
 export function satirlar(
   gruplar: Grup[],
   deger: (g: Grup) => number | null,
   esik: number,
   olcuCevapli?: (g: Grup) => number,
+  toplam?: ReadonlySet<string>,
 ): Satir[] {
   const rows = gruplar
     .filter((g) => g.cevaplar.size > 0)
@@ -123,25 +128,48 @@ export function satirlar(
           hidden: az ? ('insufficient' as const) : null,
           hasChildren: !az && g.hasChildren,
         } as Satir,
+        grup: g,
         boyut: g.cevaplar.size,
         olcu,
       };
     });
-  const gizli = (f: (r: (typeof rows)[number]) => number) =>
-    rows.filter((r) => r.satir.hidden).reduce((n, r) => n + f(r), 0);
-  // Gizlilerin toplamı da eşik altındaysa "genel − görünenler" farkı onları ele verir: cevap
-  // sayısı için, ölçüye cevap veren varsa onların sayısı için de ayrı ayrı bakılır.
-  const eksik = (): 'cevap' | 'olcu' | null => {
-    if (gizli((r) => r.boyut) < esik) return 'cevap';
-    const o = gizli((r) => r.olcu);
-    return o > 0 && o < esik ? 'olcu' : null;
+  const tum = toplam ?? new Set(gruplar.flatMap((g) => [...g.cevaplar]));
+  type R = (typeof rows)[number];
+  const az = (n: number) => n > 0 && n < esik;
+  const olcuSay = (s: Set<string>) =>
+    olcuCevapli
+      ? olcuCevapli({ id: '', label: '', cevaplar: s, hasChildren: false })
+      : 0;
+  // Cevap sayısı için, ölçüye cevap veren varsa onların sayısı için de ayrı ayrı bakılır.
+  // Dönen: gizlenecek satır adayları ve sıralama anahtarı.
+  const eksik = (): {
+    aday: (r: R) => boolean;
+    anahtar: (r: R) => number;
+  } | null => {
+    const artik = new Set(tum);
+    const fazla = new Set<string>();
+    for (const r of rows)
+      if (!r.satir.hidden)
+        for (const id of r.grup.cevaplar) {
+          artik.delete(id);
+          if (!tum.has(id)) fazla.add(id);
+        }
+    if (az(fazla.size) || az(olcuSay(fazla)))
+      return {
+        aday: (r) => [...r.grup.cevaplar].some((id) => fazla.has(id)),
+        anahtar: (r) => r.boyut,
+      };
+    if (az(artik.size)) return { aday: () => true, anahtar: (r) => r.boyut };
+    if (az(olcuSay(artik)))
+      return { aday: (r) => r.olcu > 0, anahtar: (r) => r.olcu };
+    return null;
   };
-  while (rows.some((r) => r.satir.hidden)) {
+  for (;;) {
     const neden = eksik();
     if (!neden) break;
     const enKucuk = rows
-      .filter((r) => !r.satir.hidden && (neden === 'cevap' || r.olcu > 0))
-      .sort((a, b) => (neden === 'cevap' ? a.boyut - b.boyut : a.olcu - b.olcu))[0];
+      .filter((r) => !r.satir.hidden && neden.aday(r))
+      .sort((a, b) => neden.anahtar(a) - neden.anahtar(b))[0];
     if (!enKucuk) break;
     enKucuk.satir = {
       ...enKucuk.satir,
@@ -233,6 +261,12 @@ export function inilebilir(
   hedef: Birim,
   cevaplar: { responseId: string; path: string }[],
   esik: number,
+  /** ekrandaki satırlarla aynı hesap (parti sınırı, ölçüye cevap veren); verilmezse yalın eşik */
+  hesap: (
+    ust: Birim | null,
+    kapsam: { responseId: string; path: string }[],
+  ) => Satir[] = (ust, kapsam) =>
+    satirlar(birimGruplari(birimler, ust, kapsam), () => null, esik),
 ): boolean {
   const byId = new Map(birimler.map((b) => [b.id, b]));
   const zincir = yolBul(birimler, hedef.id).map((x) => byId.get(x.id)!);
@@ -242,13 +276,50 @@ export function inilebilir(
       ust = b;
       continue;
     }
-    const kapsam = ust ? cevaplar.filter((c) => altinda(c.path, ust!.path)) : cevaplar;
-    const satir = satirlar(birimGruplari(birimler, ust, kapsam), () => null, esik).find(
-      (r) => r.id === b.id,
-    );
+    const kapsam = ust
+      ? cevaplar.filter((c) => altinda(c.path, ust!.path))
+      : cevaplar;
+    const satir = hesap(ust, kapsam).find((r) => r.id === b.id);
     // Cevapsız birim satırda yoktur; içinde gösterilecek bir şey de yoktur
     if (satir?.hidden) return false;
     ust = b;
   }
   return true;
+}
+
+/**
+ * Bir grubun (kırılım satırı ya da toplam) parti sınırı (güvenlik O13). Partiler anket genelinde
+ * ≥ eşik açılır ama satırlara bölünür; satıra tek cevap düşerse iki görüntünün farkı o kişiyi verir.
+ * Partiler sırayla gezilir, gruptaki yeni cevaplar birikir; sınır, birikim eşiğe ulaşınca ilerler.
+ * Ölçüye cevap veren varsa onlar da eşiğe ulaşmalı (isteğe bağlı soru: 5 yeni cevaptan 1'i
+ * cevapladıysa değer o kişiyi verir). İsimli cevap (parti 0) hep görünür. Sonuç deterministik.
+ */
+export function grupSiniri(
+  cevaplar: ReadonlySet<string>,
+  parti: ReadonlyMap<string, number>,
+  olcuVeren: ReadonlySet<string> | null,
+  esik: number,
+): Set<string> {
+  const partiler = new Map<number, { n: number; olcu: number }>();
+  for (const id of cevaplar) {
+    const no = parti.get(id) ?? 0;
+    if (no <= 0) continue;
+    const p = partiler.get(no) ?? { n: 0, olcu: 0 };
+    p.n++;
+    if (olcuVeren?.has(id)) p.olcu++;
+    partiler.set(no, p);
+  }
+  let sinir = 0;
+  let n = 0;
+  let olcu = 0;
+  for (const [no, p] of [...partiler].sort((a, b) => a[0] - b[0])) {
+    n += p.n;
+    olcu += p.olcu;
+    if (n >= esik && (olcu === 0 || olcu >= esik)) {
+      sinir = no;
+      n = 0;
+      olcu = 0;
+    }
+  }
+  return new Set([...cevaplar].filter((id) => (parti.get(id) ?? 0) <= sinir));
 }

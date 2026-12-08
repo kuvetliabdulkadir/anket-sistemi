@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   birimGruplari,
+  grupSiniri,
   inilebilir,
   olcuDegeri,
   olculer,
@@ -41,6 +42,15 @@ const grup = (id: string, n: number): Grup => ({
   cevaplar: new Set(Array.from({ length: n }, (_, i) => `${id}${i}`)),
   hasChildren: true,
 });
+
+/** Ölçüye cevap veren sayacı: gruptaki ilk olcu[grup] cevap (`A0`, `A1` …) ölçüye cevaplı. */
+const olcuSayaci =
+  (olcu: Record<string, number>) =>
+  (g: Grup): number =>
+    [...g.cevaplar].filter((id) => {
+      const m = /^([A-Z]+)(\d+)$/.exec(id);
+      return !!m && Number(m[2]) < (olcu[m[1]!] ?? 0);
+    }).length;
 
 describe('ölçütler', () => {
   it('genel, NPS, etiket, tek soru sırasıyla', () => {
@@ -116,7 +126,7 @@ describe('satırlar ve gizleme', () => {
       [grup('A', 8), grup('B', 6), grup('C', 6)],
       () => 4,
       5,
-      (g) => olcu[g.id]!,
+      olcuSayaci(olcu),
     );
     expect(r.find((x) => x.id === 'B')).toMatchObject({
       n: null,
@@ -141,7 +151,7 @@ describe('satırlar ve gizleme', () => {
       [grup('A', 8), grup('B', 6)],
       (g) => (g.id === 'B' ? null : 4),
       5,
-      (g) => olcu[g.id]!,
+      olcuSayaci(olcu),
     );
     expect(r.every((x) => x.hidden === null)).toBe(true);
   });
@@ -214,5 +224,89 @@ describe('birim ağacı', () => {
     expect(inilebilir(birimler, kok, byId('4'), cs, 5)).toBe(true);
     // Eşik 0 (isimlide kişi dökümü izni): gizleme yok
     expect(inilebilir(birimler, kok, byId('3'), cs, 0)).toBe(true);
+  });
+});
+
+describe('grupSiniri (O13)', () => {
+  const ids = (...xs: string[]) => new Set(xs);
+  // a1..a5 parti 1; b1 parti 2; c1..c4 parti 3
+  const parti = new Map<string, number>([
+    ...['a1', 'a2', 'a3', 'a4', 'a5'].map((x) => [x, 1] as [string, number]),
+    ['b1', 2],
+    ...['c1', 'c2', 'c3', 'c4'].map((x) => [x, 3] as [string, number]),
+    ['isimli', 0],
+  ]);
+  const tum = ids(...parti.keys());
+
+  it('yeni cevaplar eşiğe ulaşana kadar önceki sonuç korunur, sonra birlikte açılır', () => {
+    const iki = ids('a1', 'a2', 'a3', 'a4', 'a5', 'b1');
+    expect([...grupSiniri(iki, parti, null, 5)]).toEqual([
+      'a1',
+      'a2',
+      'a3',
+      'a4',
+      'a5',
+    ]);
+    expect(grupSiniri(tum, parti, null, 5).size).toBe(11);
+  });
+
+  it('ilk birikim eşik altındaysa yalnız isimli cevaplar kalır', () => {
+    expect([...grupSiniri(ids('b1', 'c1', 'isimli'), parti, null, 5)]).toEqual([
+      'isimli',
+    ]);
+  });
+
+  it('isteğe bağlı ölçüde ölçüye cevap verenler de eşiğe ulaşmalı', () => {
+    // c partisinde 4 + b1 = 5 yeni cevap, ama ölçüye yalnız c1 cevap verdi
+    const veren = ids('a1', 'a2', 'a3', 'a4', 'a5', 'c1');
+    expect(grupSiniri(tum, parti, veren, 5).size).toBe(6);
+    // hiç cevap veren yoksa değer değişmez: sayı eşiği yeter
+    const yalnizA = ids('a1', 'a2', 'a3', 'a4', 'a5');
+    expect(grupSiniri(tum, parti, yalnizA, 5).size).toBe(11);
+  });
+});
+
+describe('satirlar — toplamla satır sınırları farklıyken (O13)', () => {
+  const g = (id: string, ...xs: string[]) => ({
+    id,
+    label: id,
+    cevaplar: new Set(xs),
+    hasChildren: false,
+  });
+  const besli = (on: string) => ['1', '2', '3', '4', '5'].map((x) => on + x);
+
+  it('toplamdaki küçük artık (satırda bekleyen) tamamlayıcı gizlemeyle kapanır', () => {
+    const rows = satirlar(
+      [
+        g('X', ...besli('x')),
+        g('Y', ...besli('y')),
+        g('Z', ...besli('z'), 'z6'),
+      ],
+      () => 1,
+      5,
+      undefined,
+      new Set([...besli('x'), ...besli('y'), ...besli('z'), 'z6', 'x6']),
+    );
+    expect(rows.filter((r) => r.hidden).map((r) => r.id)).toEqual(['X']);
+  });
+
+  it('toplamda olmayan küçük "fazla" taşıyan satır gizlenir', () => {
+    const rows = satirlar(
+      [g('X', ...besli('x')), g('Y', ...besli('y'), 'y6')],
+      () => 1,
+      5,
+      undefined,
+      new Set([...besli('x'), ...besli('y')]),
+    );
+    expect(rows.filter((r) => r.hidden).map((r) => r.id)).toEqual(['Y']);
+  });
+
+  it('toplam verilmezse eski davranış: gizli satır yoksa hepsi görünür', () => {
+    const rows = satirlar(
+      [g('X', ...besli('x')), g('Y', ...besli('y'))],
+      () => 1,
+      5,
+    );
+    expect(rows.every((r) => !r.hidden)).toBe(true);
   });
 });

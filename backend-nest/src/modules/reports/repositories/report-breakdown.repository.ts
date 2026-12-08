@@ -13,6 +13,8 @@ export interface KirilimCevabi {
   path: string;
   dealer: string | null;
   personType: string;
+  /** parti numarası (isimlide 0): satır parti sınırı için (O13) */
+  release: number;
 }
 
 const gorunurler = (
@@ -32,7 +34,8 @@ export class ReportBreakdownRepository {
   ): Promise<KirilimCevabi[]> {
     const { rows } = await sql<KirilimCevabi>`
       SELECT r.id::text AS "responseId", r.unit_path::text AS path,
-             r.dealer_unit_id::text AS dealer, r.person_type AS "personType"
+             r.dealer_unit_id::text AS dealer, r.person_type AS "personType",
+             r.release_no AS release
         FROM resp.responses r WHERE ${gorunurler(dalgalar, k)}
     `.execute(this.db);
     return rows;

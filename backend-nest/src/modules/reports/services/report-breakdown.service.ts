@@ -7,6 +7,7 @@ import type { BreakdownQueryDto } from '../dto/report-query.dto.js';
 import {
   altinda,
   birimGruplari,
+  grupSiniri,
   inilebilir,
   olcuDegeri,
   olculer,
@@ -25,7 +26,8 @@ import { ReportContextService } from './report-context.service.js';
 
 type Boyut = 'unit' | 'dealer' | 'personType';
 
-const gizliBirim = () => new ApiError(HttpStatus.NOT_FOUND, 'BREAKDOWN_UNIT_HIDDEN');
+const gizliBirim = () =>
+  new ApiError(HttpStatus.NOT_FOUND, 'BREAKDOWN_UNIT_HIDDEN');
 
 /** Aynı anahtarlı cevapları gruplar (bayi, kişi türü). */
 function anahtarla(
@@ -60,7 +62,11 @@ export class ReportBreakdownService {
   }
 
   /** Karşılaştırma + toplamda ÖLÇÜYE gerçekten cevap veren kişi sayısı (yanıt gövdesine girmez). */
-  private async hesapla(user: SessionUser, anketId: string, q: BreakdownQueryDto) {
+  private async hesapla(
+    user: SessionUser,
+    anketId: string,
+    q: BreakdownQueryDto,
+  ) {
     const b = await this.ctx.acikBaglam(user, anketId, q.wave ?? null);
     const dalgalar = b.secili.flatMap((x) => x.dalgalar);
     const [soruSatirlari, cevaplar, puanlar, birimler, roller] =
@@ -78,6 +84,41 @@ export class ReportBreakdownService {
     const qs = olcu ? olcuSorulari(sorular, olcu.id) : [];
     const deger = (set: ReadonlySet<string>) =>
       olcu ? olcuDegeri(qs, puanlar, set) : null;
+    const esik = b.gosterimEsigi;
+    // Ölçüye cevap veren kişi: "n" tüm cevap sayısıdır, soruyu boş bırakanlar da sayılır
+    const lineages = new Set(qs.map((x) => x.lineage));
+    const olcuVeren = new Set(
+      puanlar.filter((p) => lineages.has(p.lineage)).map((p) => p.responseId),
+    );
+    const say = (ids: Iterable<string>) => {
+      let n = 0;
+      for (const id of ids) if (olcuVeren.has(id)) n++;
+      return n;
+    };
+    // Satır parti sınırı (O13): her satır ve toplam, yeni cevapları eşiğe ulaşana kadar önceki
+    // sonucunu korur. Anonimde, anket açıkken; kapanınca hepsi görünür (19 Kasım kararı).
+    const kapali = ['closed', 'archived'].includes(b.anket.state);
+    const parti = new Map(cevaplar.map((c) => [c.responseId, c.release]));
+    const sinirla =
+      b.anonim && esik > 0 && !kapali
+        ? (ids: ReadonlySet<string>) =>
+            grupSiniri(ids, parti, olcu ? olcuVeren : null, esik)
+        : (ids: ReadonlySet<string>) => new Set(ids);
+    const kume = (cs: { responseId: string }[]) =>
+      sinirla(new Set(cs.map((c) => c.responseId)));
+    const satirHesabi = (gs: Grup[], toplam: ReadonlySet<string>) =>
+      satirlar(
+        gs.map((g) => {
+          // Sınır hiç ilerlemediyse grup eşiğe (ya da ölçüye cevap veren eşiğe) hiç ulaşmamıştır:
+          // satır yine "yetersiz" olarak durur, değer göstermez
+          const s = sinirla(g.cevaplar);
+          return { ...g, cevaplar: s.size ? s : g.cevaplar };
+        }),
+        (g) => deger(g.cevaplar),
+        esik,
+        (g) => say(g.cevaplar),
+        toplam,
+      );
 
     const dims: Boyut[] = ['unit'];
     if (cevaplar.some((c) => c.dealer)) dims.push('dealer');
@@ -99,7 +140,9 @@ export class ReportBreakdownService {
       if (
         ust &&
         ust !== baslangic &&
-        !inilebilir(birimler, baslangic, ust, cevaplar, b.gosterimEsigi)
+        !inilebilir(birimler, baslangic, ust, cevaplar, esik, (u, kap) =>
+          satirHesabi(birimGruplari(birimler, u, kap), kume(kap)),
+        )
       )
         throw gizliBirim();
       if (ust) {
@@ -124,29 +167,20 @@ export class ReportBreakdownService {
       );
     }
 
-    const esik = b.gosterimEsigi;
-    // Bayide toplam yalnız bayili cevaplar: bayisizler eşik altındaysa "genel − bayi toplamı"
-    // farkı onları ele verirdi, toplam gizlenir
-    const bayisiz = dim === 'dealer' ? cevaplar.length - kapsam.length : 0;
-    const tum = new Set(kapsam.map((c) => c.responseId));
-    // Ölçüye cevap veren kişi: "n" tüm cevap sayısıdır, soruyu boş bırakanlar da sayılır
-    const lineages = new Set(qs.map((x) => x.lineage));
-    const olcuVeren = new Set(
-      puanlar.filter((p) => lineages.has(p.lineage)).map((p) => p.responseId),
-    );
-    const say = (ids: Iterable<string>) => {
-      let n = 0;
-      for (const id of ids) if (olcuVeren.has(id)) n++;
-      return n;
-    };
+    const tum = kume(kapsam);
+    // Bayide toplam yalnız bayili cevaplar: "genel toplam − bayi toplamı" farkı (iki yönde de;
+    // parti sınırları farklı olabilir) eşik altındaysa onları ele verirdi, toplam gizlenir
+    const az = (n: number) => n > 0 && n < esik;
+    let farkAz = false;
+    if (dim === 'dealer') {
+      const genel = kume(cevaplar);
+      const fark1 = [...genel].filter((id) => !tum.has(id));
+      const fark2 = [...tum].filter((id) => !genel.has(id));
+      farkAz = [fark1, fark2].some((f) => az(f.length) || az(say(f)));
+    }
     const cevapli = say(tum);
-    const bayisizOlcu = dim === 'dealer' ? say(cevaplar.map((c) => c.responseId)) - cevapli : 0;
     // Eşik ölçüye cevap verenlere de uygulanır (isteğe bağlı/koşullu soruda birkaç kişinin puanı)
-    const azMi =
-      kapsam.length < esik ||
-      (bayisiz > 0 && bayisiz < esik) ||
-      (cevapli > 0 && cevapli < esik) ||
-      (bayisizOlcu > 0 && bayisizOlcu < esik);
+    const azMi = tum.size < esik || farkAz || az(cevapli);
     return {
       cevapli,
       sonuc: {
@@ -154,9 +188,9 @@ export class ReportBreakdownService {
         measures: ms,
         kind: olcu?.kind ?? 'avg',
         path,
-        rows: satirlar(gruplar, (g) => deger(g.cevaplar), esik, (g) => say(g.cevaplar)),
+        rows: satirHesabi(gruplar, tum),
         total: {
-          n: azMi ? null : kapsam.length,
+          n: azMi ? null : tum.size,
           value: azMi ? null : deger(tum),
         },
       },
@@ -223,7 +257,10 @@ export class ReportBreakdownService {
   }
 
   /** Anketin en son rapor kaynağı (otomatik gönderimde aynı kurala ait gönderimler tek kaynaktır): zamanlayıcı bununla puan ister. */
-  async sonKaynak(user: SessionUser, anketId: string): Promise<{ id: string; dalgalar: string[] } | null> {
+  async sonKaynak(
+    user: SessionUser,
+    anketId: string,
+  ): Promise<{ id: string; dalgalar: string[] } | null> {
     try {
       const b = await this.ctx.acikBaglam(user, anketId, null, true);
       const k = b.ks[b.ks.length - 1];
