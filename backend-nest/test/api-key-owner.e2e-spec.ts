@@ -211,6 +211,40 @@ describe('anahtar sahibi her istekte denetlenir', () => {
     expect((await dene(a).expect(401)).body.code).toBe('UNAUTHORIZED');
   });
 
+  it('sahibi verisi temizlenmiş (iam.purge_user) kullanıcı: 401', async () => {
+    // Temizleme geri alınamaz: her çalıştırmada tek kullanımlık kullanıcı açılır.
+    const ozet = await hashPassword(PAROLA);
+    const c = await pool.connect();
+    let silinecekId: string;
+    try {
+      silinecekId = await kullaniciYaz(
+        c,
+        tenantId,
+        ozet,
+        `e2e-apikey-purge-${Date.now()}@ozbag.local`,
+        'E2E Temizlenecek',
+        true,
+      );
+    } finally {
+      c.release();
+    }
+    const a = await anahtarYaz(silinecekId);
+    await dene(a).expect(200);
+
+    await pool.query(
+      `UPDATE iam.users SET status = 'passive', deactivated_at = now() WHERE id = $1`,
+      [silinecekId],
+    );
+    await pool.query('SELECT iam.purge_user($1)', [silinecekId]);
+    // Temizlenmiş kaydın kurumu ve anahtarı yerinde; yine de anahtar çalışmaz.
+    const k = await pool.query(
+      'SELECT revoked_at FROM sys.api_keys WHERE created_by = $1',
+      [silinecekId],
+    );
+    expect(k.rows[0].revoked_at).toBeNull();
+    expect((await dene(a).expect(401)).body.code).toBe('UNAUTHORIZED');
+  });
+
   it('sahibi geri gelince iptal edilmemiş anahtar yeniden çalışır (yalnız denetim, iptal yok)', async () => {
     const a = await anahtarYaz();
     await pool.query(
