@@ -16,5 +16,7 @@ import { ExternalController } from './external.controller.js';
   imports: [AuthModule, ActionsModule, AutomationsModule],
   controllers: [ApiKeysController, ExternalController],
   providers: [ApiKeysRepository, ApiKeysService, ApiKeyGuard, ExternalRateLimitGuard],
+  // Yöneticiler: pasife alma / adminliğin düşmesi anahtarları iptal eder.
+  exports: [ApiKeysRepository],
 })
 export class ExternalApiModule {}

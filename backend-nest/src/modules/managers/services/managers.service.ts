@@ -18,6 +18,7 @@ import { PERMISSION_CODES } from '../../../common/security/permissions.js';
 import { squash } from '../../../common/text/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PasswordTokenService } from '../../auth/services/password-token.service.js';
+import { ApiKeysRepository } from '../../external-api/api-keys.repository.js';
 import { ManagerTransferService } from './manager-transfer.service.js';
 import type { CreateManagerDto, ManagerBodyDto } from '../dto/manager-body.dto.js';
 import type { ScopePreviewDto } from '../dto/scope-preview.dto.js';
@@ -63,6 +64,7 @@ export class ManagersService {
     private readonly audit: AuditService,
     private readonly roles: PersonRolesRepository,
     private readonly devir: ManagerTransferService,
+    private readonly apiKeys: ApiKeysRepository,
   ) {}
 
   /** Liste + davet bekleyen sayısı (ekran sekmede rozet gösteriyor). */
@@ -285,6 +287,8 @@ export class ManagersService {
       }
 
       await this.repo.setGrants(trx, id, user.userId, izinler);
+      // Admin değilse açtığı API anahtarları kalıcı iptal (yeniden admin olsa da dönmez).
+      const iptalAnahtar = dto.isAdmin ? 0 : await this.apiKeys.revokeAllOf(trx, user.tenantId, id);
 
       await this.audit.append(trx, {
         tenantId: user.tenantId,
@@ -299,6 +303,7 @@ export class ManagersService {
           types: dto.scope.types.length,
           extra: dto.extra.length,
           removed: dto.removed.length,
+          ...(iptalAnahtar ? { apiKeysRevoked: iptalAnahtar } : {}),
         },
         ip,
       });
@@ -325,13 +330,15 @@ export class ManagersService {
     await this.repo.transaction(async (trx) => {
       if (devralan) await this.devir.tasi(trx, user, kendisi, devralan, ip);
       await this.repo.setStatus(trx, id, false);
+      // Pasife alınanın API anahtarları kalıcı iptal (geri açılsa da dönmez).
+      const iptalAnahtar = await this.apiKeys.revokeAllOf(trx, user.tenantId, id);
       await this.audit.append(trx, {
         tenantId: user.tenantId,
         actorId: user.userId,
         action: 'manager.deactivate',
         subjectType: 'user',
         subjectId: id,
-        meta: null,
+        meta: iptalAnahtar ? { apiKeysRevoked: iptalAnahtar } : null,
         ip,
       });
     });

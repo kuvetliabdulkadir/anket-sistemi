@@ -46,14 +46,33 @@ export class ApiKeysRepository {
     return rows.length > 0;
   }
 
-  /** Geçerli (iptal edilmemiş, süresi dolmamış) anahtar; kullanım zamanı en çok dakikada bir yazılır. */
+  /**
+   * Geçerli anahtar: iptal edilmemiş, süresi dolmamış VE açan kullanıcı hâlâ aynı kurumda
+   * aktif süper yönetici (anahtar onun adına süper yönetici olarak çalışır). Kullanım zamanı
+   * en çok dakikada bir yazılır.
+   */
   async bul(hash: string): Promise<AnahtarKimligi | null> {
     const { rows } = await sql<AnahtarKimligi>`
-      UPDATE sys.api_keys SET last_used_at = CASE WHEN last_used_at IS NULL OR last_used_at < now() - interval '1 minute'
-                                                  THEN now() ELSE last_used_at END
-       WHERE key_hash = ${hash} AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())
-      RETURNING id::text AS id, tenant_id::text AS "tenantId", created_by::text AS "createdBy", scopes
+      UPDATE sys.api_keys k SET last_used_at = CASE WHEN k.last_used_at IS NULL OR k.last_used_at < now() - interval '1 minute'
+                                                    THEN now() ELSE k.last_used_at END
+        FROM iam.users u
+       WHERE k.key_hash = ${hash} AND k.revoked_at IS NULL AND (k.expires_at IS NULL OR k.expires_at > now())
+         AND u.id = k.created_by AND u.tenant_id = k.tenant_id
+         AND u.status = 'active' AND u.is_super_admin AND u.purged_at IS NULL
+      RETURNING k.id::text AS id, k.tenant_id::text AS "tenantId", k.created_by::text AS "createdBy", k.scopes
     `.execute(this.db);
     return rows[0] ?? null;
+  }
+
+  /**
+   * Kullanıcının açtığı tüm geçerli anahtarları kalıcı iptal eder (pasife alma, adminliğin
+   * düşmesi). Yeniden yetki verilse de eski anahtarlar dönmez. İptal edilen sayı döner.
+   */
+  async revokeAllOf(trx: Kysely<DB>, tenantId: string, userId: string): Promise<number> {
+    const { rows } = await sql`
+      UPDATE sys.api_keys SET revoked_at = now()
+       WHERE tenant_id = ${tenantId}::bigint AND created_by = ${userId}::bigint AND revoked_at IS NULL RETURNING 1
+    `.execute(trx);
+    return rows.length;
   }
 }
