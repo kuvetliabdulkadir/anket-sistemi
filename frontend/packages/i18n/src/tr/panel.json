@@ -1711,6 +1711,7 @@
       "participation": "{completed}/{invited} katılım",
       "snapshot": "Sonuçlar {count, plural, one {# cevapla} other {# cevapla}} güncellendi",
       "next": "sonraki güncelleme {count, plural, one {# yeni cevapta} other {# yeni cevapta}}",
+      "scopedNext": "Anonimliği korumak için raporunuz, yetki alanınızda yeterli sayıda yeni yanıt biriktiğinde güncellenir.",
       "live": "Her cevapta güncellenir"
     },
     "locked": {

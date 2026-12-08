@@ -7,13 +7,13 @@ import type { Database } from '../../../db/kysely.js';
 import { kapsamSql } from '../../auth/lib/scope-sql.js';
 import type { SoruSatiri } from '../lib/question-meta.js';
 import type { CevapParcasi } from '../lib/question-results.js';
-import type { KapsamKosulu } from './report-summary.repository.js';
+import { gorunurSql, type KapsamKosulu } from './report-summary.repository.js';
 
 const gorunurler = (
   dalgalar: string[],
   k: KapsamKosulu,
 ): RawBuilder<unknown> => sql`
-  r.wave_id = ANY(${dalgalar}::bigint[]) AND NOT r.is_test AND r.release_no IS NOT NULL
+  r.wave_id = ANY(${dalgalar}::bigint[]) AND NOT r.is_test AND ${gorunurSql(k.sinir)}
   AND ${k.tumu ? sql`TRUE` : kapsamSql(k.scope, 'r.unit_path')}`;
 
 /** Editör kimliği; elle yazılmış eski sorularda yoksa soy kimliği. */

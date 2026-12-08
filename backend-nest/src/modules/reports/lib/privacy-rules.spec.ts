@@ -3,6 +3,7 @@ import {
   acilacakSayi,
   esikUygulanir,
   gorunurHedef,
+  partiSiniri,
   raporEsigi,
   raporKilitli,
   sonrakiPartiyeKalan,
@@ -86,5 +87,33 @@ describe('sonrakiPartiyeKalan', () => {
   });
   it('kapalı ankette yok', () => {
     expect(sonrakiPartiyeKalan({ ...g, n: 51, kapali: true })).toBeNull();
+  });
+});
+
+describe('partiSiniri (O5/O12)', () => {
+  const p = (...ns: number[]) => ns.map((n, i) => ({ no: i + 1, n }));
+  it('eşiğe ulaşmayan ilk birikim hiçbir şey açmaz', () => {
+    expect(partiSiniri(p(3), 5)).toBe(0);
+    expect(partiSiniri([], 5)).toBe(0);
+  });
+  it('her parti eşik üstüyse sınır son partidir', () => {
+    expect(partiSiniri(p(5, 6, 5), 5)).toBe(3);
+  });
+  it('küçük artışlar birikir; eşiğe ulaşınca sınır ilerler', () => {
+    expect(partiSiniri(p(5, 1), 5)).toBe(1);
+    expect(partiSiniri(p(5, 1, 2, 2), 5)).toBe(4);
+    expect(partiSiniri(p(5, 1, 2, 2, 1), 5)).toBe(4);
+  });
+  it('görünüme düşmeyen parti atlanır; sıra ve isimli (0) önemsiz', () => {
+    expect(
+      partiSiniri(
+        [
+          { no: 4, n: 3 },
+          { no: 0, n: 9 },
+          { no: 2, n: 2 },
+        ],
+        5,
+      ),
+    ).toBe(4);
   });
 });

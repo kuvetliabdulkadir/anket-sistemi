@@ -10,6 +10,8 @@ import type { Scope } from '../../auth/lib/scope.js';
 import { kapsamSql } from '../../auth/lib/scope-sql.js';
 import { TEKRAR_SINIRI } from '../../automations/repositories/action-rules.repository.js';
 import { raporErisimSql } from '../../reports/lib/report-access.js';
+import type { PartiSiniri } from '../../reports/lib/report-sources.js';
+import { gorunurSql } from '../../reports/repositories/report-summary.repository.js';
 
 export interface Bakan {
   tenantId: string;
@@ -123,10 +125,14 @@ export class DashboardRepository {
     return rows;
   }
 
-  /** Gönderimlerin görünür sayısal cevapları ve sorunun puan bilgisi (ortalama puan için). */
+  /**
+   * Gönderimlerin görünür sayısal cevapları ve sorunun puan bilgisi (ortalama puan için).
+   * `sinir`: raporun o gönderim için verdiği parti sınırı (O5); rapor ve pano aynı cevapları sayar.
+   */
   async puanSatirlari(
     b: Bakan,
     dalgalar: string[],
+    sinir: PartiSiniri,
   ): Promise<
     {
       waveId: string;
@@ -152,7 +158,7 @@ export class DashboardRepository {
         JOIN resp.responses r ON r.id = a.response_id
         JOIN dist.waves x ON x.id = r.wave_id
         JOIN survey.questions q ON q.id = a.question_id
-       WHERE r.wave_id = ANY(${dalgalar}::bigint[]) AND NOT r.is_test AND r.release_no IS NOT NULL
+       WHERE r.wave_id = ANY(${dalgalar}::bigint[]) AND NOT r.is_test AND ${gorunurSql(sinir)}
          AND a.value_num IS NOT NULL AND a.option_id IS NULL AND ${kr} AND ${erisim(b)}
     `.execute(this.db);
     return rows;
@@ -268,7 +274,9 @@ export class DashboardRepository {
   // Portal: failed talepler; ACTION_CLOSED hata değildir (aksiyon portala gitmeden kapandı), kapanmış/iptal
   // aksiyonun talebi de yeniden denenmez. Sayım ve yeniden kuyruğa alma aynı koşulu kullanır.
 
-  async basarisizIsler(tenantId: string): Promise<{ triggers: number; portal: number }> {
+  async basarisizIsler(
+    tenantId: string,
+  ): Promise<{ triggers: number; portal: number }> {
     const { rows } = await sql<{ triggers: number; portal: number }>`
       SELECT (SELECT count(*)::int FROM act.trigger_retries
                WHERE tenant_id = ${tenantId}::bigint AND attempts >= ${TEKRAR_SINIRI}) AS triggers,
@@ -281,7 +289,10 @@ export class DashboardRepository {
   }
 
   /** Başarısız işleri sıfırlanmış sayaçla kuyruğa geri alır; kaç satır alındığını döner. */
-  async basarisizlariKuyrugaAl(trx: Kysely<DB>, tenantId: string): Promise<{ triggers: number; portal: number }> {
+  async basarisizlariKuyrugaAl(
+    trx: Kysely<DB>,
+    tenantId: string,
+  ): Promise<{ triggers: number; portal: number }> {
     const t = await sql`
       UPDATE act.trigger_retries SET attempts = 0, next_try_at = now()
        WHERE tenant_id = ${tenantId}::bigint AND attempts >= ${TEKRAR_SINIRI}
@@ -292,7 +303,10 @@ export class DashboardRepository {
          AND t.last_error IS DISTINCT FROM 'ACTION_CLOSED'
          AND EXISTS (SELECT 1 FROM act.actions a WHERE a.id = t.action_id AND a.state NOT IN ('done', 'cancelled'))
     `.execute(trx);
-    return { triggers: Number(t.numAffectedRows ?? 0), portal: Number(p.numAffectedRows ?? 0) };
+    return {
+      triggers: Number(t.numAffectedRows ?? 0),
+      portal: Number(p.numAffectedRows ?? 0),
+    };
   }
 
   transaction<T>(is: (trx: Kysely<DB>) => Promise<T>): Promise<T> {

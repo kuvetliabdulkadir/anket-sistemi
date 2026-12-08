@@ -69,7 +69,7 @@ export interface Selection {
   locked: boolean;
   /** Raporun hesaplandığı cevaplar (anonimde anlık görüntü) */
   responses: StoredResponse[];
-  snapshot: { count: number; at: string; nextIn: number } | null;
+  snapshot: { count: number; at: string; nextIn: number | null } | null;
   selectable: boolean; // gönderim seçici açık mı
 }
 

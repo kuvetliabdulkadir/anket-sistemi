@@ -13,6 +13,7 @@ import {
   kaynaklar,
   seciciAcik,
   secim,
+  sinirla,
   type Kaynak,
 } from '../lib/report-sources.js';
 import {
@@ -44,6 +45,8 @@ export interface RaporBaglami {
   gorunur: number;
   locked: boolean;
   izin: (p: string) => boolean;
+  /** parti sınırı uygulandı mı (O5): "kaç cevap sonra yenilenir" bu izleyici için kesin değil */
+  sinirli: boolean;
   /** seçili kaynakların toplamı */
   top: (f: (x: Kaynak) => number) => number;
 }
@@ -66,10 +69,16 @@ export class ReportContextService {
     if (!/^\d{1,18}$/.test(anketId)) throw reportErrors.notFound();
     const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
     const kim = raporKimi(user);
-    const anket = await this.repo.access(user.tenantId, anketId, kim, yetki.scope);
+    const anket = await this.repo.access(
+      user.tenantId,
+      anketId,
+      kim,
+      yetki.scope,
+    );
     if (!anket) {
       // Özel erişimli ankete listede olmayanın denemesi kayda geçer; yanıt yine "yok" (404)
-      if (!kim.sistem && !sessiz) await this.repo.recordDenied(user.tenantId, user.userId, anketId);
+      if (!kim.sistem && !sessiz)
+        await this.repo.recordDenied(user.tenantId, user.userId, anketId);
       throw reportErrors.notFound();
     }
     await this.release.release(anketId);
@@ -78,11 +87,23 @@ export class ReportContextService {
       tumu: anket.sahip || yetki.scope.unlimited,
       scope: yetki.scope,
     };
-    const ks = kaynaklar(await this.repo.waves(anketId, k));
+    let ks = kaynaklar(await this.repo.waves(anketId, k));
     if (!ks.length) throw reportErrors.notFound();
 
     const izin = (p: string) => yetki.permissions.includes(p);
     const anonim = anket.privacy !== 'named';
+    // Parti sınırı (güvenlik O5): partiler anket geneli ≥ eşik; kapsamlı izleyiciye bir partiden
+    // tek cevap düşebilir. Onun kaynaklarında yeni cevaplar eşiğe ulaşınca görünür.
+    const sinirli = anonim && !k.tumu;
+    if (sinirli) {
+      const s = sinirla(
+        ks,
+        await this.repo.partiSayilari(anketId, k),
+        raporEsigi(ks.flatMap((x) => x.minGroups)),
+      );
+      ks = s.ks;
+      k.sinir = s.sinir;
+    }
     const acik = seciciAcik(ks, anonim);
     const { secili, waveId } = secim(ks, istenen, acik);
     const top = (f: (x: Kaynak) => number) =>
@@ -107,6 +128,7 @@ export class ReportContextService {
         : 0,
       gorunur,
       locked: raporKilitli({ anonim, gorunur, esik }),
+      sinirli,
       izin,
       top,
     };

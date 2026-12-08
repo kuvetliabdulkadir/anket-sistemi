@@ -6,7 +6,7 @@ import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import { kapsamSql } from '../../auth/lib/scope-sql.js';
 import type { DokumParcasi } from '../lib/respondent-lines.js';
-import type { KapsamKosulu } from './report-summary.repository.js';
+import { gorunurSql, type KapsamKosulu } from './report-summary.repository.js';
 
 export interface DokumKisisi {
   id: string; // cevap kimliği
@@ -31,7 +31,7 @@ export class ReportRespondentsRepository {
         FROM resp.responses r
         JOIN people.persons p ON p.id = r.person_id
         LEFT JOIN org.units u ON u.id = r.unit_id
-       WHERE r.wave_id = ANY(${dalgalar}::bigint[]) AND NOT r.is_test AND r.release_no IS NOT NULL
+       WHERE r.wave_id = ANY(${dalgalar}::bigint[]) AND NOT r.is_test AND ${gorunurSql(k.sinir)}
          AND r.privacy_mode = 'named'
          AND ${k.tumu ? sql`TRUE` : kapsamSql(k.scope, 'r.unit_path')}
     `.execute(this.db);

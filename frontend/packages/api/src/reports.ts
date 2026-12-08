@@ -63,7 +63,8 @@ export interface ReportSummary {
   delivery: { sent: number; delivered: number };
   participation: { invited: number; completed: number } | null;
   /** Anonimde anlık görüntü: kaç cevapla, ne zaman, kaç yeni cevapta yenilenecek. İsimlide null (canlı). */
-  snapshot: { count: number; at: string; nextIn: number } | null;
+  /** nextIn null: parti sınırlı izleyici (kapsamlı yönetici); kesin sayı yerine açıklama gösterilir */
+  snapshot: { count: number; at: string; nextIn: number | null } | null;
   kpis: {
     participationRate: number;
     average: KpiValue | null; // ölçek sorularının ortalaması (1–5)

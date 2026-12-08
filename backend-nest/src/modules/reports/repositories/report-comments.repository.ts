@@ -10,7 +10,7 @@ import {
   type MetinSorusu,
   type YorumSatiri,
 } from '../lib/comments.js';
-import type { KapsamKosulu } from './report-summary.repository.js';
+import { gorunurSql, type KapsamKosulu } from './report-summary.repository.js';
 
 @Injectable()
 export class ReportCommentsRepository {
@@ -45,7 +45,7 @@ export class ReportCommentsRepository {
         FROM resp.comments c
         JOIN resp.responses r ON r.id = c.response_id
         JOIN survey.questions q ON q.id = c.question_id
-       WHERE r.wave_id = ANY(${dalgalar}::bigint[]) AND NOT r.is_test AND r.release_no IS NOT NULL
+       WHERE r.wave_id = ANY(${dalgalar}::bigint[]) AND NOT r.is_test AND ${gorunurSql(k.sinir)}
          AND ${k.tumu ? sql`TRUE` : kapsamSql(k.scope, 'r.unit_path')}
          AND q.type::text = ANY(${METIN_TIPLERI}::text[])
     `.execute(this.db);

@@ -10,7 +10,11 @@ import { AuditService } from '../../../audit/audit.service.js';
 import type { Scope } from '../../auth/lib/scope.js';
 import { kapsamSql, type YolKolonu } from '../../auth/lib/scope-sql.js';
 import { raporErisimSql, type RaporKimi } from '../lib/report-access.js';
-import type { DalgaSatiri } from '../lib/report-sources.js';
+import type {
+  DalgaSatiri,
+  PartiSayisi,
+  PartiSiniri,
+} from '../lib/report-sources.js';
 import type { PuanSatiri, SoruBilgisi } from '../lib/report-summary.js';
 
 export interface AnketBasligi {
@@ -25,7 +29,19 @@ export interface AnketBasligi {
 export interface KapsamKosulu {
   tumu: boolean;
   scope: Scope;
+  /** Kaynak başına parti sınırı (güvenlik O5); yoksa her görünür cevap sayılır. */
+  sinir?: PartiSiniri | null;
 }
+
+/**
+ * Raporda sayılan cevap: görünür (release_no dolu) ve sınır varsa gönderiminin sınırı içinde.
+ * Bütün rapor sorguları bu koşulu kullanır; dışa aktarma da aynı uçlardan beslenir.
+ */
+export const gorunurSql = (sinir?: PartiSiniri | null): RawBuilder<unknown> =>
+  sinir
+    ? sql`r.release_no <= COALESCE((SELECT t.p FROM unnest(${sinir.dalgalar}::bigint[], ${sinir.partiler}::int[]) AS t(w, p)
+                                     WHERE t.w = r.wave_id), 0)`
+    : sql`r.release_no IS NOT NULL`;
 
 const BASLAMIS = sql`('draft', 'scheduled')`;
 /** Rapor açılışı aynı kişi + aynı rapor için bu süre içinde tekrar yazılmaz. */
@@ -100,6 +116,21 @@ export class ReportSummaryRepository {
     return rows;
   }
 
+  /** Kapsamdaki anonim cevapların gönderim ve parti başına sayısı (parti sınırı için). */
+  async partiSayilari(
+    anketId: string,
+    k: KapsamKosulu,
+  ): Promise<PartiSayisi[]> {
+    const { rows } = await sql<PartiSayisi>`
+      SELECT r.wave_id::text AS dalga, r.release_no AS no, count(*)::int AS n
+        FROM resp.responses r JOIN dist.waves x ON x.id = r.wave_id
+       WHERE x.survey_id = ${anketId}::bigint AND x.state NOT IN ${BASLAMIS}
+         AND NOT r.is_test AND r.release_no > 0 AND ${kosul(k, 'r.unit_path')}
+       GROUP BY 1, 2
+    `.execute(this.db);
+    return rows;
+  }
+
   /** Seçili gönderimlerin sürümlerindeki sorular. */
   async questions(dalgalar: string[]): Promise<SoruBilgisi[]> {
     const { rows } = await sql<SoruBilgisi>`
@@ -119,7 +150,7 @@ export class ReportSummaryRepository {
     const { rows } = await sql<PuanSatiri>`
       SELECT a.question_id::text AS "questionId", a.value_num::float AS value
         FROM resp.answers a JOIN resp.responses r ON r.id = a.response_id
-       WHERE r.wave_id = ANY(${dalgalar}::bigint[]) AND NOT r.is_test AND r.release_no IS NOT NULL
+       WHERE r.wave_id = ANY(${dalgalar}::bigint[]) AND NOT r.is_test AND ${gorunurSql(k.sinir)}
          AND a.value_num IS NOT NULL AND a.option_id IS NULL AND ${kosul(k, 'r.unit_path')}
     `.execute(this.db);
     return rows;
@@ -139,12 +170,12 @@ export class ReportSummaryRepository {
     const gunler = await sql<{ gun: string; n: number }>`
       SELECT r.submitted_on::text AS gun, count(*)::int AS n
         FROM resp.responses r
-       WHERE r.wave_id = ANY(${dalgalar}::bigint[]) AND NOT r.is_test AND r.release_no IS NOT NULL AND ${kr}
+       WHERE r.wave_id = ANY(${dalgalar}::bigint[]) AND NOT r.is_test AND ${gorunurSql(k.sinir)} AND ${kr}
        GROUP BY 1 ORDER BY 1
     `.execute(this.db);
     const gorunurler = sql`
       SELECT r.id, r.submitted_at FROM resp.responses r
-       WHERE r.wave_id = ANY(${dalgalar}::bigint[]) AND NOT r.is_test AND r.release_no IS NOT NULL AND ${kr}`;
+       WHERE r.wave_id = ANY(${dalgalar}::bigint[]) AND NOT r.is_test AND ${gorunurSql(k.sinir)} AND ${kr}`;
     const ek = await sql<{ son_an: Date | null; yorum: boolean }>`
       WITH g AS (${gorunurler})
       SELECT (SELECT max(submitted_at) FROM g) AS son_an,
@@ -160,7 +191,12 @@ export class ReportSummaryRepository {
   }
 
   /** "Rapor görüntülendi" kaydı; aynı kişi aynı raporu kısa sürede tekrar açarsa yazılmaz. */
-  recordView(tenantId: string, userId: string, anketId: string, ip: string | null): Promise<void> {
+  recordView(
+    tenantId: string,
+    userId: string,
+    anketId: string,
+    ip: string | null,
+  ): Promise<void> {
     return this.kaydet('report.viewed', tenantId, userId, anketId, ip);
   }
 
@@ -168,7 +204,11 @@ export class ReportSummaryRepository {
    * Özel erişimli ankette listede olmayan kişinin denemesi (göç 075). Yalnız anket gerçekten özel ve
    * kişi sahip/listede değilse yazılır (yanlış kimlik ya da kapsam dışı 404'ler kayda girmez).
    */
-  async recordDenied(tenantId: string, userId: string, anketId: string): Promise<void> {
+  async recordDenied(
+    tenantId: string,
+    userId: string,
+    anketId: string,
+  ): Promise<void> {
     const { rows } = await sql<{ x: number }>`
       SELECT 1 AS x FROM survey.surveys s
        WHERE s.tenant_id = ${tenantId}::bigint AND s.id = ${anketId}::bigint AND s.deleted_at IS NULL
@@ -176,7 +216,8 @@ export class ReportSummaryRepository {
          AND NOT EXISTS (SELECT 1 FROM survey.report_viewers v
                           WHERE v.survey_id = s.id AND v.user_id = ${userId}::bigint)
     `.execute(this.db);
-    if (rows.length) await this.kaydet('report.accessDenied', tenantId, userId, anketId, null);
+    if (rows.length)
+      await this.kaydet('report.accessDenied', tenantId, userId, anketId, null);
   }
 
   /** Denetim satırı; aynı kişi + rapor + eylem kısa sürede tekrar yazılmaz. */
@@ -196,7 +237,14 @@ export class ReportSummaryRepository {
          LIMIT 1
       `.execute(trx);
       if (yakin.rows.length) return;
-      await this.audit.append(trx, { tenantId, actorId: userId, action, subjectType: 'survey', subjectId: anketId, ip });
+      await this.audit.append(trx, {
+        tenantId,
+        actorId: userId,
+        action,
+        subjectType: 'survey',
+        subjectId: anketId,
+        ip,
+      });
     });
   }
 }

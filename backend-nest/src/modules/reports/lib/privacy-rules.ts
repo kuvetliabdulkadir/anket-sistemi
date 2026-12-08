@@ -79,3 +79,27 @@ export function sonrakiPartiyeKalan(g: {
   const adim = Math.max(1, Math.floor(g.adim));
   return adim - ((g.n - g.esik) % adim);
 }
+
+/**
+ * Bir görünümün parti sınırı (güvenlik O5/O12). Partiler anket genelinde ≥ eşik açılır; ama bir
+ * kaynağa ya da bir izleyicinin kapsamına bir partiden 1 cevap düşebilir ve iki rapor görüntüsünün
+ * farkı o kişiyi ele verir. Partiler sırayla gezilir, görünümdeki yeni cevaplar birikir; birikim
+ * eşiğe ulaşınca sınır o partiye ilerler. Sonuç: görünür = release_no ≤ sınır (0 = hiçbiri).
+ * Aynı veri ve kapsam için hep aynı sınır çıkar.
+ */
+export function partiSiniri(
+  partiler: readonly { no: number; n: number }[],
+  esik: number,
+): number {
+  let sinir = 0;
+  let birikim = 0;
+  for (const p of [...partiler].sort((a, b) => a.no - b.no)) {
+    if (p.no <= 0) continue;
+    birikim += p.n;
+    if (birikim >= esik) {
+      sinir = p.no;
+      birikim = 0;
+    }
+  }
+  return sinir;
+}

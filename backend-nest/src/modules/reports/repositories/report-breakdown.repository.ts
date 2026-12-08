@@ -6,7 +6,7 @@ import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import { kapsamSql } from '../../auth/lib/scope-sql.js';
 import type { Birim, Puan } from '../lib/breakdown.js';
-import type { KapsamKosulu } from './report-summary.repository.js';
+import { gorunurSql, type KapsamKosulu } from './report-summary.repository.js';
 
 export interface KirilimCevabi {
   responseId: string;
@@ -19,7 +19,7 @@ const gorunurler = (
   dalgalar: string[],
   k: KapsamKosulu,
 ): RawBuilder<unknown> => sql`
-  r.wave_id = ANY(${dalgalar}::bigint[]) AND NOT r.is_test AND r.release_no IS NOT NULL
+  r.wave_id = ANY(${dalgalar}::bigint[]) AND NOT r.is_test AND ${gorunurSql(k.sinir)}
   AND ${k.tumu ? sql`TRUE` : kapsamSql(k.scope, 'r.unit_path')}`;
 
 @Injectable()

@@ -71,23 +71,29 @@ export class DashboardService {
    * Gönderimin puanı panoda gösterilebilir mi: rapor o gönderimi TEK BAŞINA açabiliyorsa (kilitsiz,
    * seçici açık ya da tek kaynak). Yoksa "rapor toplamı − bu gönderim" farkı eşik altındaki öteki
    * gönderimi ele verirdi. Aksiyon puanındaki kuralla aynı (report-breakdown questionScore).
+   * Açıksa raporun o gönderim için görünür sayısı ve parti sınırı (O5) döner; pano aynısını kullanır.
    */
   private async tekBasinaAcik(
     user: SessionUser,
     anketId: string,
     waveId: string,
-  ): Promise<boolean> {
+  ): Promise<{ gorunur: number; parti: number | null } | null> {
     try {
       const b = await this.rapor.baglam(user, anketId, waveId);
-      if (b.locked) return false;
-      return (
+      if (b.locked) return null;
+      const acik =
         b.waveId === waveId ||
         (b.secili.length === 1 &&
           b.secili[0]!.dalgalar.length === 1 &&
-          b.secili[0]!.dalgalar[0] === waveId)
-      );
+          b.secili[0]!.dalgalar[0] === waveId);
+      if (!acik) return null;
+      const i = b.k.sinir?.dalgalar.indexOf(waveId) ?? -1;
+      return {
+        gorunur: b.secili[0]!.gorunur,
+        parti: b.k.sinir ? (b.k.sinir.partiler[i] ?? 0) : null,
+      };
     } catch (e) {
-      if (e instanceof ApiError) return false;
+      if (e instanceof ApiError) return null;
       throw e;
     }
   }
@@ -119,14 +125,15 @@ export class DashboardService {
     const simdi = Date.now();
     const aralik = donem(q.period, q.from, q.to, simdi);
     const once = oncekiDonem(aralik);
-    const [dalgalar, canli, raporlu, kendi, oncekiAktif, aktif] = await Promise.all([
-      this.repo.dalgalar(b, new Date(once[0]), new Date(aralik[1])),
-      this.anketler(b, ['live']),
-      this.anketler(b, RAPORLU),
-      this.repo.anketiVar(b),
-      this.repo.aktifAnda(b, new Date(aralik[0])),
-      this.repo.aktifAnketlerim(b),
-    ]);
+    const [dalgalar, canli, raporlu, kendi, oncekiAktif, aktif] =
+      await Promise.all([
+        this.repo.dalgalar(b, new Date(once[0]), new Date(aralik[1])),
+        this.anketler(b, ['live']),
+        this.anketler(b, RAPORLU),
+        this.repo.anketiVar(b),
+        this.repo.aktifAnda(b, new Date(aralik[0])),
+        this.repo.aktifAnketlerim(b),
+      ]);
     const simdiki = toplam(dalgalar, aralik);
     const onceki = toplam(dalgalar, once);
     // "Aktif anketlerim" ve "Kilitli" kartları kişinin KENDİ yayındaki anketleri (yanlarındaki
@@ -224,22 +231,28 @@ export class DashboardService {
       new Date(aralik[0]),
       new Date(aralik[1]),
     );
+    const acik = await Promise.all(
+      dalgalar.map((d) => this.tekBasinaAcik(user, d.surveyId, d.id)),
+    );
+    // Rapor tek başına açmıyorsa 0 (hiçbiri); sınırsızsa üst sınır yok
     const satirlar = await this.repo.puanSatirlari(
       b,
       dalgalar.map((d) => d.id),
+      {
+        dalgalar: dalgalar.map((d) => d.id),
+        partiler: acik.map((a) => (a ? (a.parti ?? 2147483647) : 0)),
+      },
     );
     const puan = new Map<string, number[]>();
     for (const r of satirlar) {
       const p = olcekPuani(r, r.value);
       if (p !== null) puan.set(r.waveId, [...(puan.get(r.waveId) ?? []), p]);
     }
-    const acik = await Promise.all(
-      dalgalar.map((d) => this.tekBasinaAcik(user, d.surveyId, d.id)),
-    );
     return dalgalar.map((d, i) => {
       const esik = d.privacy === 'named' ? 1 : raporEsigi([d.minGroup]);
       const xs = puan.get(d.id) ?? [];
-      const yeterli = d.visible >= esik && acik[i]!;
+      const a = acik[i];
+      const yeterli = !!a && Math.min(d.visible, a.gorunur) >= esik;
       return {
         id: d.id,
         surveyId: d.surveyId,

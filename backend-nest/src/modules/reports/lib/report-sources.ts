@@ -2,7 +2,7 @@
 // Otomasyon her tetiklemede tek kişilik ayrı gönderim açar (Faz 3 / 3.11); raporda kural tek
 // kaynaktır, yoksa gönderim seçici yüzlerce satır olurdu. Kaynak kimliği: gönderimde kendi
 // numarası, kuralda "kural-<id>".
-import { raporEsigi } from './privacy-rules.js';
+import { partiSiniri, raporEsigi } from './privacy-rules.js';
 
 /** Başlamış bir gönderim, sayıları kapsamla daraltılmış (report-summary.repository). */
 export interface DalgaSatiri {
@@ -98,4 +98,47 @@ export function oncekiKaynak(
   if (!waveId) return null;
   const i = ks.findIndex((k) => k.id === waveId);
   return i > 0 ? ks[i - 1]! : null;
+}
+
+/** Kapsamdaki anonim cevap sayısı: gönderim × parti (report-summary.repository). */
+export interface PartiSayisi {
+  dalga: string;
+  no: number;
+  n: number;
+}
+
+/** Gönderim başına parti sınırı: gorunurSql bu iki diziyi eşleştirir. */
+export interface PartiSiniri {
+  dalgalar: string[];
+  partiler: number[];
+}
+
+/**
+ * Her kaynağın parti sınırını çıkarır (güvenlik O5): kaynağın partileri birlikte sayılır, sınır
+ * kaynaktaki yeni cevaplar eşiğe ulaştıkça ilerler. Kaynakların görünür sayısı sınıra göre düşer;
+ * böylece toplam görünüm kaynak görünümlerinin toplamıdır, aralarındaki fark da kimseyi ele vermez.
+ */
+export function sinirla(
+  ks: Kaynak[],
+  sayilar: readonly PartiSayisi[],
+  esik: number,
+): { ks: Kaynak[]; sinir: PartiSiniri } {
+  const sinir: PartiSiniri = { dalgalar: [], partiler: [] };
+  const yeni = ks.map((k) => {
+    const dalgalar = new Set(k.dalgalar);
+    const kendi = sayilar.filter((s) => dalgalar.has(s.dalga));
+    const parti = new Map<number, number>();
+    for (const s of kendi) parti.set(s.no, (parti.get(s.no) ?? 0) + s.n);
+    const son = partiSiniri(
+      [...parti].map(([no, n]) => ({ no, n })),
+      esik,
+    );
+    const gizli = kendi.filter((s) => s.no > son).reduce((a, s) => a + s.n, 0);
+    for (const d of k.dalgalar) {
+      sinir.dalgalar.push(d);
+      sinir.partiler.push(son);
+    }
+    return { ...k, gorunur: k.gorunur - gizli };
+  });
+  return { ks: yeni, sinir };
 }

@@ -56,9 +56,11 @@ export function ReportHead({ r, onWave, onExport }: Props) {
         {p && <span className="table__num">{t('reports.meta.participation', { completed: nf.format(p.completed), invited: nf.format(p.invited) })}</span>}
         {r.snapshot && (
           <span title={formatDateTime(r.snapshot.at)}>
-            {t('reports.meta.snapshot', { count: r.snapshot.count })} · {t('reports.meta.next', { count: r.snapshot.nextIn })}
+            {t('reports.meta.snapshot', { count: r.snapshot.count })}
+            {r.snapshot.nextIn !== null && <> · {t('reports.meta.next', { count: r.snapshot.nextIn })}</>}
           </span>
         )}
+        {r.snapshot && r.snapshot.nextIn === null && <span>{t('reports.meta.scopedNext')}</span>}
         {!anon && p && p.completed > 0 && <span>{t('reports.meta.live')}</span>}
       </p>
       {r.waves.length > 1 && !r.waves[0].selectable && <p className="muted small rhead__hint">{t('reports.wave.anonHint')}</p>}
