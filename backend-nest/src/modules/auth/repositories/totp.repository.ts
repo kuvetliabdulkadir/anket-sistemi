@@ -145,13 +145,19 @@ export class TotpRepository {
       .execute();
   }
 
-  /** Kabul edilen zaman adımını kaydeder: aynı kod ikinci kez kullanılamaz. */
-  async setLastStep(trx: Kysely<DB>, userId: string, timeStep: number): Promise<void> {
-    await trx
+  /**
+   * Kabul edilen zaman adımını kaydeder: aynı kod ikinci kez kullanılamaz. Koşullu yazım
+   * (güvenlik raporu D10): aynı kod eşzamanlı iki istekte gelirse yalnız biri kabul edilir.
+   * @returns false: bu adım (ya da sonrası) zaten kullanılmış.
+   */
+  async setLastStep(trx: Kysely<DB>, userId: string, timeStep: number): Promise<boolean> {
+    const r = await trx
       .updateTable('iam.user_totp')
       .set({ last_step: String(timeStep) })
       .where('user_id', '=', userId)
-      .execute();
+      .where((eb) => eb.or([eb('last_step', 'is', null), eb('last_step', '<', String(timeStep))]))
+      .executeTakeFirst();
+    return Number(r.numUpdatedRows) > 0;
   }
 
   /** TOTP'yi tamamen kaldırır (kurtarma kodları dahil). */

@@ -261,7 +261,8 @@ export class TotpService {
     if (sonuc.valid) {
       await this.repo.transaction(async (trx) => {
         await this.repo.resetFailedCount(trx, userId);
-        await this.repo.setLastStep(trx, userId, sonuc.timeStep);
+        if (!(await this.repo.setLastStep(trx, userId, sonuc.timeStep)))
+          throw new ApiError(HttpStatus.UNAUTHORIZED, 'TOTP_INVALID');
         await this.repo.completeSession(trx, sessionId);
         // Tek oturum: giriş şimdi tamamlandı, diğer oturumlar kapanır (bkz. auth.service).
         await this.repo.revokeOtherSessions(trx, userId, sessionId);
@@ -403,7 +404,8 @@ export class TotpService {
 
     await this.repo.transaction(async (trx) => {
       await this.repo.resetFailedCount(trx, userId);
-      await this.repo.setLastStep(trx, userId, sonuc.timeStep);
+      if (!(await this.repo.setLastStep(trx, userId, sonuc.timeStep)))
+        throw new ApiError(HttpStatus.UNAUTHORIZED, 'TOTP_INVALID');
       await this.repo.touchStepup(trx, sessionId);
       await this.audit.append(trx, {
         tenantId,

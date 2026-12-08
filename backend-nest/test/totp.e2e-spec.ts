@@ -21,6 +21,7 @@ import { AuthModule } from '../src/modules/auth/auth.module.js';
 import { PermissionGuard, RequirePermission } from '../src/modules/auth/guards/permission.guard.js';
 import { SessionGuard } from '../src/modules/auth/guards/session.guard.js';
 import { hashPassword } from '../src/modules/auth/lib/password.js';
+import { TotpRepository } from '../src/modules/auth/repositories/totp.repository.js';
 
 const ADMIN = 'e2e-totp-admin@ozbag.local';
 const KULLANICI = 'e2e-totp-user@ozbag.local';
@@ -339,6 +340,21 @@ describe('iki aşamalı giriş', () => {
     const b = await giris(ADMIN);
     const res = await sunucu.post('/api/auth/totp').set('Cookie', b.c).send({ code: kod }).expect(401);
     expect(res.body.code).toBe('TOTP_INVALID');
+  });
+
+  // D10: eşzamanlı aynı kod. HTTP yarışı testte güvenilir tetiklenmediği için koşullu yazım
+  // doğrudan denenir: aynı (ya da eski) adım ikinci kez yazılamaz.
+  it('aynı zaman adımı ikinci kez kabul edilmez (koşullu yazım, D10)', async () => {
+    const ilk = await giris(ADMIN);
+    const { secret } = await totpKur(ilk.c);
+    const kod = generateSync({ secret });
+    const a = await giris(ADMIN);
+    await sunucu.post('/api/auth/totp').set('Cookie', a.c).send({ code: kod }).expect(200);
+    const repo = app.get(TotpRepository, { strict: false });
+    const { rows } = await pool.query('SELECT last_step::text AS s FROM iam.user_totp WHERE user_id = $1', [adminId]);
+    const adim = Number(rows[0].s);
+    expect(await repo.transaction((trx) => repo.setLastStep(trx, adminId, adim))).toBe(false);
+    expect(await repo.transaction((trx) => repo.setLastStep(trx, adminId, adim - 1))).toBe(false);
   });
 
   it('TOTP kurulu değilken kod ucu çağrılamaz', async () => {
