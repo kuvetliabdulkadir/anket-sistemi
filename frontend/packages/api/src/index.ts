@@ -22,4 +22,5 @@ export * from './imports';
 export * from './unitImports';
 export * from './managers';
 export * from './settings';
+export * from './integrations';
 export * from './audit';

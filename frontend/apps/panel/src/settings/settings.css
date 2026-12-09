@@ -53,7 +53,6 @@
 .settest__res.is-ok { color: var(--success); }
 .settest__res.is-bad { color: var(--error); }
 .is-muted { opacity: 0.5; }
-.setplanned { display: flex; flex-direction: column; gap: 4px; margin: 0; padding-left: 18px; color: var(--text-2); font-size: 13px; }
 .setreasons { display: flex; flex-direction: column; gap: 2px; margin: 0; padding-left: 18px; color: var(--text-2); font-size: 13px; }
 
 /* Logo */

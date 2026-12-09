@@ -304,6 +304,19 @@ export interface DistEventFields {
   tenant_id: Int8;
 }
 
+export interface DistEventIntakeLog {
+  accepted_ct: Generated<number>;
+  api_key_id: Int8 | null;
+  error: string | null;
+  event_type: string | null;
+  id: Generated<Int8>;
+  received_at: Generated<Timestamp>;
+  row_ct: Generated<number>;
+  skipped_ct: Generated<number>;
+  status: string;
+  tenant_id: Int8;
+}
+
 export interface DistEventTypes {
   code: string;
   created_at: Generated<Timestamp>;
@@ -1134,6 +1147,13 @@ export interface SurveyReportTags {
   updated_at: Generated<Timestamp>;
 }
 
+export interface SurveyReportViewers {
+  added_at: Generated<Timestamp>;
+  added_by: Int8 | null;
+  survey_id: Int8;
+  user_id: Int8;
+}
+
 export interface SurveySections {
   id: Generated<Int8>;
   sort: number;
@@ -1154,13 +1174,6 @@ export interface SurveySurveys {
   tenant_id: Int8;
   theme_id: Int8 | null;
   title: string;
-}
-
-export interface SurveyReportViewers {
-  added_at: Generated<Timestamp>;
-  added_by: Int8 | null;
-  survey_id: Int8;
-  user_id: Int8;
 }
 
 export interface SurveyTemplates {
@@ -1240,6 +1253,22 @@ export interface SysIdempotencyKeys {
   tenant_id: Int8;
 }
 
+export interface SysIntegrationSources {
+  actor_id: Int8 | null;
+  base_url: string | null;
+  enabled: Generated<boolean>;
+  kind: string;
+  last_batch_id: Int8 | null;
+  last_error: string | null;
+  last_run_at: Timestamp | null;
+  last_status: string | null;
+  secret_enc: Buffer | null;
+  secret_last4: string | null;
+  settings: Generated<Json>;
+  tenant_id: Int8;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface SysNotifications {
   created_at: Generated<Timestamp>;
   dedupe_key: string;
@@ -1292,6 +1321,7 @@ export interface DB {
   "dist.automation_runs": DistAutomationRuns;
   "dist.channel_accounts": DistChannelAccounts;
   "dist.event_fields": DistEventFields;
+  "dist.event_intake_log": DistEventIntakeLog;
   "dist.event_types": DistEventTypes;
   "dist.fill_sessions": DistFillSessions;
   "dist.follow_ups": DistFollowUps;
@@ -1355,6 +1385,7 @@ export interface DB {
   "sys.features": SysFeatures;
   "sys.files": SysFiles;
   "sys.idempotency_keys": SysIdempotencyKeys;
+  "sys.integration_sources": SysIntegrationSources;
   "sys.notifications": SysNotifications;
   "sys.outbox": SysOutbox;
   "sys.settings": SysSettings;

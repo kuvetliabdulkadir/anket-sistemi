@@ -85,8 +85,11 @@ export const AUDIT_ACTIONS = [
   'setting.builtinMessageReset', // yerleşik metin varsayılana döndü
   'setting.email', // Faz 5 / 5.7: SMTP ayarları (parola yazılmaz)
   'setting.emailTest', // deneme e-postası (maskeli adres)
+  'setting.eventSignature', // Olay imza anahtarı üretildi ya da kaldırıldı (anahtar yazılmaz)
   'setting.fill', // Doldurma ekranı: varsayılan metinler + logo konumu
   'setting.general',
+  'setting.peopleSource', // Kişi kaynağı bağlantısı (anahtar yazılmaz)
+  'setting.peopleSourceRun', // Kişi kaynağı elle çalıştırıldı / engellenen çalışma onaylandı
   'setting.retention',
   'retention.purge', // gece temizliği: süresi dolan pasif kişi/kullanıcı kimliksizleştirildi (sayı)
   'setting.sms', // Faz 5 / 5.2: SMS sağlayıcı (gizli değer yazılmaz)

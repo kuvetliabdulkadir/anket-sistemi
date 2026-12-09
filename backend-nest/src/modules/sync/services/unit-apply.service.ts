@@ -55,6 +55,8 @@ export class UnitApplyService {
     batchId: string,
     rows: PlannedUnitRow[],
     ip: string | null,
+    /** 'integration': şirket sisteminden çekme; birimler o kaynağa bağlanır. */
+    kaynak: 'excel' | 'integration' = 'excel',
   ): Promise<Omit<UnitApplyResult, 'id'>> {
     let created = 0;
     let updated = 0;
@@ -131,6 +133,7 @@ export class UnitApplyService {
           moved += 1;
         }
 
+        if (kaynak === 'integration') await this.units.setSource(trx, satir.matchId, 'integration');
         updated += 1;
         yazilan.set(satir.rowNo, satir.matchId);
         await this.sync.setRowOutcome(trx, batchId, satir.rowNo, 'updated', null);
@@ -148,7 +151,7 @@ export class UnitApplyService {
         city: w.city,
         contact: w.contact,
       });
-      await this.units.setSource(trx, id, 'excel');
+      await this.units.setSource(trx, id, kaynak);
 
       created += 1;
       yazilan.set(satir.rowNo, id);

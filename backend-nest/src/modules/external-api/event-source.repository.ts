@@ -1,0 +1,143 @@
+// Olay kaynağı SQL'i (göç 076): imza anahtarı (sys.integration_sources kind='events') ve
+// dış olay ucuna gelen isteklerin günlüğü (dist.event_intake_log).
+import { Inject, Injectable } from '@nestjs/common';
+import { sql, type Kysely } from 'kysely';
+import { DATABASE } from '../../db/db.module.js';
+import type { Database } from '../../db/kysely.js';
+import type { DB } from '../../db/types.generated.js';
+
+export type IstekDurumu =
+  'ok' | 'partial' | 'rejected' | 'bad_signature' | 'needs_confirm';
+
+export interface GunlukSatiri {
+  id: string;
+  at: string;
+  keyName: string | null;
+  eventType: string | null;
+  rows: number;
+  accepted: number;
+  skipped: number;
+  status: IstekDurumu;
+  error: string | null;
+}
+
+export interface Sayaclar {
+  requests: number;
+  accepted: number;
+  skipped: number;
+  failed: number;
+}
+
+@Injectable()
+export class EventSourceRepository {
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  transaction<T>(is: (trx: Kysely<DB>) => Promise<T>): Promise<T> {
+    return this.db.transaction().execute((trx) => is(trx));
+  }
+
+  async signature(
+    tenantId: string,
+  ): Promise<{ enc: Buffer; last4: string } | null> {
+    const { rows } = await sql<{ enc: Buffer; last4: string }>`
+      SELECT secret_enc AS enc, secret_last4 AS last4 FROM sys.integration_sources
+       WHERE tenant_id = ${tenantId}::bigint AND kind = 'events' AND secret_enc IS NOT NULL
+    `.execute(this.db);
+    return rows[0] ?? null;
+  }
+
+  /** İmza anahtarını yazar; null ise kaldırır (imza artık istenmez). */
+  async setSignature(
+    tenantId: string,
+    actorId: string,
+    v: { enc: Buffer; last4: string } | null,
+  ): Promise<void> {
+    await sql`
+      INSERT INTO sys.integration_sources (tenant_id, kind, enabled, actor_id, secret_enc, secret_last4)
+      VALUES (${tenantId}::bigint, 'events', true, ${actorId}::bigint, ${v?.enc ?? null}, ${v?.last4 ?? null})
+      ON CONFLICT (tenant_id, kind) DO UPDATE SET
+        actor_id = EXCLUDED.actor_id, secret_enc = EXCLUDED.secret_enc,
+        secret_last4 = EXCLUDED.secret_last4, updated_at = now()
+    `.execute(this.db);
+  }
+
+  async log(v: {
+    tenantId: string;
+    apiKeyId: string | null;
+    eventType: string | null;
+    rows: number;
+    accepted: number;
+    skipped: number;
+    status: IstekDurumu;
+    error: string | null;
+  }): Promise<void> {
+    await sql`
+      INSERT INTO dist.event_intake_log (tenant_id, api_key_id, event_type, row_ct, accepted_ct, skipped_ct, status, error)
+      VALUES (${v.tenantId}::bigint, ${v.apiKeyId}::bigint, ${v.eventType}, ${v.rows}, ${v.accepted},
+              ${v.skipped}, ${v.status}, ${v.error})
+    `.execute(this.db);
+  }
+
+  async recent(tenantId: string, limit: number): Promise<GunlukSatiri[]> {
+    const { rows } = await sql<GunlukSatiri>`
+      SELECT l.id::text AS id, l.received_at::text AS at, k.name AS "keyName", l.event_type AS "eventType",
+             l.row_ct AS rows, l.accepted_ct AS accepted, l.skipped_ct AS skipped, l.status, l.error
+        FROM dist.event_intake_log l
+        LEFT JOIN sys.api_keys k ON k.id = l.api_key_id
+       WHERE l.tenant_id = ${tenantId}::bigint
+       ORDER BY l.id DESC LIMIT ${limit}
+    `.execute(this.db);
+    return rows;
+  }
+
+  /** Son `saat` saatin sayaçları. failed = reddedilen + imzası tutmayan istek. */
+  async stats(tenantId: string, saat: number): Promise<Sayaclar> {
+    const { rows } = await sql<Sayaclar>`
+      SELECT count(*)::int AS requests,
+             coalesce(sum(accepted_ct), 0)::int AS accepted,
+             coalesce(sum(skipped_ct), 0)::int AS skipped,
+             count(*) FILTER (WHERE status IN ('rejected', 'bad_signature'))::int AS failed
+        FROM dist.event_intake_log
+       WHERE tenant_id = ${tenantId}::bigint AND received_at > now() - make_interval(hours => ${saat})
+    `.execute(this.db);
+    return rows[0];
+  }
+
+  async lastAccepted(tenantId: string): Promise<string | null> {
+    const { rows } = await sql<{ at: string | null }>`
+      SELECT max(received_at)::text AS at FROM dist.event_intake_log
+       WHERE tenant_id = ${tenantId}::bigint AND accepted_ct > 0
+    `.execute(this.db);
+    return rows[0]?.at ?? null;
+  }
+
+  /** Olay gönderebilen (events:write) geçerli anahtarlar. */
+  async eventKeys(
+    tenantId: string,
+  ): Promise<
+    { id: string; name: string; prefix: string; lastUsedAt: string | null }[]
+  > {
+    const { rows } = await sql<{
+      id: string;
+      name: string;
+      prefix: string;
+      lastUsedAt: string | null;
+    }>`
+      SELECT id::text AS id, name, prefix, last_used_at::text AS "lastUsedAt"
+        FROM sys.api_keys
+       WHERE tenant_id = ${tenantId}::bigint AND 'events:write' = ANY(scopes)
+         AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())
+       ORDER BY id DESC
+    `.execute(this.db);
+    return rows;
+  }
+
+  /** 90 günden eski günlük satırları silinir. */
+  async purge(): Promise<number> {
+    const r =
+      await sql`DELETE FROM dist.event_intake_log WHERE received_at < now() - interval '90 days'`.execute(
+        this.db,
+      );
+    return Number(r.numAffectedRows ?? 0);
+  }
+}

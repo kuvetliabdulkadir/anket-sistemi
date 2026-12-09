@@ -80,6 +80,8 @@ export function buildPlan(
   rows: SourceRow[],
   lookup: SyncLookup,
   bidxOf: (phone: string) => Buffer,
+  /** entegrasyon: satırlar şirket sisteminden geliyor; o kaynaktan gelmiş kayıtlar güncellenebilir. */
+  secenek: { entegrasyon?: boolean } = {},
 ): SyncPlan {
   const gorulen = dosyaIciTekrar(rows, bidxOf);
 
@@ -185,7 +187,7 @@ export function buildPlan(
       const turDisi = !!lookup.types && !eslesen.roles.some((x) => lookup.types!.includes(x));
       if (!lookup.scope.has(eslesen.unit_id) || turDisi) {
         errors.push(hata('Sicil / cari', r.externalRef || r.phone, 'Kapsamınız dışındaki bir kayıtla eşleşiyor'));
-      } else if (eslesen.source === 'integration') {
+      } else if (eslesen.source === 'integration' && !secenek.entegrasyon) {
         errors.push(hata('Kaynak', '', 'Kayıt şirket sisteminden geliyor; buradan güncellenemez'));
       }
       // Çoklu rol: dosyadaki tür kişide yoksa artık HATA değil, rol EKLEME. Mağazadan

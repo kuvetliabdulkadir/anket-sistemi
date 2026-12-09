@@ -59,6 +59,8 @@ export interface ApplyInput {
   plan: PlannedRow[];
   lookup: SyncLookup;
   body: CommitInput;
+  /** Verilmezse 'excel'. 'integration': şirket sisteminden çekme; kişiler o kaynağa bağlanır. */
+  kaynak?: 'excel' | 'integration';
 }
 
 const syncErrors = {
@@ -87,6 +89,7 @@ export class SyncApplyService {
     ip: string | null,
   ): Promise<ApplyResult> {
     const { batchId, fileName, plan, lookup, body } = girdi;
+    const kaynak = girdi.kaynak ?? 'excel';
     const kayitlar = this.byId(lookup);
     // "Olası tekrar" satırında kullanıcı "bu aynı kişi" derse hedef kayıt gerekir; o kayıt
     // tanımı gereği ne sicille ne telefonla eşleşmiştir, yani yukarıdaki haritalarda YOKTUR
@@ -104,7 +107,10 @@ export class SyncApplyService {
         kayitlar.set(r.id, r);
       }
     }
-    const gerekce = `Excel içe aktarma${fileName ? ` (${fileName})` : ''}`;
+    const gerekce =
+      kaynak === 'integration'
+        ? 'Şirket sistemi senkronu'
+        : `Excel içe aktarma${fileName ? ` (${fileName})` : ''}`;
 
     const sonuc: ApplyResult = {
       id: batchId,
@@ -130,6 +136,7 @@ export class SyncApplyService {
               body.deactivateMissing.unitId,
               body.deactivateMissing.type,
               eslesenIds,
+              kaynak === 'integration',
             )
           : [];
         // Güncellenecek ve pasife alınacak herkes tek sorguda, ID sırasıyla kilitlenir.
@@ -179,11 +186,12 @@ export class SyncApplyService {
                 continue;
               }
               await this.guncelle(trx, user, hedef, satir.write, gerekce, lookup);
+              if (kaynak === 'integration') await this.repo.markIntegration(trx, hedef.id);
               personId = hedef.id;
               outcome = 'update';
               sonuc.updated += 1;
             } else {
-              personId = await this.ekle(trx, user, satir.write, gerekce);
+              personId = await this.ekle(trx, user, satir.write, gerekce, kaynak);
               outcome = 'add';
               sonuc.added += 1;
             }
@@ -198,11 +206,12 @@ export class SyncApplyService {
               continue;
             }
             await this.guncelle(trx, user, eslesen, satir.write, gerekce, lookup);
+            if (kaynak === 'integration') await this.repo.markIntegration(trx, eslesen.id);
             personId = eslesen.id;
             outcome = 'update';
             sonuc.updated += 1;
           } else {
-            personId = await this.ekle(trx, user, satir.write, gerekce);
+            personId = await this.ekle(trx, user, satir.write, gerekce, kaynak);
             outcome = 'add';
             sonuc.added += 1;
           }
@@ -231,7 +240,7 @@ export class SyncApplyService {
               field: 'status',
               oldValue: 'active',
               newValue: 'passive',
-              reason: `${gerekce}: dosyada yok`,
+              reason: `${gerekce}: ${kaynak === 'integration' ? 'kaynak listede yok' : 'dosyada yok'}`,
               changedBy: user.userId,
             });
           }
@@ -285,12 +294,13 @@ export class SyncApplyService {
     return sonuc;
   }
 
-  /** Yeni kişi. source = 'excel': kayıt elle açılmadı, dosyadan geldi. */
+  /** Yeni kişi. source = 'excel' (dosyadan) ya da 'integration' (şirket sisteminden). */
   private async ekle(
     trx: Kysely<DB>,
     user: SessionUser,
     yaz: RowWrite,
     gerekce: string,
+    kaynak: 'excel' | 'integration' = 'excel',
   ): Promise<string> {
     const id = await this.people.insertPerson(
       trx,
@@ -307,7 +317,7 @@ export class SyncApplyService {
         emailOk: yaz.emailOk ?? true,
         phone: phoneWrite(this.crypto, yaz.phone!),
       },
-      'excel',
+      kaynak,
     );
 
     // Dosyadan gelen kişi de rolsüz kalmamalı: türünün rolüyle açılır. Dosyadaki rolün

@@ -369,6 +369,8 @@ export class SyncRepository {
     unitId: string,
     type: PersonType | '',
     eslesenIds: readonly string[],
+    /** true: yalnız şirket sisteminden gelmiş kişiler (çekme senkronu); false: onlar HARİÇ (Excel). */
+    yalnizEntegrasyon = false,
   ): Promise<{ id: string; name: string; unit_id: string }[]> {
     const tur = type
       ? sql`AND EXISTS (SELECT 1 FROM people.person_roles pr JOIN people.roles r ON r.id = pr.role_id WHERE pr.person_id = p.id AND r.code = ${type})`
@@ -383,7 +385,7 @@ export class SyncRepository {
         JOIN org.units cu ON cu.id = p.unit_id
        WHERE p.tenant_id = ${tenantId}::bigint
          AND p.status = 'active'
-         AND p.source <> 'integration'
+         AND ${yalnizEntegrasyon ? sql`p.source = 'integration'` : sql`p.source <> 'integration'`}
          AND cu.path <@ (
            SELECT su.path FROM org.units su
             WHERE su.id = ${unitId}::bigint AND su.tenant_id = ${tenantId}::bigint
@@ -394,6 +396,11 @@ export class SyncRepository {
     `.execute(this.db);
 
     return rows;
+  }
+
+  /** Kişiyi şirket sistemine bağlar: artık kimlik alanları panelden değiştirilemez. */
+  async markIntegration(trx: Kysely<DB>, personId: string): Promise<void> {
+    await sql`UPDATE people.persons SET source = 'integration' WHERE id = ${personId}::bigint AND source <> 'integration'`.execute(trx);
   }
 
   /** Dosyadaki grup adının karşılığı: statik ve aktif grup. Yoksa null. */

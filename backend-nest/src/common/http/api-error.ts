@@ -9,6 +9,11 @@ export class ApiError extends HttpException {
   constructor(status: HttpStatus, code: string, fields?: ErrorFields) {
     super(fields ? { code, fields } : { code }, status);
   }
+
+  /** Sözleşmedeki kod (VALIDATION, FORBIDDEN…); günlüğe yazmak için. */
+  get code(): string {
+    return (this.getResponse() as { code: string }).code;
+  }
 }
 
 // Sık kullanılan hatalar. Yeni kod eklenince frontend'deki metin eşlemesi de güncellenir.

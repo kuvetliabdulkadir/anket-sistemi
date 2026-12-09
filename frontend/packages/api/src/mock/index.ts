@@ -27,6 +27,7 @@ import { managerHandlers } from './handlers/managers';
 import { autoActionHandlers, apiKeyHandlers, portalHandlers, actionRuleHandlers, eventFieldHandlers, eventImportHandlers, eventTypeHandlers, settingsCoreHandlers, settingsHandlers } from './handlers/settings';
 import { categoryAdminHandlers, messageTemplateHandlers, reportTagHandlers } from './handlers/settingsLists';
 import { auditHandlers } from './handlers/audit';
+import { eventSourceHandlers, peopleSourceHandlers } from './handlers/integrations';
 
 export { FILL_SCENARIOS } from './handlers/fill';
 export { units } from './data/org';
@@ -66,6 +67,8 @@ const GROUPS: Array<[string, RequestHandler[]]> = [
   ['portal', portalHandlers], // Ayarlar > Portal bağlantısı
   ['autoActions', autoActionHandlers], // Ayarlar > Otomatik aksiyon
   ['apiKeys', apiKeyHandlers], // Ayarlar > Dış API anahtarları
+  ['peopleSource', peopleSourceHandlers], // Ayarlar > Kişi kaynağı
+  ['eventSource', eventSourceHandlers], // Ayarlar > Olay kaynağı
   ['audit', auditHandlers],
 ];
 
