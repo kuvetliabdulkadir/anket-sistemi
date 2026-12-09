@@ -17,10 +17,18 @@ const isAdmin = () => currentUser().isAdmin;
 const me = () => ({ userId: currentUser().id, userName: currentUser().name });
 
 /** Önce/sonra farkı (yalnız değişen alanlar); gizli alanlar "••••" yazılır */
+/** data: URL logoyu resim yanıtına çevirir; yoksa 404. */
+function logoYaniti(logo: string | null) {
+  const m = logo ? /^data:(image\/(?:png|svg\+xml));base64,(.+)$/.exec(logo) : null;
+  if (!m) return new HttpResponse(null, { status: 404 });
+  const bytes = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
+  return new HttpResponse(bytes, { status: 200, headers: { 'Content-Type': m[1] } });
+}
+
 function diff(before: object, after: object, hide: string[] = []) {
   const b = before as Record<string, unknown>;
   const a = after as Record<string, unknown>;
-  const show = (k: string, v: unknown) => (hide.includes(k) ? '••••' : Array.isArray(v) ? v.join(', ') : k === 'logo' ? (v ? 'yüklü' : '—') : String(v ?? '—'));
+  const show = (k: string, v: unknown) => (hide.includes(k) ? '••••' : Array.isArray(v) ? v.join(', ') : k === 'logo' || k === 'logoDark' ? (v ? 'yüklü' : '—') : String(v ?? '—'));
   return Object.keys(a).filter((k) => JSON.stringify(b[k]) !== JSON.stringify(a[k])).map((k) => ({ field: k, before: show(k, b[k]), after: show(k, a[k]) }));
 }
 const log = (tab: string, d: ReturnType<typeof diff>) => d.length && record({ ...me(), category: 'setting', action: 'settingChanged', target: tab, diff: d });
@@ -480,6 +488,7 @@ export const settingsCoreHandlers = [
     const f: Record<string, string> = {};
     if (!Number.isInteger(b.thresholdFloor) || b.thresholdFloor < 5 || b.thresholdFloor > 1000) f.thresholdFloor = 'range';
     if (b.logo && !/^data:image\/(png|svg\+xml);/.test(b.logo)) f.logo = 'type';
+    if (b.logoDark && !/^data:image\/(png|svg\+xml);/.test(b.logoDark)) f.logoDark = 'type';
     if (Object.keys(f).length) return invalid(f);
     const before = { ...general };
     Object.assign(general, { ...b, companyName: b.companyName.trim(), supportContact: b.supportContact.trim(), language: 'tr' });
@@ -487,14 +496,11 @@ export const settingsCoreHandlers = [
     return HttpResponse.json(general);
   }),
   // Girişsiz marka ucu: şirket adı ve logo (Ayarlar → Genel)
-  http.get('/api/branding', () => HttpResponse.json({ companyName: general.companyName, hasLogo: !!general.logo })),
-  http.get('/api/branding/logo', () => {
-    if (!general.logo) return new HttpResponse(null, { status: 404 });
-    const m = /^data:(image\/(?:png|svg\+xml));base64,(.+)$/.exec(general.logo);
-    if (!m) return new HttpResponse(null, { status: 404 });
-    const bytes = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
-    return new HttpResponse(bytes, { status: 200, headers: { 'Content-Type': m[1] } });
-  }),
+  http.get('/api/branding', () =>
+    HttpResponse.json({ companyName: general.companyName, hasLogo: !!general.logo, hasLogoDark: !!general.logoDark }),
+  ),
+  http.get('/api/branding/logo', () => logoYaniti(general.logo)),
+  http.get('/api/branding/logo-dark', () => logoYaniti(general.logoDark)),
   // Kişi rolleri (çoklu rol): sistem rolleri
   http.get('/api/person-roles', () =>
     HttpResponse.json([

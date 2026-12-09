@@ -19,20 +19,27 @@ import {
   ESIK_TAVANI,
 } from '../../../common/security/privacy-limits.js';
 
-/** 512 KB dosyanın data: URL hâli + önek payı. Panel sınırı: GeneralTab MAX_LOGO. */
-export const LOGO_EN_UZUN = 700_000;
+/** 2 MB dosyanın data: URL hâli (base64 ~%33 büyütür) + önek payı. Panel sınırı: GeneralTab MAX_LOGO. */
+export const LOGO_EN_UZUN = 2_800_000;
 
 export class GeneralDto {
   @IsString()
   @MaxLength(120)
   companyName!: string;
 
-  /** data: URL. Panel en çok 512 KB dosya kabul eder; base64 ~%33 büyütür (~700 bin karakter). */
+  /** Açık tema logosu, data: URL. Panel en çok 2 MB dosya kabul eder. */
   @IsOptional()
   @IsString()
   @MaxLength(LOGO_EN_UZUN)
   @Matches(LOGO_DESENI) // yalnız PNG/SVG base64; tarayıcı denetimi atlanırsa da geçmez
   logo!: string | null;
+
+  /** Koyu tema logosu (isteğe bağlı); yoksa koyu temada da açık logo gösterilir. Verilmezse eski değer kalır. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(LOGO_EN_UZUN)
+  @Matches(LOGO_DESENI)
+  logoDark?: string | null;
 
   @IsIn(['tr']) // yalnız Türkçe
   language!: 'tr';

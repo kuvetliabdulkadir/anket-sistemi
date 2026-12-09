@@ -13,6 +13,8 @@ export interface GeneralSettings {
   companyName: string;
   /** Logo: data: URL. Dosya yükleme Faz 2'de (sys.files); şimdilik metin olarak saklanır. */
   logo: string | null;
+  /** Koyu tema logosu; yoksa koyu temada da `logo` gösterilir. */
+  logoDark: string | null;
   language: 'tr'; // yalnız Türkçe
   timezone: string;
   /**

@@ -15,7 +15,11 @@
   fetch('/api/branding', { credentials: 'same-origin' })
     .then(function (r) { return r.ok ? r.json() : {}; })
     .catch(function () { return {}; })
-    .then(function (b) { img.src = b.hasLogo === false ? '/anket-mark.svg' : '/api/branding/logo'; });
+    .then(function (b) {
+      // Koyu temada koyu logo yüklüyse o gösterilir (data-theme index.html'de önceden kurulur)
+      var koyu = b.hasLogoDark === true && document.documentElement.dataset.theme === 'dark';
+      img.src = b.hasLogo === false ? '/anket-mark.svg' : koyu ? '/api/branding/logo-dark' : '/api/branding/logo';
+    });
   // Yavaş bağlantıda boş ekran kalmasın
   setTimeout(goster, 1500);
 })();

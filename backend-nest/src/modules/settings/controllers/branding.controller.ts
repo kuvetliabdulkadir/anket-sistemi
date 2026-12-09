@@ -1,7 +1,8 @@
 // Kurum adı ve logosu — GİRİŞSİZ uçlar: giriş ekranı, açılış ekranı ve anket doldurma ekranı kullanır.
-// GET /api/branding      → { companyName, hasLogo } (sekme başlığı, giriş sayfası; hasLogo false ise
-//                           ekran logo resmini hiç istemez, konsolda 404 gürültüsü olmaz)
+// GET /api/branding      → { companyName, hasLogo, hasLogoDark } (sekme başlığı, giriş sayfası; hasLogo
+//                           false ise ekran logo resmini hiç istemez, konsolda 404 gürültüsü olmaz)
 // GET /api/branding/logo → resim (PNG/SVG); logo yüklenmemişse 404 (ekran şirket adını yazar).
+// GET /api/branding/logo-dark → koyu tema logosu; yoksa 404 (koyu temada da açık logo gösterilir).
 // Ad zaten anket linkini açan herkese görünen bilgidir; başka ayar dönmez.
 //
 // GÜVENLİK: SVG yönetici yüklemesi; <img> içinde betik çalışmaz ama adres doğrudan açılırsa
@@ -19,16 +20,36 @@ export class BrandingController {
   constructor(private readonly repo: SettingsRepository) {}
 
   @Get()
-  async brand(@Res({ passthrough: true }) res: Response): Promise<{ companyName: string; hasLogo: boolean }> {
+  async brand(
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ companyName: string; hasLogo: boolean; hasLogoDark: boolean }> {
     // Ad değişince açılan her sayfa yeni adı görsün
     res.setHeader('Cache-Control', 'no-cache');
-    const [ad, logo] = await Promise.all([this.repo.publicCompanyName(), this.repo.publicLogo()]);
-    return { companyName: (ad ?? '').trim(), hasLogo: logoCoz(logo) !== null };
+    const [ad, logo, koyu] = await Promise.all([
+      this.repo.publicCompanyName(),
+      this.repo.publicLogo(),
+      this.repo.publicLogo(true),
+    ]);
+    return {
+      companyName: (ad ?? '').trim(),
+      hasLogo: logoCoz(logo) !== null,
+      hasLogoDark: logoCoz(koyu) !== null,
+    };
   }
 
   @Get('logo')
   async logo(@Req() req: Request, @Res() res: Response): Promise<void> {
-    const resim = logoCoz(await this.repo.publicLogo());
+    await this.gonder(false, req, res);
+  }
+
+  @Get('logo-dark')
+  async logoDark(@Req() req: Request, @Res() res: Response): Promise<void> {
+    await this.gonder(true, req, res);
+  }
+
+  /** Resmi ETag ile gönderir; yoksa 404. */
+  private async gonder(koyu: boolean, req: Request, res: Response): Promise<void> {
+    const resim = logoCoz(await this.repo.publicLogo(koyu));
     if (!resim) throw new NotFoundException();
 
     // Logo değişince ETag değişir; tarayıcı her açılışta kısa bir "değişti mi" sorar.

@@ -30,10 +30,11 @@ export class SettingsRepository {
    * Girişsiz ekranların (giriş, doldurma) logosu. Kurulum tek kurumlu (on-prem): ilk kurumun
    * logosu okunur. Çok kurumlu kullanımda bu uç kurumu alan adından bulmalı.
    */
-  async publicLogo(): Promise<unknown> {
+  async publicLogo(koyu = false): Promise<unknown> {
+    const anahtar = koyu ? 'general.logo_dark' : 'general.logo';
     const { rows } = await sql<{ value: unknown }>`
       SELECT s.value FROM sys.settings s
-       WHERE s.key = 'general.logo'
+       WHERE s.key = ${anahtar}
          AND s.tenant_id = (SELECT id FROM sys.tenants ORDER BY id LIMIT 1)
     `.execute(this.db);
     return rows[0]?.value ?? null;

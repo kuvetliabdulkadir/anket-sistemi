@@ -61,6 +61,9 @@
 .setlogo__preview { display: flex; align-items: center; justify-content: center; width: 200px; height: 72px; padding: 10px;
   border-radius: var(--radius-sm); background: #f6f3ef; color: #2a2522; font-weight: 700; letter-spacing: 0.04em; }
 .setlogo__preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
+/* Koyu tema logosu koyu zeminde önizlenir; yüklenmemişse açık logo soluk gösterilir (yedek) */
+.setlogo__preview--dark { background: #1c1917; color: #f5f0ea; }
+.setlogo__preview.is-fallback img { opacity: 0.45; }
 .setlogo__acts { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Satır listesi (şablonlar, etiketler, kategoriler, silinecekler) */

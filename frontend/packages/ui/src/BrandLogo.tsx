@@ -5,10 +5,14 @@
 //
 // Yenileme: Genel ayarlar kaydedilince logoYenile() çağrılır → açık sayfadaki bütün logolar ve
 // şirket adı yeniden istenir. Diğer kullanıcılar sayfayı yenileyince/açınca görür (no-cache + ETag).
+//
+// Koyu tema: koyu logo yüklüyse (hasLogoDark) ikinci bir <img> eklenir; hangisinin görüneceğine
+// CSS karar verir ([data-theme] ile, ui.css). Koyu logo yoksa ya da açılamazsa açık logo kalır.
 import { useEffect, useState } from 'react';
-import { markaYenile, useLogoVar, useSirketAdi } from './brand';
+import { markaYenile, useKoyuLogoVar, useLogoVar, useSirketAdi } from './brand';
 
 const ADRES = '/api/branding/logo';
+const KOYU_ADRES = '/api/branding/logo-dark';
 const OLAY = 'anket:logo';
 let surum = 0;
 
@@ -70,7 +74,11 @@ function Resim({ className = '', label, v }: Props & { v: number }) {
   const ad = label ?? (sirket || 'Özbağ');
   const [durum, setDurum] = useState<'yukleniyor' | 'var' | 'yok'>('yukleniyor');
   const logoVar = useLogoVar();
+  const koyuVar = useKoyuLogoVar();
+  const [koyuHata, setKoyuHata] = useState(false);
   const src = v ? `${ADRES}?v=${v}` : ADRES;
+  const koyuSrc = v ? `${KOYU_ADRES}?v=${v}` : KOYU_ADRES;
+  const cift = koyuVar && !koyuHata;
   useEffect(() => { if (logoVar === false) ikonAyarla(null); }, [logoVar]);
   // Sunucu "logo yok" dediyse resim hiç istenmez
   if (durum === 'yok' || logoVar === false) {
@@ -83,10 +91,20 @@ function Resim({ className = '', label, v }: Props & { v: number }) {
       <img
         src={src}
         alt={ad}
+        className={cift ? 'brand-logo__light' : undefined}
         onLoad={() => { setDurum('var'); ikonAyarla(src); }}
         onError={() => { setDurum('yok'); ikonAyarla(null); }}
         style={durum === 'yukleniyor' ? { visibility: 'hidden' } : undefined}
       />
+      {cift && (
+        <img
+          src={koyuSrc}
+          alt={ad}
+          className="brand-logo__dark"
+          onError={() => setKoyuHata(true)}
+          style={durum === 'yukleniyor' ? { visibility: 'hidden' } : undefined}
+        />
+      )}
     </span>
   );
 }

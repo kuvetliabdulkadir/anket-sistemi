@@ -315,6 +315,10 @@ textarea.ui-input {
 .logo svg { height: 1.75rem; width: auto; display: block; }
 /* Kurum logosu (yüklenen resim): Özbağ logosuyla aynı yükseklik, en çok 200px genişlik */
 .brand-logo img { height: 1.75rem; width: auto; max-width: 200px; object-fit: contain; display: block; }
+/* Koyu logo yüklüyse iki resim gelir; temaya göre biri görünür (BrandLogo.tsx) */
+.brand-logo img.brand-logo__dark { display: none; }
+[data-theme='dark'] .brand-logo img.brand-logo__dark { display: block; }
+[data-theme='dark'] .brand-logo img.brand-logo__light { display: none; }
 /* Varsayılan Özbağ amblemi (logo yüklenmemişken): tek renk SVG, var(--primary) ile boyanır */
 .brand-logo--mark { color: var(--primary); }
 .brand-logo--mark svg { height: 1.75rem; width: auto; display: block; }

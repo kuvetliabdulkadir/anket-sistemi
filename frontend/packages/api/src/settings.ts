@@ -7,7 +7,8 @@ import type { Category } from './surveys';
 /* ---------- Genel ---------- */
 export interface GeneralSettings {
   companyName: string;
-  logo: string | null; // data: URL (PNG/SVG); gerçekte files.upload ile dosya kimliği
+  logo: string | null; // açık tema logosu, data: URL (PNG/SVG)
+  logoDark: string | null; // koyu tema logosu; yoksa koyu temada da açık logo gösterilir
   language: 'tr'; // yalnız Türkçe
   timezone: string;
   thresholdFloor: number; // eşik alt sınırı (K3): 3–10, varsayılan 5

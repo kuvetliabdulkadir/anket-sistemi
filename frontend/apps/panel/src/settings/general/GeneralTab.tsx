@@ -11,7 +11,7 @@ import { SettingsCard } from '../SettingsCard';
 import { useSettingForm } from '../useSettingForm';
 
 const KEY = ['settings', 'general'] as const;
-const MAX_LOGO = 512 * 1024;
+const MAX_LOGO = 2 * 1024 * 1024; // backend LOGO_EN_UZUN ile aynı sınır
 
 function useGeneral(fields: (keyof GeneralSettings)[], onSaved?: () => void) {
   return useSettingForm<GeneralSettings>({ queryKey: KEY, load: settingsApi.general, save: kaydet, fields, onSaved });
@@ -24,23 +24,55 @@ async function kaydet(b: GeneralSettings) {
   return r;
 }
 
-function CompanyCard() {
+/** Tek logo alanı (açık ya da koyu tema). Yalnız PNG/SVG, en çok 2 MB; data: URL olarak kaydedilir. */
+function LogoField({ koyu, value, fallback, companyName, serverErr, onChange }: {
+  koyu: boolean;
+  value: string | null;
+  /** Koyu logo boşken önizlemede gösterilecek açık logo */
+  fallback?: string | null;
+  companyName: string;
+  serverErr: boolean;
+  onChange: (v: string | null) => void;
+}) {
   const { t } = useTranslation('admin');
-  const f = useGeneral(['companyName', 'logo', 'language']);
   const file = useRef<HTMLInputElement>(null);
-  const [logoErr, setLogoErr] = useState<string | null>(null);
-  const d = f.draft;
+  const [err, setErr] = useState<string | null>(null);
 
-  // Logo yalnız PNG/SVG, en çok 512 KB; tarayıcıda okunur (gerçekte files.upload ile sunucuya gider)
-  function pickLogo(fl: File | undefined) {
-    setLogoErr(null);
+  function pick(fl: File | undefined) {
+    setErr(null);
     if (!fl) return;
-    if (!['image/png', 'image/svg+xml'].includes(fl.type)) return setLogoErr(t('set.gen.logoType'));
-    if (fl.size > MAX_LOGO) return setLogoErr(t('set.gen.logoSize'));
+    if (!['image/png', 'image/svg+xml'].includes(fl.type)) return setErr(t('set.gen.logoType'));
+    if (fl.size > MAX_LOGO) return setErr(t('set.gen.logoSize'));
     const r = new FileReader();
-    r.onload = () => f.set({ logo: String(r.result) });
+    r.onload = () => onChange(String(r.result));
     r.readAsDataURL(fl);
   }
+
+  const goster = value ?? fallback ?? null;
+  return (
+    <Field
+      label={t(koyu ? 'set.gen.logoDark' : 'set.gen.logo')}
+      hint={err ? undefined : t(koyu ? 'set.gen.logoDarkHint' : 'set.gen.logoHint')}
+      error={err ?? (serverErr ? t('set.gen.logoSize') : undefined)}
+    >
+      <div className="setlogo">
+        <div className={`setlogo__preview${koyu ? ' setlogo__preview--dark' : ''}${!value && goster ? ' is-fallback' : ''}`} aria-label={t('set.gen.logoPreview')}>
+          {goster ? <img src={goster} alt={t('set.gen.logoAlt', { name: companyName })} /> : <OzbagAmblem label={companyName} />}
+        </div>
+        <div className="setlogo__acts">
+          <input ref={file} type="file" accept="image/png,image/svg+xml" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
+          <Button variant="secondary" size="sm" icon={ImageUp} onClick={() => file.current?.click()}>{t(value ? 'set.gen.logoChange' : 'set.gen.logoUpload')}</Button>
+          {value && <Button variant="ghost" size="sm" icon={Trash2} onClick={() => onChange(null)}>{t('set.gen.logoRemove')}</Button>}
+        </div>
+      </div>
+    </Field>
+  );
+}
+
+function CompanyCard() {
+  const { t } = useTranslation('admin');
+  const f = useGeneral(['companyName', 'logo', 'logoDark', 'language']);
+  const d = f.draft;
 
   return (
     <SettingsCard title={t('set.gen.company')} desc={t('set.gen.companyDesc')} loading={!d} form={f}>
@@ -49,18 +81,8 @@ function CompanyCard() {
           <Field label={t('set.gen.companyName')} htmlFor="sg-name" error={f.errors.companyName ? t('set.err.required') : undefined}>
             <input id="sg-name" className="ui-input" value={d.companyName} maxLength={80} onChange={(e) => f.set({ companyName: e.target.value })} />
           </Field>
-          <Field label={t('set.gen.logo')} hint={logoErr ? undefined : t('set.gen.logoHint')} error={logoErr ?? (f.errors.logo ? t('set.gen.logoSize') : undefined)}>
-            <div className="setlogo">
-              <div className="setlogo__preview" aria-label={t('set.gen.logoPreview')}>
-                {d.logo ? <img src={d.logo} alt={t('set.gen.logoAlt', { name: d.companyName })} /> : <OzbagAmblem label={d.companyName} />}
-              </div>
-              <div className="setlogo__acts">
-                <input ref={file} type="file" accept="image/png,image/svg+xml" hidden onChange={(e) => { pickLogo(e.target.files?.[0]); e.target.value = ''; }} />
-                <Button variant="secondary" size="sm" icon={ImageUp} onClick={() => file.current?.click()}>{t(d.logo ? 'set.gen.logoChange' : 'set.gen.logoUpload')}</Button>
-                {d.logo && <Button variant="ghost" size="sm" icon={Trash2} onClick={() => f.set({ logo: null })}>{t('set.gen.logoRemove')}</Button>}
-              </div>
-            </div>
-          </Field>
+          <LogoField koyu={false} value={d.logo} companyName={d.companyName} serverErr={!!f.errors.logo} onChange={(logo) => f.set({ logo })} />
+          <LogoField koyu value={d.logoDark ?? null} fallback={d.logo} companyName={d.companyName} serverErr={!!f.errors.logoDark} onChange={(logoDark) => f.set({ logoDark })} />
           {/* Dil ve saat dilimi alanı yok: sistem yalnız Türkçe, saatler hep İstanbul */}
         </div>
       )}

@@ -47,6 +47,7 @@ import {
 const GENEL_VARSAYILAN: GeneralSettings = {
   companyName: '',
   logo: null,
+  logoDark: null,
   language: 'tr',
   timezone: 'Europe/Istanbul',
   thresholdFloor: 5,
@@ -57,6 +58,7 @@ const GENEL_VARSAYILAN: GeneralSettings = {
 const GENEL_ANAHTAR: Record<keyof GeneralSettings, string> = {
   companyName: 'general.company_name',
   logo: 'general.logo',
+  logoDark: 'general.logo_dark',
   language: 'general.language',
   timezone: 'general.timezone',
   thresholdFloor: 'privacy.min_group_floor',
@@ -91,6 +93,9 @@ export class SettingsService {
     const yeni: GeneralSettings = {
       companyName: squash(dto.companyName),
       logo: dto.logo ?? null,
+      // Alan gönderilmezse koyu logo silinmesin
+      logoDark:
+        dto.logoDark === undefined ? eski.logoDark : (dto.logoDark ?? null),
       language: dto.language,
       timezone: squash(dto.timezone) || GENEL_VARSAYILAN.timezone,
       thresholdFloor: dto.thresholdFloor,
@@ -107,6 +112,7 @@ export class SettingsService {
       await this.repo.set(trx, user.tenantId, {
         [GENEL_ANAHTAR.companyName]: yeni.companyName,
         [GENEL_ANAHTAR.logo]: yeni.logo,
+        [GENEL_ANAHTAR.logoDark]: yeni.logoDark,
         [GENEL_ANAHTAR.language]: yeni.language,
         [GENEL_ANAHTAR.timezone]: yeni.timezone,
         [GENEL_ANAHTAR.thresholdFloor]: yeni.thresholdFloor,
@@ -121,7 +127,7 @@ export class SettingsService {
         subjectType: 'setting',
         subjectId: 'general',
         // Logo data: URL olabildiği için değeri değil "değişti mi" yazılır.
-        meta: { diff: this.fark(eski, yeni, ['logo']) },
+        meta: { diff: this.fark(eski, yeni, ['logo', 'logoDark']) },
         ip,
       });
     });
@@ -259,6 +265,7 @@ export class SettingsService {
       companyName: al('companyName'),
       // Logo hiç kaydedilmemişse null; boş metin de null sayılır.
       logo: al('logo') || null,
+      logoDark: al('logoDark') || null,
       language: 'tr', // yalnız Türkçe
       timezone: al('timezone'),
       thresholdFloor:

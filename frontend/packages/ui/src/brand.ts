@@ -2,6 +2,7 @@
 // Sekme başlığı, giriş sayfası ve logo yüklenmemişken üst çubuktaki yazı bunu kullanır.
 // Ad bir kez istenir, bütün bileşenler paylaşır; markaYenile() ile yeniden istenir (kayıttan sonra).
 // hasLogo: logo yüklü mü; false ise BrandLogo resmi istemez (404 gürültüsü olmaz).
+// hasLogoDark: koyu tema logosu yüklü mü; yoksa koyu temada da açık logo gösterilir.
 import { useEffect, useState } from 'react';
 
 const ADRES = '/api/branding';
@@ -9,17 +10,21 @@ const OLAY = 'anket:marka';
 let ad: string | null = null;
 /** undefined: yanıt bekleniyor; null: sunucu söylemedi (resim denenir) */
 let logoVar: boolean | null | undefined;
+let koyuLogoVar = false;
 let istek: Promise<string> | null = null;
+
+type MarkaYaniti = { companyName?: string; hasLogo?: boolean; hasLogoDark?: boolean };
 
 /** Adı sunucudan ister (açık istek varsa onu bekler). Hata olursa boş ad. */
 export function markaYukle(): Promise<string> {
   istek ??= fetch(ADRES, { credentials: 'same-origin' })
-    .then((r): Promise<{ companyName?: string; hasLogo?: boolean }> | { companyName?: string; hasLogo?: boolean } => (r.ok ? r.json() : {}))
-    .catch((): { companyName?: string; hasLogo?: boolean } => ({}))
+    .then((r): Promise<MarkaYaniti> | MarkaYaniti => (r.ok ? r.json() : {}))
+    .catch((): MarkaYaniti => ({}))
     .then((b) => {
       const v = (b.companyName ?? '').trim();
       ad = v;
       logoVar = typeof b.hasLogo === 'boolean' ? b.hasLogo : null;
+      koyuLogoVar = b.hasLogoDark === true;
       window.dispatchEvent(new Event(OLAY));
       return v;
     });
@@ -62,4 +67,16 @@ export function useSayfaBasligi(ek: string) {
   useEffect(() => {
     document.title = sirket ? `${sirket} — ${ek}` : ek;
   }, [sirket, ek]);
+}
+
+/** Koyu tema logosu yüklü mü (yanıt gelene kadar false). */
+export function useKoyuLogoVar(): boolean {
+  const [v, setV] = useState(koyuLogoVar);
+  useEffect(() => {
+    const dinle = () => setV(koyuLogoVar);
+    window.addEventListener(OLAY, dinle);
+    void markaYukle().then(dinle);
+    return () => window.removeEventListener(OLAY, dinle);
+  }, []);
+  return v;
 }

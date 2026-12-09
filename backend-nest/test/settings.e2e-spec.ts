@@ -196,6 +196,7 @@ describe('ayarlar — genel', () => {
     expect(res.body).toEqual({
       companyName: '',
       logo: null,
+      logoDark: null,
       language: 'tr',
       timezone: 'Europe/Istanbul',
       thresholdFloor: 5,
@@ -303,17 +304,31 @@ describe('ayarlar — genel', () => {
     expect(logo).toEqual({ field: 'logo', before: 'boş', after: 'dolu' });
   });
 
-  it('512 KB logo (data: URL) kaydedilir, sınırı aşan reddedilir', async () => {
+  it('2 MB açık + koyu logo (data: URL) birlikte kaydedilir, sınırı aşan reddedilir', async () => {
     const oturum = await giris(ADMIN);
-    // Panelin kabul ettiği en büyük dosya: 512 KB → base64
+    // Panelin kabul ettiği en büyük dosya: 2 MB → base64; iki logo tek gövdede (~5,6 MB)
     const buyuk =
-      'data:image/png;base64,' + Buffer.alloc(512 * 1024, 1).toString('base64');
+      'data:image/png;base64,' +
+      Buffer.alloc(2 * 1024 * 1024, 1).toString('base64');
+    const r = await sunucu
+      .put('/api/settings/general')
+      .set('Cookie', oturum)
+      .send(genel({ logo: buyuk, logoDark: buyuk }))
+      .expect(200);
+    expect(r.body.logoDark).toBe(buyuk);
+    // logoDark gönderilmezse eski değer kalır
+    const r2 = await sunucu
+      .put('/api/settings/general')
+      .set('Cookie', oturum)
+      .send(genel({ logo: null }))
+      .expect(200);
+    expect(r2.body.logoDark).toBe(buyuk);
     await sunucu
       .put('/api/settings/general')
       .set('Cookie', oturum)
-      .send(genel({ logo: buyuk }))
+      .send(genel({ logoDark: null }))
       .expect(200);
-    const fazla = 'data:image/png;base64,' + 'A'.repeat(700_000);
+    const fazla = 'data:image/png;base64,' + 'A'.repeat(2_800_000);
     await sunucu
       .put('/api/settings/general')
       .set('Cookie', oturum)
@@ -438,6 +453,49 @@ describe('ayarlar — genel', () => {
     }
   });
 
+  it('GET /api/branding/logo-dark: koyu logo ayrı anahtardan; yoksa 404, hasLogoDark ona göre', async () => {
+    const ilk = (
+      await pool.query<{ id: string }>(
+        'SELECT id FROM sys.tenants ORDER BY id LIMIT 1',
+      )
+    ).rows[0]!.id;
+    const eski = await pool.query(
+      "SELECT value FROM sys.settings WHERE tenant_id = $1 AND key = 'general.logo_dark'",
+      [ilk],
+    );
+    const yaz = (v: unknown) =>
+      pool.query(
+        `INSERT INTO sys.settings (tenant_id, key, value) VALUES ($1, 'general.logo_dark', $2::jsonb)
+         ON CONFLICT (tenant_id, key) DO UPDATE SET value = EXCLUDED.value`,
+        [ilk, JSON.stringify(v)],
+      );
+    try {
+      await yaz(null);
+      await sunucu.get('/api/branding/logo-dark').expect(404);
+      expect(
+        (await sunucu.get('/api/branding').expect(200)).body.hasLogoDark,
+      ).toBe(false);
+
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg"/>';
+      await yaz(
+        'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64'),
+      );
+      const r = await sunucu.get('/api/branding/logo-dark').expect(200);
+      expect(r.headers['content-type']).toContain('image/svg+xml');
+      expect(r.headers['content-security-policy']).toContain('sandbox');
+      expect(
+        (await sunucu.get('/api/branding').expect(200)).body.hasLogoDark,
+      ).toBe(true);
+    } finally {
+      if (eski.rows[0]) await yaz(eski.rows[0].value);
+      else
+        await pool.query(
+          "DELETE FROM sys.settings WHERE tenant_id = $1 AND key = 'general.logo_dark'",
+          [ilk],
+        );
+    }
+  });
+
   it('GET /api/branding: girişsiz, ilk kurumun şirket adı; yoksa boş', async () => {
     const ilk = (
       await pool.query<{ id: string }>(
@@ -456,13 +514,18 @@ describe('ayarlar — genel', () => {
       expect((await sunucu.get('/api/branding').expect(200)).body).toEqual({
         companyName: '',
         hasLogo: false,
+        hasLogoDark: false,
       });
       await pool.query(
         `INSERT INTO sys.settings (tenant_id, key, value) VALUES ($1, 'general.company_name', '"Deneme A.Ş."')`,
         [ilk],
       );
       const r = await sunucu.get('/api/branding').expect(200);
-      expect(r.body).toEqual({ companyName: 'Deneme A.Ş.', hasLogo: false });
+      expect(r.body).toEqual({
+        companyName: 'Deneme A.Ş.',
+        hasLogo: false,
+        hasLogoDark: false,
+      });
       expect(r.headers['cache-control']).toBe('no-cache');
     } finally {
       await pool.query(
