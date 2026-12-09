@@ -1,27 +1,36 @@
-// Açılış ekranı (index.html, React yüklenmeden önce): kurum logosunu sunucudan ister.
-// Önce /api/branding'e sorar; hasLogo false ise logo istenmez (konsolda 404 olmasın), nötr ikon görünür. Sekme ikonu da kurum logosu olur.
+// Açılış ekranı (index.html, React yüklenmeden önce): kurum logosunu gösterir. Sekme ikonu da kurum logosu olur.
+// Hız için sunucuyu beklemeden son bilinen duruma göre hemen başlar (brand.ts'nin sakladığı "anket:logo-var":
+// 0 logo yok, 1 logo var, 2 koyu logo da var). Kayıt yoksa (ilk açılış) amblemle başlar.
+// Sonra /api/branding'e sorar; durum değiştiyse görseli düzeltir. hasLogo false ise logo istenmez (404 olmasın).
 // Ayrı dosya: üretim CSP'si satır içi betiğe izin vermez. React aynı işi BrandLogo ile sürdürür.
 (function () {
   var img = document.getElementById('boot-logo');
   if (!img) return;
+  var koyuTema = document.documentElement.dataset.theme === 'dark';
+  var ikon = document.querySelector('link[rel="icon"]');
   var goster = function () { img.style.visibility = 'visible'; };
   img.onload = function () {
     goster();
-    if (img.src.indexOf('/api/branding/logo') === -1) return;
-    var ikon = document.querySelector('link[rel="icon"]');
-    if (ikon) { ikon.setAttribute('href', img.src); ikon.removeAttribute('type'); }
+    if (!ikon) return;
+    if (img.src.indexOf('/api/branding/logo') !== -1) { ikon.setAttribute('href', img.src); ikon.removeAttribute('type'); }
+    else if (koyuTema) ikon.setAttribute('href', '/anket-mark-dark.svg');
   };
   img.onerror = function () { img.onerror = null; img.src = '/anket-mark.svg'; };
+
+  /** Duruma göre görsel adresi (0/1/2, yukarıdaki gibi) */
+  var adres = function (d) { return d === '0' ? '/anket-mark.svg' : d === '2' && koyuTema ? '/api/branding/logo-dark' : '/api/branding/logo'; };
+  var saklanan = null;
+  try { saklanan = localStorage.getItem('anket:logo-var'); } catch (e) { /* gizli sekme */ }
+  img.src = adres(saklanan || '0');
+
   fetch('/api/branding', { credentials: 'same-origin' })
     .then(function (r) { return r.ok ? r.json() : {}; })
     .catch(function () { return {}; })
     .then(function (b) {
-      // Koyu temada koyu logo yüklüyse o gösterilir (data-theme index.html'de önceden kurulur)
-      var koyu = b.hasLogoDark === true && document.documentElement.dataset.theme === 'dark';
-      img.src = b.hasLogo === false ? '/anket-mark.svg' : koyu ? '/api/branding/logo-dark' : '/api/branding/logo';
-      // Logo yoksa koyu temada sekme ikonu amblemin açık renkli eşi olur (React sonra favicon.ts ile sürdürür)
-      var ikon = document.querySelector('link[rel="icon"]');
-      if (b.hasLogo === false && ikon && document.documentElement.dataset.theme === 'dark') ikon.setAttribute('href', '/anket-mark-dark.svg');
+      if (typeof b.hasLogo !== 'boolean') return;
+      var d = b.hasLogo ? (b.hasLogoDark === true ? '2' : '1') : '0';
+      var yeni = adres(d);
+      if (img.getAttribute('src') !== yeni) img.src = yeni;
     });
   // Yavaş bağlantıda boş ekran kalmasın
   setTimeout(goster, 1500);

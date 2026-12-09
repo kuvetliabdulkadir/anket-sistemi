@@ -25,6 +25,30 @@ async function kaydet(b: GeneralSettings) {
   return r;
 }
 
+/** Logonun en uzun kenarı en çok bu kadar piksel olur; ekranlarda en büyük hâli bunun altında. */
+const LOGO_KENAR = 384;
+
+/** PNG'yi oranı koruyarak küçültür; zaten küçükse aynısını döner. */
+function kucult(url: string): Promise<string> {
+  return new Promise((ok, hata) => {
+    const img = new Image();
+    img.onload = () => {
+      const oran = LOGO_KENAR / Math.max(img.naturalWidth, img.naturalHeight);
+      if (oran >= 1) return ok(url);
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * oran);
+      c.height = Math.round(img.naturalHeight * oran);
+      const ctx = c.getContext('2d');
+      if (!ctx) return ok(url);
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      ok(c.toDataURL('image/png'));
+    };
+    img.onerror = hata;
+    img.src = url;
+  });
+}
+
 /** Tek logo alanı (açık ya da koyu tema). Yalnız PNG/SVG, en çok 2 MB; data: URL olarak kaydedilir. */
 function LogoField({ koyu, value, fallback, companyName, serverErr, onChange }: {
   koyu: boolean;
@@ -45,7 +69,12 @@ function LogoField({ koyu, value, fallback, companyName, serverErr, onChange }: 
     if (!['image/png', 'image/svg+xml'].includes(fl.type)) return setErr(t('set.gen.logoType'));
     if (fl.size > MAX_LOGO) return setErr(t('set.gen.logoSize'));
     const r = new FileReader();
-    r.onload = () => onChange(String(r.result));
+    r.onload = () => {
+      const url = String(r.result);
+      // SVG olduğu gibi; büyük PNG küçültülür (yükleme ekranında hemen görünsün)
+      if (fl.type === 'image/svg+xml') return onChange(url);
+      void kucult(url).then(onChange, () => onChange(url));
+    };
     r.readAsDataURL(fl);
   }
 
