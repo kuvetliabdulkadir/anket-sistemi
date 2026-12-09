@@ -104,7 +104,7 @@ export type SorunKodu =
   | 'NO_QUESTIONS' | 'SECTION_EMPTY' | 'SECTION_TITLE_EMPTY'
   | 'TEXT_EMPTY' | 'OPTIONS_FEW' | 'OPTION_EMPTY' | 'OPTION_DUPLICATE' | 'YES_NO_COUNT'
   | 'ROWS_EMPTY' | 'FIELDS_EMPTY' | 'SELECT_RANGE' | 'NUMBER_RANGE' | 'DATE_RANGE'
-  | 'LOGIC_BROKEN' | 'ANON_CONTACT_FORMAT'
+  | 'LOGIC_BROKEN' | 'LOGIC_INCOMPLETE' | 'ANON_CONTACT_FORMAT'
   | 'THRESHOLD_RANGE' | 'REFRESH_LOW';
 
 export interface Sorun {
@@ -167,9 +167,17 @@ function kuralBozuk(r: { questionId: string; op: string; values?: (string | numb
   if (!(TIP_ISLEMLERI[ref.type] as readonly string[]).includes(r.op)) return true;
   const vals = r.values ?? [];
   if (r.op === 'answered') return false;
+  if (vals.length === 0) return false; // değer seçilmemiş: bozuk değil, eksik (kuralEksik)
   if (r.op === 'gt' || r.op === 'lt') return vals.length !== 1 || Number.isNaN(Number(vals[0]));
   const izinli = new Set(mantikDegerleri(ref).map(String));
-  return vals.length === 0 || vals.some((v) => !izinli.has(String(v)));
+  return vals.some((v) => !izinli.has(String(v)));
+}
+
+/** Değeri henüz seçilmemiş kural (panel logicText.ts isRuleIncomplete ile aynı). */
+function kuralEksik(r: { questionId: string; op: string; values?: (string | number)[] }, onceki: Soru[]): boolean {
+  const ref = onceki.find((q) => q.id === r.questionId);
+  if (!ref || r.op === 'answered' || !(TIP_ISLEMLERI[ref.type] as readonly string[]).includes(r.op)) return false;
+  return (r.values ?? []).length === 0;
 }
 
 const bos = (s: string | undefined) => !(s ?? '').trim();
@@ -198,6 +206,7 @@ function soruSorunlari(q: Soru, onceki: Soru[], anonim: boolean): SorunKodu[] {
   if (q.type === 'number' && q.min != null && q.max != null && q.min > q.max) out.push('NUMBER_RANGE');
   if (q.type === 'date' && q.minDate && q.maxDate && q.minDate > q.maxDate) out.push('DATE_RANGE');
   if (q.logic?.rules.some((r) => kuralBozuk(r, onceki))) out.push('LOGIC_BROKEN');
+  if (q.logic?.rules.some((r) => kuralEksik(r, onceki))) out.push('LOGIC_INCOMPLETE');
   if (anonim && q.type === 'short_text' && (q.format === 'email' || q.format === 'phone')) out.push('ANON_CONTACT_FORMAT');
   return out;
 }

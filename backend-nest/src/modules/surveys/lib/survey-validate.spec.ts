@@ -136,10 +136,11 @@ describe('sorunlar (panel validate.ts ile aynı)', () => {
       expect(kodlar(doc)).toContain('LOGIC_BROKEN');
     });
 
-    it('tipe uymayan işlem, silinmiş seçenek, boş değer bozuk', () => {
+    it('tipe uymayan işlem, silinmiş seçenek bozuk; boş değer eksik', () => {
       expect(bozukMu([{ questionId: 'q1', op: 'gt', values: [3] }])).toBe(true);
       expect(bozukMu([{ questionId: 'q1', op: 'in', values: ['o9'] }])).toBe(true);
-      expect(bozukMu([{ questionId: 'q1', op: 'in', values: [] }])).toBe(true);
+      expect(bozukMu([{ questionId: 'q1', op: 'in', values: [] }])).toBe(false);
+      expect(kodlar(belge([ilk, kosullu([{ questionId: 'q1', op: 'in', values: [] }])]))).toContain('LOGIC_INCOMPLETE');
     });
 
     it('seçeneksiz Evet/Hayır sorusunda yes/no geçerli (yayındaki varsayılan)', () => {
