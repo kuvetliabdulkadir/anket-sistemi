@@ -1,0 +1,367 @@
+{
+  "templates": [
+    {
+      "name": "Çalışan Bağlılığı (Yıllık)",
+      "description": "Bağlılık, yönetici ilişkisi, gelişim ve çalışma ortamı. Yılda bir ya da iki kez önerilir.",
+      "privacy": "anonymous",
+      "sections": [
+        {
+          "title": "Kurum ve işim",
+          "questions": [
+            { "type": "scale5", "text": "Bu kurumda çalışmaktan gurur duyuyorum.", "reportTag": "Bağlılık" },
+            { "type": "scale5", "text": "Bir yıl sonra da burada çalışıyor olmayı isterim.", "reportTag": "Bağlılık" },
+            { "type": "scale5", "text": "Yaptığım işin kuruma katkısını görebiliyorum.", "reportTag": "Anlam" },
+            { "type": "scale5", "text": "İşimi yaparken yeteneklerimi kullanabiliyorum.", "reportTag": "Anlam" }
+          ]
+        },
+        {
+          "title": "Yöneticim",
+          "questions": [
+            { "type": "scale5", "text": "Yöneticim bana zamanında ve yapıcı geri bildirim verir.", "reportTag": "Yönetici" },
+            { "type": "scale5", "text": "Yöneticim emeğimi takdir eder.", "reportTag": "Yönetici" },
+            { "type": "scale5", "text": "Bir sorun yaşadığımda yöneticime rahatça başvurabilirim.", "reportTag": "Yönetici" }
+          ]
+        },
+        {
+          "title": "Gelişim ve ortam",
+          "questions": [
+            { "type": "scale5", "text": "Bu kurumda kendimi geliştirme fırsatım var.", "reportTag": "Gelişim" },
+            { "type": "scale5", "text": "İşimi yapmak için gereken araç ve kaynaklara sahibim.", "reportTag": "Ortam" },
+            { "type": "scale5", "text": "Ekibimde fikirlerimi çekinmeden söyleyebilirim.", "reportTag": "Ortam" },
+            { "type": "nps", "text": "Bu kurumu çalışmak için bir arkadaşınıza ne olasılıkla önerirsiniz?" },
+            { "type": "long_text", "text": "Kurumda neyin değişmesini isterdiniz?" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Aylık Nabız",
+      "description": "Her ay tekrarlanan 4 soruluk kısa anket; eğilimi izlemek için.",
+      "privacy": "anonymous",
+      "sections": [
+        {
+          "title": "Bu ay",
+          "questions": [
+            { "type": "scale5", "text": "Bu ay işimden genel olarak memnunum.", "reportTag": "Memnuniyet" },
+            { "type": "single", "text": "Bu ayki iş yükünüzü nasıl tanımlarsınız?", "options": ["Az", "Dengeli", "Yoğun", "Çok yoğun"] },
+            { "type": "scale5", "text": "Bu ay ekibimden ihtiyaç duyduğum desteği aldım.", "reportTag": "Destek" },
+            { "type": "long_text", "text": "Eklemek istediğiniz bir şey var mı?" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Çalışan Tavsiye Skoru (eNPS)",
+      "description": "Çalışan tavsiye skoru ve kısa nedeni. Çeyrek dönemlerde önerilir.",
+      "privacy": "anonymous",
+      "sections": [
+        {
+          "title": "Tavsiye",
+          "questions": [
+            { "type": "nps", "text": "Bu kurumu çalışmak için bir arkadaşınıza ne olasılıkla önerirsiniz?" },
+            { "type": "long_text", "text": "Puanınızın en önemli nedeni nedir?" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Eğitim Değerlendirme",
+      "description": "Eğitim sonrası katılımcı geri bildirimi: içerik, eğitmen, düzen ve uygulanabilirlik.",
+      "privacy": "named",
+      "sections": [
+        {
+          "title": "Eğitim",
+          "questions": [
+            { "type": "star", "text": "Eğitimi genel olarak nasıl puanlarsınız?" },
+            { "type": "scale5", "text": "Eğitimin içeriği beklentilerimi karşıladı.", "reportTag": "İçerik" },
+            { "type": "scale5", "text": "Eğitmen konuyu anlaşılır biçimde anlattı.", "reportTag": "Eğitmen" },
+            { "type": "scale5", "text": "Eğitimin süresi konuya uygundu.", "reportTag": "Düzen" },
+            { "type": "scale5", "text": "Öğrendiklerimi işimde kullanabilirim.", "reportTag": "Uygulanabilirlik" },
+            { "type": "yes_no", "text": "Bu eğitimi bir çalışma arkadaşınıza önerir misiniz?" },
+            { "type": "long_text", "text": "Eğitimin daha iyi olması için önerileriniz" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "İş Sağlığı ve Güvenliği Algısı",
+      "description": "Çalışanların iş güvenliği uygulamalarını nasıl gördüğü; saha ve ofis için.",
+      "privacy": "anonymous",
+      "sections": [
+        {
+          "title": "Güvenlik",
+          "questions": [
+            { "type": "scale5", "text": "Çalıştığım alanda kendimi güvende hissediyorum.", "reportTag": "Güvenlik algısı" },
+            { "type": "scale5", "text": "Güvenlik kurallarına uymayan bir durumu çekinmeden bildirebilirim.", "reportTag": "Bildirim kültürü" },
+            { "type": "scale5", "text": "Bildirdiğim güvenlik sorunları zamanında giderilir.", "reportTag": "Bildirim kültürü" },
+            { "type": "yes_no", "text": "Son 6 ayda iş güvenliği eğitimi aldınız mı?" },
+            { "type": "multi", "text": "En çok hangi konularda iyileştirme gerekiyor?", "required": false, "maxSelect": 3, "options": ["Kişisel koruyucu donanım", "Makine güvenliği", "Ergonomi", "Acil durum tatbikatı", "Uyarı levhaları", "Temizlik ve düzen"] },
+            { "type": "long_text", "text": "Gördüğünüz bir risk varsa kısaca yazınız" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Yönetici Geri Bildirimi",
+      "description": "Ekip üyelerinin doğrudan yöneticileri hakkındaki anonim değerlendirmesi.",
+      "privacy": "anonymous",
+      "sections": [
+        {
+          "title": "Yöneticim",
+          "questions": [
+            { "type": "scale5", "text": "Yöneticim ekibin hedeflerini açıkça anlatır.", "reportTag": "Yön verme" },
+            { "type": "scale5", "text": "Yöneticim kararlarını gerekçeleriyle paylaşır.", "reportTag": "Yön verme" },
+            { "type": "scale5", "text": "Yöneticim ekip üyelerine adil davranır.", "reportTag": "Adalet" },
+            { "type": "scale5", "text": "Yöneticim gelişimim için bana zaman ayırır.", "reportTag": "Gelişim desteği" },
+            { "type": "scale5", "text": "Yöneticim başarıları görünür kılar ve takdir eder.", "reportTag": "Takdir" },
+            { "type": "scale5", "text": "Yöneticime güveniyorum.", "reportTag": "Güven" },
+            { "type": "long_text", "text": "Yöneticinizin sürdürmesini istediğiniz bir davranış" },
+            { "type": "long_text", "text": "Yöneticinizin geliştirmesini istediğiniz bir konu" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Yeni Çalışan Uyumu (İlk 90 Gün)",
+      "description": "İşe girişin ilk aylarında oryantasyon, ekip uyumu ve rol netliği.",
+      "privacy": "named",
+      "sections": [
+        {
+          "title": "İlk günler",
+          "questions": [
+            { "type": "scale5", "text": "İlk günümde işe başlamam için gereken her şey hazırdı.", "reportTag": "Hazırlık" },
+            { "type": "scale5", "text": "Oryantasyon süreci kurumu tanımama yardımcı oldu.", "reportTag": "Oryantasyon" },
+            { "type": "scale5", "text": "Görev ve sorumluluklarım bana açıkça anlatıldı.", "reportTag": "Rol netliği" },
+            { "type": "scale5", "text": "Ekibim beni sıcak karşıladı.", "reportTag": "Ekip uyumu" },
+            { "type": "yes_no", "text": "Size bir yol arkadaşı (buddy) atandı mı?" },
+            { "type": "star", "text": "İşe başlama deneyiminizi genel olarak nasıl puanlarsınız?" },
+            { "type": "long_text", "text": "Yeni başlayanlar için neyi farklı yapmalıyız?" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Ayrılan Çalışan Görüşmesi",
+      "description": "Kurumdan ayrılan çalışanların ayrılma nedenleri ve önerileri.",
+      "privacy": "named",
+      "sections": [
+        {
+          "title": "Ayrılık",
+          "questions": [
+            { "type": "multi", "text": "Ayrılma kararınızda etkili olan nedenler nelerdir?", "maxSelect": 3, "options": ["Ücret ve yan haklar", "Kariyer fırsatları", "Yöneticiyle ilişki", "İş yükü", "Çalışma saatleri", "Ulaşım", "Kişisel nedenler", "Başka bir iş teklifi"] },
+            { "type": "scale5", "text": "Bu kurumda çalıştığım süreden genel olarak memnun kaldım.", "reportTag": "Memnuniyet" },
+            { "type": "scale5", "text": "Yöneticimle iş birliğimiz iyiydi.", "reportTag": "Yönetici" },
+            { "type": "yes_no", "text": "Koşullar uygun olursa ileride yeniden burada çalışmayı düşünür müsünüz?" },
+            { "type": "nps", "text": "Bu kurumu çalışmak için bir arkadaşınıza ne olasılıkla önerirsiniz?" },
+            { "type": "long_text", "text": "Ayrılmanızı önleyebilecek bir şey olabilir miydi?" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "İç Müşteri Memnuniyeti",
+      "description": "Birimlerin birbirinden aldığı hizmetin değerlendirmesi (ör. İK, BT, satın alma).",
+      "privacy": "anonymous",
+      "sections": [
+        {
+          "title": "Aldığınız hizmet",
+          "questions": [
+            { "type": "scale5", "text": "Talebime makul sürede dönüş yapıldı.", "reportTag": "Hız" },
+            { "type": "scale5", "text": "Talebim ilk seferde doğru çözüldü.", "reportTag": "Doğruluk" },
+            { "type": "scale5", "text": "İletişim nazik ve anlaşılırdı.", "reportTag": "İletişim" },
+            { "type": "scale5", "text": "Süreç ve talep durumu hakkında bilgilendirildim.", "reportTag": "Bilgilendirme" },
+            { "type": "star", "text": "Bu birimden aldığınız hizmeti genel olarak nasıl puanlarsınız?" },
+            { "type": "long_text", "text": "Hizmetin iyileşmesi için önerileriniz" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "İç İletişim ve Bilgilendirme",
+      "description": "Kurum içi duyuruların, toplantıların ve bilgi akışının değerlendirmesi.",
+      "privacy": "anonymous",
+      "sections": [
+        {
+          "title": "İletişim",
+          "questions": [
+            { "type": "scale5", "text": "Kurumdaki önemli gelişmeleri zamanında öğreniyorum.", "reportTag": "Bilgi akışı" },
+            { "type": "scale5", "text": "Üst yönetim kurumun hedeflerini açıkça paylaşır.", "reportTag": "Şeffaflık" },
+            { "type": "scale5", "text": "Birimler arasında bilgi paylaşımı yeterlidir.", "reportTag": "Bilgi akışı" },
+            { "type": "scale5", "text": "Toplantılar verimli geçer.", "reportTag": "Toplantılar" },
+            { "type": "multi", "text": "Kurum duyurularını en çok hangi kanallardan almak istersiniz?", "required": false, "options": ["E-posta", "SMS", "WhatsApp", "Pano / ekran", "Toplantı", "Yöneticim aracılığıyla"] },
+            { "type": "long_text", "text": "İletişimi iyileştirmek için önerileriniz" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Çalışma Ortamı ve Olanaklar",
+      "description": "Ofis/saha koşulları, yemek, servis ve sosyal olanaklar.",
+      "privacy": "anonymous",
+      "sections": [
+        {
+          "title": "Olanaklar",
+          "questions": [
+            {
+              "type": "matrix",
+              "text": "Aşağıdaki olanaklardan ne kadar memnunsunuz?",
+              "rows": ["Yemekhane", "Personel servisi", "Çalışma alanı (ısı, ışık, gürültü)", "Dinlenme alanları", "Temizlik", "Otopark"],
+              "options": ["Memnun değilim", "Kararsızım", "Memnunum", "Kullanmıyorum"]
+            },
+            { "type": "scale5", "text": "Çalışma alanım verimli çalışmama uygundur.", "reportTag": "Ortam" },
+            { "type": "dropdown", "text": "En öncelikli iyileştirme hangisi olmalı?", "options": ["Yemekhane", "Personel servisi", "Çalışma alanı", "Dinlenme alanları", "Temizlik", "Otopark"] },
+            { "type": "long_text", "text": "Olanaklarla ilgili eklemek istedikleriniz" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "İş Yükü ve İş-Yaşam Dengesi",
+      "description": "İş yükü, mesai, esneklik ve tükenmişlik belirtileri.",
+      "privacy": "anonymous",
+      "sections": [
+        {
+          "title": "Denge",
+          "questions": [
+            { "type": "scale5", "text": "İş yüküm normal çalışma saatleri içinde tamamlanabilir.", "reportTag": "İş yükü" },
+            { "type": "scale5", "text": "İş dışındaki hayatıma yeterince zaman ayırabiliyorum.", "reportTag": "Denge" },
+            { "type": "scale5", "text": "Gerektiğinde çalışma saatlerimde esneklik sağlanır.", "reportTag": "Esneklik" },
+            { "type": "scale5", "text": "Son dönemde kendimi işten dolayı tükenmiş hissetmiyorum.", "reportTag": "Esenlik" },
+            { "type": "single", "text": "Haftada ortalama kaç saat fazla mesai yapıyorsunuz?", "options": ["Hiç", "1–5 saat", "6–10 saat", "10 saatten fazla"] },
+            { "type": "long_text", "text": "Dengenizi iyileştirmek için ne yapılabilir?" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Etkinlik Değerlendirme",
+      "description": "Kurum içi etkinlik, toplantı veya organizasyon sonrası geri bildirim.",
+      "privacy": "named",
+      "sections": [
+        {
+          "title": "Etkinlik",
+          "questions": [
+            { "type": "star", "text": "Etkinliği genel olarak nasıl puanlarsınız?" },
+            { "type": "scale5", "text": "Etkinliğin içeriği ilgimi çekti.", "reportTag": "İçerik" },
+            { "type": "scale5", "text": "Organizasyon (yer, saat, ikram) iyiydi.", "reportTag": "Organizasyon" },
+            { "type": "yes_no", "text": "Benzer bir etkinliğe yeniden katılır mısınız?" },
+            { "type": "long_text", "text": "Bir sonraki etkinlik için önerileriniz" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Müşteri Memnuniyeti",
+      "description": "Hizmet sonrası müşteri geri bildirimi: memnuniyet, çözüm süresi, tavsiye ve öneriler.",
+      "privacy": "named",
+      "sections": [
+        {
+          "title": "Deneyiminiz",
+          "questions": [
+            { "type": "star", "text": "Aldığınız hizmetten ne kadar memnunsunuz?" },
+            { "type": "single", "text": "Talebiniz ne kadar sürede çözüldü?", "options": ["Aynı gün", "1–3 gün", "4–7 gün", "1 haftadan uzun", "Henüz çözülmedi"] },
+            { "type": "scale5", "text": "Çalışanlarımız ilgili ve nazikti.", "reportTag": "İlgi" },
+            { "type": "scale5", "text": "Size verilen bilgiler doğru ve anlaşılırdı.", "reportTag": "Bilgilendirme" },
+            { "type": "nps", "text": "Bizi bir tanıdığınıza ne olasılıkla önerirsiniz?" },
+            { "type": "long_text", "text": "Hizmetimizi nasıl iyileştirebiliriz?" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tedarikçi Değerlendirme",
+      "description": "Birimlerin çalıştıkları tedarikçiyi kalite, teslimat ve iletişim açısından değerlendirmesi.",
+      "privacy": "named",
+      "sections": [
+        {
+          "title": "Tedarikçi",
+          "questions": [
+            { "type": "short_text", "text": "Değerlendirdiğiniz tedarikçinin adı" },
+            { "type": "scale5", "text": "Ürün/hizmet kalitesi beklentilerimizi karşılıyor.", "reportTag": "Kalite" },
+            { "type": "scale5", "text": "Teslimatlar zamanında yapılıyor.", "reportTag": "Teslimat" },
+            { "type": "scale5", "text": "Sorunlara hızlı ve etkili çözüm üretiliyor.", "reportTag": "Destek" },
+            { "type": "scale5", "text": "Fiyat/performans dengesi uygundur.", "reportTag": "Fiyat" },
+            { "type": "single", "text": "Bu tedarikçiyle çalışmaya devam edilmeli mi?", "options": ["Evet", "Koşullu olarak", "Hayır"] },
+            { "type": "long_text", "text": "Ek açıklamalarınız" }
+          ]
+        }
+      ]
+    }
+  ],
+  "library": [
+    { "tags": ["Bağlılık"], "question": { "type": "scale5", "text": "Bu kurumda çalışmaktan gurur duyuyorum.", "reportTag": "Bağlılık" } },
+    { "tags": ["Bağlılık"], "question": { "type": "scale5", "text": "Bir yıl sonra da burada çalışıyor olmayı isterim.", "reportTag": "Bağlılık" } },
+    { "tags": ["Bağlılık"], "question": { "type": "scale5", "text": "Kurumun değerlerini benimsiyorum.", "reportTag": "Bağlılık" } },
+    { "tags": ["Bağlılık"], "question": { "type": "scale5", "text": "Kurumun geleceğine güveniyorum.", "reportTag": "Bağlılık" } },
+    { "tags": ["Bağlılık"], "question": { "type": "nps", "text": "Bu kurumu çalışmak için bir arkadaşınıza ne olasılıkla önerirsiniz?" } },
+    { "tags": ["Bağlılık"], "question": { "type": "scale5", "text": "İşimde elimden gelenin fazlasını yapmaya istekliyim.", "reportTag": "Bağlılık" } },
+
+    { "tags": ["Anlam"], "question": { "type": "scale5", "text": "Yaptığım işin kuruma katkısını görebiliyorum.", "reportTag": "Anlam" } },
+    { "tags": ["Anlam"], "question": { "type": "scale5", "text": "İşimi yaparken yeteneklerimi kullanabiliyorum.", "reportTag": "Anlam" } },
+    { "tags": ["Anlam"], "question": { "type": "scale5", "text": "İşim bana anlamlı geliyor.", "reportTag": "Anlam" } },
+
+    { "tags": ["Yönetici"], "question": { "type": "scale5", "text": "Yöneticim bana zamanında ve yapıcı geri bildirim verir.", "reportTag": "Yönetici" } },
+    { "tags": ["Yönetici"], "question": { "type": "scale5", "text": "Yöneticim emeğimi takdir eder.", "reportTag": "Yönetici" } },
+    { "tags": ["Yönetici"], "question": { "type": "scale5", "text": "Bir sorun yaşadığımda yöneticime rahatça başvurabilirim.", "reportTag": "Yönetici" } },
+    { "tags": ["Yönetici"], "question": { "type": "scale5", "text": "Yöneticim ekip üyelerine adil davranır.", "reportTag": "Yönetici" } },
+    { "tags": ["Yönetici"], "question": { "type": "scale5", "text": "Yöneticim ekibin hedeflerini açıkça anlatır.", "reportTag": "Yönetici" } },
+    { "tags": ["Yönetici"], "question": { "type": "scale5", "text": "Yöneticime güveniyorum.", "reportTag": "Yönetici" } },
+    { "tags": ["Yönetici"], "question": { "type": "long_text", "text": "Yöneticinizin geliştirmesini istediğiniz bir konu" } },
+
+    { "tags": ["Gelişim"], "question": { "type": "scale5", "text": "Bu kurumda kendimi geliştirme fırsatım var.", "reportTag": "Gelişim" } },
+    { "tags": ["Gelişim"], "question": { "type": "scale5", "text": "Kariyerimde nasıl ilerleyebileceğimi biliyorum.", "reportTag": "Gelişim" } },
+    { "tags": ["Gelişim"], "question": { "type": "scale5", "text": "İşim için ihtiyaç duyduğum eğitimleri alabiliyorum.", "reportTag": "Gelişim" } },
+    { "tags": ["Gelişim"], "question": { "type": "multi", "text": "Hangi alanlarda eğitim almak istersiniz?", "required": false, "maxSelect": 3, "options": ["Mesleki/teknik", "Liderlik", "İletişim", "Bilgisayar ve dijital beceriler", "Yabancı dil", "İş sağlığı ve güvenliği"] } },
+
+    { "tags": ["İletişim"], "question": { "type": "scale5", "text": "Kurumdaki önemli gelişmeleri zamanında öğreniyorum.", "reportTag": "İletişim" } },
+    { "tags": ["İletişim"], "question": { "type": "scale5", "text": "Üst yönetim kurumun hedeflerini açıkça paylaşır.", "reportTag": "İletişim" } },
+    { "tags": ["İletişim"], "question": { "type": "scale5", "text": "Birimler arasında bilgi paylaşımı yeterlidir.", "reportTag": "İletişim" } },
+    { "tags": ["İletişim"], "question": { "type": "scale5", "text": "Ekibimde fikirlerimi çekinmeden söyleyebilirim.", "reportTag": "İletişim" } },
+
+    { "tags": ["Ekip"], "question": { "type": "scale5", "text": "Ekip arkadaşlarım birbirine destek olur.", "reportTag": "Ekip" } },
+    { "tags": ["Ekip"], "question": { "type": "scale5", "text": "Ekibimde görev dağılımı adildir.", "reportTag": "Ekip" } },
+    { "tags": ["Ekip"], "question": { "type": "scale5", "text": "Farklı birimlerle iş birliği yapmak kolaydır.", "reportTag": "Ekip" } },
+
+    { "tags": ["İş yükü"], "question": { "type": "scale5", "text": "İş yüküm normal çalışma saatleri içinde tamamlanabilir.", "reportTag": "İş yükü" } },
+    { "tags": ["İş yükü"], "question": { "type": "scale5", "text": "İş dışındaki hayatıma yeterince zaman ayırabiliyorum.", "reportTag": "İş yükü" } },
+    { "tags": ["İş yükü"], "question": { "type": "scale5", "text": "Son dönemde kendimi işten dolayı tükenmiş hissetmiyorum.", "reportTag": "İş yükü" } },
+    { "tags": ["İş yükü"], "question": { "type": "single", "text": "Bu ayki iş yükünüzü nasıl tanımlarsınız?", "options": ["Az", "Dengeli", "Yoğun", "Çok yoğun"] } },
+    { "tags": ["İş yükü"], "question": { "type": "single", "text": "Haftada ortalama kaç saat fazla mesai yapıyorsunuz?", "options": ["Hiç", "1–5 saat", "6–10 saat", "10 saatten fazla"] } },
+
+    { "tags": ["Ücret ve yan haklar"], "question": { "type": "scale5", "text": "Aldığım ücret yaptığım işe göre adildir.", "reportTag": "Ücret" } },
+    { "tags": ["Ücret ve yan haklar"], "question": { "type": "scale5", "text": "Yan haklar ihtiyaçlarımı karşılıyor.", "reportTag": "Ücret" } },
+    { "tags": ["Ücret ve yan haklar"], "question": { "type": "multi", "text": "Hangi yan hakların geliştirilmesini istersiniz?", "required": false, "maxSelect": 3, "options": ["Özel sağlık sigortası", "Yemek", "Ulaşım", "Esnek çalışma", "Eğitim desteği", "Prim ve ikramiye"] } },
+
+    { "tags": ["Ortam"], "question": { "type": "scale5", "text": "İşimi yapmak için gereken araç ve kaynaklara sahibim.", "reportTag": "Ortam" } },
+    { "tags": ["Ortam"], "question": { "type": "scale5", "text": "Çalışma alanım verimli çalışmama uygundur.", "reportTag": "Ortam" } },
+    { "tags": ["Ortam"], "question": { "type": "matrix", "text": "Aşağıdaki olanaklardan ne kadar memnunsunuz?", "rows": ["Yemekhane", "Personel servisi", "Çalışma alanı", "Dinlenme alanları", "Temizlik"], "options": ["Memnun değilim", "Kararsızım", "Memnunum", "Kullanmıyorum"] } },
+
+    { "tags": ["İş güvenliği"], "question": { "type": "scale5", "text": "Çalıştığım alanda kendimi güvende hissediyorum.", "reportTag": "İş güvenliği" } },
+    { "tags": ["İş güvenliği"], "question": { "type": "scale5", "text": "Güvenlik kurallarına uymayan bir durumu çekinmeden bildirebilirim.", "reportTag": "İş güvenliği" } },
+    { "tags": ["İş güvenliği"], "question": { "type": "yes_no", "text": "Son 6 ayda iş güvenliği eğitimi aldınız mı?" } },
+    { "tags": ["İş güvenliği"], "question": { "type": "long_text", "text": "Gördüğünüz bir risk varsa kısaca yazınız" } },
+
+    { "tags": ["Eğitim"], "question": { "type": "star", "text": "Eğitimi genel olarak nasıl puanlarsınız?" } },
+    { "tags": ["Eğitim"], "question": { "type": "scale5", "text": "Eğitmen konuyu anlaşılır biçimde anlattı.", "reportTag": "Eğitim" } },
+    { "tags": ["Eğitim"], "question": { "type": "scale5", "text": "Öğrendiklerimi işimde kullanabilirim.", "reportTag": "Eğitim" } },
+    { "tags": ["Eğitim"], "question": { "type": "yes_no", "text": "Bu eğitimi bir çalışma arkadaşınıza önerir misiniz?" } },
+
+    { "tags": ["Müşteri"], "question": { "type": "star", "text": "Aldığınız hizmetten ne kadar memnunsunuz?" } },
+    { "tags": ["Müşteri"], "question": { "type": "nps", "text": "Bizi bir tanıdığınıza ne olasılıkla önerirsiniz?" } },
+    { "tags": ["Müşteri"], "question": { "type": "single", "text": "Talebiniz ne kadar sürede çözüldü?", "options": ["Aynı gün", "1–3 gün", "4–7 gün", "1 haftadan uzun", "Henüz çözülmedi"] } },
+    { "tags": ["Müşteri"], "question": { "type": "scale5", "text": "Çalışanlarımız ilgili ve nazikti.", "reportTag": "Müşteri" } },
+    { "tags": ["Müşteri"], "question": { "type": "single", "text": "Bizi nereden duydunuz?", "required": false, "options": ["Tavsiye", "İnternet araması", "Sosyal medya", "Reklam", "Daha önce çalıştık", "Diğer"] } },
+
+    { "tags": ["İç hizmet"], "question": { "type": "scale5", "text": "Talebime makul sürede dönüş yapıldı.", "reportTag": "İç hizmet" } },
+    { "tags": ["İç hizmet"], "question": { "type": "scale5", "text": "Talebim ilk seferde doğru çözüldü.", "reportTag": "İç hizmet" } },
+
+    { "tags": ["Açık uçlu"], "question": { "type": "long_text", "text": "Kurumda neyin değişmesini isterdiniz?" } },
+    { "tags": ["Açık uçlu"], "question": { "type": "long_text", "text": "Puanınızın en önemli nedeni nedir?" } },
+    { "tags": ["Açık uçlu"], "question": { "type": "long_text", "text": "Eklemek istediğiniz bir şey var mı?" } },
+    { "tags": ["Açık uçlu"], "question": { "type": "long_text", "text": "Sizce kurumumuzun en güçlü yanı nedir?" } },
+
+    { "tags": ["Genel"], "question": { "type": "scale5", "text": "Genel olarak işimden memnunum.", "reportTag": "Memnuniyet" } },
+    { "tags": ["Genel"], "question": { "type": "single", "text": "Kurumda ne kadar süredir çalışıyorsunuz?", "options": ["1 yıldan az", "1–3 yıl", "3–5 yıl", "5–10 yıl", "10 yıldan fazla"] } },
+    { "tags": ["Genel"], "question": { "type": "single", "text": "Çalışma biçiminiz nedir?", "options": ["Ofis", "Saha", "Üretim", "Uzaktan", "Karma"] } }
+  ]
+}

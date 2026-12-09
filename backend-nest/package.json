@@ -23,6 +23,7 @@
     "seed:groups": "nest build && node --env-file=.env dist/db/seeds/seed-groups.js",
     "seed:demo-users": "nest build && node --env-file=.env dist/db/seeds/seed-demo-users.js",
     "seed:templates": "nest build && node --env-file=.env dist/db/seeds/seed-templates.js",
+    "seed:content": "nest build && node --env-file=.env dist/db/seeds/seed-content.js",
     "user:phone": "nest build && node --env-file=.env dist/db/scripts/user-phone.js",
     "sms:check": "nest build && node --env-file=.env dist/db/scripts/sms-check.js",
     "db:test:prepare": "nest build && node --env-file=.env --env-file=.env.test dist/db/scripts/test-db.js && node --env-file=.env --env-file=.env.test dist/db/scripts/migrator.js && node --env-file=.env --env-file=.env.test dist/db/seeds/seed-permissions.js",
