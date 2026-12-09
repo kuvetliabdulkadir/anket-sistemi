@@ -3,6 +3,7 @@
 // "Ham hali göster" yalnız "Ham yorum görme" yetkisiyle ve her açılış işlem loguna yazılır.
 // Açılan ham metin "Yeniden maskele" ile kapatılır; aynı yorumu yeniden açmak sunucuya gitmez (yeni log düşmez).
 // Ham açma gerekçe + kod ister (K6): gerekçe rapor başına 5 dk bellekte, her açılış ayrı kayıt.
+// "Hepsini göster": sayfadaki tüm yorumların ham hâli tek istekte (raw=1) gelir; tek gerekçe, tek log kaydı.
 // Maske vurgusu gerçek etiketleri de tanır: "[isim gizlendi]", "[telefon gizlendi]" … (K16).
 import { Select } from '../../../components/Select';
 import { useState } from 'react';
@@ -29,7 +30,7 @@ function Masked({ text }: { text: string }) {
   return <>{text.split(MASKE).map((part, i) => (i % 2 === 1 ? <mark key={i} className="cmask">{part}</mark> : part))}</>;
 }
 
-function Comment({ c, surveyId, canRaw, access }: { c: CommentItem; surveyId: string; canRaw: boolean; access: SensitiveAccess }) {
+function Comment({ c, surveyId, canRaw, access, rawAll }: { c: CommentItem; surveyId: string; canRaw: boolean; access: SensitiveAccess; rawAll?: string }) {
   const { t } = useTranslation('panel');
   const raw = useMutation({
     mutationFn: (j: string) => reportsApi.commentRaw(surveyId, c.id, j),
@@ -41,7 +42,9 @@ function Comment({ c, surveyId, canRaw, access }: { c: CommentItem; surveyId: st
     <li className="ccard">
       {c.field && <span className="muted small">{c.field}</span>}
       <p className="ccard__text"><Masked text={c.text} /></p>
-      {c.masked && canRaw && (
+      {c.masked && canRaw && rawAll !== undefined ? (
+        <p className="ccard__raw"><span className="muted small">{t('reports.cm.rawLabel')}</span>{rawAll}</p>
+      ) : c.masked && canRaw && (
         raw.data && open ? (
           <>
             <p className="ccard__raw"><span className="muted small">{t('reports.cm.rawLabel')}</span>{raw.data.text}</p>
@@ -66,6 +69,16 @@ export function CommentsTab({ r }: { r: ReportSummary }) {
   const questionId = sp.get('soru') ?? undefined;
   const access = useSensitiveAccess(r.surveyId);
   const { data, isLoading, isError, refetch } = useComments(r.surveyId, { questionId, q: term || undefined, sort, page }, r.waveId);
+  // Toplu ham görünüm yalnız açıldığı sorgu için geçerli: soru/arama/sıra/sayfa değişince kendiliğinden kapanır
+  const anahtar = [data?.questionId, term, sort, page].join('|');
+  const [hepsi, setHepsi] = useState<{ anahtar: string; metin: Map<string, string> } | null>(null);
+  const rawAll = useMutation({
+    mutationFn: (j: string) =>
+      reportsApi.comments(r.surveyId, { questionId: data?.questionId ?? undefined, q: term || undefined, sort, page, raw: 1 }, r.waveId, j),
+    onSuccess: (res) => setHepsi({ anahtar, metin: new Map(res.items.map((x) => [x.id, x.text])) }),
+    onError: (err) => access.handleError(err, (j) => rawAll.mutate(j)),
+  });
+  const hamAcik = hepsi?.anahtar === anahtar ? hepsi.metin : null;
 
   const pickQuestion = (id: string) => {
     setPage(1);
@@ -96,13 +109,24 @@ export function CommentsTab({ r }: { r: ReportSummary }) {
         )}
       </div>
 
-      <p className="muted small">{t('reports.cm.maskNote')}</p>
+      <div className="cm__note">
+        <p className="muted small">{t('reports.cm.maskNote')}</p>
+        {r.canRawComments && data.items.some((c) => c.masked) && (
+          hamAcik ? (
+            <Button variant="ghost" size="sm" icon={EyeOff} onClick={() => setHepsi(null)}>{t('reports.cm.remaskAll')}</Button>
+          ) : (
+            <Button variant="ghost" size="sm" icon={Eye} loading={rawAll.isPending} title={t('reports.cm.rawHint')}
+              onClick={() => access.run((j) => rawAll.mutate(j))}>{t('reports.cm.rawAll')}</Button>
+          )
+        )}
+      </div>
+      {rawAll.isError && !kapiHatasi(rawAll.error) && <p className="ed-note is-error">{t(hassasHataAnahtari(rawAll.error, 'reports.cm.rawError'))}</p>}
 
       {data.items.length === 0 ? (
         <EmptyState title={t('reports.cm.empty')} />
       ) : (
         <ul className={data.compact ? 'cm__chips' : 'cm__list'}>
-          {data.items.map((c) => <Comment key={c.id} c={c} surveyId={r.surveyId} canRaw={r.canRawComments} access={access} />)}
+          {data.items.map((c) => <Comment key={c.id} c={c} surveyId={r.surveyId} canRaw={r.canRawComments} access={access} rawAll={hamAcik?.get(c.id)} />)}
         </ul>
       )}
 

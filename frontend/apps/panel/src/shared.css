@@ -176,10 +176,11 @@ a.stabs__tab { text-decoration: none; } /* sekmeler sayfa bağlantısı (NavLink
 .table--compact th, .table--compact td { padding: 10px 8px; }
 .table .num { text-align: right; }
 
-.tsearch { flex: none; max-width: 420px; }
+/* .fbar__search.tsearch: sonradan yüklenen list.css (.fbar__search { flex: 1 1 220px }) dikey kutularda ezmesin */
+.fbar__search.tsearch, .tsearch { flex: none; max-width: 420px; }
 
 @media (max-width: 899px) {
-  .tsearch { max-width: none; }
+  .fbar__search.tsearch, .tsearch { max-width: none; }
 }
 
 /* --- Kart olabilen tablo (içe aktarma geçmişleri) ---

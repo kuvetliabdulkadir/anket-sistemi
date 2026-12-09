@@ -1887,7 +1887,9 @@
       "prev": "Önceki",
       "next": "Sonraki",
       "page": "{page}/{pages} · {total} yorum",
-      "remask": "Yeniden maskele"
+      "remask": "Yeniden maskele",
+      "rawAll": "Hepsinin ham hâlini göster",
+      "remaskAll": "Hepsini yeniden maskele"
     },
     "pp": {
       "loadError": "Kişi listesi yüklenemedi.",

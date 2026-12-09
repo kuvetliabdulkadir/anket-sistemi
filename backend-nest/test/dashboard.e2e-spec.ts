@@ -284,6 +284,8 @@ async function veriKur(): Promise<void> {
          VALUES ($1,'invite','sms',$2,$3,$4)`,
         [s1Davetler[i], Buffer.from('x'), durum, `pano-${d1}-${i}`],
       );
+      // Gerçek akışta teslim bildirimi davetin durumunu da günceller; Genel Bakış bu alanı sayar
+      await c.query(`UPDATE dist.invitations SET delivery_state = $2 WHERE id = $1`, [s1Davetler[i], durum]);
     }
     for (let i = 0; i < 2; i++) {
       await c.query(
