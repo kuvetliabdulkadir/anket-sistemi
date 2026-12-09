@@ -1,13 +1,13 @@
 # Sahte ÇİP (tanıtım/deneme) — systemd servis örneği. GERÇEK ŞİRKET SİSTEMİ GELİNCE KAPATIN.
 # Ne yapar: tools/mock-company/mock.mjs serve → 127.0.0.1:4010'da kişi/birim listesi (/cip/people, /cip/units)
 # ve sahte portal. Yalnız sunucunun kendi içinden erişilir; Nginx'e EKLENMEZ.
+# Veri dosyası /var/lib/anket-mock/cip.json (systemd StateDirectory; servis kullanıcısı yazabilir).
 #
 # Kurulum:
 #   1. Ortam dosyası (anahtarı kendiniz üretin, panelde de aynısını girin):
-#        sudo -u anket mkdir -p /opt/anket/mock-cip
-#        echo "CIP_KEY=$(openssl rand -hex 24)" | sudo -u anket tee /opt/anket/mock-cip/.env
-#        echo "DATA_FILE=/opt/anket/mock-cip/cip.json" | sudo -u anket tee -a /opt/anket/mock-cip/.env
-#        sudo chmod 600 /opt/anket/mock-cip/.env
+#        sudo mkdir -p /etc/anket-mock
+#        echo "CIP_KEY=$(openssl rand -hex 24)" | sudo tee /etc/anket-mock/cip.env
+#        sudo chown root:anket /etc/anket-mock/cip.env && sudo chmod 640 /etc/anket-mock/cip.env
 #   2. sudo cp deploy/systemd/anket-mock-cip.service.example /etc/systemd/system/anket-mock-cip.service
 #   3. sudo systemctl daemon-reload && sudo systemctl enable --now anket-mock-cip
 #   4. Panel → Ayarlar → Kişi kaynağı: adres http://127.0.0.1:4010/cip, yol /people, birim yolu /units,
@@ -27,8 +27,10 @@ Type=simple
 User=anket
 Group=anket
 WorkingDirectory=/opt/anket
-EnvironmentFile=/opt/anket/mock-cip/.env
+EnvironmentFile=/etc/anket-mock/cip.env
 Environment=PORT=4010
+Environment=DATA_FILE=/var/lib/anket-mock/cip.json
+StateDirectory=anket-mock
 ExecStart=/usr/bin/node tools/mock-company/mock.mjs serve
 Restart=on-failure
 RestartSec=5
