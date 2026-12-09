@@ -1,0 +1,37 @@
+# Sahte ÇİP (tanıtım/deneme) — systemd servis örneği. GERÇEK ŞİRKET SİSTEMİ GELİNCE KAPATIN.
+# Ne yapar: tools/mock-company/mock.mjs serve → 127.0.0.1:4010'da kişi/birim listesi (/cip/people, /cip/units)
+# ve sahte portal. Yalnız sunucunun kendi içinden erişilir; Nginx'e EKLENMEZ.
+#
+# Kurulum:
+#   1. Ortam dosyası (anahtarı kendiniz üretin, panelde de aynısını girin):
+#        sudo -u anket mkdir -p /opt/anket/mock-cip
+#        echo "CIP_KEY=$(openssl rand -hex 24)" | sudo -u anket tee /opt/anket/mock-cip/.env
+#        echo "DATA_FILE=/opt/anket/mock-cip/cip.json" | sudo -u anket tee -a /opt/anket/mock-cip/.env
+#        sudo chmod 600 /opt/anket/mock-cip/.env
+#   2. sudo cp deploy/systemd/anket-mock-cip.service.example /etc/systemd/system/anket-mock-cip.service
+#   3. sudo systemctl daemon-reload && sudo systemctl enable --now anket-mock-cip
+#   4. Panel → Ayarlar → Kişi kaynağı: adres http://127.0.0.1:4010/cip, yol /people, birim yolu /units,
+#      API anahtarı = CIP_KEY. Alan adları: tools/mock-company/mapping.json ("people", "units").
+#
+# Tanıtım sırasında şirket tarafında değişiklik yapmak (sunucuda):
+#   curl -X POST http://127.0.0.1:4010/_cip/hire              # yeni çalışan
+#   curl -X POST http://127.0.0.1:4010/_cip/leave/P1005       # işten ayrılan
+#   curl -X POST "http://127.0.0.1:4010/_cip/move/P1002?birim=MGZ-03"
+
+[Unit]
+Description=Sahte CIP (tanitim icin kisi/birim kaynagi)
+After=network-online.target
+
+[Service]
+Type=simple
+User=anket
+Group=anket
+WorkingDirectory=/opt/anket
+EnvironmentFile=/opt/anket/mock-cip/.env
+Environment=PORT=4010
+ExecStart=/usr/bin/node tools/mock-company/mock.mjs serve
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,32 @@
+# Sahte ÇİP olay akışı (tanıtım/deneme) — her EVERY saniyede bir satış olayı gönderir. GERÇEK SİSTEM GELİNCE KAPATIN.
+# Olaylar API'ye sunucunun içinden gider (http://localhost:3000/api); betik başka adrese göndermeyi reddeder.
+#
+# Kurulum:
+#   1. Panel → Ayarlar → Olay kaynağı → API anahtarları: "Olay gönder" yetkili anahtar oluşturun.
+#      İsterseniz aynı ekrandan imza anahtarı da oluşturun.
+#   2. /opt/anket/mock-cip/events.env (chmod 600):
+#        API_KEY=ank_...
+#        SIGN_SECRET=whsec_...      # imza anahtarı açıksa; değilse bu satırı silin
+#        EVENT_TYPE=sale_completed
+#        COUNT=2
+#        EVERY=300
+#   3. sudo cp deploy/systemd/anket-mock-events.service.example /etc/systemd/system/anket-mock-events.service
+#      sudo systemctl daemon-reload && sudo systemctl enable --now anket-mock-events
+#      sudo journalctl -u anket-mock-events -f
+
+[Unit]
+Description=Sahte CIP olay akisi (tanitim)
+After=network-online.target anket-api.service
+
+[Service]
+Type=simple
+User=anket
+Group=anket
+WorkingDirectory=/opt/anket
+EnvironmentFile=/opt/anket/mock-cip/events.env
+ExecStart=/usr/bin/node tools/mock-company/mock.mjs send-events
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

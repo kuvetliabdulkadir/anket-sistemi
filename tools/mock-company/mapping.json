@@ -1,5 +1,16 @@
 {
   "event": { "phone": "phone", "name": "name", "dealer": "dealer", "date": "date", "type": "type" },
+  "people": {
+    "path": "/cip/people",
+    "firstName": "ad",
+    "lastName": "soyad",
+    "phone": "cepTelefonu",
+    "externalRef": "sicilNo",
+    "unit": "birim.kod",
+    "email": "eposta",
+    "type": "tur"
+  },
+  "units": { "path": "/cip/units", "code": "kod", "name": "ad", "parent": "ustKod", "type": "tur" },
   "portal": {
     "createPath": "/tickets",
     "reference": "reference",

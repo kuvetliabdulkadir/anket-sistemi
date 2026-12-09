@@ -3,18 +3,23 @@
 //
 // Kullanım (kendi terminalinde):
 //   node tools/mock-company/mock.mjs send-events        # ÇİP → biz (push): API anahtarlı olay gönderir
-//   node tools/mock-company/mock.mjs serve              # sahte portal + (ileride) ÇİP çekme ucu
+//   node tools/mock-company/mock.mjs serve              # sahte portal + ÇİP kişi/birim listesi (cip.mjs)
 //   curl -X POST localhost:4010/_close/<dış kimlik>     # talebi kapat → imzalı webhook gider
+//   curl -X POST localhost:4010/_cip/hire               # ÇİP'e yeni çalışan ekle (diğerleri cip.mjs başında)
 //
 // Ortam değişkenleri:
 //   API_BASE=http://localhost:3000/api   API_KEY=ank_...   (send-events)
 //   COUNT=5  DUP=1 (aynı kayıt tekrar)  BAD=1 (hatalı satırlar ekle)  EVENT_TYPE=...  DEALER=<kayıtlı bayi adı>
+//   SIGN_SECRET=whsec_...  → olaylar X-Signature ile imzalanır (Ayarlar → Olay kaynağı → imza anahtarı)
+//   EVERY=300              → send-events durmaz, her 300 sn'de bir gönderir (tanıtım için canlı akış)
+//   CIP_KEY=...  DATA_FILE=/yol/cip.json   (serve: kişi/birim uçlarının anahtarı ve kalıcı veri dosyası)
 //   PORT=4010  WEBHOOK_URL=http://localhost:3000/api/webhook/portal/<bağlantı id>  WEBHOOK_SECRET=...
 //   DROP_ONCE=1   → portal talebi kaydeder ama ilk yanıtı düşürür (zaman aşımı senaryosu)
 //   DEDUP=0       → portal aynı reference'ı tekilleştirmez (çift talebi görmek için)
 import { createServer } from 'node:http';
 import { createHmac, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { cipKur } from './cip.mjs';
 
 const map = JSON.parse(readFileSync(new URL('./mapping.json', import.meta.url), 'utf8'));
 const env = process.env;
@@ -39,15 +44,27 @@ async function sendEvents() {
     [map.event.date]: bugun,
     ...(env.EVENT_TYPE ? { [map.event.type]: env.EVENT_TYPE } : {}),
   });
-  const rows = Array.from({ length: n }, (_, i) => satir(i + 1));
+  // Aralıklı gönderimde her turda farklı numaralar: aynı olay "tekrar" sayılmasın
+  const tur = env.EVERY ? Math.floor(Date.now() / 1000) % 100000 : 0;
+  const rows = Array.from({ length: n }, (_, i) => satir(tur * 10 + i + 1));
   if (env.DUP) rows.push(rows[0]); // yinelenen kayıt
   if (env.BAD) rows.push({ [map.event.phone]: 'abc', [map.event.date]: 'dün' }, { [map.event.name]: 'telefonsuz' });
-  const r = await fetch(`${base}/external/events`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${env.API_KEY}` },
-    body: JSON.stringify({ eventType: env.EVENT_TYPE, rows }),
-  });
-  console.log(r.status, await r.text());
+  const body = JSON.stringify({ eventType: env.EVENT_TYPE, rows });
+  const headers = { 'content-type': 'application/json', authorization: `Bearer ${env.API_KEY}` };
+  // İmza: ham gövdenin HMAC-SHA256'sı (anket sistemi aynı baytlar üzerinden doğrular)
+  if (env.SIGN_SECRET) headers['x-signature'] = 'sha256=' + createHmac('sha256', env.SIGN_SECRET).update(body).digest('hex');
+  const r = await fetch(`${base}/external/events`, { method: 'POST', headers, body });
+  console.log(new Date().toLocaleTimeString('tr-TR'), r.status, await r.text());
+}
+
+async function sendEventsLoop() {
+  const saniye = Number(env.EVERY);
+  if (!env.EVERY) return sendEvents();
+  if (!(saniye >= 10)) throw new Error('EVERY en az 10 (saniye) olmalı');
+  for (;;) {
+    await sendEvents().catch((e) => console.error('gönderilemedi:', e.message));
+    await new Promise((ok) => setTimeout(ok, saniye * 1000));
+  }
 }
 
 // ---------- sahte portal ----------
@@ -81,10 +98,12 @@ async function webhookGonder(id) {
 
 function serve() {
   const port = Number(env.PORT ?? 4010);
+  const cip = cipKur(env);
   createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
     const govde = req.method === 'POST' ? await oku(req) : '';
     kayit.push({ at: new Date().toISOString(), m: req.method, p: url.pathname });
+    if (cip(req, url, (kod, v) => json(res, kod, v))) return;
 
     if (req.method === 'POST' && url.pathname === map.portal.createPath) {
       const t = JSON.parse(govde || '{}');
@@ -118,10 +137,14 @@ function serve() {
       return json(res, 200, { talepler: Object.fromEntries(talepler), toplam: talepler.size, kayit: kayit.slice(-50) });
     }
     json(res, 404, { error: 'bilinmeyen uç' });
-  }).listen(port, '127.0.0.1', () => console.log(`Sahte portal :${port}  (DROP_ONCE=${env.DROP_ONCE ?? 0}, DEDUP=${env.DEDUP ?? 1})`));
+  }).listen(port, '127.0.0.1', () =>
+    console.log(
+      `Sahte portal + ÇİP :${port}  (DROP_ONCE=${env.DROP_ONCE ?? 0}, DEDUP=${env.DEDUP ?? 1}, CIP_KEY=${env.CIP_KEY ? 'var' : 'YOK — /cip uçları 401 döner'})`,
+    ),
+  );
 }
 
 const komut = process.argv[2];
-if (komut === 'send-events') await sendEvents();
+if (komut === 'send-events') await sendEventsLoop();
 else if (komut === 'serve') serve();
 else console.log('Komut: send-events | serve');
