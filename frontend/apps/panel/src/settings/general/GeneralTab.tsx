@@ -1,12 +1,13 @@
 // Genel sekmesi (tasarım 7.9-1): Şirket (ad, logo) · Sonuç eşiği alt sınırı (K3) · Destek iletişimi
 // · Aksiyon takibi aç/kapa (24 Kasım). Kartlar aynı ayar kaydını paylaşır; her kart yalnız kendi alanlarını kaydeder.
 import { useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ImageUp, Trash2 } from 'lucide-react';
-import { settingsApi, type GeneralSettings } from '@anket/api';
+import { ApiError, settingsApi, type GeneralSettings } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, Field, OzbagAmblem, Switch, logoYenile } from '@anket/ui';
 import { Note } from '../../components/formBits';
+import { AdminLoadError } from '../../components/AdminLoadError';
 import { SettingsCard } from '../SettingsCard';
 import { useSettingForm } from '../useSettingForm';
 
@@ -148,8 +149,17 @@ function ActionsCard() {
 }
 
 export function GeneralTab() {
+  const { t } = useTranslation('admin');
+  const query = useQuery({ queryKey: KEY, queryFn: settingsApi.general });
+  const errorState = query.isError && (
+    <AdminLoadError error={query.error} title={t('set.gen.loadError')} onRetry={query.refetch} />
+  );
+  if (query.isError && (!query.data || (query.error instanceof ApiError && query.error.status === 403))) {
+    return errorState;
+  }
   return (
     <>
+      {errorState}
       <CompanyCard />
       <ThresholdCard />
       <SupportCard />

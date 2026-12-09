@@ -33,7 +33,11 @@ const meyiYenile = () => {
 
 // Sunucu verisi önbelleği: sekmeye dönünce veriler yenilenir
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: 1, staleTime: 30_000, refetchOnWindowFocus: true } },
+  defaultOptions: { queries: {
+    retry: (attempt, error) => attempt < 1 && !(error instanceof ApiError && error.status === 403),
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
+  } },
   queryCache: new QueryCache({
     onError: (hata, sorgu) => {
       if (oturumDustu(hata) && sorgu.queryKey[0] !== 'me') meyiYenile();

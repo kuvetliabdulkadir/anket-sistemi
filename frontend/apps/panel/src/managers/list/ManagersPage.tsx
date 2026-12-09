@@ -17,7 +17,8 @@ import { useSearchParams } from 'react-router';
 import { Network, Search, SearchX, Table2, UserPlus, Users } from 'lucide-react';
 import type { ManagerQuery } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
-import { Button, EmptyState, ErrorState, Skeleton } from '@anket/ui';
+import { Button, EmptyState, Skeleton } from '@anket/ui';
+import { AdminLoadError } from '../../components/AdminLoadError';
 import { useMe } from '../../auth';
 import { SearchSelect } from '../../components/SearchSelect';
 import { useDebounced } from '../../hooks/useDebounced';
@@ -48,7 +49,7 @@ export function ManagersPage() {
     parentId: sp.get('ust') ?? undefined,
     twoFactor: sp.get('iki-asama') === 'yok' ? 'off' : undefined,
   };
-  const { data, isLoading, isError, refetch } = useManagers(query);
+  const { data, isLoading, isError, error, refetch } = useManagers(query);
   const actions = useManagerActions(me?.id ?? '');
   const [adding, setAdding] = useState(false);
   const [q, setQ] = useState(query.q ?? '');
@@ -74,7 +75,7 @@ export function ManagersPage() {
               <Network size={14} aria-hidden="true" /> {t('mgr.view.tree')}
             </button>
           </div>
-          <Button icon={UserPlus} onClick={() => setAdding(true)}>{t('mgr.add.button')}</Button>
+          <Button icon={UserPlus} disabled={isError} onClick={() => setAdding(true)}>{t('mgr.add.button')}</Button>
         </div>
       </div>
       <ManagersTabs />
@@ -110,7 +111,7 @@ export function ManagersPage() {
       {isLoading ? (
         <div className="list-skeleton" aria-busy="true">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} height={52} />)}</div>
       ) : isError || !data ? (
-        <ErrorState title={t('mgr.loadError')} action={<Button variant="secondary" onClick={() => refetch()}>{t('mgr.retry')}</Button>} />
+        <AdminLoadError error={error} title={t('mgr.loadError')} onRetry={refetch} />
       ) : items.length === 0 ? (
         filtered
           ? <EmptyState icon={SearchX} title={t('mgr.filteredEmpty')} action={<Button variant="secondary" onClick={clear}>{f('clear')}</Button>} />

@@ -6,7 +6,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Copy, Lock, Package, Pencil, Plus } from 'lucide-react';
 import { packagesApi, type RolePackage } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
-import { Badge, Button, EmptyState, ErrorState, Skeleton } from '@anket/ui';
+import { Badge, Button, EmptyState, Skeleton } from '@anket/ui';
+import { AdminLoadError } from '../../components/AdminLoadError';
 import { useToast } from '../../toast';
 import { ManagersTabs } from '../ManagersTabs';
 import { refreshManagers, useCatalog, usePackages } from '../queries';
@@ -19,7 +20,7 @@ export function PackagesPage() {
   const qc = useQueryClient();
   const toast = useToast();
   const catalog = useCatalog().data;
-  const { data, isLoading, isError, refetch } = usePackages();
+  const { data, isLoading, isError, error, refetch } = usePackages();
   const [edit, setEdit] = useState<{ pkg: RolePackage | null } | null>(null);
   const sensitive = new Set(catalog?.groups.flatMap((g) => g.perms.filter((p) => p.sensitive).map((p) => p.code)) ?? []);
 
@@ -73,7 +74,7 @@ export function PackagesPage() {
       {isLoading ? (
         <div className="pkggrid">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} height={150} />)}</div>
       ) : isError ? (
-        <ErrorState title={t('mgr.loadError')} action={<Button variant="secondary" onClick={() => refetch()}>{t('mgr.retry')}</Button>} />
+        <AdminLoadError error={error} title={t('mgr.pkg.loadError')} onRetry={refetch} />
       ) : !list.length ? (
         <EmptyState icon={Package} title={t('mgr.pkg.empty')} />
       ) : (

@@ -632,6 +632,7 @@
       }
     },
     "pkg": {
+      "loadError": "Yetki paketleri yüklenemedi.",
       "new": "Yeni paket",
       "newTitle": "Yeni yetki paketi",
       "editTitle": "Yetki paketini düzenle",
@@ -699,6 +700,7 @@
     },
     "gen": {
       "company": "Şirket",
+      "loadError": "Genel ayarlar yüklenemedi.",
       "companyDesc": "Panelde ve anket doldurma ekranında görünen ad ve logo.",
       "companyName": "Şirket adı",
       "logo": "Logo",
