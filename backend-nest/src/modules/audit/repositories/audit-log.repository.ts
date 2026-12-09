@@ -70,7 +70,11 @@ export class AuditLogRepository {
         sql`(${katla(sql`a.action`)} LIKE ${kalip}
              OR ${katla(sql`coalesce(a.subject_type, '')`)} LIKE ${kalip}
              OR ${katla(sql`coalesce(a.subject_id, '')`)} LIKE ${kalip}
-             OR ${katla(sql`coalesce(u.name, '')`)} LIKE ${kalip})`,
+             OR ${katla(sql`coalesce(u.name, '')`)} LIKE ${kalip}
+             OR (a.subject_type = 'survey' AND EXISTS (
+                   SELECT 1 FROM survey.surveys sv
+                    WHERE sv.tenant_id = a.tenant_id AND sv.id::text = a.subject_id
+                      AND ${katla(sql`sv.title`)} LIKE ${kalip})))`,
       );
     }
     if (f.result === 'denied') parcalar.push(sql`a.meta->>'result' = 'denied'`);
