@@ -19,6 +19,9 @@
       // Koyu temada koyu logo yüklüyse o gösterilir (data-theme index.html'de önceden kurulur)
       var koyu = b.hasLogoDark === true && document.documentElement.dataset.theme === 'dark';
       img.src = b.hasLogo === false ? '/anket-mark.svg' : koyu ? '/api/branding/logo-dark' : '/api/branding/logo';
+      // Logo yoksa koyu temada sekme ikonu amblemin açık renkli eşi olur (React sonra favicon.ts ile sürdürür)
+      var ikon = document.querySelector('link[rel="icon"]');
+      if (b.hasLogo === false && ikon && document.documentElement.dataset.theme === 'dark') ikon.setAttribute('href', '/anket-mark-dark.svg');
     });
   // Yavaş bağlantıda boş ekran kalmasın
   setTimeout(goster, 1500);

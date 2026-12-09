@@ -10,6 +10,7 @@
 // CSS karar verir ([data-theme] ile, ui.css). Koyu logo yoksa ya da açılamazsa açık logo kalır.
 import { useEffect, useState } from 'react';
 import { markaYenile, useKoyuLogoVar, useLogoVar, useSirketAdi } from './brand';
+import { ikonKaynak } from './favicon';
 
 const ADRES = '/api/branding/logo';
 const KOYU_ADRES = '/api/branding/logo-dark';
@@ -57,18 +58,6 @@ export function BrandLogo(props: Props) {
   return <Resim key={v} v={v} {...props} />;
 }
 
-/** Sekme ikonu: kurum logosu varsa o, yoksa index.html'deki Özbağ amblemi. */
-let varsayilanIkon: string | null = null;
-function ikonAyarla(src: string | null) {
-  const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-  if (!link) return;
-  varsayilanIkon ??= link.getAttribute('href');
-  const hedef = src ?? varsayilanIkon;
-  if (!hedef || link.getAttribute('href') === hedef) return;
-  link.setAttribute('href', hedef);
-  link.type = src ? '' : 'image/svg+xml'; // kurum logosu PNG de olabilir
-}
-
 function Resim({ className = '', label, v }: Props & { v: number }) {
   const sirket = useSirketAdi();
   const ad = label ?? (sirket || 'Özbağ');
@@ -79,7 +68,9 @@ function Resim({ className = '', label, v }: Props & { v: number }) {
   const src = v ? `${ADRES}?v=${v}` : ADRES;
   const koyuSrc = v ? `${KOYU_ADRES}?v=${v}` : KOYU_ADRES;
   const cift = koyuVar && !koyuHata;
-  useEffect(() => { if (logoVar === false) ikonAyarla(null); }, [logoVar]);
+  useEffect(() => { if (logoVar === false) ikonKaynak(null, null); }, [logoVar]);
+  // Sekme ikonu: logo açıldıysa o (koyu logo da varsa koyu temada o); tema değişimini favicon.ts izler
+  useEffect(() => { if (durum === 'var') ikonKaynak(src, cift ? koyuSrc : null); }, [durum, cift, src, koyuSrc]);
   // Sunucu "logo yok" dediyse resim hiç istenmez
   if (durum === 'yok' || logoVar === false) {
     return <OzbagAmblem className={className} label={ad} />;
@@ -92,8 +83,8 @@ function Resim({ className = '', label, v }: Props & { v: number }) {
         src={src}
         alt={ad}
         className={cift ? 'brand-logo__light' : undefined}
-        onLoad={() => { setDurum('var'); ikonAyarla(src); }}
-        onError={() => { setDurum('yok'); ikonAyarla(null); }}
+        onLoad={() => setDurum('var')}
+        onError={() => { setDurum('yok'); ikonKaynak(null, null); }}
         style={durum === 'yukleniyor' ? { visibility: 'hidden' } : undefined}
       />
       {cift && (
