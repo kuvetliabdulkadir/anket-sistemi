@@ -35,7 +35,7 @@ export const settingTabs: SettingTab[] = [
   { slug: 'mesaj-sablonlari', icon: MessageSquareText, visible: (m) => can(m, 'messageTemplates.manage'), component: TemplatesTab },
   { slug: 'doldurma', icon: MonitorSmartphone, visible: admin, component: FillTab },
   { slug: 'kisi-rolleri', icon: UsersRound, visible: admin, component: RolesTab },
-  { slug: 'kisi-kaynagi', icon: Building2, visible: admin, component: PeopleSourceTab, soon: true },
+  { slug: 'kisi-kaynagi', icon: Building2, visible: admin, component: PeopleSourceTab },
   { slug: 'olay-kaynagi', icon: Zap, visible: admin, component: EventSourceTab },
   { slug: 'saklama', icon: Archive, visible: admin, component: RetentionTab },
   { slug: 'rapor-etiketleri', icon: Tags, visible: admin, component: TagsTab },

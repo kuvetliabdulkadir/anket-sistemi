@@ -974,13 +974,26 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
     pattern: '/ayarlar/kisi-kaynagi',
     info: {
       title: 'Ayarlar · Kişi Kaynağı',
-      summary: 'Kurumun İK veya CRM sistemlerinden otomatik kişi senkronizasyonu ayarlarının yer aldığı bölümdür.',
+      summary: 'Kişi ve birim listesini şirket sisteminden (ÇİP, İK, CRM) API ile otomatik çeker. Excel ile ekleme her zaman açık kalır.',
       sections: [
         {
-          heading: 'Entegrasyon Durumu',
-          text: 'Dış sistem bağlantısı tanımlandığında kişi ve birim güncellemelerinin otomatik eşitlenmesi bu sekmeden izlenir.',
+          heading: '1. Bağlantı',
+          text: 'Şirket sisteminin adresi, API anahtarı ve liste yolları girilir. Anahtar şifreli saklanır, bir daha gösterilmez; adres değişirse yeniden istenir.',
+        },
+        {
+          heading: '2. Alan eşleme',
+          text: 'Şirket sistemindeki hangi alanın ad, telefon, sicil ve birim kodu olduğu yazılır (iç içe alan için nokta: birim.kod). Kişiler sicil, yoksa telefonla eşleşir; birim kodu Birimler ekranındaki kodla eşleşir.',
+        },
+        {
+          heading: '3. Senkron ve emniyet',
+          text: 'Önce "Bağlantıyı dene" (hiçbir şey yazmaz), sonra "Şimdi senkronla". Sıklık seçilirse kendiliğinden çalışır. "Listede olmayanları pasife al" yalnız şirket sisteminden gelmiş kişilere uygulanır; tek seferde %20 fazlası pasife düşecekse senkron durur ve onay ister.',
+        },
+        {
+          heading: '4. Son senkronlar',
+          text: 'Her çalışmanın eklenen, güncellenen, atlanan ve pasife alınan sayıları; Ayrıntı ile satır satır sebepler.',
         },
       ],
+      tip: 'Şirket sisteminden gelen kişilerin ad, telefon ve sicili panelden değiştirilemez; değişiklik şirket sisteminde yapılır, bir sonraki senkronda gelir.',
     },
   },
   {
@@ -989,6 +1002,10 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
       title: 'Ayarlar · Olay Kaynağı',
       summary: 'Otomatik anket gönderimlerini tetikleyen olayları, olaya eklenecek ek veri alanlarını ve cevap geldiğinde otomatik aksiyon açacak kuralları tek yerden yönetir.',
       sections: [
+        {
+          heading: '0. Bağlantı durumu ve imza (API)',
+          text: 'Şirket sistemi olayları API anahtarıyla POST /api/external/events adresine gönderir. Üstteki kart anahtarları, son alınan olayı, 24 saat / 7 gün sayılarını ve son istekleri gösterir. İmza anahtarı açılırsa her istek X-Signature başlığı taşımalı; tutmayan istek reddedilir.',
+        },
         {
           heading: '1. İşlem / Olay Yükleme (Excel)',
           text: 'Dış sistemden (ERP/CRM) alınan işlem listesini Excel/CSV olarak yükleyerek ilgili otomatik gönderim kurallarını tetiklersiniz. Tanımladığınız Olay Alanları burada ek sütun olarak eşlenebilir (sütun başlığı alan adıyla aynıysa otomatik eşlenir).',
