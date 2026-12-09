@@ -78,6 +78,11 @@ server {
     client_max_body_size 10m;
 
     # --- Ortak güvenlik başlıkları (her yanıtta) ---
+    # API yanıtında da aşağıdaki Nginx politikaları birer kez gönderilir.
+    proxy_hide_header Strict-Transport-Security;
+    proxy_hide_header X-Content-Type-Options;
+    proxy_hide_header X-Frame-Options;
+    proxy_hide_header Referrer-Policy;
     # HSTS: tarayıcı bu alan adına yalnız HTTPS ile gelsin (1 yıl). İlk kurulumda sorun çıkarsa
     # önce max-age=300 ile deneyin.
     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;

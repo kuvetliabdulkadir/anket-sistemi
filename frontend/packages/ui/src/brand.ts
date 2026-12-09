@@ -7,10 +7,31 @@ import { useEffect, useState } from 'react';
 
 const ADRES = '/api/branding';
 const OLAY = 'anket:marka';
+const SAKLA = 'anket:logo-var';
 let ad: string | null = null;
+
+/** Son yanıttaki logo bilgisi tarayıcıda saklanır: yükleme ekranı yanıtı beklemeden doğru görseli gösterir. */
+function saklananOku(): { logo: boolean; koyu: boolean } {
+  try {
+    const v = localStorage.getItem(SAKLA);
+    return { logo: v === '1' || v === '2', koyu: v === '2' };
+  } catch {
+    return { logo: false, koyu: false };
+  }
+}
+function sakla(logo: boolean, koyu: boolean) {
+  try {
+    localStorage.setItem(SAKLA, logo ? (koyu ? '2' : '1') : '0');
+  } catch {
+    /* gizli sekme vb.: saklanamazsa ilk açılış davranışı sürer */
+  }
+}
+
+// Kayıt yoksa (ilk açılış) logo yok sayılır: yükleme ekranında Özbağ amblemi görünür.
+const ilk = saklananOku();
 /** undefined: yanıt bekleniyor; null: sunucu söylemedi (resim denenir) */
-let logoVar: boolean | null | undefined;
-let koyuLogoVar = false;
+let logoVar: boolean | null | undefined = ilk.logo;
+let koyuLogoVar = ilk.koyu;
 let istek: Promise<string> | null = null;
 
 type MarkaYaniti = { companyName?: string; hasLogo?: boolean; hasLogoDark?: boolean };
@@ -25,6 +46,7 @@ export function markaYukle(): Promise<string> {
       ad = v;
       logoVar = typeof b.hasLogo === 'boolean' ? b.hasLogo : null;
       koyuLogoVar = b.hasLogoDark === true;
+      if (logoVar !== null) sakla(logoVar, koyuLogoVar);
       window.dispatchEvent(new Event(OLAY));
       return v;
     });
@@ -49,7 +71,7 @@ export function useSirketAdi(): string {
   return v;
 }
 
-/** Logo yüklü mü: true/false; yanıt gelene kadar undefined, sunucu söylemediyse null. */
+/** Logo yüklü mü: true/false (yanıt gelene kadar son saklanan değer), sunucu söylemediyse null. */
 export function useLogoVar(): boolean | null | undefined {
   const [v, setV] = useState(logoVar);
   useEffect(() => {
