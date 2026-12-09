@@ -219,8 +219,9 @@ export class PortalService implements OnModuleInit {
     const b = await this.repo.baglanti(user.tenantId);
     if (b?.driver !== 'sandbox') throw hata.notFound();
     const t = /^\d{1,18}$/.test(actionId) ? await this.repo.talepAksiyonla(actionId) : null;
-    if (!t || t.tenant_id !== user.tenantId) throw hata.notFound();
-    await this.repo.kapat(t.id, user.tenantId, 'sahte portal');
+    // Yalnız portala gerçekten gitmiş talep kapanır; kuyrukta bekleyen/başarısız kayıt "talep yok" sayılır
+    if (!t || t.tenant_id !== user.tenantId || t.state !== 'sent') throw hata.notFound();
+    await this.repo.kapat(t.id, user.tenantId, 'sahte portal', user.userId);
     await this.repo.transaction((trx) =>
       this.audit.append(trx, { tenantId: user.tenantId, actorId: user.userId, action: 'portal.sandbox_close', subjectType: 'action',
         subjectId: actionId, meta: {}, ip }),

@@ -18,7 +18,8 @@ export function useActionParams() {
   const [sp, setSp] = useSearchParams();
   const durum = sp.get('durum') ?? 'acik';
   const query: ActionFilter = {
-    state: DURUM[durum] ?? DURUM.acik,
+    // "hepsi" bilerek undefined (süzgeç yok); ?? kullanılırsa açık işlere düşerdi
+    state: durum in DURUM ? DURUM[durum] : DURUM.acik,
     overdue: sp.get('gecikmis') === '1' || undefined,
     owner: sp.get('sorumlu') === 'ben' ? 'me' : undefined,
     unit: sp.get('birim') ?? undefined,

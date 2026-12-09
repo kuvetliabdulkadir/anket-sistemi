@@ -57,7 +57,7 @@ function LogoField({ koyu, value, fallback, companyName, serverErr, onChange }: 
     >
       <div className="setlogo">
         <div className={`setlogo__preview${koyu ? ' setlogo__preview--dark' : ''}${!value && goster ? ' is-fallback' : ''}`} aria-label={t('set.gen.logoPreview')}>
-          {goster ? <img src={goster} alt={t('set.gen.logoAlt', { name: companyName })} /> : <OzbagAmblem label={companyName} />}
+          {goster ? <img src={goster} alt={companyName.trim() ? t('set.gen.logoAlt', { name: companyName.trim() }) : t('set.gen.logoPreview')} /> : <OzbagAmblem label={companyName} />}
         </div>
         <div className="setlogo__acts">
           <input ref={file} type="file" accept="image/png,image/svg+xml" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />

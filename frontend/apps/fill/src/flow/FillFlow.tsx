@@ -376,6 +376,7 @@ export function FillFlow({ token, backend, onAnswersChange }: Props) {
 
     setSubmitting(true);
     setSubmitError(false);
+    dirty.current = false; // bekleyen taslak kaydı gönderimle yarışmasın (cevaplar zaten gönderimde)
     idemKeyRef.current ??= newIdempotencyKey();
     const body = pickVisibleAnswers(visible, answersRef.current, otherRef.current);
 

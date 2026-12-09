@@ -148,20 +148,23 @@ export class PortalRepository {
   }
 
   /** Talebi kapatır ve aksiyonu 'tamamlandı' yapar (zaten tamam/iptalse dokunmaz). true: aksiyon kapandı. */
-  async kapat(ticketId: string, tenantId: string, kaynak: string): Promise<boolean> {
+  /** actorId: kapatan kullanıcı (sahte portal); webhook'ta yok → kayıt aksiyon sorumlusu adına düşer */
+  async kapat(ticketId: string, tenantId: string, kaynak: string, actorId?: string): Promise<boolean> {
     return this.db.transaction().execute(async (trx) => {
       await sql`UPDATE act.portal_tickets SET state = 'closed', closed_at = now(), last_error = NULL WHERE id = ${ticketId}::bigint`.execute(trx);
-      const { rows } = await sql<{ id: string; owner_id: string }>`
+      // Önceki durum, güncellemeden önceki satırdan (eski) okunur: gelişme kaydı "Sürüyor → Tamamlandı" gibi gerçek değeri yazar
+      const { rows } = await sql<{ id: string; owner_id: string; prev: string }>`
         UPDATE act.actions a SET state = 'done', done_at = now(), updated_at = now()
-          FROM act.portal_tickets t
+          FROM act.portal_tickets t, act.actions eski
          WHERE t.id = ${ticketId}::bigint AND a.id = t.action_id AND a.tenant_id = ${tenantId}::bigint
-           AND a.state NOT IN ('done', 'cancelled')
-        RETURNING a.id::text AS id, a.owner_id::text AS owner_id
+           AND eski.id = a.id AND a.state NOT IN ('done', 'cancelled')
+        RETURNING a.id::text AS id, a.owner_id::text AS owner_id, eski.state::text AS prev
       `.execute(trx);
       if (!rows[0]) return false;
+      const changes = JSON.stringify({ state: [rows[0].prev, 'done'] });
       await sql`
         INSERT INTO act.updates (action_id, author_id, note, changes)
-        VALUES (${rows[0].id}::bigint, ${rows[0].owner_id}::bigint, ${`Portalda kapatıldı (${kaynak}).`}, '{"state":["open","done"]}'::jsonb)
+        VALUES (${rows[0].id}::bigint, ${actorId ?? rows[0].owner_id}::bigint, ${`Portalda kapatıldı (${kaynak}).`}, ${changes}::jsonb)
       `.execute(trx);
       return true;
     });

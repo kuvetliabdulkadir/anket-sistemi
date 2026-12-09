@@ -45,13 +45,18 @@ function withChannelDefaults(c: RuleConfig): RuleConfig {
 
 /** Adım hataları (çeviri anahtarı: auto.err.* ; kanal/SMS için wizard.err.*) */
 function stepErrors(
-  i: number, c: RuleConfig, wm: WizardMeta, isKnown: KnownFn,
+  i: number, c: RuleConfig, wm: WizardMeta, isKnown: KnownFn, gunSiniri: number,
   kanal: { durum: Record<Channel, KanalDurumu>; onceki: readonly Channel[] },
 ): Record<string, string> {
   const e: Record<string, string> = {};
   if (i === 0) {
     if (!c.surveyId) e.surveyId = 'surveyRequired';
     if (!c.name.trim()) e.name = 'nameRequired';
+  }
+  if (i === 2) {
+    // Gecikme: saat 1–72, gün 1–sınır (sunucu da 422 delay: range verir)
+    if (c.delay.kind === 'hours' && !(c.delay.hours >= 1 && c.delay.hours <= 72)) e.hours = 'hoursRange';
+    if (c.delay.kind === 'days' && !(c.delay.days >= 1 && c.delay.days <= gunSiniri)) e.days = 'daysRange';
   }
   if (i === 3) {
     if (c.frequencyDays !== null && c.frequencyDays < 1) e.frequencyDays = 'min1';
@@ -112,7 +117,7 @@ export function RuleWizard({ me }: { me: Me }) {
 
   // Kayıttaki kanallar: mevcut kuralda yetkisiz kanal kalabilir (kaldırılabilir), yenisi eklenemez
   const kanal = { durum: kanalDurumlari(wmeta.data, me), onceki: id && rule.data ? withChannelDefaults(rule.data.config).channels : [] };
-  const errors = stepErrors(step, c, wmeta.data, ph.isKnown, kanal);
+  const errors = stepErrors(step, c, wmeta.data, ph.isKnown, meta.data.limits.delayDaysMax, kanal);
   const shown = show ? errors : {};
   const patch = (p: Partial<RuleConfig>) => setC({ ...c, ...p });
   const survey = wmeta.data.surveys.find((s) => s.id === c.surveyId);
@@ -128,7 +133,7 @@ export function RuleWizard({ me }: { me: Me }) {
     setReached((r) => Math.max(r, step + 1));
   };
   // Etkinleştirmeden önce tüm adımlar geçerli olmalı
-  const allValid = STEPS.every((_, i) => Object.keys(stepErrors(i, c, wmeta.data!, ph.isKnown, kanal)).length === 0);
+  const allValid = STEPS.every((_, i) => Object.keys(stepErrors(i, c, wmeta.data!, ph.isKnown, meta.data!.limits.delayDaysMax, kanal)).length === 0);
   // Etkinleştirmede kuraldaki her kanal kullanılabilir olmalı (sunucu da 403 CHANNEL_NOT_ALLOWED verir)
   const kanalEngeli = c.channels.some((ch) => kanal.durum[ch] !== 'ok');
   const apiErr = save.error instanceof ApiError ? save.error : null;
@@ -153,7 +158,7 @@ export function RuleWizard({ me }: { me: Me }) {
       <div className="wz-main rw-main">
         {body}
         {save.isError && (
-          <Note tone="error">{apiErr?.code === 'VALIDATION' ? t('auto.err.server') : apiErr?.code === 'CHANNEL_NOT_ALLOWED' ? t('auto.err.channelNotAllowed') : t('wizard.apiErr.other')}</Note>
+          <Note tone="error">{apiErr?.code === 'VALIDATION' && apiErr.fields?.delay ? t('auto.err.delayServer') : apiErr?.code === 'VALIDATION' ? t('auto.err.server') : apiErr?.code === 'CHANNEL_NOT_ALLOWED' ? t('auto.err.channelNotAllowed') : t('wizard.apiErr.other')}</Note>
         )}
       </div>
       <footer className="wz-foot">

@@ -221,7 +221,11 @@ export class FillRepository {
     return rows[0]!.k;
   }
 
-  /** Taslak yazılır; ilk kayıtta davet "başladı" olur (anonimde de tutulur, gösterilmez — K5). */
+  /**
+   * Taslak yazılır; ilk kayıtta davet "başladı" olur (anonimde de tutulur, gösterilmez — K5).
+   * Önce davet satırı güncellenir (gönderimle aynı kilit sırası: davet → taslak); böylece eş zamanlı
+   * gönderimle kilitlenme (500) olmaz. Davet bu arada tamamlandıysa geç gelen taslak yazılmaz.
+   */
   async saveDraft(v: {
     invitationId: string;
     versionId: string;
@@ -230,6 +234,15 @@ export class FillRepository {
     expiresAt: Date;
   }): Promise<void> {
     await this.db.transaction().execute(async (trx) => {
+      const { rows } = await sql<{ id: string }>`
+        UPDATE dist.invitations
+           SET started_at = coalesce(started_at, now()),
+               progress_state = CASE WHEN progress_state IN ('none', 'opened')
+                                     THEN 'started'::dist.progress_state ELSE progress_state END
+         WHERE id = ${v.invitationId}::bigint AND progress_state <> 'completed'
+        RETURNING id::text AS id
+      `.execute(trx);
+      if (!rows[0]) return;
       await sql`
         INSERT INTO resp.drafts (invitation_id, version_id, answers_ct, answered_ct, expires_at)
         VALUES (${v.invitationId}::bigint, ${v.versionId}::bigint, ${v.ct}, ${v.answered}, ${v.expiresAt})
@@ -237,13 +250,6 @@ export class FillRepository {
            SET version_id = EXCLUDED.version_id, answers_ct = EXCLUDED.answers_ct,
                answered_ct = EXCLUDED.answered_ct, rev = resp.drafts.rev + 1,
                updated_at = now(), expires_at = EXCLUDED.expires_at
-      `.execute(trx);
-      await sql`
-        UPDATE dist.invitations
-           SET started_at = coalesce(started_at, now()),
-               progress_state = CASE WHEN progress_state IN ('none', 'opened')
-                                     THEN 'started'::dist.progress_state ELSE progress_state END
-         WHERE id = ${v.invitationId}::bigint
       `.execute(trx);
     });
   }

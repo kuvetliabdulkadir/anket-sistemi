@@ -18,10 +18,11 @@ interface StepProps {
 
 const num = (v: string) => Math.max(0, Math.floor(Number(v) || 0));
 
-export function StepTiming({ c, onChange, meta }: StepProps & { meta: AutomationMeta }) {
+export function StepTiming({ c, errors, onChange, meta }: StepProps & { meta: AutomationMeta }) {
   const { t } = useTranslation('panel');
   const d = c.delay;
   const maxGun = meta.limits.delayDaysMax;
+  const err = (k: string) => (errors[k] ? t(`auto.err.${errors[k]}`, { max: maxGun }) : undefined);
   const setD = (p: Partial<RuleConfig['delay']>) => onChange({ delay: { ...d, ...p } });
   return (
     <section className="st-card" aria-labelledby="rw-h3">
@@ -34,12 +35,12 @@ export function StepTiming({ c, onChange, meta }: StepProps & { meta: Automation
       </div>
       <div className="wz-row">
         {d.kind === 'hours' && (
-          <Field label={t('auto.w.hours')} htmlFor="rw-hours">
+          <Field label={t('auto.w.hours')} htmlFor="rw-hours" error={err('hours')}>
             <input id="rw-hours" type="number" min={1} max={72} className="ui-input ui-input--short" value={d.hours} onChange={(e) => setD({ hours: num(e.target.value) })} />
           </Field>
         )}
         {d.kind === 'days' && (
-          <Field label={t('auto.w.days')} htmlFor="rw-days">
+          <Field label={t('auto.w.days')} htmlFor="rw-days" error={err('days')}>
             <input id="rw-days" type="number" min={1} max={maxGun} className="ui-input ui-input--short" value={d.days} onChange={(e) => setD({ days: num(e.target.value) })} />
           </Field>
         )}
