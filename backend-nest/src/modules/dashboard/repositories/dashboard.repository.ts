@@ -70,12 +70,8 @@ export class DashboardRepository {
         CROSS JOIN LATERAL (
           SELECT count(*)::int AS sent,
                  count(*) FILTER (WHERE i.progress_state = 'completed')::int AS completed,
-                 count(*) FILTER (WHERE EXISTS (SELECT 1 FROM dist.messages m WHERE m.invitation_id = i.id
-                                   AND m.kind = 'invite' AND m.state IN ('delivered', 'read')))::int AS delivered,
-                 count(*) FILTER (WHERE EXISTS (SELECT 1 FROM dist.messages m WHERE m.invitation_id = i.id
-                                   AND m.kind = 'invite' AND m.state = 'failed')
-                                  AND NOT EXISTS (SELECT 1 FROM dist.messages m WHERE m.invitation_id = i.id
-                                   AND m.kind = 'invite' AND m.state IN ('delivered', 'read')))::int AS failed
+                 count(*) FILTER (WHERE i.delivery_state IN ('sent', 'delivered', 'read'))::int AS delivered,
+                 count(*) FILTER (WHERE i.delivery_state = 'failed')::int AS failed
             FROM dist.invitations i WHERE i.wave_id = x.id AND ${ki}
         ) c
        WHERE x.tenant_id = ${b.tenantId}::bigint AND NOT x.is_test AND x.state NOT IN ${BASLAMIS}

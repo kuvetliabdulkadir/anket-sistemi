@@ -14,8 +14,8 @@ import { qk } from './queries';
 export function SurveyEditorPage() {
   const { t } = useTranslation('panel');
   const { id = '' } = useParams();
-  // 900px altında editör gizlenir (Windows %125 ölçekli 1280px ekran ~1024px görünür)
-  const wide = useMediaQuery('(min-width: 900px)');
+  // 840px altında editör gizlenir (Windows %150 ölçekli 1280px ekran ~853px görünür)
+  const wide = useMediaQuery('(min-width: 840px)');
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.survey(id),
     queryFn: () => surveysApi.get(id),

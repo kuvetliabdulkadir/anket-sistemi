@@ -95,7 +95,8 @@ export function UnitsPage({ canImport, canSeePeople }: { canImport: boolean; can
   if (isError || !tree) return <ErrorState title={t('units.loadError')} action={<Button variant="secondary" onClick={() => refetch()}>{t('error.retry')}</Button>} />;
   const canManage = tree.canManage;
   const unit = (id: string) => tree.units.find((u) => u.id === id) ?? null;
-  const onlyRoot = tree.units.length <= 1;
+  // Boş ekran yalnız hiç birim yokken; tek kök varsa ağaç gösterilir
+  const onlyRoot = tree.units.length === 0;
 
   const detail = selected && unit(selected) && (
     <UnitDetailPanel id={selected} units={tree.units} types={tree.types} canManage={canManage} canSeePeople={canSeePeople} onSelect={setSelected}

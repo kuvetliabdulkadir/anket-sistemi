@@ -23,7 +23,8 @@ export function SummaryTab({ r }: { r: ReportSummary }) {
           <p className="muted small">{t('reports.dims.scale')}</p>
         </DashCard>
       ) : (
-        r.kpis && <p className="muted small">{t('reports.dims.none')}</p>
+        // Hiç cevap yokken "ölçek sorusu yok" demek yanlış: ölçek puanları cevap gelince görünür
+        r.kpis && <p className="muted small">{t(r.participation?.completed === 0 ? 'reports.dims.noAnswer' : 'reports.dims.none')}</p>
       )}
       {/* Faz 6: dönem dönem puan (aynı anketin gönderimleri) */}
       {r.periods && r.periods.length > 1 && <PeriodsCard r={r} />}

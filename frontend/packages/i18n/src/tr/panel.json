@@ -1788,7 +1788,8 @@
       "titleSection": "Bölüm puanları",
       "questions": "{count, plural, one {# soru} other {# soru}}",
       "scale": "1–5 ortalama. Ters puanlı sorular çevrilerek hesaplanır.",
-      "none": "Bu ankette ölçek sorusu yok."
+      "none": "Bu ankette ölçek sorusu yok.",
+      "noAnswer": "Henüz cevap yok. Ölçek puanları cevap geldikçe görünür."
     },
     "q": {
       "loadError": "Soru sonuçları yüklenemedi.",

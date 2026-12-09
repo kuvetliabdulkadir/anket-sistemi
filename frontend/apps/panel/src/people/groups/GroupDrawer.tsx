@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { ApiError, groupsApi, type GroupBody, type GroupMember } from '@anket/api';
+import { ApiError, groupsApi, type GroupBody, type GroupMember, type GroupSummary } from '@anket/api';
 import { formatDate, useTranslation } from '@anket/i18n';
 import { Button, Drawer, Field, Skeleton } from '@anket/ui';
 import { Note, RadioCard } from '../../components/formBits';
@@ -46,7 +46,9 @@ export function GroupDrawer({ id, open, onClose }: { id: string | null; open: bo
     setBusy(true);
     setErr(null);
     try {
-      await fn();
+      const saved = (await fn()) as GroupSummary | undefined;
+      // Dönen grupla liste satırı hemen güncellenir (yenileme gelene kadar eski sayı görünmesin)
+      if (saved?.id) qc.setQueryData<GroupSummary[]>(['groups'], (old) => old?.map((x) => (x.id === saved.id ? { ...x, ...saved } : x)));
       refreshDirectory(qc);
       toast(ok);
       onClose();

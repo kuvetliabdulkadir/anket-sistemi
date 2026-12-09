@@ -130,7 +130,8 @@ export function PrintReport() {
               ))}</tbody>
             </table>
           ))}
-          <p className="muted small">{t('reports.bd.note', { count: r.threshold })}</p>
+          {/* Eşik 0 ise gizleme yok (isimli + kişi dökümü izni): "0 kişinin altında" notu yanıltır */}
+          {r.threshold > 0 && <p className="muted small">{t('reports.bd.note', { count: r.threshold })}</p>}
         </section>
       )}
 

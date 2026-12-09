@@ -92,6 +92,8 @@
 .utree__count { color: var(--text-3); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wz-everyone { padding: 12px; border: 1px solid var(--border); }
 .ppick { display: flex; flex-direction: column; gap: 10px; }
+/* .fbar__search satır içi flex için yazıldı; dikey sütunda 220px yükseklik alıp büyüteci sahipsiz bırakıyordu */
+.ppick .fbar__search { flex: none; }
 .ppick__table { max-height: 360px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
 .ppick__table .table tbody tr.is-selected { background: rgba(214, 176, 146, 0.07); }
 .ppick__yes { color: var(--success); display: inline-flex; }
