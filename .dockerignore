@@ -1,0 +1,27 @@
+# Derleme bağlamına yalnız imajların kullandığı kaynakları al.
+**
+!backend-nest/
+!backend-nest/package*.json
+!backend-nest/tsconfig*.json
+!backend-nest/nest-cli.json
+!backend-nest/src/
+!backend-nest/src/**
+!frontend/
+!frontend/package*.json
+!frontend/tsconfig*.json
+!frontend/apps/
+!frontend/apps/**
+!frontend/packages/
+!frontend/packages/**
+!docker/
+!docker/entrypoint-api.sh
+!docker/nginx/
+!docker/nginx/anket.conf.template
+**/node_modules
+**/dist
+**/.env*
+**/*.tsbuildinfo
+**/.git
+**/test-results
+**/playwright-report
+**/coverage

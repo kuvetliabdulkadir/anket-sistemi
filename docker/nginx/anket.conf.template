@@ -1,0 +1,160 @@
+# Dış TLS vekili X-Forwarded-For başlığını gerçek istemci IP adresiyle değiştirir.
+map $http_x_forwarded_for $istemci {
+    ""      $remote_addr;
+    default $http_x_forwarded_for;
+}
+
+# Hız sınırı (uygulamadaki sınırlara EK): IP başına
+#   api    : saniyede 30 istek, 60'a kadar ani yük. Aynı ofisteki herkes tek IP'den çıkabilir
+#            (anket açıkken taslak kaydı + kilit yenileme); kalabalık şubede düşük kalırsa artırın.
+#   giris  : dakikada 10 giriş/parola/2FA denemesi
+limit_req_zone $istemci zone=api:10m   rate=30r/s;
+limit_req_zone $istemci zone=giris:10m rate=10r/m;
+#   webhook: Meta bildirimleri toplu ve aynı birkaç IP'den gelir; ayrı ve geniş sınır
+limit_req_zone $istemci zone=webhook:10m rate=50r/s;
+
+# Erişim günlüğüne linkteki gizli kod YAZILMAZ: /f/<kod>, /api/f/<kod>/…, /api/abonelik/<kod>
+# yerine *** yazılır (günlüğü okuyan kişi linkle ankete giremesin). Derlenmiş dosyalar olduğu gibi.
+# Webhook doğrulamasındaki sorgu dizisi (hub.verify_token = doğrulama kodu) de yazılmaz.
+map $request_uri $kayit_uri {
+    "~^/f/assets/"                                    $request_uri;
+    "~^/api/webhook/whatsapp\?"                       "/api/webhook/whatsapp?***";
+    "~^/(?<on>(api/)?f/|api/abonelik/)[^/?]+(?<son>.*)$" "/${on}***${son}";
+    default                                           $request_uri;
+}
+log_format anket '$istemci - [$time_local] "$request_method $kayit_uri $server_protocol" '
+                 '$status $body_bytes_sent "$http_user_agent" $request_time';
+
+server {
+    listen 80;
+    server_name ${SERVER_NAME};
+
+    # Sunucu sürümü yanıtlarda görünmesin
+    server_tokens off;
+
+    # Gizli kodu silinmiş günlük biçimi (yukarıdaki map)
+    access_log /dev/stdout anket;
+
+    # Nokta dosyaları (.env, .git …) hiçbir zaman servis edilmez; sertifika doğrulaması (.well-known) hariç
+    location ~ /\.(?!well-known/) { return 404; }
+
+    # İstek gövdesi: backend her uçta en çok 2 MB, yalnız Excel içe aktarma uçlarında 10 MB kabul eder
+    # (main.ts). Nginx üst sınırı 10 MB; küçük sınırı backend uygular.
+    client_max_body_size 10m;
+
+    # --- Ortak güvenlik başlıkları (her yanıtta) ---
+    # HSTS: tarayıcı bu alan adına yalnız HTTPS ile gelsin (1 yıl). İlk kurulumda sorun çıkarsa
+    # önce max-age=300 ile deneyin.
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    # Sayfa başka bir sitenin içine gömülemesin (tıklama tuzağı)
+    add_header X-Frame-Options "DENY" always;
+    # CSP: panel ve doldurma ekranı dışarıdan hiçbir dosya yüklemez.
+    #   img-src data: → yüklenen logo (data: URL) · style 'unsafe-inline' → bileşenlerin satır içi stili
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+
+    # --- Backend ---
+    location /api/ {
+        limit_req zone=api burst=60 nodelay;
+        proxy_pass http://api:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $istemci;
+        # Dış vekil istemci IP adresini doğrular.
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+        proxy_read_timeout 60s;
+    }
+
+    # Giriş, parola sıfırlama, 2FA: daha sıkı sınır
+    location ~ ^/api/auth/ {
+        limit_req zone=giris burst=5 nodelay;
+        proxy_pass http://api:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $istemci;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+    }
+
+    # WhatsApp webhook (Meta): ayrı kural. İmza gövdenin ham hâliyle doğrulanır; Nginx gövdeyi
+    # değiştirmez, ek ayar gerekmez. Bildirim küçüktür: 1 MB yeter. Meta 200 alamazsa tekrar dener.
+    location = /api/webhook/whatsapp {
+        limit_req zone=webhook burst=200 nodelay;
+        limit_except GET POST { deny all; }
+        client_max_body_size 1m;
+        proxy_pass http://api:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $istemci;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+        proxy_read_timeout 30s;
+    }
+
+    # Swagger (API dokümanı: /api/dokuman ve /api/dokuman-json) dışarıya kapalı; backend'de de varsayılan kapalı
+    location ^~ /api/dokuman { return 404; }
+
+    # --- Anket doldurma ekranı (/f/<link>) ---
+    location /f/ {
+        alias /usr/share/nginx/anket/fill/;
+        try_files $uri $uri/ /f/index.html;
+
+        # Linkteki gizli kod başka siteye sızmasın, arama motoru linki dizine almasın
+        add_header Referrer-Policy "no-referrer" always;
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        add_header Cache-Control "no-store" always;
+        # location içinde add_header kullanılınca üstteki başlıklar miras KALMAZ: yeniden yazılır
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    }
+
+    # Anket önizlemesi: panel bu sayfayı KENDİ içinde çerçeveyle açar (Anket Oluşturucu → Önizle).
+    # Yalnız aynı kökene çerçeve izni; diğer /f/ sayfaları hiçbir yere gömülemez.
+    location = /f/onizleme {
+        alias /usr/share/nginx/anket/fill/index.html;
+        default_type text/html;
+        add_header Cache-Control "no-store" always;
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        add_header Referrer-Policy "no-referrer" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'" always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    }
+
+    # Derlenmiş dosyalar (adlarında içerik özeti var): uzun süre önbellekte kalabilir
+    location ^~ /f/assets/ {
+        alias /usr/share/nginx/anket/fill/assets/;
+        expires 1y;
+        add_header Cache-Control "public, immutable" always;
+        add_header X-Content-Type-Options "nosniff" always;
+    }
+    location ^~ /assets/ {
+        root /usr/share/nginx/anket/panel;
+        expires 1y;
+        add_header Cache-Control "public, immutable" always;
+        add_header X-Content-Type-Options "nosniff" always;
+    }
+
+    # --- Panel (tek sayfa uygulaması) ---
+    location / {
+        root /usr/share/nginx/anket/panel;
+        try_files $uri $uri/ /index.html;
+        # index.html önbelleğe alınmasın: yeni sürüm hemen gelsin
+        add_header Cache-Control "no-cache" always;
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    }
+}
