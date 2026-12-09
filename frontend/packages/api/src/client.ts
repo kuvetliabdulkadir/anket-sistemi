@@ -48,7 +48,9 @@ export async function apiFetch<T>(path: string, opts: RequestOptions = {}): Prom
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     const err = (data ?? {}) as Partial<ApiErrorBody>;
-    throw new ApiError(res.status, err.code ?? 'SERVER_ERROR', err.fields);
+    // Nginx hız sınırı gövdesiz 429 döner: kod yoksa da "çok fazla deneme" sayılır
+    const kod = err.code ?? (res.status === 429 ? 'RATE_LIMITED' : 'SERVER_ERROR');
+    throw new ApiError(res.status, kod, err.fields);
   }
   return data as T;
 }

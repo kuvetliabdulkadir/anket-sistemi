@@ -12,6 +12,14 @@ limit_req_zone $istemci zone=api:10m   rate=30r/s;
 limit_req_zone $istemci zone=giris:10m rate=10r/m;
 #   webhook: Meta bildirimleri toplu ve aynı birkaç IP'den gelir; ayrı ve geniş sınır
 limit_req_zone $istemci zone=webhook:10m rate=50r/s;
+# Sınıra takılan istek 429 alır (varsayılan 503); panel "çok fazla deneme" yazar
+limit_req_status 429;
+
+# Adres çubuğundan açılan sayfaları fetch ve diğer API çağrılarından ayır.
+map "$request_method:$http_sec_fetch_mode:$http_accept" $sayfa_gezinmesi {
+    default 0;
+    ~*^GET:navigate:(?:[^,]+,\s*)*text/html\b 1;
+}
 
 # Erişim günlüğüne linkteki gizli kod YAZILMAZ: /f/<kod>, /api/f/<kod>/…, /api/abonelik/<kod>
 # yerine *** yazılır (günlüğü okuyan kişi linkle ankete giremesin). Derlenmiş dosyalar olduğu gibi.
@@ -71,6 +79,12 @@ server {
         proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
         proxy_read_timeout 60s;
+
+        location = /api/ {
+            absolute_redirect off;
+            if ($sayfa_gezinmesi) { return 302 /; }
+            proxy_pass http://api:3000;
+        }
     }
 
     # Giriş, parola sıfırlama, 2FA: daha sıkı sınır
@@ -100,6 +114,11 @@ server {
     }
 
     # Swagger (API dokümanı: /api/dokuman ve /api/dokuman-json) dışarıya kapalı; backend'de de varsayılan kapalı
+    location = /api/dokuman {
+        absolute_redirect off;
+        if ($sayfa_gezinmesi) { return 302 /; }
+        return 404;
+    }
     location ^~ /api/dokuman { return 404; }
 
     # --- Anket doldurma ekranı (/f/<link>) ---
