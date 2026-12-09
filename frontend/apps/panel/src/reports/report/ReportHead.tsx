@@ -3,6 +3,7 @@
 // Kilitliyken çıktı düğmeleri kapalıdır ve katılım sayısı yazmaz (K16).
 import { Select } from '../../components/Select';
 import { FileSpreadsheet, FileText } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { ExportFormat, ReportSummary } from '@anket/api';
 import { formatDateTime, useTranslation } from '@anket/i18n';
 import { Button, PrivacyBadge } from '@anket/ui';
@@ -14,6 +15,8 @@ interface Props {
   r: ReportSummary;
   onWave: (id: string | null) => void;
   onExport: (f: ExportFormat) => void;
+  /** Anket sahibine "Erişimi yönet" düğmesi */
+  access?: ReactNode;
 }
 
 function WavePicker({ r, onWave }: Pick<Props, 'r' | 'onWave'>) {
@@ -32,7 +35,7 @@ function WavePicker({ r, onWave }: Pick<Props, 'r' | 'onWave'>) {
   );
 }
 
-export function ReportHead({ r, onWave, onExport }: Props) {
+export function ReportHead({ r, onWave, onExport, access }: Props) {
   const { t } = useTranslation('panel');
   const anon = r.privacy === 'anonymous';
   const offHint = r.locked ? t('reports.export.lockedHint') : !r.canExport ? t('reports.export.noPerm') : undefined;
@@ -46,6 +49,7 @@ export function ReportHead({ r, onWave, onExport }: Props) {
         </div>
         <div className="rhead__acts">
           <WavePicker r={r} onWave={onWave} />
+          {access}
           <Button variant="secondary" icon={FileSpreadsheet} disabled={!r.canExport} title={offHint} onClick={() => onExport('xlsx')}>{t('reports.export.xlsx')}</Button>
           <Button variant="secondary" icon={FileText} disabled={!r.canExport} title={offHint} onClick={() => onExport('pdf')}>{t('reports.export.pdf')}</Button>
         </div>

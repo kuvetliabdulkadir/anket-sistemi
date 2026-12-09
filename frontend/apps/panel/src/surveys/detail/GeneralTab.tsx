@@ -69,7 +69,7 @@ export function GeneralTab({ s, onPreview }: { s: SurveyDetail; onPreview: () =>
         </ol>
       </section>
 
-      <ReportAccessCard surveyId={s.id} />
+      <ReportAccessCard surveyId={s.id} status={s.status} />
     </div>
   );
 }

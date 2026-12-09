@@ -110,6 +110,8 @@ export class ReportsService {
       canRawComments: izin('report.rawComments'),
       canRespondents: !anonim && izin('report.respondentList'),
       canQuestionRespondents: !anonim && izin('report.questionRespondents'),
+      // Rapor erişimini yalnız anket sahibi yönetir (Erişimi yönet düğmesi)
+      canManageAccess: anket.sahip,
     };
 
     await this.repo.recordView(user.tenantId, user.userId, anketId, ip);

@@ -718,6 +718,8 @@
     "viewersCount": "Siz ve {count} kişi",
     "scopeNote": "Listedeki kişiler yalnız kendi birimlerinin sonuçlarını görür. İsim görme ve dışa aktarma için ayrıca izinleri olmalıdır.",
     "edit": "Düzenle",
+    "manage": "Erişimi yönet",
+    "manageOnReport": "Rapor sayfasında yönet",
     "drawerTitle": "Raporu kimler görebilir",
     "search": "Kişi ara",
     "searchPlaceholder": "Ad veya e-posta",

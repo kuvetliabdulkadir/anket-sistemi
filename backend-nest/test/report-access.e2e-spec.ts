@@ -269,13 +269,14 @@ describe('Özel erişim', () => {
   it('boş liste: yalnız sahip görür (tüm cevaplar)', async () => {
     await ozel();
     expect((await listede(SAHIP))?.participation?.invited).toBe(9);
-    await rapor(SAHIP, 200);
+    // Erişimi yönet düğmesi yalnız sahibe
+    expect((await rapor(SAHIP, 200)).canManageAccess).toBe(true);
   });
 
   it('listedeki kişi yalnız kendi birim kapsamını görür', async () => {
     await ozel(listedekiId);
     expect((await listede(LISTEDEKI))?.participation?.invited).toBe(6);
-    await rapor(LISTEDEKI, 200);
+    expect((await rapor(LISTEDEKI, 200)).canManageAccess).toBe(false);
   });
 
   it('aynı kişi iki kez eklenemez; başka kurumdan kullanıcı eklenemez', async () => {
@@ -315,14 +316,15 @@ describe('Erişim yönetimi uçları (yalnız sahip)', () => {
       [tenantId, String(anketId)],
     );
     expect(rows[0].meta).toMatchObject({ from: 'standard', to: 'restricted', added: [String(listedekiId)], removed: [] });
-    await rapor(LISTEDEKI, 200);
+    expect((await rapor(LISTEDEKI, 200)).canManageAccess).toBe(false);
     await rapor(GENIS, 404);
   });
 
   it('boş liste geçerlidir: yalnız sahip görür', async () => {
     const c = await giris(SAHIP);
     await sunucu.put(yol()).set('Cookie', c).send({ mode: 'restricted', viewerIds: [] }).expect(200);
-    await rapor(SAHIP, 200);
+    // Erişimi yönet düğmesi yalnız sahibe
+    expect((await rapor(SAHIP, 200)).canManageAccess).toBe(true);
     await rapor(LISTEDEKI, 404);
   });
 
@@ -413,7 +415,7 @@ describe('Erişim denetim kaydı', () => {
   it('listedeki kişinin görüntülemesi "report.viewed" olarak yazılır', async () => {
     await ozel(listedekiId);
     const once = await kayitlar('report.viewed', listedekiId);
-    await rapor(LISTEDEKI, 200);
+    expect((await rapor(LISTEDEKI, 200)).canManageAccess).toBe(false);
     expect(await kayitlar('report.viewed', listedekiId)).toBeGreaterThanOrEqual(once);
     expect(await kayitlar('report.viewed', listedekiId)).toBeGreaterThan(0);
   });

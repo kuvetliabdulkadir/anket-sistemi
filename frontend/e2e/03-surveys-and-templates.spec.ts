@@ -150,7 +150,8 @@ test.describe('03 · Anketlerim, Editör ve Şablonlar — Derin E2E', () => {
       await page.goto(`${PANEL_URL}${detay}`);
       const kart = page.locator('section', { has: page.getByRole('heading', { name: 'Rapor erişimi' }) });
       await expect(kart.getByText('Standart erişim')).toBeVisible();
-      await kart.getByRole('button', { name: 'Düzenle' }).click();
+      // Yayındaki ankette yönetim rapor sayfasında: düğme oraya götürür ve çekmece açık gelir
+      await kart.getByRole('button', { name: /yönet/ }).click();
       const cekmece = page.getByRole('dialog', { name: 'Raporu kimler görebilir' });
       await cekmece.getByRole('radio', { name: /Özel erişim/ }).check();
       await expect(cekmece.getByText(/Henüz kimse seçilmedi/)).toBeVisible();
@@ -164,6 +165,10 @@ test.describe('03 · Anketlerim, Editör ve Şablonlar — Derin E2E', () => {
       await ilk.check();
       await cekmece.getByRole('button', { name: 'Kaydet' }).click();
       await expect(cekmece).toBeHidden();
+      if (/\/raporlar\//.test(page.url())) {
+        await expect(page.getByRole('button', { name: 'Erişimi yönet' })).toBeVisible();
+        await page.goBack(); // sayfa yeniden yüklenmez, sahte katmandaki kayıt korunur
+      }
       await expect(kart.getByText('Özel erişim')).toBeVisible();
       await expect(kart.getByText('Siz ve 1 kişi')).toBeVisible();
     });

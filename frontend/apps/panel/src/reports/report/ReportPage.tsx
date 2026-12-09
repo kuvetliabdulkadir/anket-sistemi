@@ -11,6 +11,7 @@ import { Button, EmptyState, ErrorState, ForbiddenState, Skeleton } from '@anket
 import { ThresholdBanner } from '../../components/ThresholdBanner';
 import { useReportSummary } from '../queries';
 import { ReportHead } from './ReportHead';
+import { ReportAccessButton } from './ReportAccessButton';
 import { BreakdownTab } from './breakdown/BreakdownTab';
 import { CommentsTab } from './comments/CommentsTab';
 import { ExportModal } from './export/ExportModal';
@@ -37,6 +38,9 @@ export function ReportPage() {
   const { data: r, isLoading, error, refetch } = useReportSummary(id, waveId);
   const [exportFmt, setExportFmt] = useState<ExportFormat | null>(null);
   const exporter = useExport();
+  // Anket sayfasındaki karttan ?erisim=1 ile gelindi: erişim çekmecesi bir kez açılır, parametre silinir
+  const [erisimAc] = useState(() => sp.get('erisim') === '1');
+  useEffect(() => { if (sp.get('erisim')) set('erisim', null); }, []);
   // Sayfadan çıkınca burada girilen kod ham indirme için geçersiz olur (28 Kasım)
   useEffect(() => () => kodSil(id), [id]);
 
@@ -76,7 +80,8 @@ export function ReportPage() {
   return (
     <>
       {back}
-      <ReportHead r={r} onWave={(w) => set('gonderim', w)} onExport={setExportFmt} />
+      <ReportHead r={r} onWave={(w) => set('gonderim', w)} onExport={setExportFmt}
+        access={r.canManageAccess && <ReportAccessButton surveyId={id} autoOpen={erisimAc} />} />
       {sp.get('cikti') && <ExportReady jobId={sp.get('cikti')!} />}
 
       {r.locked ? (
