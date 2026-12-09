@@ -5,7 +5,7 @@ import { Select } from '../../../components/Select';
 import { AlertTriangle, Plus, X } from 'lucide-react';
 import type { Logic, LogicRule, Question } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
-import { describeLogic, isRuleBroken } from '../logicText';
+import { describeLogic, isRuleBroken, isRuleIncomplete } from '../logicText';
 import { TYPE_META, logicValues } from '../typeMeta';
 
 interface Props {
@@ -65,6 +65,7 @@ export function LogicBuilder({ question: q, all, readOnly, onChange }: Props) {
       {rules.map((r, i) => {
         const ref = earlier.find((x) => x.id === r.questionId);
         const broken = isRuleBroken(r, earlier);
+        const incomplete = isRuleIncomplete(r, earlier); // yeni kural: yalnız "değer seçin" ipucu, bozuk sayılmaz
         const values = ref ? logicValues(ref) : [];
         return (
           <div key={i} className={'logic__rule' + (broken ? ' is-broken' : '')}>
@@ -156,8 +157,8 @@ export function LogicBuilder({ question: q, all, readOnly, onChange }: Props) {
                   ))}
               </>
             )}
-            {broken && (
-              <p className="logic__warn"><AlertTriangle size={14} aria-hidden="true" />{t(ref ? 'logic.incomplete' : 'logic.missing')}</p>
+            {(broken || incomplete) && (
+              <p className="logic__warn"><AlertTriangle size={14} aria-hidden="true" />{t(incomplete ? 'logic.incomplete' : ref ? 'logic.changed' : 'logic.missing')}</p>
             )}
           </div>
         );

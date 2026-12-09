@@ -140,7 +140,7 @@ export function useSurveyActions() {
   /* ---------- Pencereler ---------- */
   const d = dialog;
   const confirmOk: Record<Confirm, () => void> = {
-    delete: () => d && act(async () => (await surveyListApi.remove(d.s.id), t('surveys.toast.deleted'))),
+    delete: () => d && act(async () => (await surveyListApi.remove(d.s.id), t(d.s.status === 'draft' ? 'surveys.toast.deleted' : 'surveys.toast.deletedSurvey'))),
     close: () => d && act(async () => (await surveyListApi.close(d.s.id), t('surveys.toast.closed'))),
     cancel: () => d && act(async () => (await surveyListApi.cancelSchedule(d.s.id), t('surveys.toast.canceled'))),
     remind: () =>

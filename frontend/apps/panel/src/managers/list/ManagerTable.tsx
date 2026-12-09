@@ -59,7 +59,7 @@ export function ManagerTable({ items, menu }: Props) {
               <td>
                 <div className="table__main">
                   <Link className="table__link" to={`/yoneticiler/${m.id}`}>{m.name}</Link>
-                  <span className="table__sub">{m.email || '—'}</span>
+                  <span className="table__sub mgr-email" title={m.email || undefined}>{m.email || '—'}</span>
                 </div>
               </td>
               <td>{m.parentName ?? '—'}</td>
@@ -86,7 +86,7 @@ export function ManagerCards({ items, menu }: Props) {
           <div className="scard__head">
             <div className="table__main">
               <Link className="table__link" to={`/yoneticiler/${m.id}`}>{m.name}</Link>
-              <span className="table__sub">{m.email}</span>
+              <span className="table__sub mgr-email" title={m.email}>{m.email}</span>
             </div>
             <Menu label={t('mgr.menu', { name: m.name })} items={menu(m)} backLabel={t('mgr.back')} />
           </div>

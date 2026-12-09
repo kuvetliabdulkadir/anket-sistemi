@@ -95,7 +95,7 @@
     "new": "Yeni Anket",
     "loadError": "Anketler şu an yüklenemedi.",
     "emptyTitle": "Henüz anketiniz yok",
-    "emptyText": "İlk anketinizi boş olarak, şablondan veya Excel dosyasından oluşturabilirsiniz.",
+    "emptyText": "İlk anketinizi boş olarak veya şablondan oluşturabilirsiniz.",
     "filteredEmpty": "Bu filtrelere uyan anket yok",
     "clearFilters": "Filtreleri temizle",
     "colTitle": "Anket",
@@ -215,6 +215,7 @@
       "archiveNone": "Yalnız biten anketler arşivlenebilir.",
       "unarchived": "Anket arşivden çıkarıldı.",
       "deleted": "Taslak silindi.",
+      "deletedSurvey": "Anket silindi.",
       "extended": "Son gün uzatıldı.",
       "closed": "Anket bitirildi.",
       "canceled": "Planlı gönderim iptal edildi.",
@@ -574,6 +575,7 @@
     "NUMBER_RANGE": "En küçük değer en büyükten büyük.",
     "DATE_RANGE": "En erken tarih en geç tarihten sonra.",
     "LOGIC_BROKEN": "Mantık kuralı silinmiş, sonraya taşınmış veya değişmiş bir soruya bakıyor.",
+    "LOGIC_INCOMPLETE": "Mantık kuralında değer seçilmemiş.",
     "ANON_CONTACT_FORMAT": "Anonim ankette telefon veya e-posta biçimli alan anonimliği bozabilir.",
     "THRESHOLD_RANGE": "Sonuç eşiği izin verilen aralığın dışında (Ayarlar sekmesi).",
     "REFRESH_LOW": "Sonuç güncelleme aralığı eşikten küçük olamaz (Ayarlar sekmesi)."
@@ -590,6 +592,7 @@
     "missing": "Bakılan soru silinmiş veya bu sorunun altına taşınmış. Yeni bir soru seçin.",
     "missingOption": "Soru seçin",
     "incomplete": "Kural eksik: değer seçin.",
+    "changed": "Seçilen değer silinmiş veya değişmiş. Değeri yeniden seçin.",
     "or": " veya ",
     "orJoin": " veya ",
     "and": " ve ",
@@ -630,6 +633,7 @@
     "colEdit": "Düzenle",
     "valid": "Geçerli",
     "broken": "Bozuk",
+    "incomplete": "Eksik",
     "edit": "Düzenle"
   },
   "st": {
@@ -1030,6 +1034,9 @@
   },
   "wizard": {
     "stepsLabel": "Gönderim adımları",
+    "stepsLabelUnitImport": "Birim içe aktarma adımları",
+    "stepsLabelPeopleImport": "Kişi içe aktarma adımları",
+    "stepsLabelAuto": "Otomatik gönderim kuralı adımları",
     "stepDone": "(tamamlandı)",
     "step": {
       "survey": "Anket",
@@ -1108,6 +1115,7 @@
       "dealerEmployees": "Bu bayinin çalışanları",
       "everyone": "Kapsamımdaki herkes ({count} kişi)",
       "scopeEmpty": "Gönderim kapsamınızda kişi yok. Admin ile görüşün.",
+      "scopeEmptyAdmin": "Sistemde henüz kişi yok. Önce Kişiler bölümünden kişi ekleyin veya Excel ile içe aktarın.",
       "search": "Kişi ara",
       "searchPlaceholder": "Ad, sicil no veya cari kod",
       "select": "Seç",

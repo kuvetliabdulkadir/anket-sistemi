@@ -5,7 +5,7 @@ import { Select } from '../../components/Select';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, FolderTree, Merge, Pencil, Plus, Power } from 'lucide-react';
-import { ApiError, CATEGORY_COLORS, categoryAdminApi, type CategoryAdmin } from '@anket/api';
+import { ApiError, CATEGORY_COLORS, categoriesApi, categoryAdminApi, type CategoryAdmin } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Badge, Button, EmptyState, Field, Modal, Skeleton } from '@anket/ui';
 import { Note } from '../../components/formBits';
@@ -24,6 +24,8 @@ export function CategoriesTab() {
   const [merge, setMerge] = useState<CategoryAdmin | null>(null);
   const [form, setForm] = useState<{ name: string; color: string; target: string }>({ name: '', color: CATEGORY_COLORS[0], target: '' });
   const [err, setErr] = useState<string | null>(null);
+  const [newName, setNewName] = useState(''); // satır içi "Yeni kategori" formu
+  const [newErr, setNewErr] = useState<string | null>(null);
 
   const refresh = (msg: string) => {
     // Kategori adı/rengi anket listesi, şablonlar ve raporlarda da görünür
@@ -31,6 +33,12 @@ export function CategoriesTab() {
     toast(msg);
   };
   const errText = (e: unknown) => t(e instanceof ApiError ? (e.fields?.name === 'taken' ? 'set.cat.taken' : `set.cat.err.${e.code}`) : 'set.err.save', { defaultValue: t('set.err.save') });
+  // Yeni kategori: ilk hazır renkle açılır, rengi sonra Düzenle ile değişir
+  const add = useMutation({
+    mutationFn: () => categoriesApi.create({ name: newName.trim(), color: CATEGORY_COLORS[0] }),
+    onSuccess: (c) => { setNewName(''); setNewErr(null); refresh(t('set.cat.added', { name: c.name })); },
+    onError: (e) => setNewErr(errText(e)),
+  });
   const save = useMutation({
     mutationFn: () => categoryAdminApi.update(edit!.id, { name: form.name, color: form.color }),
     onSuccess: (c) => { setEdit(null); refresh(t('set.cat.saved', { name: c.name })); },
@@ -61,6 +69,12 @@ export function CategoriesTab() {
 
   return (
     <SettingsCard title={t('set.cat.title')} desc={t('set.cat.desc')}>
+      <form className="setadd" onSubmit={(e) => { e.preventDefault(); if (newName.trim()) add.mutate(); }}>
+        <Field label={t('set.cat.new')} htmlFor="ct-new" error={newErr ?? undefined}>
+          <input id="ct-new" className="ui-input" value={newName} maxLength={40} onChange={(e) => { setNewName(e.target.value); setNewErr(null); }} />
+        </Field>
+        <Button type="submit" variant="secondary" icon={Plus} disabled={!newName.trim()} loading={add.isPending}>{t('set.cat.add')}</Button>
+      </form>
       {q.isLoading ? <Skeleton height={240} /> : !list.length ? <EmptyState icon={FolderTree} title={t('set.cat.empty')} /> : (
         <ul className="setlist">
           {list.map((c) => (

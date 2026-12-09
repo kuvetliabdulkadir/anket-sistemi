@@ -79,3 +79,7 @@
 @media (max-width: 699px) {
   .perms { columns: 1; }
 }
+
+/* Uzun e-posta sonda "…" ile kesilir; tam adres title'da */
+.mgr-email { display: block; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.table__main { min-width: 0; }

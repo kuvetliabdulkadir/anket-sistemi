@@ -149,7 +149,7 @@ export function RuleWizard({ me }: { me: Me }) {
       <div className="page-head">
         <h1 className="page-title">{id ? t('auto.editTitle') : t('auto.new')}</h1>
       </div>
-      <Stepper labels={STEPS.map((k) => t(`auto.step.${k}`))} current={step} reached={reached} onGo={go} />
+      <Stepper ariaLabelKey="wizard.stepsLabelAuto" labels={STEPS.map((k) => t(`auto.step.${k}`))} current={step} reached={reached} onGo={go} />
       <div className="wz-main rw-main">
         {body}
         {save.isError && (

@@ -14,12 +14,14 @@ import { qk } from './queries';
 export function SurveyEditorPage() {
   const { t } = useTranslation('panel');
   const { id = '' } = useParams();
-  const wide = useMediaQuery('(min-width: 1024px)');
+  // 900px altında editör gizlenir (Windows %125 ölçekli 1280px ekran ~1024px görünür)
+  const wide = useMediaQuery('(min-width: 900px)');
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.survey(id),
     queryFn: () => surveysApi.get(id),
     retry: false,
     staleTime: Infinity, // editör açıkken arka planda yeniden yükleme yok (kaydı editör yönetir)
+    gcTime: 0, // otomatik kayıt bu önbelleği güncellemez; sayfaya her girişte taslak taze çekilir
     refetchOnWindowFocus: false,
   });
 
@@ -39,9 +41,14 @@ export function SurveyEditorPage() {
   if (error || !data) {
     return <ErrorState title={t('editor.loadError')} action={<Button variant="secondary" onClick={() => refetch()}>{t('error.retry')}</Button>} />;
   }
-  // 1024px altında editör açılmaz (sürükle-bırak ve üç panel küçük ekranda verimli değil)
-  if (!wide) return <EmptyState icon={Monitor} title={data.title} text={t('editor.narrow')} action={backBtn} />;
-
-  // etag değişince (çakışma sonrası yükleme, yeni sürüm) editör sıfırdan kurulur
-  return <Editor key={`${data.id}:${data.etag}`} initial={data} onReload={() => refetch()} />;
+  // etag değişince (çakışma sonrası yükleme, yeni sürüm) editör sıfırdan kurulur.
+  // Dar ekranda editör kapatılmaz, yalnız gizlenir: yeniden kurulsa önbellekteki eski taslak/etag ile açılır (boş tuval, 409).
+  return (
+    <>
+      <div className={'editor-wrap' + (wide ? '' : ' is-hidden')}>
+        <Editor key={`${data.id}:${data.etag}`} initial={data} onReload={() => refetch()} />
+      </div>
+      {!wide && <EmptyState icon={Monitor} title={data.title} text={t('editor.narrow')} action={backBtn} />}
+    </>
+  );
 }

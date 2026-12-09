@@ -31,7 +31,10 @@
 .udetail .wz-sub { margin-top: 4px; }
 
 /* Birim türleri */
-.utypes .ui-input { min-width: 140px; }
+.utypes .ui-input { min-width: 0; }
+/* Pencerede yatay kaydırma çıkmasın: dar hücre boşluğu, başlık satır kırar */
+.utypes th, .utypes td { padding-left: 8px; padding-right: 8px; }
+.utypes th { white-space: normal; }
 .utypes__icon { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); }
 
 @media (max-width: 899px) {

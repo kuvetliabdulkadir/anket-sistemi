@@ -4,10 +4,14 @@
 */
 
 /* Editör sayfası panel içeriğinin tamamını kaplar (genişlik sınırı ve kenar boşluğu yok) */
-.content:has(> .editor) {
+.content:has(> .editor),
+.content:has(> .editor-wrap:not(.is-hidden)) {
   max-width: none;
   padding: 0;
 }
+/* Sarmal yerleşimi etkilemez; dar ekranda editör kapanmadan gizlenir */
+.editor-wrap { display: contents; }
+.editor-wrap.is-hidden { display: none; }
 .editor {
   display: flex;
   flex-direction: column;
@@ -97,6 +101,13 @@
   min-height: 0;
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr) 340px;
+}
+/* Dar ekranda (ölçekli 1280px dahil) yan paneller daralır, ortadaki tuvale yer kalır */
+@media (max-width: 1199px) {
+  .ed-body { grid-template-columns: 220px minmax(0, 1fr) 290px; }
+}
+@media (max-width: 1023px) {
+  .ed-body { grid-template-columns: 200px minmax(0, 1fr) 260px; }
 }
 .editor--loading .ed-body { gap: 12px; }
 

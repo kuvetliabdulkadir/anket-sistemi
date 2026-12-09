@@ -41,7 +41,7 @@
 /* Gruplar */
 .table tr.is-dim td { color: var(--text-3); }
 .rules { display: flex; flex-direction: column; gap: 10px; }
-.rules__row { display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1.4fr) auto; align-items: center; gap: 8px; }
+.rules__row { display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(150px, 0.9fr) minmax(0, 1.4fr) auto; align-items: center; gap: 8px; }
 .rules__and { color: var(--text-2); font-size: 12px; font-weight: 600; text-transform: uppercase; }
 .rules__count { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--field); }
 .rules__sample { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0 0 0 12px; list-style: none; font-size: 14px; }

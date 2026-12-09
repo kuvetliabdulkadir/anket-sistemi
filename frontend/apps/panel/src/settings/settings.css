@@ -117,7 +117,7 @@
 .mailprev__body { margin: 0; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .mailprev__btn { align-self: flex-start; padding: 8px 14px; border-radius: 6px; background: #9a6f45; color: #fff; font-size: 13px; font-weight: 600; }
 .phone__bubble { margin: 0; max-width: 92%; padding: 10px 12px; border-radius: 14px 14px 14px 4px; background: #2a303b; color: #eef0f4;
-  font-size: 13px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+  font-size: 13px; line-height: 1.45; white-space: pre-wrap; word-break: normal; overflow-wrap: break-word; min-width: 0; }
 
 /* Doldurma önizlemesi: doldurma ekranının açık zemini */
 .fillprev { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: var(--radius-sm); background: #f6f3ef; color: #2a2522; }

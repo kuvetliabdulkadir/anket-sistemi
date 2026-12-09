@@ -129,7 +129,7 @@ export function DeactivateWizard() {
     <>
       <Link to="/kisiler" className="back-link"><ArrowLeft size={16} aria-hidden="true" />{t('menu.people')}</Link>
       <h1 className="page-title">{f('title')}</h1>
-      <Stepper labels={STEPS.map((k) => f(`step.${k}`))} current={step} reached={step} onGo={(i) => step < 3 && setStep(i)} />
+      <Stepper ariaLabelKey="wizard.stepsLabelPeopleImport" labels={STEPS.map((k) => f(`step.${k}`))} current={step} reached={step} onGo={(i) => step < 3 && setStep(i)} />
       <section className="ui-card imp-card">
         {step === 0 && <StepFile state={fs} error={fileErr} busy={busy} onFile={onFile} onChange={(x) => setFs({ ...fs!, ...x })} template={false} />}
         {step === 1 && (

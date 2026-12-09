@@ -8,13 +8,14 @@ interface Props {
   current: number;
   reached: number; // en ileri gidilen adım
   onGo: (i: number) => void;
+  ariaLabelKey?: string; // verilmezse gönderim adımları etiketi
 }
 
-export function Stepper({ labels, current, reached, onGo }: Props) {
+export function Stepper({ labels, current, reached, onGo, ariaLabelKey = 'wizard.stepsLabel' }: Props) {
   const { t } = useTranslation('panel');
   return (
     // 6 ve üstü adım tablet genişliğine sığmaz: wizard.css'te 1099px altında telefon düzenine geçer
-    <ol className={'wsteps' + (labels.length > 5 ? ' wsteps--many' : '')} aria-label={t('wizard.stepsLabel')}>
+    <ol className={'wsteps' + (labels.length > 5 ? ' wsteps--many' : '')} aria-label={t(ariaLabelKey)}>
       {labels.map((label, i) => {
         const state = i < current ? 'done' : i === current ? 'current' : 'next';
         return (

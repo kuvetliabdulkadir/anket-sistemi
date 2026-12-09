@@ -27,7 +27,9 @@ export function RuleBuilder({ rules, set, units, groupId }: { rules: GroupRule[]
   const roleValues = (current: string) => roles.filter((r) => r.status === 'active' || r.code === current).map((r) => r.code);
   const ready = rules.length > 0 && rules.every((r) => r.value);
   const debounced = useDebounced(rules, 300);
-  const preview = useQuery({ queryKey: ['groups', 'preview', groupId ?? '', debounced], queryFn: () => groupsApi.previewRule(debounced, groupId), enabled: ready, placeholderData: (p) => p });
+  // Önizleme yalnız ekrandaki VE bekleyen kurallar tamamsa gider (alan değişince eski değer 422 verirdi).
+  const debReady = debounced.length > 0 && debounced.every((r) => r.value);
+  const preview = useQuery({ queryKey: ['groups', 'preview', groupId ?? '', debounced], queryFn: () => groupsApi.previewRule(debounced, groupId), enabled: ready && debReady, placeholderData: (p) => p });
   const patch = (i: number, p: Partial<GroupRule>) => set(rules.map((r, j) => (j === i ? { ...r, ...p } : r)));
   const valueLabel = (field: GroupRule['field'], v: string) => (field === 'type' ? roleName(roles, v) : t(`people.source.${v}`));
 

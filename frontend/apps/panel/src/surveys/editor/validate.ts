@@ -1,14 +1,14 @@
 // Yayın öncesi kontrol (tasarım 5.1 "Kontrol et"). Sunucu da aynı kontrolü yapar; son söz sunucuda.
 // error = yayını engeller, warning = uyarı (engel değil).
 import type { DraftContent, Question, Section } from '@anket/api';
-import { isRuleBroken } from './logicText';
+import { isRuleBroken, isRuleIncomplete } from './logicText';
 import { allQuestions } from './ops';
 
 export type IssueCode =
   | 'NO_QUESTIONS' | 'SECTION_EMPTY' | 'SECTION_TITLE_EMPTY'
   | 'TEXT_EMPTY' | 'OPTIONS_FEW' | 'OPTION_EMPTY' | 'OPTION_DUPLICATE' | 'YES_NO_COUNT'
   | 'ROWS_EMPTY' | 'FIELDS_EMPTY' | 'SELECT_RANGE' | 'NUMBER_RANGE' | 'DATE_RANGE'
-  | 'LOGIC_BROKEN' | 'ANON_CONTACT_FORMAT'
+  | 'LOGIC_BROKEN' | 'LOGIC_INCOMPLETE' | 'ANON_CONTACT_FORMAT'
   | 'THRESHOLD_RANGE' | 'REFRESH_LOW';
 
 export interface Issue {
@@ -45,6 +45,8 @@ function questionIssues(q: Question, earlier: Question[], anonymous: boolean): I
 
   // Mantık kuralı yalnız ÖNCEKİ sorulara bakabilir; bakılan soru/seçenek silinmişse bozuk
   if (q.logic?.rules.some((r) => isRuleBroken(r, earlier))) out.push('LOGIC_BROKEN');
+  // Değeri seçilmemiş kural da yayını engeller ama "silinmiş" denmez
+  if (q.logic?.rules.some((r) => isRuleIncomplete(r, earlier))) out.push('LOGIC_INCOMPLETE');
   if (anonymous && q.type === 'short_text' && (q.format === 'email' || q.format === 'phone')) out.push('ANON_CONTACT_FORMAT');
   return out;
 }

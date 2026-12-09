@@ -168,7 +168,7 @@ export function WizardPage({ me }: { me: Me }) {
   const shown = showErrors ? errors : {};
   const steps = [
     <StepSurvey key="survey" s={s} meta={m} errors={shown} onChange={setS} />,
-    <StepAudience key="aud" s={s} scope={scope.data} error={shown.audience} onChange={setS} />,
+    <StepAudience key="aud" s={s} scope={scope.data} error={shown.audience} isAdmin={me.isAdmin} onChange={setS} />,
     <StepChannel key="ch" s={s} meta={m} me={me} preview={preview} errors={shown} onChange={setS} />,
     <StepSchedule key="sch" s={s} meta={m} errors={shown} onChange={setS} />,
     <StepReview key="rev" s={s} meta={m} preview={preview} onEdit={go} onChange={setS} />,

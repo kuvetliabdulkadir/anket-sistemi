@@ -5,7 +5,7 @@ import { AlertTriangle, CheckCircle2, GitBranch } from 'lucide-react';
 import type { Section } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, EmptyState } from '@anket/ui';
-import { describeLogic, isRuleBroken } from './logicText';
+import { describeLogic, isRuleBroken, isRuleIncomplete } from './logicText';
 import { allQuestions } from './ops';
 
 export function LogicTab({ sections, onEdit }: { sections: Section[]; onEdit: (questionId: string) => void }) {
@@ -49,13 +49,14 @@ export function LogicTab({ sections, onEdit }: { sections: Section[]; onEdit: (q
                   const n = all.indexOf(q) + 1;
                   const earlier = all.slice(0, n - 1);
                   const broken = q.logic!.rules.some((r) => isRuleBroken(r, earlier));
+                  const incomplete = !broken && q.logic!.rules.some((r) => isRuleIncomplete(r, earlier)); // değer henüz seçilmemiş
                   return (
                     <tr key={q.id}>
                       <td><strong>{n}.</strong> {q.text || t('editor.questionPlaceholder')}</td>
                       <td>{describeLogic(q.logic, all, t)}</td>
                       <td>
-                        {broken ? (
-                          <span className="status-inline is-warn"><AlertTriangle size={14} aria-hidden="true" />{t('logicTab.broken')}</span>
+                        {broken || incomplete ? (
+                          <span className="status-inline is-warn"><AlertTriangle size={14} aria-hidden="true" />{t(broken ? 'logicTab.broken' : 'logicTab.incomplete')}</span>
                         ) : (
                           <span className="status-inline is-ok"><CheckCircle2 size={14} aria-hidden="true" />{t('logicTab.valid')}</span>
                         )}

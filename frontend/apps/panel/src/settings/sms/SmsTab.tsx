@@ -41,7 +41,7 @@ function ProviderCard() {
         <div className="pform">
           <Field label={t('set.sms.driver')} htmlFor="ss-drv" error={err('driver')}>
             <Select id="ss-drv" className="ui-input" value={d.driver} onChange={(e) => f.set({ driver: e.target.value })}>
-              {drivers.data?.filter((x) => !x.devOnly || API_MODE === 'mock').map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              {drivers.data?.filter((x) => !x.devOnly || API_MODE === 'mock' || x.id === d.driver).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
             </Select>
           </Field>
           {fake && <Note tone="warn">{t('set.sms.fakeNote')}</Note>}

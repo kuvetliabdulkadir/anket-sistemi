@@ -112,7 +112,7 @@ export function UnitImportWizard() {
     <>
       <Link to="/birimler" className="back-link"><ArrowLeft size={16} aria-hidden="true" />{t('menu.units')}</Link>
       <h1 className="page-title">{t('units.imp.title')}</h1>
-      <Stepper labels={STEPS.map((k) => t(`people.imp.step.${k}`))} current={step} reached={step === 4 ? 4 : Math.min(reached, 3)} onGo={(i) => step < 4 && setStep(i)} />
+      <Stepper ariaLabelKey="wizard.stepsLabelUnitImport" labels={STEPS.map((k) => t(`people.imp.step.${k}`))} current={step} reached={step === 4 ? 4 : Math.min(reached, 3)} onGo={(i) => step < 4 && setStep(i)} />
       {!tree.data ? <Skeleton height={300} /> : (
         <section className="ui-card imp-card">
           {step === 0 && <StepFile state={fs} error={fileErr} busy={busy} onFile={onFile} templateData={SABLON} onChange={(patch) => { setFs({ ...fs!, ...patch }); setReached(0); }} />}

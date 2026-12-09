@@ -20,6 +20,7 @@ interface Props {
   s: WizardState;
   scope?: AudienceScope;
   error?: string;
+  isAdmin?: boolean;
   onChange: (next: WizardState) => void;
 }
 
@@ -30,7 +31,7 @@ const KISI_SINIRI = 5000;
 const UYARI_ESIGI = 4500;
 const sayi = (n: number) => n.toLocaleString('tr-TR');
 
-export function StepAudience({ s, scope, error, onChange }: Props) {
+export function StepAudience({ s, scope, error, isAdmin, onChange }: Props) {
   const { t } = useTranslation('panel');
   // Tek tek kişi seçimi öne çıksın diye ilk açılışta Kişiler sekmesi gelir
   const [tab, setTab] = useState<Tab>('people');
@@ -45,7 +46,15 @@ export function StepAudience({ s, scope, error, onChange }: Props) {
     onChange({ ...s, audience: { ...a, ...patch }, names: names ? { ...s.names, ...names } : s.names });
 
   if (!scope) return <section className="st-card"><Skeleton height={320} /></section>;
-  if (scope.total === 0) return <section className="st-card"><EmptyState icon={Users} title={t('wizard.aud.scopeEmpty')} /></section>;
+  // Kapsamda kimse yoksa Devam'a basılınca da neden ilerlenmediği görünsün; yönetici "Admin ile görüşün" yerine ne yapacağını duyar
+  if (scope.total === 0) {
+    return (
+      <section className="st-card">
+        <EmptyState icon={Users} title={t(isAdmin ? 'wizard.aud.scopeEmptyAdmin' : 'wizard.aud.scopeEmpty')} />
+        {error && <p className="form-error" role="alert">{t(`wizard.err.${error}`)}</p>}
+      </section>
+    );
+  }
 
   const count: Record<Tab, number> = {
     people: a.people.length, groups: a.groups.length, units: a.units.length, dealers: a.dealers.length, everyone: a.everyone ? 1 : 0,

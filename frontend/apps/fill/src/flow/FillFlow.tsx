@@ -27,6 +27,13 @@ const HEARTBEAT_MS = 30_000; // tek cihaz kilidini yenileme aralığı
 const DRAFT_DEBOUNCE_MS = 1000; // taslak kaydı için bekleme
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** "Bölüm 1 · Ad"; ad boşsa ya da otomatik numarayla aynıysa ("Bölüm 1") bir kez yazılır */
+function sectionLabel(auto: string, title?: string) {
+  const name = title?.trim();
+  if (!name || name.toLocaleLowerCase('tr') === auto.toLocaleLowerCase('tr')) return auto;
+  return `${auto} · ${name}`;
+}
+
 /** Sunucu durum kodunu ekrandaki duruma çevirir */
 /** Sunucu hata kodu → durum ekranı (anket açıkken süresi dolabilir ya da başka sekmede gönderilmiş olabilir). */
 const KOD_EKRAN: Record<string, StatusKind> = {
@@ -545,9 +552,7 @@ export function FillFlow({ token, backend, onAnswersChange }: Props) {
           </div>
         }
       >
-        <p className="section-label">
-          {t('question.section', { number: sectionNo })} · {page[0]?.sectionTitle}
-        </p>
+        <p className="section-label">{sectionLabel(t('question.section', { number: sectionNo }), page[0]?.sectionTitle)}</p>
         <div className="cards">
           {page.map(({ q, number }) => (
             <QuestionCard

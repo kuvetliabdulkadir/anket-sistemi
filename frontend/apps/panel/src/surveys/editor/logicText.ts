@@ -5,17 +5,25 @@ import type { Logic, LogicRule, Question } from '@anket/api';
 import type { TFunction } from '@anket/i18n';
 import { TYPE_META, logicValues } from './typeMeta';
 
-/** Kural bozuk mu: bakılan soru yok/sonra geliyor, koşul o tipe uymuyor, değer eksik veya silinmiş */
+/** Kural bozuk mu: bakılan soru yok/sonra geliyor, koşul o tipe uymuyor veya seçilen değer silinmiş */
 export function isRuleBroken(rule: LogicRule, earlier: Question[]): boolean {
   const ref = earlier.find((q) => q.id === rule.questionId);
   if (!ref) return true;
   if (!TYPE_META[ref.type].logicOps.includes(rule.op)) return true;
   const vals = rule.values ?? [];
   if (rule.op === 'answered') return false;
+  if (vals.length === 0) return false; // değer henüz seçilmemiş: bozuk değil, yarım (isRuleIncomplete)
   if (rule.op === 'gt' || rule.op === 'lt') return vals.length !== 1 || Number.isNaN(Number(vals[0]));
-  // in / not_in: en az bir değer ve hepsi hâlâ var olmalı
+  // in / not_in: seçilen değerlerin hepsi hâlâ var olmalı
   const allowed = new Set(logicValues(ref).map((v) => String(v.value)));
-  return vals.length === 0 || vals.some((v) => !allowed.has(String(v)));
+  return vals.some((v) => !allowed.has(String(v)));
+}
+
+/** Kural yarım mı: soru ve koşul geçerli ama değer seçilmemiş (yeni eklenen kural gibi) */
+export function isRuleIncomplete(rule: LogicRule, earlier: Question[]): boolean {
+  const ref = earlier.find((q) => q.id === rule.questionId);
+  if (!ref || rule.op === 'answered' || !TYPE_META[ref.type].logicOps.includes(rule.op)) return false;
+  return (rule.values ?? []).length === 0;
 }
 
 /** Tek kuralın cümle parçası: "3. soruya "Evet" denirse" */

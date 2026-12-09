@@ -887,7 +887,7 @@
       "editTitle": "{name} metnini düzenle",
       "subject": "Konu",
       "body": "Metin",
-      "dueHint": "Kapanış tarihi olmayan gönderimlerde boş kalır.",
+      "dueHint": "'{son_tarih}' kapanış tarihi olmayan gönderimlerde boş kalır.",
       "toast": { "saved": "Metin kaydedildi.", "reset": "Varsayılan metne dönüldü." },
       "err": {
         "body": {
@@ -1455,6 +1455,9 @@
       "title": "Anket kategorileri",
       "desc": "Anketleri ve şablonları gruplar. Benzer kategorileri birleştirebilir, kullanılmayanları pasife alabilirsiniz.",
       "empty": "Kategori yok.",
+      "new": "Yeni kategori",
+      "add": "Ekle",
+      "added": "{name} kategorisi eklendi.",
       "surveys": "{count, plural, =0 {Anket yok} one {# anket} other {# anket}}",
       "templates": "{count, plural, =0 {Şablon yok} one {# şablon} other {# şablon}}",
       "by": "Oluşturan: {name}",
