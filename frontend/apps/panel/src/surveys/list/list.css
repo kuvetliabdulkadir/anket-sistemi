@@ -28,7 +28,7 @@
 /* --- Toplu işlem çubuğu --- */
 .bulkbar {
   position: sticky;
-  top: 8px;
+  top: calc(var(--topbar-h, 56px) + 8px);
   z-index: 5;
   display: flex;
   flex-wrap: wrap;

@@ -54,7 +54,7 @@
 
 /* --- Seçim özeti --- */
 .wz-sum {
-  position: sticky; top: 12px; display: flex; flex-direction: column; gap: 10px; padding: 16px;
+  position: sticky; top: calc(var(--topbar-h, 56px) + 12px); display: flex; flex-direction: column; gap: 10px; padding: 16px;
   border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card);
 }
 .wz-sum__title { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.04em; }

@@ -16,6 +16,7 @@
 
 /* --- İskelet: sol menü + ana alan --- */
 .shell {
+  --topbar-h: 56px;
   display: flex;
   min-height: 100vh;
 }
@@ -218,7 +219,7 @@ a { text-decoration: none; }
   position: sticky;
   top: 0;
   z-index: 10;
-  height: 56px;
+  height: var(--topbar-h);
   background: var(--sidebar);
   border-bottom: 1px solid var(--border);
   display: flex;

@@ -11,7 +11,7 @@
 /* .fbar__search satır içi flex için yazıldı; burada dikey sütunda olduğundan esneme kapatılır (yoksa 220px yükseklik alır) */
 
 /* --- Kategori listesi --- */
-.tnav { position: sticky; top: 8px; }
+.tnav { position: sticky; top: calc(var(--topbar-h, 56px) + 8px); }
 .tnav ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
 .tnav__item {
   display: flex;

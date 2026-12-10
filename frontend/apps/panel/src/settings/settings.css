@@ -4,8 +4,8 @@
 .setlayout { display: grid; grid-template-columns: 220px minmax(0, 760px); gap: 24px; align-items: start; }
 .setmain { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 
-/* Dikey sekmeler */
-.setnav { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 2px; }
+/* Dikey sekmeler: sabit üst barın (56px) altında kalır */
+.setnav { position: sticky; top: calc(var(--topbar-h, 56px) + 16px); max-height: calc(100vh - var(--topbar-h, 56px) - 32px); overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
 .setnav__item { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 0 12px; border-radius: var(--radius-sm);
   color: var(--text-2); font-size: 14px; text-decoration: none; }
 .setnav__item:hover { background: var(--row-hover); color: var(--text); }
