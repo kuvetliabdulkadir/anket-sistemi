@@ -44,7 +44,7 @@ test.describe('05 · Raporlar ve Aksiyon Yaşam Döngüsü (CRUD) — Derin E2E'
           await page.waitForTimeout(300);
 
           // Hassas erişim gerekçe kapısı (ör. Ham yorumlar / Katılımcı listesi) varsa gerekçe ile geç
-          const gateBtn = page.getByRole('button', { name: /Gerekçe|Görüntüle|Eriş/i }).first();
+          const gateBtn = page.locator('#rt-panel').getByRole('button', { name: /Gerekçe/i }).first();
           if ((await gateBtn.count()) > 0 && (await gateBtn.isVisible())) {
             await gateBtn.click();
             const dialog = page.getByRole('dialog');
