@@ -1,9 +1,10 @@
 // Panel iskeleti: sol menü + üst bar + sayfa içeriği.
 // Yönetim yetkisi olmayan çalışanda sol menü yoktur.
-import { Suspense, useState } from 'react';
-import { Outlet } from 'react-router';
+import { Suspense, useEffect, useState } from 'react';
+import { Outlet, useLocation } from 'react-router';
 import type { Me } from '@anket/api';
-import { Skeleton } from '@anket/ui';
+import { BrandLogo } from '@anket/ui';
+import { useTranslation } from '@anket/i18n';
 import { hasManagement } from '../auth';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
@@ -19,6 +20,15 @@ function readCollapsed() {
 }
 
 export function Shell({ me }: { me: Me }) {
+  const { t } = useTranslation('panel');
+  const { pathname } = useLocation();
+  const [shownPath, setShownPath] = useState(pathname);
+  const switching = shownPath !== pathname;
+  useEffect(() => {
+    if (!switching) return;
+    const timer = window.setTimeout(() => setShownPath(pathname), 350);
+    return () => window.clearTimeout(timer);
+  }, [pathname, switching]);
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
   const withMenu = hasManagement(me);
@@ -32,6 +42,12 @@ export function Shell({ me }: { me: Me }) {
       /* yazılamazsa önemli değil */
     }
   }
+
+  const loading = (
+    <div className="page-loading" role="status" aria-label={t('loading')}>
+      <BrandLogo className="boot-screen__logo" />
+    </div>
+  );
 
   return (
     <div className="shell">
@@ -53,15 +69,10 @@ export function Shell({ me }: { me: Me }) {
       )}
       <div className="main">
         <Topbar me={me} onOpenMenu={withMenu ? () => setMobileOpen(true) : undefined} />
-        <main className={'content' + (withMenu ? '' : ' content--narrow')}>
-          {/* Sayfalar ihtiyaç anında yüklenir; yüklenirken menü ve üst bar yerinde kalır */}
-          <Suspense
-            fallback={
-              <div className="page-loading" role="status">
-                <Skeleton height={240} />
-              </div>
-            }
-          >
+        {switching && loading}
+        <main hidden={switching} className={'content' + (withMenu ? '' : ' content--narrow')}>
+          {/* Amblem görünürken hedef sayfanın kodu ve verileri yüklenmeye başlar. */}
+          <Suspense key={pathname.split('/')[1]} fallback={switching ? null : loading}>
             <Outlet />
           </Suspense>
         </main>
