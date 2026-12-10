@@ -32,7 +32,6 @@
 .rkpi__of { margin-left: 4px; color: var(--text-3); font-size: 15px; font-weight: 500; }
 .ring__track { fill: none; stroke: var(--field); stroke-width: 6; }
 .ring__value { fill: none; stroke: var(--primary); stroke-width: 6; stroke-linecap: round; }
-.rsum-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
 
 /* --- Yatay barlar --- */
 .hbars { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
@@ -45,7 +44,6 @@
 .hbars__row.is-muted .hbars__label, .hbars__row.is-muted .hbars__value { color: var(--text-3); }
 
 @media (max-width: 899px) {
-  .rsum-grid { grid-template-columns: minmax(0, 1fr); }
   .rkpis-skel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rhead__acts { width: 100%; }
   .rhead__wave { flex: 1 1 100%; }

@@ -99,9 +99,6 @@ export interface HistoryRow {
   reason: string | null;
 }
 
-/** Toplu işlem türleri. */
-export type BulkAction = 'addToGroup' | 'changeUnit' | 'deactivate';
-
 /** Toplu işlem sonucu: kaçı yapıldı, kaçı atlandı (kilitli, kapsam dışı, zaten öyle). */
 export interface BulkResult {
   done: number;

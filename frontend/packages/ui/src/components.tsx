@@ -41,11 +41,6 @@ export function PrivacyBadge({ anonymous, label }: { anonymous: boolean; label: 
   );
 }
 
-/* ---------- Kart ---------- */
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`ui-card ${className}`}>{children}</div>;
-}
-
 /* ---------- Boş / hata / yetkisiz durumları ---------- */
 interface StateProps {
   icon?: ComponentType<{ size?: number }>;
@@ -77,16 +72,6 @@ export function ForbiddenState({ title, text, action }: StateProps) {
 /* ---------- İskelet yükleyici ---------- */
 export function Skeleton({ height = 16, width = '100%' }: { height?: number; width?: number | string }) {
   return <span className="ui-skeleton" style={{ height, width }} aria-hidden="true" />;
-}
-
-/* ---------- "Yakında" yer tutucusu (yapay zekâ vb.; süs ikonu yok) ---------- */
-export function ComingSoon({ title, label }: { title: string; label: string }) {
-  return (
-    <div className="ui-soon">
-      <span>{title}</span>
-      <Badge>{label}</Badge>
-    </div>
-  );
 }
 
 /* ---------- Pencere (modal) ---------- */

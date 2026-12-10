@@ -111,18 +111,6 @@
   50% { opacity: 0.5; }
 }
 
-/* --- Yakında yer tutucusu --- */
-.ui-soon {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-md);
-  color: var(--text-3);
-}
-
 /* --- Pencere (modal) --- */
 .ui-modal {
   max-width: calc(100vw - 32px);

@@ -58,4 +58,3 @@ function siralayici(sira: SurveySort) {
 
 /** Dönem süzgeci (oluşturma tarihine göre) gün karşılığı. */
 export const DONEM_GUN = { '30d': 30, '90d': 90, year: 365 } as const;
-export type SurveyPeriod = 'all' | keyof typeof DONEM_GUN;

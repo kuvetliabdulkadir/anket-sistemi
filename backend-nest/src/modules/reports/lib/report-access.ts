@@ -9,8 +9,6 @@
 import { sql, type RawBuilder } from 'kysely';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 
-export type RaporErisimi = 'standard' | 'restricted';
-
 /** Sorguya giren kimlik: kullanıcı + sistem mi + süper yönetici mi. */
 export interface RaporKimi {
   userId: string;

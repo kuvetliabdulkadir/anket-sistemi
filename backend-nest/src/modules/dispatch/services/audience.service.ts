@@ -130,9 +130,4 @@ export class AudienceService {
     );
     return onizleme(sonuc, kisiler, kanallar);
   }
-
-  /** Gönderim oluştururken kapsamı tekrar almamak için. */
-  scopeOf(user: SessionUser): Promise<Scope> {
-    return this.kapsam(user);
-  }
 }

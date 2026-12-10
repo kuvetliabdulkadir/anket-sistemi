@@ -216,17 +216,6 @@ export class ActionRulesRepository {
     return hepsi;
   }
 
-  /** Anketin cevap gelmiş en son gönderimi (testsiz cevap şartı) */
-  async sonDalga(surveyId: string): Promise<string | null> {
-    const { rows } = await sql<{ id: string }>`
-      SELECT w.id::text AS id FROM dist.waves w
-       WHERE w.survey_id = ${surveyId}::bigint AND EXISTS (
-         SELECT 1 FROM resp.responses r WHERE r.wave_id = w.id AND NOT r.is_test)
-       ORDER BY w.opens_at DESC NULLS LAST, w.id DESC LIMIT 1
-    `.execute(this.db);
-    return rows[0]?.id ?? null;
-  }
-
   /** Gönderimde cevabı olan birimler ve altlarındaki tüm üst birimler (alt ağaç toplamı için) */
   async cevapliBirimler(tenantId: string, waveIds: string[]): Promise<{ id: string; path: string; name: string }[]> {
     const { rows } = await sql<{ id: string; path: string; name: string }>`

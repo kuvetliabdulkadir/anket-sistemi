@@ -155,9 +155,6 @@
   resize: vertical;
   min-height: 120px;
 }
-.sr-select {
-  appearance: auto;
-}
 /* --- Özel tarih seçici (native <input type="date"> yerine) --- */
 .sr-dp {
   position: relative;

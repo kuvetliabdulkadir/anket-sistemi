@@ -28,7 +28,6 @@ html.print-light body { background: #ffffff; color: var(--text); }
 .print-sec { display: flex; flex-direction: column; gap: 14px; }
 .print-sec > h2 { margin: 0; font-size: 20px; }
 .print-sec h3 { margin: 0; font-size: 15px; }
-.print-root .rsum-grid { grid-template-columns: minmax(0, 1fr); }
 .print-root .kpi { box-shadow: none; }
 .print-comments { margin: 6px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.5; }
 .print-root .qtext .ui-btn { display: none; }
