@@ -22,6 +22,7 @@ import { DispatchModule } from '../dispatch/dispatch.module.js';
 import { MailModule } from '../mail/mail.module.js';
 import { MessagingModule } from '../messaging/messaging.module.js';
 import { PeopleModule } from '../people/people.module.js';
+import { UnitsModule } from '../units/units.module.js';
 import { AutomationsController } from './controllers/automations.controller.js';
 import { EventImportController } from './controllers/event-import.controller.js';
 import { PortalModule } from '../portal/portal.module.js';
@@ -60,6 +61,7 @@ import { AutomationsService } from './services/automations.service.js';
     MailModule,
     MessagingModule,
     PeopleModule,
+    UnitsModule,
   ],
   controllers: [
     AutomationsController,

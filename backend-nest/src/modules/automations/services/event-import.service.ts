@@ -7,6 +7,8 @@
 //   tür yok (satırda da gövdede de) → no_type         yeni tür adı 60 karakterden uzunsa → bad_type
 // Tür: satırdaki ad hazır türle (fold) eşleşirse o, kurumun özel türüyse o, yoksa YENİ tür. Yeni ad varsa ve
 // confirmNewTypes true değilse hiçbir şey yazılmadan {needsConfirm, newTypes} döner (kullanıcı onaylar).
+// Bayi: bulunamayan ad için karar yoksa yine hiçbir şey yazılmaz, {needsConfirm, unknownDealers} döner
+// (benzer bayi önerisiyle). Karar: mevcut bayi kimliği (bağla), 'new' (seçilen üst birim altında aç), 'skip'.
 // Kabul edilen her olay hemen kurallara uygulanır (EventProcessorService).
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
@@ -15,6 +17,8 @@ import { normPhone } from '../../../common/text/phone.js';
 import { fold, normRef, squash } from '../../../common/text/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PeopleCryptoService } from '../../people/services/people-crypto.service.js';
+import { UnitsService } from '../../units/services/units.service.js';
+import { bayiOnerisi } from '../lib/dealer-match.js';
 import {
   hazirTurKodu,
   TUR_ADI_EN_FAZLA,
@@ -38,6 +42,17 @@ export interface OlaySatirGirdisi {
 
 /** Satırın türü: bilinen kod ya da henüz açılmamış yeni tür (anahtarıyla). */
 type SatirTuru = { kod: string } | { yeni: string };
+/** Satırın bayisi: mevcut kimlik, yüklemede açılacak yeni bayi (fold anahtarı) ya da yok. */
+type SatirBayi = string | { yeni: string } | null;
+
+/** Bulunamayan bayiler için kullanıcının kararları (anahtar: dosyadaki bayi adı). */
+export interface BayiSecenekleri {
+  decisions?: Record<string, string>;
+  parentId?: string;
+  typeId?: string;
+  /** true: kararsız bayi sorulmaz, satır atlanır (dış API: makine onay ekranına cevap veremez). */
+  skipUnknown?: boolean;
+}
 
 @Injectable()
 export class EventImportService {
@@ -48,6 +63,7 @@ export class EventImportService {
     private readonly audit: AuditService,
     private readonly types: EventTypesService,
     private readonly fields: EventFieldsService,
+    private readonly units: UnitsService,
   ) {}
 
   async import(
@@ -57,6 +73,7 @@ export class EventImportService {
     ip: string | null,
     yalnizGecmis = false,
     yeniTurOnayi = false,
+    bayiSecenek: BayiSecenekleri = {},
   ) {
     if (!user.isSuperAdmin)
       throw new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN');
@@ -76,6 +93,14 @@ export class EventImportService {
     const kodla = new Map(
       bayiler.filter((b) => b.code).map((b) => [normRef(b.code!), b.id]),
     );
+    const bayiIdleri = new Set(bayiler.map((b) => b.id));
+    const kararlar = new Map(
+      Object.entries(bayiSecenek.decisions ?? {}).map(([k, v]) => [
+        fold(k),
+        String(v),
+      ]),
+    );
+    const bilinmeyen = new Map<string, { name: string; rows: number }>();
 
     // 1. geçiş: satırları doğrula, türünü çöz; yeni tür adlarını (ilk yazılan hâliyle) topla
     const skipped: { row: number; reason: string }[] = [];
@@ -85,7 +110,7 @@ export class EventImportService {
       row: number;
       tel: string;
       gun: string;
-      bayi: string | null;
+      bayi: SatirBayi;
       ad: string;
       tur: SatirTuru;
       attributes: Record<string, string | number>;
@@ -98,12 +123,24 @@ export class EventImportService {
         continue;
       }
       const bayiYazi = String(s.dealer ?? '').trim();
-      const bayi = bayiYazi
+      let bayi: SatirBayi = bayiYazi
         ? (adla.get(fold(bayiYazi)) ?? kodla.get(normRef(bayiYazi)) ?? null)
         : null;
       if (bayiYazi && !bayi) {
-        skipped.push({ row, reason: 'unknown_dealer' });
-        continue;
+        const key = fold(bayiYazi);
+        const karar = kararlar.get(key);
+        if (karar === 'new') bayi = { yeni: key };
+        else if (karar && bayiIdleri.has(karar)) bayi = karar;
+        else {
+          // Karar 'skip' ya da hiç yok: karar yoksa onay ekranında sorulur
+          if (karar !== 'skip' && !bayiSecenek.skipUnknown) {
+            const b = bilinmeyen.get(key);
+            if (b) b.rows++;
+            else bilinmeyen.set(key, { name: squash(bayiYazi), rows: 1 });
+          }
+          skipped.push({ row, reason: 'unknown_dealer' });
+          continue;
+        }
       }
       const gun = String(s.date ?? '');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(gun) || Number.isNaN(Date.parse(gun))) {
@@ -151,11 +188,40 @@ export class EventImportService {
       });
     }
 
-    // Yeni tür varsa: sınır denetimi, sonra onay (onaysız HİÇBİR ŞEY yazılmaz)
-    if (yeniler.size) {
+    // Yeni tür ya da kararsız bayi varsa: sınır denetimi, sonra onay (onaysız HİÇBİR ŞEY yazılmaz)
+    if (yeniler.size)
       await this.types.sinirKontrol(user.tenantId, yeniler.size);
-      if (!yeniTurOnayi)
-        return { needsConfirm: true as const, newTypes: [...yeniler.values()] };
+    if ((yeniler.size && !yeniTurOnayi) || bilinmeyen.size) {
+      return {
+        needsConfirm: true as const,
+        newTypes: yeniTurOnayi ? [] : [...yeniler.values()],
+        unknownDealers: [...bilinmeyen.values()].map((b) => {
+          const o = bayiOnerisi(b.name, bayiler);
+          return { ...b, suggestion: o ? { id: o.id, name: o.name } : null };
+        }),
+      };
+    }
+
+    // Açılacak bayiler: yalnız geçerli satırlarda geçenler; ad dosyadaki ilk yazılış
+    const yeniBayiler = new Map<string, string>();
+    for (const r of gecerli)
+      if (r.bayi && typeof r.bayi === 'object' && !yeniBayiler.has(r.bayi.yeni))
+        yeniBayiler.set(
+          r.bayi.yeni,
+          squash(String(satirlar[r.row - 2].dealer)),
+        );
+    if (yeniBayiler.size) {
+      if (!bayiSecenek.parentId)
+        throw new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', {
+          dealerParent: 'required',
+        });
+      if (
+        !bayiSecenek.typeId ||
+        !(await this.repo.isDealerType(user.tenantId, bayiSecenek.typeId))
+      )
+        throw new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', {
+          dealerType: 'required',
+        });
     }
     const yeniKodlar = await this.types.olustur(user, yeniler, ip);
     for (const [key, ad] of yeniler) {
@@ -165,10 +231,43 @@ export class EventImportService {
     const kodu = (t: SatirTuru) =>
       'kod' in t ? t.kod : yeniKodlar.get(t.yeni)!;
 
+    // Yeni bayiler birim olarak açılır (birim kuralları geçerli: aynı üst altında aynı ad olmaz, kapsam).
+    // Açılamayan bayinin satırları dealer_failed ile atlanır, diğerleri sürer.
+    const yeniBayiIdleri = new Map<string, string>();
+    for (const [key, ad] of yeniBayiler) {
+      try {
+        const b = await this.units.create(
+          user,
+          {
+            name: ad,
+            parentId: bayiSecenek.parentId!,
+            typeId: bayiSecenek.typeId!,
+            code: '',
+            address: '',
+            city: '',
+            contact: '',
+          },
+          ip,
+        );
+        yeniBayiIdleri.set(key, b.id);
+      } catch {
+        // kimlik yok: satırları aşağıda atlanır
+      }
+    }
+
     // 2. geçiş: olayları yaz
     const yeniOlaylar: string[] = [];
     const kullanilan = new Set<string>();
     for (const r of gecerli) {
+      let bayiId: string | null = null;
+      if (typeof r.bayi === 'string') bayiId = r.bayi;
+      else if (r.bayi) {
+        bayiId = yeniBayiIdleri.get(r.bayi.yeni) ?? null;
+        if (!bayiId) {
+          skipped.push({ row: r.row, reason: 'dealer_failed' });
+          continue;
+        }
+      }
       const tur = kodu(r.tur);
       kullanilan.add(tur);
       const id = await this.repo.insert({
@@ -179,7 +278,7 @@ export class EventImportService {
         phoneBidx: this.crypto.phoneIndex(r.tel),
         last4: r.tel.slice(-4),
         name: r.ad,
-        dealerId: r.bayi,
+        dealerId: bayiId,
         category: null,
         attributes: r.attributes,
         // Geçmiş yükleme (K17): olay sayılır ama hiçbir kurala uygulanmaz, SMS gitmez
@@ -210,6 +309,7 @@ export class EventImportService {
         meta: {
           event: [...kullanilan].map((t) => adlar.get(t) ?? t).join(', '),
           accepted: yeniOlaylar.length,
+          newDealers: yeniBayiIdleri.size,
           skipped: skipped.length,
           history: yalnizGecmis,
         },
@@ -217,6 +317,12 @@ export class EventImportService {
       }),
     );
     skipped.sort((a, b) => a.row - b.row);
-    return { accepted: yeniOlaylar.length, skipped, matchedRules, fieldIssues };
+    return {
+      accepted: yeniOlaylar.length,
+      skipped,
+      matchedRules,
+      fieldIssues,
+      newDealers: yeniBayiIdleri.size,
+    };
   }
 }

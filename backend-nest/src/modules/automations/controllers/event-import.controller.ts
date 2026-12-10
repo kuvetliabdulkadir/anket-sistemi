@@ -33,11 +33,19 @@ class EventImportDto {
   @IsOptional() @IsString() @MaxLength(40) eventType?: string;
   /** Satırlar tek tek serviste denetlenir (hatalı satır reddedilmez, sebebiyle atlanır). */
   // Her satır nesne olmalı: [null] gibi gövde 500 yerine 400 alır (güvenlik raporu D14)
-  @IsArray() @ArrayMaxSize(20_000) @IsObject({ each: true }) rows!: OlaySatirGirdisi[];
+  @IsArray()
+  @ArrayMaxSize(20_000)
+  @IsObject({ each: true })
+  rows!: OlaySatirGirdisi[];
   /** true: yalnız geçmiş olarak kaydet (sayılır, anket gönderilmez — K17). */
   @IsOptional() @IsBoolean() historyOnly?: boolean;
   /** true: satırlardaki yeni tür adları açılır; değilse yeni ad varsa yalnız {needsConfirm, newTypes} döner. */
   @IsOptional() @IsBoolean() confirmNewTypes?: boolean;
+  /** Bulunamayan bayiler: dosyadaki ad → mevcut bayi kimliği | 'new' | 'skip'. Karar yoksa {needsConfirm, unknownDealers}. */
+  @IsOptional() @IsObject() dealerDecisions?: Record<string, string>;
+  /** 'new' kararlı bayiler bu üst birim altında, bu (bayi gibi davranan) türle açılır. */
+  @IsOptional() @IsString() @MaxLength(20) newDealerParentId?: string;
+  @IsOptional() @IsString() @MaxLength(20) newDealerTypeId?: string;
 }
 
 @Controller('settings/events')
@@ -61,6 +69,11 @@ export class EventImportController {
       istekIp(req),
       b.historyOnly === true,
       b.confirmNewTypes === true,
+      {
+        decisions: b.dealerDecisions,
+        parentId: b.newDealerParentId,
+        typeId: b.newDealerTypeId,
+      },
     );
   }
 }

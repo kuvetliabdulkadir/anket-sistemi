@@ -175,14 +175,28 @@ export interface EventImportRow {
 }
 export interface EventImportResult {
   accepted: number;
-  skipped: { row: number; reason: 'no_phone' | 'unknown_dealer' | 'bad_date' | 'duplicate' | 'no_type' }[];
+  skipped: { row: number; reason: 'no_phone' | 'unknown_dealer' | 'bad_date' | 'duplicate' | 'no_type' | 'bad_type' | 'dealer_failed' }[];
   matchedRules: number; // olayı işleyen aktif kural sayısı
   fieldIssues?: { row: number; field: string }[]; // geçersiz ek alan değeri (olay yine açılır)
+  newDealers?: number; // yüklemede açılan yeni bayi sayısı
 }
-/** Satırlarda tanınmayan yeni işlem türleri var: onay gelene kadar hiçbir şey yazılmaz */
+/** Dosyada bulunup sistemde olmayan bayi: kaç satırda geçtiği ve benzer bayi önerisi */
+export interface UnknownDealer {
+  name: string;
+  rows: number;
+  suggestion: { id: string; name: string } | null;
+}
+/** Bulunamayan bayi kararları: dosyadaki ad → mevcut bayi kimliği | 'new' | 'skip' */
+export interface DealerChoices {
+  decisions: Record<string, string>;
+  parentId?: string; // 'new' bayiler bu birimin altına
+  typeId?: string; // bayi gibi davranan tür
+}
+/** Satırlarda tanınmayan yeni işlem türü ya da kararsız bayi var: onay gelene kadar hiçbir şey yazılmaz */
 export interface EventImportConfirm {
   needsConfirm: true;
   newTypes: string[];
+  unknownDealers?: UnknownDealer[];
 }
 export type EventImportReply = EventImportResult | EventImportConfirm;
 
@@ -241,8 +255,15 @@ export const settingsApi = {
 
   /** historyOnly: yalnız geçmiş olarak kaydet — olay sayılır (kaçıncı tekrar, K17) ama anket gönderilmez */
   /** eventType boşsa her satırda type olmalı; yeni türler için önce needsConfirm döner (en çok 50 özel tür: 422 types=limit) */
-  importEvents: (eventType: string | undefined, rows: EventImportRow[], historyOnly = false, confirmNewTypes = false) =>
-    apiFetch<EventImportReply>('/settings/events/import', { method: 'POST', body: { eventType: eventType || undefined, rows, historyOnly, confirmNewTypes } }),
+  /** dealers: bulunamayan bayiler için kararlar (yoksa önce needsConfirm + unknownDealers döner) */
+  importEvents: (eventType: string | undefined, rows: EventImportRow[], historyOnly = false, confirmNewTypes = false, dealers?: DealerChoices) =>
+    apiFetch<EventImportReply>('/settings/events/import', {
+      method: 'POST',
+      body: {
+        eventType: eventType || undefined, rows, historyOnly, confirmNewTypes,
+        ...(dealers ? { dealerDecisions: dealers.decisions, newDealerParentId: dealers.parentId, newDealerTypeId: dealers.typeId } : {}),
+      },
+    }),
 };
 
 /** Özel işlem türleri: ad değişir, kullanımdaki tür silinmez (409) */

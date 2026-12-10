@@ -230,23 +230,49 @@ export const eventImportHandlers = [
   http.post('/api/settings/events/import', async ({ request }) => {
     await delay(700);
     if (!isAdmin()) return forbidden();
-    const { eventType, rows, historyOnly, confirmNewTypes } = (await request.json()) as { eventType?: string; rows: EventImportRow[]; historyOnly?: boolean; confirmNewTypes?: boolean };
+    const { eventType, rows, historyOnly, confirmNewTypes, dealerDecisions = {}, newDealerParentId, newDealerTypeId } = (await request.json()) as {
+      eventType?: string; rows: EventImportRow[]; historyOnly?: boolean; confirmNewTypes?: boolean;
+      dealerDecisions?: Record<string, string>; newDealerParentId?: string; newDealerTypeId?: string;
+    };
     const def = eventType ? allEventTypes().find((e) => e.type === eventType) : undefined;
     if (eventType && !def) return invalid({ eventType: 'required' });
     // Satırdaki tür adı (küçük harf, tr, boşluk sadeleşmiş) hazır/özel türlerle eşleşir; eşleşmeyenler yeni sayılır.
     const known = (name: string) => allEventTypes().find((e) => fold(e.label) === fold(name));
     const newNames = new Map<string, string>(); // fold → ilk yazılış
     rows.forEach((r) => { const n = (r.type ?? '').trim(); if (n && !known(n) && !newNames.has(fold(n))) newNames.set(fold(n), n.replace(/\s+/g, ' ')); });
-    if (newNames.size && !confirmNewTypes) return HttpResponse.json<EventImportReply>({ needsConfirm: true, newTypes: [...newNames.values()] });
+    // Bulunamayan bayi: karar yoksa önce sorulur (öneri: adın ilk sözcüğü bir bayi adında geçiyorsa)
+    const dealers = units.filter((u) => u.type === 'dealer' && u.active);
+    const findDealer = (n: string) => dealers.find((d) => fold(d.name) === fold(n) || normRef(d.code) === normRef(n));
+    const decision = (n: string) => Object.entries(dealerDecisions).find(([k]) => fold(k) === fold(n))?.[1];
+    const unknown = new Map<string, { name: string; rows: number; suggestion: { id: string; name: string } | null }>();
+    rows.forEach((r) => {
+      const n = (r.dealer ?? '').trim();
+      if (!n || findDealer(n) || decision(n)) return;
+      const u = unknown.get(fold(n));
+      if (u) u.rows += 1;
+      else {
+        const first = fold(n).split(' ')[0];
+        const sug = first.length >= 3 ? dealers.find((d) => fold(d.name).includes(first)) : undefined;
+        unknown.set(fold(n), { name: n, rows: 1, suggestion: sug ? { id: sug.id, name: sug.name } : null });
+      }
+    });
+    if ((newNames.size && !confirmNewTypes) || unknown.size)
+      return HttpResponse.json<EventImportReply>({ needsConfirm: true, newTypes: confirmNewTypes ? [] : [...newNames.values()], unknownDealers: [...unknown.values()] });
+    const wantsNew = rows.some((r) => (r.dealer ?? '').trim() && decision(r.dealer) === 'new');
+    if (wantsNew && !newDealerParentId) return invalid({ dealerParent: 'required' });
+    if (wantsNew && !newDealerTypeId) return invalid({ dealerType: 'required' });
     if (CUSTOM_TYPES.length + newNames.size > CUSTOM_TYPE_LIMIT) return invalid({ types: 'limit' });
     newNames.forEach((label) => CUSTOM_TYPES.push({ id: `cet-${Date.now()}-${CUSTOM_TYPES.length}`, code: `custom_${CUSTOM_TYPES.length + 1}`, label, eventCount: 0 }));
-    const dealers = units.filter((u) => u.type === 'dealer' && u.active);
+    const opened = new Set<string>();
     const seen = new Set<string>();
     const res: EventImportResult = { accepted: 0, skipped: [], matchedRules: 0 };
     const accepted: { ev: EventType; phone: string; name: string; dealer: string; dealerId: string; date: string }[] = [];
     rows.forEach((r, i) => {
       const phone = normPhone(r.phone ?? '');
-      const dealer = dealers.find((d) => fold(d.name) === fold(r.dealer ?? '') || normRef(d.code) === normRef(r.dealer ?? ''));
+      const karar = decision(r.dealer ?? '');
+      const dealer = findDealer(r.dealer ?? '') ?? (karar && karar !== 'new' && karar !== 'skip' ? dealers.find((d) => d.id === karar) : undefined)
+        ?? (karar === 'new' ? { id: '', name: r.dealer.trim() } : undefined);
+      if (karar === 'new' && dealer) opened.add(fold(dealer.name));
       const date = /^\d{4}-\d{2}-\d{2}$/.test(r.date) && !Number.isNaN(Date.parse(r.date)) ? r.date : null;
       // Bayi yazılmışsa tanınmalı; hiç yazılmamışsa satır yine kabul edilir (internet satışı).
       const bayiYazili = !!(r.dealer ?? '').trim();
@@ -259,6 +285,7 @@ export const eventImportHandlers = [
       else { seen.add(phone + date); accepted.push({ ev, phone, name: r.name.trim() || '—', dealer: dealer?.name ?? '—', dealerId: dealer?.id ?? '', date }); }
     });
     res.accepted = accepted.length;
+    res.newDealers = opened.size; // sahte API'de birim ağacına eklenmez; yalnız sayılır
     accepted.forEach((a) => { const c = CUSTOM_TYPES.find((x) => x.code === a.ev.type); if (c) c.eventCount += 1; });
     // Geçmiş yükleme (K17): olaylar sayılır ama kurala uygulanmaz
     const active = historyOnly ? [] : rules.filter((x) => x.status === 'active' && accepted.some((a) => a.ev.type === x.config.eventType));

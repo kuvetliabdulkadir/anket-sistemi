@@ -75,6 +75,16 @@ export class EventsRepository {
     return rows;
   }
 
+  /** Tür "bayi gibi davranır" mı (yüklemede yeni bayi açılırken denetlenir). */
+  async isDealerType(tenantId: string, typeId: string): Promise<boolean> {
+    if (!/^\d+$/.test(typeId)) return false;
+    const { rows } = await sql<{ ok: boolean }>`
+      SELECT true AS ok FROM org.unit_types
+       WHERE tenant_id = ${tenantId}::bigint AND id = ${typeId}::bigint AND is_dealer
+    `.execute(this.db);
+    return rows.length > 0;
+  }
+
   /** Olayı yazar; aynı gün aynı kişinin aynı olayı daha önce yüklendiyse null (tekrar). */
   async insert(v: {
     tenantId: string;
@@ -318,7 +328,9 @@ export class EventsRepository {
     `.execute(trx);
     const dalga = rows[0]!.id;
     // Kişi önce kilitlenir, rol ondan sonra okunur (elle gönderimle aynı kural, bkz. waves.repository).
-    await sql`SELECT 1 FROM people.persons WHERE id = ${v.kisi.id}::bigint FOR SHARE`.execute(trx);
+    await sql`SELECT 1 FROM people.persons WHERE id = ${v.kisi.id}::bigint FOR SHARE`.execute(
+      trx,
+    );
     await sql`
       INSERT INTO dist.invitations (wave_id, person_id, token_hash, unit_id_snap, unit_path_snap, person_type_snap)
       VALUES (${dalga}::bigint, ${v.kisi.id}::bigint,

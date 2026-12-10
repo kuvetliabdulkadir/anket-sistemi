@@ -5,12 +5,14 @@ import { Select } from '../../components/Select';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { FileUp, RotateCcw } from 'lucide-react';
-import { ApiError, automationsApi, eventFieldsApi, settingsApi, type EventImportResult, type EventImportRow } from '@anket/api';
+import { Download, FileUp, RotateCcw } from 'lucide-react';
+import { ApiError, automationsApi, eventFieldsApi, settingsApi, unitsApi, type DealerChoices, type EventImportResult, type EventImportRow } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, Field } from '@anket/ui';
 import { Note } from '../../components/formBits';
+import { UnitSelect } from '../../components/UnitSelect';
 import { guessHeaderRow, readSheetFile, SheetError } from '../../lib/sheetReader';
+import { downloadXlsx } from '../../lib/xlsx';
 
 type Col = Exclude<keyof EventImportRow, 'attributes'>;
 const COLS: Col[] = ['phone', 'name', 'dealer', 'date', 'type'];
@@ -39,12 +41,17 @@ export function EventImport() {
   const [map, setMap] = useState<Record<Col, number>>({ phone: -1, name: -1, dealer: -1, date: -1, type: -1 });
   const [extra, setExtra] = useState<Record<string, number>>({}); // alan kodu → sütun (ek alanlar)
   const [readErr, setReadErr] = useState<string | null>(null);
+  // Bulunamayan bayiler: ad → mevcut bayi kimliği | 'new' | 'skip' (seçilmeyen satır öneriye ya da 'new'e düşer)
+  const tree = useQuery({ queryKey: ['units', 'tree'], queryFn: () => unitsApi.tree() });
+  const [dealerDec, setDealerDec] = useState<Record<string, string>>({});
+  const [dealerParent, setDealerParent] = useState('');
+  const [dealerType, setDealerType] = useState('');
   const send = useMutation({
-    mutationFn: (confirmNewTypes: boolean) => settingsApi.importEvents(eventType, file!.rows.map((r) => ({
+    mutationFn: ({ confirm, dealers }: { confirm: boolean; dealers?: DealerChoices }) => settingsApi.importEvents(eventType, file!.rows.map((r) => ({
       phone: r[map.phone] ?? '', name: map.name >= 0 ? r[map.name] ?? '' : '', dealer: map.dealer >= 0 ? r[map.dealer] ?? '' : '', date: toIso(r[map.date] ?? ''),
       ...(map.type >= 0 ? { type: r[map.type] ?? '' } : {}),
       ...ekAlanlar(r),
-    })), history, confirmNewTypes),
+    })), history, confirm, dealers),
   });
 
   /** Eşlenen ek sütunlar → { alanKodu: değer }; hiç eşleme yoksa alan eklenmez */
@@ -76,21 +83,37 @@ export function EventImport() {
       setReadErr(t(`set.ev.read.${e instanceof SheetError ? e.code : 'unreadable'}`));
     }
   }
-  const reset = () => { setFile(null); send.reset(); };
+  const reset = () => { setFile(null); send.reset(); setDealerDec({}); };
   // Bayi sütunu isteğe bağlı: internet satışında bayi olmayabilir.
   // Tür sütunu eşlendiyse üstteki tür seçimi yalnız türü boş satırlar için varsayılandır.
   const ready = (!!eventType || map.type >= 0) && !!file && map.phone >= 0 && map.date >= 0 && file.rows.length > 0;
-  const confirmTypes = send.data && 'needsConfirm' in send.data ? send.data.newTypes : null;
+  const confirm = send.data && 'needsConfirm' in send.data ? send.data : null;
   const r: EventImportResult | undefined = send.data && !('needsConfirm' in send.data) ? send.data : undefined;
   const limitErr = send.error instanceof ApiError && send.error.fields?.types === 'limit';
+  const dealerErr = send.error instanceof ApiError && !!(send.error.fields?.dealerParent || send.error.fields?.dealerType);
+  const dealerTypes = (tree.data?.types ?? []).filter((x) => x.dealerLike);
+  const existingDealers = (tree.data?.units ?? []).filter((u) => u.active && dealerTypes.some((x) => x.id === u.typeId));
+
+  /** Atlanan satırlar: satır no, sebep ve dosyadaki ham satır (kullanıcı düzeltip yeniden yükler) */
+  const downloadSkipped = (res: EventImportResult) =>
+    downloadXlsx('atlanan-satirlar', [
+      [t('set.ev.dlRow'), t('set.ev.dlReason'), ...(file?.header ?? [])],
+      ...res.skipped.map((s) => [s.row, t(`set.ev.skip.${s.reason}`), ...(file?.rows[s.row - 2] ?? [])]),
+    ]);
 
   if (r) {
     const reasons = r.skipped.reduce<Record<string, number>>((a, s) => ({ ...a, [s.reason]: (a[s.reason] ?? 0) + 1 }), {});
     return (
       <div className="pform">
         <Note tone={r.accepted ? 'info' : 'warn'}>{t('set.ev.result', { accepted: r.accepted, skipped: r.skipped.length })}</Note>
+        {!!r.newDealers && <p className="muted small">{t('set.ev.newDealersDone', { count: r.newDealers })}</p>}
         {Object.entries(reasons).length > 0 && (
           <ul className="setreasons">{Object.entries(reasons).map(([k, n]) => <li key={k}>{t(`set.ev.skip.${k}`)}: <span className="table__num">{n}</span></li>)}</ul>
+        )}
+        {r.skipped.length > 0 && (
+          <div className="setbtns">
+            <Button variant="secondary" icon={Download} onClick={() => downloadSkipped(r)}>{t('set.ev.downloadSkipped')}</Button>
+          </div>
         )}
         {!!r.fieldIssues?.length && <Note tone="warn">{t('set.ev.fieldIssues', { count: r.fieldIssues.length })}</Note>}
         <p className="muted small">{r.matchedRules ? t('set.ev.matched', { count: r.matchedRules }) : t('set.ev.noRule')}</p>
@@ -102,14 +125,69 @@ export function EventImport() {
     );
   }
 
-  // Dosyada tanınmayan yeni işlem türleri var: onay gelene kadar sunucu hiçbir şey yazmadı.
-  if (confirmTypes) {
+  // Dosyada tanınmayan yeni işlem türü ya da bayi var: onay gelene kadar sunucu hiçbir şey yazmadı.
+  if (confirm) {
+    const unknown = confirm.unknownDealers ?? [];
+    const choice = (d: (typeof unknown)[number]) => dealerDec[d.name] ?? d.suggestion?.id ?? 'new';
+    const wantsNew = unknown.some((d) => choice(d) === 'new');
+    const typeId = dealerType || dealerTypes[0]?.id || '';
+    const blocked = wantsNew && (!dealerParent || !typeId);
+    const go = () =>
+      send.mutate({
+        confirm: true,
+        dealers: unknown.length
+          ? { decisions: Object.fromEntries(unknown.map((d) => [d.name, choice(d)])), ...(wantsNew ? { parentId: dealerParent, typeId } : {}) }
+          : undefined,
+      });
     return (
       <div className="pform">
-        <Note tone="warn">{t('set.ev.newTypes')}</Note>
-        <ul className="setreasons">{confirmTypes.map((x) => <li key={x}>{x}</li>)}</ul>
+        {confirm.newTypes.length > 0 && (
+          <>
+            <Note tone="warn">{t('set.ev.newTypes')}</Note>
+            <ul className="setreasons">{confirm.newTypes.map((x) => <li key={x}>{x}</li>)}</ul>
+          </>
+        )}
+        {unknown.length > 0 && (
+          <>
+            <Note tone="warn">{t('set.ev.newDealers')}</Note>
+            <table className="table">
+              <thead><tr><th>{t('set.ev.dlDealer')}</th><th className="table__num">{t('set.ev.dlRows')}</th><th>{t('set.ev.dlAction')}</th></tr></thead>
+              <tbody>
+                {unknown.map((d) => (
+                  <tr key={d.name}>
+                    <td>{d.name}</td>
+                    <td className="table__num">{d.rows}</td>
+                    <td>
+                      <Select searchable className="ui-input" aria-label={t('set.ev.dlAction')} value={choice(d)} onChange={(e) => setDealerDec({ ...dealerDec, [d.name]: e.target.value })}>
+                        {d.suggestion && <option value={d.suggestion.id}>{t('set.ev.dlSuggest', { name: d.suggestion.name })}</option>}
+                        <option value="new">{t('set.ev.dlNew')}</option>
+                        <option value="skip">{t('set.ev.dlSkip')}</option>
+                        <optgroup label={t('set.ev.dlExisting')}>
+                          {existingDealers.filter((u) => u.id !== d.suggestion?.id).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+                        </optgroup>
+                      </Select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {wantsNew && (
+              <div className="evmap">
+                <Field label={t('set.ev.dlParent')} htmlFor="ev-dl-parent">
+                  <UnitSelect id="ev-dl-parent" units={tree.data?.units ?? []} value={dealerParent} empty={t('set.ev.dlPick')} only={(u) => u.active} onChange={setDealerParent} />
+                </Field>
+                <Field label={t('set.ev.dlType')} htmlFor="ev-dl-type">
+                  <Select id="ev-dl-type" className="ui-input" value={typeId} onChange={(e) => setDealerType(e.target.value)}>
+                    {dealerTypes.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                  </Select>
+                </Field>
+              </div>
+            )}
+            {wantsNew && !dealerTypes.length && <Note tone="error">{t('set.ev.dlNoType')}</Note>}
+          </>
+        )}
         <div className="setbtns">
-          <Button loading={send.isPending} onClick={() => send.mutate(true)}>{t('set.ev.confirm')}</Button>
+          <Button loading={send.isPending} disabled={blocked} onClick={go}>{t('set.ev.confirm')}</Button>
           <Button variant="ghost" onClick={() => send.reset()}>{t('set.ev.cancel')}</Button>
         </div>
       </div>
@@ -166,9 +244,9 @@ export function EventImport() {
         <span>{t('set.ev.history')}</span>
       </label>
       <p className="muted small">{t('set.ev.historyHint')}</p>
-      {send.isError && <Note tone="error">{t(limitErr ? 'set.ev.limit' : 'set.err.save')}</Note>}
+      {send.isError && <Note tone="error">{t(limitErr ? 'set.ev.limit' : dealerErr ? 'set.ev.dlMissing' : 'set.err.save')}</Note>}
       <div className="setbtns">
-        <Button disabled={!ready} loading={send.isPending} onClick={() => send.mutate(false)}>{file ? t('set.ev.send', { count: file.rows.length }) : t('set.ev.sendEmpty')}</Button>
+        <Button disabled={!ready} loading={send.isPending} onClick={() => { setDealerDec({}); send.mutate({ confirm: false }); }}>{file ? t('set.ev.send', { count: file.rows.length }) : t('set.ev.sendEmpty')}</Button>
       </div>
     </div>
   );

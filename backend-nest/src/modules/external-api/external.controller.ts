@@ -45,6 +45,7 @@ export class ExternalController {
     try {
       const sonuc = await this.olaylar.import(
         req.apiUser, b.eventType, b.rows, istekIp(req), b.historyOnly === true, b.confirmNewTypes === true,
+        { skipUnknown: true }, // bilinmeyen bayi sorulmaz, atlanır
       );
       await this.kaynak.record(t, req.apiKeyId, b.eventType, b.rows.length, sonuc, null);
       return sonuc;

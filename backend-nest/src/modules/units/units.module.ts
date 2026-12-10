@@ -11,6 +11,6 @@ import { UnitsService } from './services/units.service.js';
   controllers: [UnitsController],
   providers: [UnitsService, UnitsRepository],
   // Kişiler modülü (Adım 12) birim doğrulaması için repository'yi kullanacak.
-  exports: [UnitsRepository],
+  exports: [UnitsRepository, UnitsService],
 })
 export class UnitsModule {}
