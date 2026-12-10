@@ -141,3 +141,101 @@ jobs:
       - name: Frontend Playwright E2E testleri (Panel + Doldurma)
         run: npm run test:e2e
 
+  frontend-live-e2e:
+    name: Frontend Canlı E2E (Backend + PostgreSQL 16)
+    runs-on: ubuntu-latest
+    needs: [backend-check, frontend-check]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_postgres_password
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            backend-nest/package-lock.json
+            frontend/package-lock.json
+
+      - name: Backend bağımlılıklarını kur
+        working-directory: backend-nest
+        run: npm ci
+
+      - name: Frontend bağımlılıklarını kur
+        working-directory: frontend
+        run: npm ci
+
+      - name: CI test ortam dosyalarını oluştur
+        working-directory: backend-nest
+        run: |
+          KEY=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")
+          cat > .env <<EOF
+          PORT=3100
+          DATABASE_URL=postgres://postgres:ci_postgres_password@127.0.0.1:5432/anket_test
+          APP_ENCRYPTION_KEY=${KEY}
+          PANEL_URL=http://localhost:5185
+          FILL_URL=http://localhost:5186
+          CORS_ORIGINS=http://localhost:5185,http://localhost:5186
+          SCHEDULER_ENABLED=true
+          EOF
+          cat > .env.test <<EOF
+          DATABASE_URL=postgres://postgres:ci_postgres_password@127.0.0.1:5432/anket_test
+          EOF
+
+      - name: Test veritabanını sıfırdan kur (tüm göçler + izinler)
+        working-directory: backend-nest
+        run: npm run db:test:prepare
+
+      - name: Playwright Chromium kur
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Canlı tam yığın Playwright E2E testlerini çalıştır
+        working-directory: frontend
+        run: npm run test:e2e:live
+
+  security:
+    name: Güvenlik (npm audit · SAST)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            backend-nest/package-lock.json
+            frontend/package-lock.json
+
+      - name: Backend bağımlılık zafiyet taraması (high+)
+        working-directory: backend-nest
+        run: npm audit --audit-level=high
+
+      - name: Frontend bağımlılık zafiyet taraması (high+)
+        working-directory: frontend
+        run: npm audit --audit-level=high
+
+      - name: Statik güvenlik analizi (Semgrep)
+        continue-on-error: true
+        run: |
+          pipx run semgrep scan \
+            --config p/security-audit \
+            --config p/typescript \
+            --severity ERROR \
+            --error \
+            backend-nest/src frontend/apps frontend/packages
+

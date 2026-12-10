@@ -1,0 +1,74 @@
+name: Backup Restore Drill
+
+on:
+  schedule:
+    # Her Pazar 03:00 UTC (06:00 TR) otomatik yedek geri yükleme provası
+    - cron: '0 3 * * 0'
+  workflow_dispatch:
+
+jobs:
+  restore-drill:
+    name: Yedek Geri Yükleme Provası (PostgreSQL 16)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_postgres_password
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: backend-nest/package-lock.json
+
+      - name: PostgreSQL 16 istemci araçlarını kur (pg_dump · pg_restore · psql)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-16 || sudo apt-get install -y postgresql-client
+
+      - name: Backend bağımlılıklarını kur
+        working-directory: backend-nest
+        run: npm ci
+
+      - name: Örnek veritabanını kur (göçler + izinler + örnek veri)
+        working-directory: backend-nest
+        run: |
+          KEY=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")
+          cat > .env <<EOF
+          PORT=3000
+          DATABASE_URL=postgres://postgres:ci_postgres_password@127.0.0.1:5432/anket_test
+          APP_ENCRYPTION_KEY=${KEY}
+          PANEL_URL=http://localhost:5173
+          FILL_URL=http://localhost:5174
+          CORS_ORIGINS=http://localhost:5173,http://localhost:5174
+          SCHEDULER_ENABLED=false
+          EOF
+          cat > .env.test <<EOF
+          DATABASE_URL=postgres://postgres:ci_postgres_password@127.0.0.1:5432/anket_test
+          EOF
+          npm run db:test:prepare
+          npm run seed:e2e-live
+
+      - name: Yedek al (custom dump + SHA-256) ve restore-test.sh ile doğrula
+        env:
+          PGPASSWORD: ci_postgres_password
+          ADMIN_DATABASE_URL: postgres://postgres:ci_postgres_password@127.0.0.1:5432/postgres
+        run: |
+          pg_dump --format=custom --no-owner --no-acl \
+            --host=127.0.0.1 --port=5432 --username=postgres \
+            --file=/tmp/anket_ci_drill.dump anket_test
+          sha256sum /tmp/anket_ci_drill.dump > /tmp/anket_ci_drill.dump.sha256
+          chmod +x deploy/backup/restore-test.sh
+          ./deploy/backup/restore-test.sh /tmp/anket_ci_drill.dump
