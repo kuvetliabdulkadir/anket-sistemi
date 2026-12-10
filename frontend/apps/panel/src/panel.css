@@ -229,9 +229,9 @@ a { text-decoration: none; }
 }
 /* Kurum logosu: sayfa adının solunda, ince ayraçla */
 .topbar__logo { flex: none; padding-right: 12px; margin-right: 4px; border-right: 1px solid var(--border); }
-.topbar__logo svg, .topbar__logo img { height: 24px; max-width: 160px; }
+.topbar__logo svg, .topbar__logo img { height: 34px; max-width: 220px; }
 @media (max-width: 600px) {
-  .topbar__logo svg, .topbar__logo img { max-width: 96px; }
+  .topbar__logo svg, .topbar__logo img { height: 28px; max-width: 120px; }
 }
 .topbar__crumb {
   color: var(--text-2);
@@ -960,7 +960,8 @@ a { text-decoration: none; }
   align-items: center;
   align-self: center;
 }
-.authp__logo { height: 36px; margin-bottom: 20px; }
+.authp__logo { margin-bottom: 20px; }
+.authp__logo svg, .authp__logo img { height: 52px; max-width: 260px; }
 .authp__title {
   margin: 0;
   font-size: 22px;
