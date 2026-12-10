@@ -50,6 +50,14 @@ server {
     # (main.ts). Nginx üst sınırı 10 MB; küçük sınırı backend uygular.
     client_max_body_size 10m;
 
+    # Sıkıştırma: derlenmiş JS/CSS/SVG ~%70 küçülür (ana JS 700 KB → ~220 KB). Yalnız bu sitede.
+    # JSON (API) bilerek yok: gizli veri taşıyan yanıtı sıkıştırmak BREACH saldırısına kapı açar.
+    gzip on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_vary on;
+    gzip_types text/css application/javascript text/javascript image/svg+xml text/plain;
+
     # --- Ortak güvenlik başlıkları (her yanıtta) ---
     # API yanıtında da aşağıdaki Nginx politikaları birer kez gönderilir.
     proxy_hide_header Strict-Transport-Security;
