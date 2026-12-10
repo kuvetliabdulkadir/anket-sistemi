@@ -123,6 +123,9 @@ jobs:
       - name: Tip kontrolü (tüm workspace paketleri)
         run: npm run typecheck
 
+      - name: Birim testleri (Vitest)
+        run: npm run test:unit
+
       - name: Canlı derleme doğrulaması (panel + fill)
         env:
           VITE_API_MODE: live
