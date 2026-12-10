@@ -31,7 +31,7 @@ export function loadKey(base64?: string): Buffer {
 /** Düz metni şifreler. */
 export function encrypt(duzMetin: string, key: Buffer): Buffer {
   const nonce = randomBytes(NONCE_UZUNLUK);
-  const cipher = createCipheriv('aes-256-gcm', key, nonce);
+  const cipher = createCipheriv('aes-256-gcm', key, nonce, { authTagLength: ETIKET_UZUNLUK });
   const sifreli = Buffer.concat([cipher.update(duzMetin, 'utf8'), cipher.final()]);
   // Etiket (GCM auth tag) veriyle birlikte saklanır: bozulma/kurcalama anlaşılır.
   return Buffer.concat([Buffer.from([SURUM]), nonce, sifreli, cipher.getAuthTag()]);
@@ -51,7 +51,7 @@ export function decrypt(paket: Buffer, key: Buffer): string {
   const etiket = paket.subarray(paket.length - ETIKET_UZUNLUK);
   const sifreli = paket.subarray(1 + NONCE_UZUNLUK, paket.length - ETIKET_UZUNLUK);
 
-  const decipher = createDecipheriv('aes-256-gcm', key, nonce);
+  const decipher = createDecipheriv('aes-256-gcm', key, nonce, { authTagLength: ETIKET_UZUNLUK });
   decipher.setAuthTag(etiket);
   return Buffer.concat([decipher.update(sifreli), decipher.final()]).toString('utf8');
 }

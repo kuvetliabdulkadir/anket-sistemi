@@ -233,7 +233,6 @@ jobs:
         run: npm audit --audit-level=high
 
       - name: Statik güvenlik analizi (Semgrep)
-        continue-on-error: true
         run: |
           pipx run semgrep scan \
             --config p/security-audit \
