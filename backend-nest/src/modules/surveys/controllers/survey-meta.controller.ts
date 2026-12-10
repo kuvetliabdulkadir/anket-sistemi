@@ -25,6 +25,7 @@ export class SurveyMetaController {
     private readonly tags: ReportTagsRepository,
   ) {}
 
+  /** Anket editörü için gizlilik eşik sınırlarını ve aktif rapor etiketlerini döner. */
   @Get('survey')
   async survey(@CurrentUser() user: SessionUser): Promise<SurveyMeta> {
     const [taban, reportTags] = await Promise.all([

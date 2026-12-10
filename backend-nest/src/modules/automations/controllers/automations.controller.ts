@@ -1,4 +1,4 @@
-// Otomatik gönderim kuralları uçları (Faz 3 / 3.11). İzin: automation.manage; takip listesi
+// Otomatik gönderim kuralları uçları. İzin: automation.manage; takip listesi
 // ayrıca customer.followup (hassas). Sabit yollar (meta, estimate) :id'den önce tanımlı.
 import {
   Body,
@@ -60,6 +60,7 @@ export class AutomationsController {
     private readonly activity: AutomationActivityService,
   ) {}
 
+  /** Otomatik gönderim ekranı için olay türleri, alanlar ve anket seçenekleri. */
   @Get('meta')
   @RequirePermission('automation.manage')
   meta(@CurrentUser() user: SessionUser) {
@@ -74,12 +75,14 @@ export class AutomationsController {
     return this.service.estimate(user, config);
   }
 
+  /** Otomatik gönderim kurallarını listeler. */
   @Get()
   @RequirePermission('automation.manage')
   list(@CurrentUser() user: SessionUser) {
     return this.service.list(user);
   }
 
+  /** Yeni otomatik gönderim kuralı oluşturur. */
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @RequirePermission('automation.manage')
@@ -91,12 +94,14 @@ export class AutomationsController {
     return this.service.create(user, b.config, b.activate, istekIp(req));
   }
 
+  /** Otomatik gönderim kuralının detayını döner. */
   @Get(':id')
   @RequirePermission('automation.manage')
   detail(@CurrentUser() user: SessionUser, @Param('id') id: string) {
     return this.service.detail(user, id);
   }
 
+  /** Otomatik gönderim kuralını günceller. */
   @Put(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermission('automation.manage')
@@ -109,6 +114,7 @@ export class AutomationsController {
     return this.service.update(user, id, b.config, b.activate, istekIp(req));
   }
 
+  /** Otomatik gönderim kuralını duraklatır. */
   @Post(':id/pause')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermission('automation.manage')
@@ -120,6 +126,7 @@ export class AutomationsController {
     return this.service.pause(user, id, istekIp(req));
   }
 
+  /** Duraklatılmış otomatik gönderim kuralını yeniden başlatır. */
   @Post(':id/resume')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermission('automation.manage')
@@ -131,6 +138,7 @@ export class AutomationsController {
     return this.service.resume(user, id, istekIp(req));
   }
 
+  /** Otomatik gönderim kuralını taslak olarak kopyalar. */
   @Post(':id/duplicate')
   @HttpCode(HttpStatus.CREATED)
   @RequirePermission('automation.manage')
@@ -149,6 +157,7 @@ export class AutomationsController {
     return this.activity.events(user, id);
   }
 
+  /** Kuralın haftalık veya aylık gönderim ve yanıt istatistiklerini döner. */
   @Get(':id/stats')
   @RequirePermission('automation.manage')
   stats(
@@ -159,7 +168,7 @@ export class AutomationsController {
     return this.activity.stats(user, id, q.period ?? 'week');
   }
 
-  /** Müşteri takip listesi (Faz 4 / 4.11): "İletişime geçelim mi?" sorusuna Evet diyenler; açılış loglanır. */
+  /** Müşteri takip listesi: "İletişime geçelim mi?" sorusuna Evet diyenler; açılış loglanır. */
   @Get(':id/follow-ups')
   @RequirePermission('automation.manage', 'customer.followup')
   followUps(
@@ -170,6 +179,7 @@ export class AutomationsController {
     return this.activity.followUps(user, id, istekIp(req));
   }
 
+  /** Müşteri takip satırının durumunu ve notunu günceller. */
   @Put(':id/follow-ups/:rowId')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermission('automation.manage', 'customer.followup')

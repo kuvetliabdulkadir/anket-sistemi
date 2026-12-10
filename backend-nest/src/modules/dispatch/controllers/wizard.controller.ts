@@ -1,4 +1,4 @@
-// Gönderim sihirbazı uçları (Faz 3 / Adım 3.5). İzin: dispatch.send.
+// Gönderim sihirbazı uçları. İzin: dispatch.send.
 // /waves/:id uçları (3.6) ayrı controller'da ve sayısal kimlikle: "wizard", "drafts", "test" çakışmaz.
 import {
   Body,
@@ -76,6 +76,7 @@ export class WizardController {
     return { id: r.id };
   }
 
+  /** Kaydedilmiş gönderim sihirbazı taslağını döner. */
   @Get('drafts/:id')
   @RequirePermission('dispatch.send')
   getDraft(@CurrentUser() user: SessionUser, @Param('id') id: string) {

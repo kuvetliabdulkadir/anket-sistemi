@@ -33,11 +33,13 @@ export class UnsubscribeRateLimitGuard extends RateLimitGuard {
 export class UnsubscribeController {
   constructor(private readonly service: UnsubscribeService) {}
 
+  /** Abonelikten çıkış bağlantısının geçerliliğini ve mevcut durumu döner. */
   @Get(':token')
   durum(@Param('token') token: string) {
     return this.service.durum(token);
   }
 
+  /** Katılımcıyı anket iletişim aboneliğinden çıkarır. */
   @Post(':token')
   @HttpCode(HttpStatus.OK)
   cik(@Param('token') token: string, @Req() req: Request) {

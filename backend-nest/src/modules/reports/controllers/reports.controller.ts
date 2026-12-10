@@ -1,4 +1,4 @@
-// Rapor uçları (Faz 4). İzin: report.view; hangi raporun görüneceği sahiplik + kapsamla (K8).
+// Rapor uçları. İzin: report.view; hangi raporun görüneceği sahiplik + kapsamla (K8).
 import {
   Body,
   Controller,
@@ -52,18 +52,21 @@ export class ReportsController {
   ) {}
 
   // Dışa aktarma işi; ":id" kalıbıyla çakışmaz (iki parça)
+  /** Dışa aktarma işinin durumunu ve sonucunu döner. */
   @Get('exports/:job')
   @RequirePermission('report.export')
   exportJob(@CurrentUser() user: SessionUser, @Param('job') job: string) {
     return this.ciktilar.get(user, job);
   }
 
+  /** Kullanıcının erişebildiği anket raporlarını listeler. */
   @Get()
   @RequirePermission('report.view')
   list(@CurrentUser() user: SessionUser, @Query() q: ReportListQueryDto) {
     return this.service.list(user, q);
   }
 
+  /** Anket raporunun özet istatistiklerini ve dalga listesini döner. */
   @Get(':id')
   @RequirePermission('report.view')
   summary(
@@ -75,6 +78,7 @@ export class ReportsController {
     return this.service.summary(user, id, q.wave ?? null, istekIp(req));
   }
 
+  /** Anketin soru bazlı yanıt dağılımlarını döner. */
   @Get(':id/questions')
   @RequirePermission('report.view')
   questions(
@@ -85,6 +89,7 @@ export class ReportsController {
     return this.sorular.questions(user, id, q.wave ?? null);
   }
 
+  /** Sorudaki "Diğer" seçeneğine yazılan serbest metin yanıtlarını döner. */
   @Get(':id/questions/:qid/other')
   @RequirePermission('report.view')
   other(
@@ -96,6 +101,7 @@ export class ReportsController {
     return this.sorular.other(user, id, qid, q.wave ?? null);
   }
 
+  /** Anket sonuçlarının birim veya demografik kırılımını döner. */
   @Get(':id/breakdown')
   @RequirePermission('report.view')
   breakdown(
@@ -133,6 +139,7 @@ export class ReportsController {
   }
 
   // Kişi ve soru dökümü (yalnız isimli): izin + 2FA + gerekçe + kod kapısı serviste (K6)
+  /** İsimli anketin yanıt veren kişi listesini döner. */
   @Get(':id/respondents')
   @RequirePermission('report.view')
   respondents(
@@ -144,6 +151,7 @@ export class ReportsController {
     return this.dokum.list(user, id, q, istekIp(req));
   }
 
+  /** İsimli anketin satır-sütun katılımcı yanıt tablosunu döner. */
   @Get(':id/respondent-table')
   @RequirePermission('report.view')
   respondentTable(
@@ -155,6 +163,7 @@ export class ReportsController {
     return this.dokum.table(user, id, q, istekIp(req));
   }
 
+  /** Tek bir katılımcının tüm sorulara verdiği yanıtları döner. */
   @Get(':id/respondents/:rid')
   @RequirePermission('report.view')
   respondent(
@@ -167,6 +176,7 @@ export class ReportsController {
     return this.dokum.detail(user, id, rid, q.justification, istekIp(req));
   }
 
+  /** Belirli bir soruyu yanıtlayan katılımcıları ve yanıtlarını listeler. */
   @Get(':id/questions/:qid/respondents')
   @RequirePermission('report.view')
   questionRespondents(

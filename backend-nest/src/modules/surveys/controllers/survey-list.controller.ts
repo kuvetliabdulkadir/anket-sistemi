@@ -1,4 +1,4 @@
-// Anketlerim uçları (Faz 2 / 2.7). Sözleşme: frontend/packages/api/src/surveyList.ts.
+// Anketlerim uçları. Sözleşme: frontend/packages/api/src/surveyList.ts.
 // Bu controller modülde SurveysController'dan ÖNCE kayıtlı: "/surveys/search" sabit yolu
 // "/surveys/:id" kalıbından önce eşleşmeli.
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
@@ -46,6 +46,7 @@ export class SurveyListController {
     return this.list.archive(user, dto.ids, istekIp(req));
   }
 
+  /** Anketin özet detaylarını, sürüm ve gönderim bilgilerini döner. */
   @Get(':id/detail')
   detail(@CurrentUser() user: SessionUser, @Param('id') id: string): Promise<SurveyDetail> {
     return this.list.detail(user, id);
@@ -58,6 +59,7 @@ export class SurveyListController {
     return this.surveys.duplicate(user, id, istekIp(req));
   }
 
+  /** Arşivlenmiş anketi yeniden aktif duruma alır. */
   @Post(':id/unarchive')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermission('survey.create')

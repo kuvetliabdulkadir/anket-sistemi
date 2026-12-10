@@ -15,16 +15,19 @@ import { ApiKeysService, type AnahtarGirdisi } from './api-keys.service.js';
 export class ApiKeysController {
   constructor(private readonly service: ApiKeysService) {}
 
+  /** Dış API anahtarlarını listeler. */
   @Get()
   async list(@CurrentUser() user: SessionUser) {
     return { items: await this.service.list(user) };
   }
 
+  /** Yeni dış API anahtarı oluşturur (gizli anahtar yalnız bu yanıtta döner). */
   @Post()
   create(@CurrentUser() user: SessionUser, @Body() b: AnahtarGirdisi, @Req() req: Request) {
     return this.service.create(user, b ?? {}, istekIp(req));
   }
 
+  /** Dış API anahtarını iptal eder. */
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   async revoke(@CurrentUser() user: SessionUser, @Param('id') id: string, @Req() req: Request) {

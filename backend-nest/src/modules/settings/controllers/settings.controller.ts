@@ -1,4 +1,4 @@
-// Ayarlar uçları (Faz 1 kapsamı: Genel ve Saklama).
+// Ayarlar uçları: Genel, Doldurma ekranı ve Saklama.
 // Sözleşme: frontend/packages/api/src/settings.ts
 //
 // Guard: yalnız SessionGuard; "yalnız süper admin" kuralı serviste (tasarım 7.9).
@@ -43,6 +43,7 @@ export class SettingsController {
     return this.settings.fillScreen(user);
   }
 
+  /** Doldurma ekranının varsayılan karşılama/teşekkür metinlerini ve logo konumunu kaydeder. */
   @Put('fill')
   saveFillScreen(
     @CurrentUser() user: SessionUser,

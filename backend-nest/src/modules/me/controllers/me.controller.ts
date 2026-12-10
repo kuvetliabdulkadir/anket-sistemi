@@ -48,7 +48,7 @@ export class MeController {
     private readonly totp: TotpService,
   ) {}
 
-  /** Kendi telefonunu yazar (test SMS'i bu numaraya gider — Faz 3, K3). */
+  /** Kendi telefonunu yazar (test SMS'i bu numaraya gider). */
   @Put('phone')
   @UseGuards(SessionGuard)
   setPhone(@CurrentUser() user: SessionUser, @Body() b: PhoneDto): Promise<{ phoneLast4: string | null }> {

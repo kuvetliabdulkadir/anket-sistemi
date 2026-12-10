@@ -39,7 +39,7 @@ Bunlar NestJS tarafında yazılır; veritabanı tek başına engelleyemez:
 
 ---
 
-## 7. Şema değişiklikleri (Faz 1 – Faz 6 ve teslim sertleştirmeleri)
+## 7. Şema değişiklikleri ve teslim sertleştirmeleri
 
 Şemanın ilk hâli `001`–`013` dosyalarında duruyor ve **değiştirilmiyor**. 2026-11-05/06
 tarihlerinde alınan kararların şemaya yansıması üç ayrı dosyayla yapıldı:
@@ -81,13 +81,13 @@ ve her çözme denetim kaydına yazılır. Frontend'e kişi kimliği gitmez, `re
 | `iam.user_totp` | TOTP kurulumu. `secret_enc` şifreli; `last_step` aynı kodun ikinci kez kullanılmasını engeller. |
 | `iam.totp_recovery_codes` | Telefon kaybında kullanılan 8 tek kullanımlık kod (yalnız özetleri saklanır). |
 
-### `017`–`031` — Faz 1'in geri kalanı
+### `017`–`031` — Kurum, rehber ve ayarlar
 
 Birimler, kişiler, gruplar, Excel aktarma, yöneticiler, ayarlar ve çoklu kişi rolü için yapılan
 değişiklikler. Her dosyanın başında kararı ve gerekçesi Türkçe yazılı; tabloların son hâli
 yukarıdaki 4. bölümde.
 
-### `032`–`037` — Faz 2, anket oluşturucu
+### `032`–`037` — Anket oluşturucu
 
 | Dosya | Ne değişti | Neden |
 | --- | --- | --- |
@@ -98,7 +98,7 @@ yukarıdaki 4. bölümde.
 | `036_survey_templates.sql` | `survey.templates.updated_at` + liste indeksi | Şablon bilgisi sonradan değişebiliyor. `is_corporate` = **herkese açık** (19 Kasım kararı: sahibi açar/gizler); açıklama `purpose` sütununda. |
 | `037_report_tags.sql` | Yeni tablo `survey.report_tags`; soru bankası liste indeksi | Ayarlar → Rapor etiketleri. Soruda ad olarak tutulur (`questions.dimension`); yayındaki soru kilitli olduğu için etiketin adı değişince eski soruların boyutu **değişmez**. |
 
-### `038`–`042` — Faz 3, gönderim, doldurma ve otomasyon
+### `038`–`042` — Gönderim, doldurma ve otomasyon
 
 | Dosya | Ne değişti | Neden |
 | --- | --- | --- |
@@ -108,14 +108,14 @@ yukarıdaki 4. bölümde.
 | `041_automations.sql` | Otomatik gönderim kuralları ve tetikleyici olay alanları | Olay bazlı otomatik anket gönderimi. |
 | `042_event_history.sql` | Olay içe aktarma geçmişi | Excel ile gelen olayların izlenmesi ve tekrar engeli. |
 
-### `043`–`044` — Faz 4, raporlar ve müşteri takip listesi
+### `043`–`044` — Raporlar ve müşteri takip listesi
 
 | Dosya | Ne değişti | Neden |
 | --- | --- | --- |
 | `043_report_release.sql` | Anonim cevaplarda parti açma (eşik + adım) alanları | Kimlik çıkarımını önlemek için sonuçlar tek tek değil partiyle görünür olur. |
 | `044_follow_ups.sql` | Müşteri takip listesi tablosu | "İletişime geçelim mi?" → Evet yanıtlarının takibi. |
 
-### `045`–`047` — Faz 5, gerçek SMS, e-posta ve WhatsApp
+### `045`–`047` — Gerçek SMS, e-posta ve WhatsApp
 
 | Dosya | Ne değişti | Neden |
 | --- | --- | --- |
@@ -123,7 +123,7 @@ yukarıdaki 4. bölümde.
 | `046_delivery_report.sql` | Mesaj teslim raporu sorgulama alanları | İleti Merkezi teslim durumlarının zamanlayıcıyla çekilmesi. |
 | `047_whatsapp.sql` | Kişide `wa_ok`, şablonlarda `wa_approval` ve WhatsApp gönderim alanları | Meta WhatsApp Cloud API desteği ve yedek kanal geçişi. |
 
-### `048`–`050` — Faz 6, aksiyonlar, tekrarlayan anketler ve bildirimler
+### `048`–`050` — Aksiyonlar, tekrarlayan anketler ve bildirimler
 
 | Dosya | Ne değişti | Neden |
 | --- | --- | --- |

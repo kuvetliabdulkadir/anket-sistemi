@@ -63,7 +63,7 @@ export class PasswordTokenController {
   @HttpCode(204)
   @UseGuards(LoginRateLimitGuard)
   async forgot(@Body() dto: ForgotPasswordDto, @Req() req: Request): Promise<void> {
-    // Bağlantı e-postayla gider (Faz 5 / 5.7). SMTP hesabı yoksa sahte sürücü, geliştirmede
+    // Bağlantı e-postayla gider. SMTP hesabı yoksa sahte sürücü, geliştirmede
     // LOG_RESET_LINKS=true ise metni günlüğe yazar (üretimde asla).
     await this.service.requestReset(dto.email.trim(), istekIp(req));
   }

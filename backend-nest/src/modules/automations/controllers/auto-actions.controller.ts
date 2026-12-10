@@ -15,11 +15,13 @@ import { AutoActionsService } from '../services/auto-actions.service.js';
 export class AutoActionsController {
   constructor(private readonly service: AutoActionsService) {}
 
+  /** Genel otomatik aksiyon ayarlarını döner. */
   @Get()
   get(@CurrentUser() user: SessionUser) {
     return this.service.get(user);
   }
 
+  /** Genel otomatik aksiyon ayarlarını kaydeder. */
   @Put()
   save(@CurrentUser() user: SessionUser, @Body() b: Partial<OtomatikAyar>, @Req() req: Request) {
     return this.service.save(user, b ?? {}, istekIp(req));

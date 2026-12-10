@@ -1,4 +1,4 @@
-// Doldurma uçları (/api/f/*) — panel oturumu YOK, kişi giriş yapmaz (Faz 3 / 3.9–3.10).
+// Doldurma uçları (/api/f/*) — panel oturumu YOK, kişi giriş yapmaz.
 // Cihaz çerezi: httpOnly, SameSite=Strict, yalnız /api/f yolunda; panel çerezinden ayrı.
 // Yanıtlar önbelleğe alınmaz ve başka siteye adres sızdırmaz (Referrer-Policy).
 import {
@@ -127,6 +127,7 @@ export class FillController {
     return this.lease.acquire(token, cerezi(req));
   }
 
+  /** Aktif doldurma oturumunun tek cihaz kilidini canlı tutar (heartbeat). */
   @Post(':token/lease/heartbeat')
   @HttpCode(HttpStatus.NO_CONTENT)
   heartbeat(

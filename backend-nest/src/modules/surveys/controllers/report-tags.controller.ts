@@ -24,6 +24,7 @@ export class ReportTagsController {
     return this.tags.list(user);
   }
 
+  /** Yeni rapor etiketi oluşturur. */
   @Post()
   create(@CurrentUser() user: SessionUser, @Body() dto: ReportTagCreateDto, @Req() req: Request): Promise<ReportTag> {
     return this.tags.create(user, dto, istekIp(req));

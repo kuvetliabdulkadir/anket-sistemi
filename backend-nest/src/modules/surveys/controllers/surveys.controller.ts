@@ -1,4 +1,4 @@
-// Anket uçları (Faz 2 / 2.3–2.6): oluştur, aç, taslak kaydet, yayınla, yeni sürüm. Kurallar serviste.
+// Anket uçları: oluştur, aç, taslak kaydet, yayınla, yeni sürüm. Kurallar serviste.
 // Sözleşme: frontend/packages/api/src/surveys.ts (surveysApi).
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';

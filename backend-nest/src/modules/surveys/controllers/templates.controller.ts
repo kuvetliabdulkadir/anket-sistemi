@@ -39,6 +39,7 @@ export class TemplatesController {
 
   // Düzenlemek ve herkese açmak da kaydetme izni ister: izni geri alınan kişi eski şablonunu
   // kuruma açamasın (gizlemek ve silmek temizlik olduğu için izinsiz de serbest)
+  /** Şablonun başlık, açıklama ve kategori bilgilerini günceller. */
   @Put(':id')
   @RequirePermission('template.save')
   update(

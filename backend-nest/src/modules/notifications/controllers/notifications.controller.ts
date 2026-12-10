@@ -21,6 +21,7 @@ import { NotificationsService } from '../services/notifications.service.js';
 export class NotificationsController {
   constructor(private readonly service: NotificationsService) {}
 
+  /** Giriş yapan kullanıcının son bildirimlerini listeler. */
   @Get()
   list(@CurrentUser() user: SessionUser) {
     return this.service.liste(user.userId);
@@ -36,6 +37,7 @@ export class NotificationsController {
     return this.service.okundu(user.userId, id);
   }
 
+  /** Kullanıcının tüm bildirimlerini okundu olarak işaretler. */
   @Post('read-all')
   @HttpCode(HttpStatus.NO_CONTENT)
   readAll(@CurrentUser() user: SessionUser): Promise<void> {

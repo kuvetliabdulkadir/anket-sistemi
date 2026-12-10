@@ -1,4 +1,4 @@
-// Aksiyon uçları (Faz 6 / 6.2). Her uç action.view ister; yönetme / sorumlu kuralları serviste.
+// Aksiyon uçları. Her uç action.view ister; yönetme / sorumlu kuralları serviste.
 // Sabit yollar (assignees) :id'den önce tanımlı.
 import {
   Body,
@@ -62,11 +62,13 @@ export class ActionsController {
     return this.actions.assignees(user, unit || undefined);
   }
 
+  /** Aksiyonun detayını, notlarını ve takipçilerini döner. */
   @Get(':id')
   get(@CurrentUser() user: SessionUser, @Param('id') id: string) {
     return this.actions.get(user, id);
   }
 
+  /** Yeni aksiyon kaydı oluşturur. */
   @Post()
   create(
     @CurrentUser() user: SessionUser,
@@ -76,6 +78,7 @@ export class ActionsController {
     return this.actions.create(user, b, istekIp(req));
   }
 
+  /** Aksiyon kaydının başlık, açıklama, sorumlu ve öncelik bilgilerini günceller. */
   @Put(':id')
   update(
     @CurrentUser() user: SessionUser,
@@ -86,6 +89,7 @@ export class ActionsController {
     return this.actions.update(user, id, b, istekIp(req));
   }
 
+  /** Aksiyonun durumunu değiştirir. */
   @Post(':id/state')
   @HttpCode(HttpStatus.OK)
   state(
@@ -97,6 +101,7 @@ export class ActionsController {
     return this.actions.changeState(user, id, b, istekIp(req));
   }
 
+  /** Aksiyona yeni not ekler. */
   @Post(':id/notes')
   @HttpCode(HttpStatus.OK)
   note(
@@ -107,6 +112,7 @@ export class ActionsController {
     return this.actions.addNote(user, id, b);
   }
 
+  /** Aksiyonun takipçi listesini günceller. */
   @Put(':id/followers')
   followers(
     @CurrentUser() user: SessionUser,

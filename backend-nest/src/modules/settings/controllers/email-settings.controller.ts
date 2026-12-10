@@ -1,4 +1,4 @@
-// Ayarlar → E-posta (SMTP) uçları (Faz 5 / 5.7, K8). Sözleşme: frontend/packages/api/src/settings.ts
+// Ayarlar → E-posta (SMTP) uçları. Sözleşme: frontend/packages/api/src/settings.ts
 // Yalnız süper admin (tasarım 7.9).
 import {
   Body,

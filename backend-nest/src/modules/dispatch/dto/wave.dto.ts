@@ -24,7 +24,7 @@ export class ReminderDto {
   @IsString() @MaxLength(20) templateId!: string; // boş olabilir (şablon seçilmemiş)
 }
 
-/** Tekrarla (Faz 6 / 6.6): sıklık + bitiş; ilk dönem ve açık kalma süresi startAt / endAt'ten. */
+/** Tekrarla: sıklık + bitiş; ilk dönem ve açık kalma süresi startAt / endAt'ten. */
 export class RecurrenceDto {
   @IsIn(['monthly', 'quarterly', 'semiannual', 'yearly', 'weeks'])
   cadence!: string;

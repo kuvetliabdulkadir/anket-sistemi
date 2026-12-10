@@ -1,4 +1,4 @@
-// Anketlerim ekranındaki gönderim işlemleri (Faz 3 / Adım 3.7): /surveys/:id/extend, /close,
+// Anketlerim ekranındaki gönderim işlemleri: /surveys/:id/extend, /close,
 // /cancel-schedule, /remind. Gönderimlere dokunduğu için gönderim modülünde; yol anket altında.
 // Yetki: anketin sahibi + survey.create (arşivleme ile aynı).
 import {
@@ -26,7 +26,7 @@ import { SurveyDispatchService } from '../services/survey-dispatch.service.js';
 
 class DeadlineDto {
   @IsString() deadline!: string;
-  /** Doldurmayanlara SMS ile bildir (Faz 5 / 5.8); yalnız isimli gönderimlerde işler */
+  /** Doldurmayanlara SMS ile bildir; yalnız isimli gönderimlerde işler. */
   @IsOptional() @IsBoolean() notify?: boolean;
 }
 

@@ -1,4 +1,4 @@
-// Tekrarlayan gönderim uçları (Faz 6 / 6.6). İzin: dispatch.send; yalnız kendi tanımı (süper yönetici hepsi).
+// Tekrarlayan gönderim uçları. İzin: dispatch.send; yalnız kendi tanımı (süper yönetici hepsi).
 // Tanım sihirbazdan açılır (POST /waves + recurrence); burada liste, detay ve yönetim.
 import {
   Body,
@@ -37,16 +37,19 @@ class RecurrenceEndDto {
 export class RecurrencesController {
   constructor(private readonly svc: RecurrenceService) {}
 
+  /** Tekrarlayan gönderim planlarını listeler. */
   @Get()
   list(@CurrentUser() user: SessionUser) {
     return this.svc.list(user);
   }
 
+  /** Tekrarlayan gönderim planının detayını döner. */
   @Get(':id')
   get(@CurrentUser() user: SessionUser, @Param('id') id: string) {
     return this.svc.get(user, id);
   }
 
+  /** Tekrarlayan gönderim planını duraklatır. */
   @Post(':id/pause')
   @HttpCode(HttpStatus.OK)
   pause(
@@ -57,6 +60,7 @@ export class RecurrencesController {
     return this.svc.pause(user, id, istekIp(req));
   }
 
+  /** Duraklatılmış tekrarlayan gönderim planını devam ettirir. */
   @Post(':id/resume')
   @HttpCode(HttpStatus.OK)
   resume(
@@ -67,6 +71,7 @@ export class RecurrencesController {
     return this.svc.resume(user, id, istekIp(req));
   }
 
+  /** Tekrarlayan gönderim planını hemen sonlandırır. */
   @Post(':id/end')
   @HttpCode(HttpStatus.OK)
   end(

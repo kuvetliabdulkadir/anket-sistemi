@@ -39,6 +39,7 @@ export class CategoriesController {
     return this.categories.adminList(user);
   }
 
+  /** Anket kategorisinin adını günceller. */
   @Put('settings/categories/:id')
   @RequireSuperAdmin()
   update(
@@ -63,6 +64,7 @@ export class CategoriesController {
     return this.categories.merge(user, id, dto.targetId, istekIp(req));
   }
 
+  /** Anket kategorisini aktif veya pasif duruma getirir. */
   @Post('settings/categories/:id/active')
   @RequireSuperAdmin()
   @HttpCode(HttpStatus.NO_CONTENT)

@@ -1,4 +1,4 @@
-// Ayarlar → Olay içe aktarma ucu (Faz 3 / 3.11c). Yalnız süper yönetici (serviste denetlenir).
+// Ayarlar → Olay içe aktarma ucu. Yalnız süper yönetici (serviste denetlenir).
 import {
   Body,
   Controller,
@@ -46,6 +46,7 @@ class EventImportDto {
 export class EventImportController {
   constructor(private readonly service: EventImportService) {}
 
+  /** Toplu olay satırlarını içe aktarır ve uygun otomatik gönderim kurallarını tetikler. */
   @Post('import')
   @HttpCode(HttpStatus.OK)
   import(

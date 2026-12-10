@@ -34,11 +34,13 @@ class RenameDto {
 export class EventTypesController {
   constructor(private readonly service: EventTypesService) {}
 
+  /** Özel olay türlerini kural ve olay sayılarıyla listeler. */
   @Get()
   list(@CurrentUser() user: SessionUser) {
     return this.service.list(user);
   }
 
+  /** Özel olay türünün görünen adını günceller. */
   @Patch(':id')
   rename(
     @CurrentUser() user: SessionUser,
@@ -49,6 +51,7 @@ export class EventTypesController {
     return this.service.rename(user, id, b.label, istekIp(req));
   }
 
+  /** Kullanımda olmayan özel olay türünü siler. */
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   async remove(

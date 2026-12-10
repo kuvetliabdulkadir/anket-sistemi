@@ -27,6 +27,7 @@ import { ApiTags } from '@nestjs/swagger';
 export class TotpAdminController {
   constructor(private readonly totp: TotpService) {}
 
+  /** Süper yöneticinin başka bir yöneticinin 2FA kurulumunu sıfırlaması. */
   @Post(':id/totp/reset')
   @HttpCode(204)
   @UseGuards(SessionGuard)

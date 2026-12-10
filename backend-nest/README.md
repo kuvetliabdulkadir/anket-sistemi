@@ -3,10 +3,10 @@
 NestJS modüler monolit + PostgreSQL. Mimari özeti: `../docs/Teslim Belgesi/02-Mimari-ve-Klasor-Yapisi.md`.
 Uçların sözleşmesi frontend tarafında durur: `../frontend/packages/api/src/`.
 
-## Gerçek uçlar (Faz 1–6 + WhatsApp webhook + otomatik aksiyon)
+## Gerçek uçlar
 
-Tüm ana modüller gerçek PostgreSQL veritabanı üzerinde çalışır (`src/modules/` altında 26 klasör,
-`src/db/sql/` altında 75 göç dosyası `001` → `075`):
+Tüm ana modüller gerçek PostgreSQL veritabanı üzerinde çalışır (`src/modules/` altında 27 klasör,
+`src/db/sql/` altında 76 göç dosyası `001` → `076`):
 
 | Alan | Ne var |
 | --- | --- |
@@ -53,6 +53,7 @@ Uygulanmış bir SQL dosyası sonradan DEĞİŞTİRİLMEZ; değişiklik yeni num
 | `npm run db:cleanup-sessions` | Süresi geçmiş oturumları siler |
 | `npm run audit:verify` | Denetim kaydı zincirini doğrular (yalnız okur) |
 | `npm run db:types` | Veritabanından tür dosyasını yeniden üretir |
+| `npm run docs:api` | Swagger/OpenAPI uç ve açıklama kapsamını ölçer (270 uç, 26 etiket) |
 
 ## Canlıya alırken
 

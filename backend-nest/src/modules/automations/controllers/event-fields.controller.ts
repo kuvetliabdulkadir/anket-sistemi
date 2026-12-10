@@ -33,11 +33,13 @@ import {
 export class EventFieldsController {
   constructor(private readonly service: EventFieldsService) {}
 
+  /** Özel olay alanlarını kullanım sayılarıyla listeler. */
   @Get()
   list(@CurrentUser() user: SessionUser) {
     return this.service.list(user);
   }
 
+  /** Yeni özel olay alanı tanımlar. */
   @Post()
   create(
     @CurrentUser() user: SessionUser,
@@ -47,6 +49,7 @@ export class EventFieldsController {
     return this.service.create(user, b ?? {}, istekIp(req));
   }
 
+  /** Özel olay alanının etiketini veya seçeneklerini günceller. */
   @Patch(':id')
   update(
     @CurrentUser() user: SessionUser,
@@ -57,6 +60,7 @@ export class EventFieldsController {
     return this.service.update(user, id, b ?? {}, istekIp(req));
   }
 
+  /** Özel olay alanını kaldırır. */
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   async remove(

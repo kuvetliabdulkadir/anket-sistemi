@@ -19,7 +19,7 @@ export class WaveListQueryDto {
 
 export class ExtendDto {
   @IsString() endAt!: string;
-  /** Doldurmayanlara SMS ile bildir (Faz 5 / 5.8); yalnız isimli gönderimde işler */
+  /** Doldurmayanlara SMS ile bildir; yalnız isimli gönderimde işler. */
   @IsOptional() @IsBoolean() notify?: boolean;
 }
 

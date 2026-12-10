@@ -1,4 +1,4 @@
-// Ayarlar → SMS uçları (Faz 5 / 5.2). Sözleşme: frontend/packages/api/src/settings.ts
+// Ayarlar → SMS uçları. Sözleşme: frontend/packages/api/src/settings.ts
 // Yalnız süper admin (tasarım 7.9).
 import {
   Body,

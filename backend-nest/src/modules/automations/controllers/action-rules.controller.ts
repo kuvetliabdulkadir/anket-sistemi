@@ -16,21 +16,25 @@ import { ActionRulesService, type KuralGirdisi } from '../services/action-rules.
 export class ActionRulesController {
   constructor(private readonly service: ActionRulesService) {}
 
+  /** Otomatik aksiyon kurallarını listeler. */
   @Get()
   list(@CurrentUser() user: SessionUser) {
     return this.service.list(user);
   }
 
+  /** Yeni otomatik aksiyon kuralı oluşturur. */
   @Post()
   create(@CurrentUser() user: SessionUser, @Body() b: KuralGirdisi, @Req() req: Request) {
     return this.service.create(user, b ?? {}, istekIp(req));
   }
 
+  /** Otomatik aksiyon kuralını günceller. */
   @Put(':id')
   update(@CurrentUser() user: SessionUser, @Param('id') id: string, @Body() b: KuralGirdisi, @Req() req: Request) {
     return this.service.update(user, id, b ?? {}, istekIp(req));
   }
 
+  /** Otomatik aksiyon kuralını siler. */
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   async remove(@CurrentUser() user: SessionUser, @Param('id') id: string, @Req() req: Request) {

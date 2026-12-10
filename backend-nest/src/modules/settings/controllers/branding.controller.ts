@@ -19,6 +19,7 @@ import { SettingsRepository } from '../repositories/settings.repository.js';
 export class BrandingController {
   constructor(private readonly repo: SettingsRepository) {}
 
+  /** Kurum adı ve logo varlık bilgisini döner (girişsiz). */
   @Get()
   async brand(
     @Res({ passthrough: true }) res: Response,
@@ -37,11 +38,13 @@ export class BrandingController {
     };
   }
 
+  /** Açık tema kurum logosunu ETag ile döner (girişsiz). */
   @Get('logo')
   async logo(@Req() req: Request, @Res() res: Response): Promise<void> {
     await this.gonder(false, req, res);
   }
 
+  /** Koyu tema kurum logosunu ETag ile döner (girişsiz). */
   @Get('logo-dark')
   async logoDark(@Req() req: Request, @Res() res: Response): Promise<void> {
     await this.gonder(true, req, res);

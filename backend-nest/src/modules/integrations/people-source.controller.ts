@@ -81,11 +81,13 @@ class KimlikParam {
 export class PeopleSourceController {
   constructor(private readonly service: PeopleSourceService) {}
 
+  /** Kişi kaynağı bağlantı ayarlarını ve son çalışma durumunu döner. */
   @Get()
   view(@CurrentUser() user: SessionUser) {
     return this.service.view(user);
   }
 
+  /** Kişi kaynağı bağlantı ve alan eşleştirme ayarlarını kaydeder. */
   @Put()
   save(
     @CurrentUser() user: SessionUser,
@@ -95,28 +97,33 @@ export class PeopleSourceController {
     return this.service.save(user, b, istekIp(req));
   }
 
+  /** Kişi kaynağına bağlanarak ilk 5 kaydı yazmadan test eder. */
   @Post('test')
   @HttpCode(HttpStatus.OK)
   test(@CurrentUser() user: SessionUser) {
     return this.service.test(user);
   }
 
+  /** Kişi kaynağı senkronizasyonunu hemen başlatır. */
   @Post('run')
   @HttpCode(HttpStatus.OK)
   run(@CurrentUser() user: SessionUser, @Req() req: Request) {
     return this.service.runNow(user, istekIp(req));
   }
 
+  /** Kişi kaynağı senkronizasyonunun son 20 çalışmasını listeler. */
   @Get('runs')
   async runs(@CurrentUser() user: SessionUser) {
     return { items: await this.service.runs(user) };
   }
 
+  /** Belirli bir senkronizasyon çalışmasındaki hatalı veya atlanan satırları listeler. */
   @Get('runs/:id/issues')
   async issues(@CurrentUser() user: SessionUser, @Param() p: KimlikParam) {
     return { items: await this.service.runIssues(user, p.id) };
   }
 
+  /** Emniyet eşiğinde duraklatılan senkronizasyon çalışmasını onaylayıp uygular. */
   @Post('runs/:id/confirm')
   @HttpCode(HttpStatus.OK)
   confirm(

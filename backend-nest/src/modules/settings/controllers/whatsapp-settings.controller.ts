@@ -1,4 +1,4 @@
-// Ayarlar → WhatsApp uçları (Faz 5 / 5.9c aç/kapa, 5.10b Meta hesabı + bağlantı denemesi).
+// Ayarlar → WhatsApp uçları (aç/kapa, Meta hesabı + bağlantı denemesi).
 // Yalnız süper admin (tasarım 7.9).
 import {
   Body,
@@ -30,6 +30,7 @@ import { WhatsappSettingsService } from '../services/whatsapp-settings.service.j
 export class WhatsappSettingsController {
   constructor(private readonly wa: WhatsappSettingsService) {}
 
+  /** WhatsApp kanalının etkin durumunu ve Meta hesap ayarlarını döner. */
   @Get()
   get(@CurrentUser() user: SessionUser) {
     return this.wa.get(user);

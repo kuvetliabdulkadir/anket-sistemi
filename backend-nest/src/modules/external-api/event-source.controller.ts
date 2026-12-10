@@ -26,17 +26,20 @@ import { EventSourceService } from './event-source.service.js';
 export class EventSourceController {
   constructor(private readonly service: EventSourceService) {}
 
+  /** Olay kaynağı bağlantı durumunu, anahtarları, sayaçları ve son istekleri döner. */
   @Get()
   view(@CurrentUser() user: SessionUser) {
     return this.service.view(user);
   }
 
+  /** Olay kaynağı için yeni imza anahtarı üretir (yalnız bu yanıtta döner). */
   @Post('signature')
   @HttpCode(HttpStatus.OK)
   create(@CurrentUser() user: SessionUser, @Req() req: Request) {
     return this.service.createSignature(user, istekIp(req));
   }
 
+  /** Olay kaynağı imza doğrulamasını kaldırır. */
   @Delete('signature')
   @HttpCode(HttpStatus.NO_CONTENT)
   async remove(@CurrentUser() user: SessionUser, @Req() req: Request) {

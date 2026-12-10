@@ -1,4 +1,4 @@
-// Gönderimler ekranı uçları (Faz 3 / Adım 3.6). İzin: dispatch.send.
+// Gönderimler ekranı uçları. İzin: dispatch.send.
 // Sihirbaz uçları (/waves/wizard, /drafts, /test) WizardController'da ve ÖNCE kaydedilir;
 // burada :id sayısal olmayınca 404 döner.
 import {
@@ -37,18 +37,21 @@ import { WavesService } from '../services/waves.service.js';
 export class WavesController {
   constructor(private readonly service: WavesService) {}
 
+  /** Gönderim dalgalarını filtreleyerek listeler. */
   @Get()
   @RequirePermission('dispatch.send')
   list(@CurrentUser() user: SessionUser, @Query() q: WaveListQueryDto) {
     return this.service.list(user, q);
   }
 
+  /** Gönderim dalgasının detaylarını ve özet sayaçlarını döner. */
   @Get(':id')
   @RequirePermission('dispatch.send')
   detail(@CurrentUser() user: SessionUser, @Param('id') id: string) {
     return this.service.detail(user, id);
   }
 
+  /** Gönderim dalgasında iletimi başarısız olan kayıtları listeler. */
   @Get(':id/failed')
   @RequirePermission('dispatch.send')
   failed(@CurrentUser() user: SessionUser, @Param('id') id: string) {
@@ -62,12 +65,14 @@ export class WavesController {
     return this.service.recipients(user, id);
   }
 
+  /** Gönderim dalgasının teslimat kayıtlarını listeler. */
   @Get(':id/deliveries')
   @RequirePermission('dispatch.send')
   deliveries(@CurrentUser() user: SessionUser, @Param('id') id: string) {
     return this.service.deliveries(user, id);
   }
 
+  /** Devam eden gönderim dalgasını durdurur. */
   @Post(':id/stop')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermission('dispatch.send')
@@ -79,6 +84,7 @@ export class WavesController {
     return this.service.stop(user, id, istekIp(req));
   }
 
+  /** Gönderim dalgasının bitiş tarihini uzatır. */
   @Post(':id/extend')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermission('dispatch.send')
@@ -91,6 +97,7 @@ export class WavesController {
     return this.service.extend(user, id, body.endAt, istekIp(req), body.notify);
   }
 
+  /** Henüz yanıtlamamış katılımcılara anlık hatırlatma gönderir. */
   @Post(':id/remind')
   @HttpCode(HttpStatus.OK)
   @RequirePermission('dispatch.send')
@@ -102,6 +109,7 @@ export class WavesController {
     return this.service.remindNow(user, id, istekIp(req));
   }
 
+  /** Başarısız iletimleri seçili kişiler için yeniden dener. */
   @Post(':id/retry')
   @HttpCode(HttpStatus.OK)
   @RequirePermission('dispatch.send')
@@ -114,6 +122,7 @@ export class WavesController {
     return this.service.retry(user, id, body.personIds, istekIp(req));
   }
 
+  /** Planlanmış gönderim dalgasını iptal eder. */
   @Post(':id/cancel')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermission('dispatch.send')
@@ -125,6 +134,7 @@ export class WavesController {
     return this.service.cancel(user, id, istekIp(req));
   }
 
+  /** Gönderim taslağını veya iptal edilmiş dalgayı siler. */
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermission('dispatch.send')

@@ -1,5 +1,5 @@
 // GET /api/health — uygulamanın ve veritabanı bağlantısının ayakta olduğunu söyler.
-// Adım 1'in doğrulama noktası; Faz 7'de Nginx/izleme de burayı yoklar.
+// Sistem sağlık kontrolü; Nginx/izleme de burayı yoklar.
 import { Controller, Get, Inject } from '@nestjs/common';
 import { sql } from 'kysely';
 import { DATABASE } from '../../../db/db.module.js';

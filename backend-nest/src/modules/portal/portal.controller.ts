@@ -25,16 +25,19 @@ export class PortalWebhookRateLimitGuard extends RateLimitGuard {
 export class PortalSettingsController {
   constructor(private readonly service: PortalService) {}
 
+  /** Portal bağlantı ayarlarını döner (gizli alanlar maskeli). */
   @Get()
   get(@CurrentUser() user: SessionUser) {
     return this.service.get(user);
   }
 
+  /** Portal bağlantı ayarlarını kaydeder. */
   @Put()
   save(@CurrentUser() user: SessionUser, @Body() b: PortalGirdisi, @Req() req: Request) {
     return this.service.save(user, b ?? {}, istekIp(req));
   }
 
+  /** Deneme (sandbox) modunda ilgili aksiyonun portal talebini kapatır. */
   @Post('sandbox/:actionId/close')
   @HttpCode(HttpStatus.NO_CONTENT)
   async close(@CurrentUser() user: SessionUser, @Param('actionId') actionId: string, @Req() req: Request) {

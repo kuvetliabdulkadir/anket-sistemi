@@ -1,4 +1,4 @@
-// Aksiyon uçlarının gövdeleri (Faz 6 / 6.2). Biçim burada; iş kuralları serviste.
+// Aksiyon uçlarının gövdeleri. Biçim burada; iş kuralları serviste.
 import {
   ArrayMaxSize,
   IsArray,

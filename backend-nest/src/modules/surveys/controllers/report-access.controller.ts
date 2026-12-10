@@ -17,6 +17,7 @@ import { ReportAccessService } from '../services/report-access.service.js';
 export class ReportAccessController {
   constructor(private readonly service: ReportAccessService) {}
 
+  /** Anketin rapor erişim ayarlarını ve yetkili kullanıcı listesini döner. */
   @Get(':id/report-access')
   @RequirePermission('survey.create')
   get(@CurrentUser() user: SessionUser, @Param('id') id: string) {
@@ -30,6 +31,7 @@ export class ReportAccessController {
     return this.service.candidates(user, id, q.q);
   }
 
+  /** Anketin rapor erişim ayarlarını ve yetkili kullanıcı listesini günceller. */
   @Put(':id/report-access')
   @RequirePermission('survey.create')
   put(@CurrentUser() user: SessionUser, @Param('id') id: string, @Body() dto: ReportAccessDto, @Req() req: Request) {
