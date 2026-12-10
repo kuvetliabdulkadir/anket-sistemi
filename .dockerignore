@@ -6,6 +6,8 @@
 !backend-nest/nest-cli.json
 !backend-nest/src/
 !backend-nest/src/**
+!backend-nest/icerik/
+!backend-nest/icerik/**
 !frontend/
 !frontend/package*.json
 !frontend/tsconfig*.json

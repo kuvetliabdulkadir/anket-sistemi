@@ -25,13 +25,15 @@ Sunucuda Linux konteynerlerini çalıştıran Docker ve Compose v2.24 veya üzer
    docker compose ps
    docker compose exec api node dist/db/seeds/seed-admin.js admin@kurum.com
    docker compose exec api node dist/db/seeds/seed-packages.js
+   docker compose exec api node dist/db/seeds/seed-content.js --file icerik/hazir-icerik.json
+   docker compose exec api node dist/db/seeds/seed-content.js --file icerik/hazir-icerik.json --apply
    ```
 
-   Yönetici betiğinin ürettiği parolayı güvenli biçimde kaydedin. Aynı adresle tekrar çalıştırılırsa parola değişir. API her açılışta göçleri uygular ve izin kataloğunu günceller. Paketler ilk kiracı oluşturulduktan sonra elle yüklenir. Zamanlayıcı için API tek kopya çalışır.
+   Yönetici betiğinin ürettiği parolayı güvenli biçimde kaydedin. Aynı adresle tekrar çalıştırılırsa parola değişir. API her açılışta göçleri uygular ve izin kataloğunu günceller. Paketler ilk kiracı oluşturulduktan sonra elle yüklenir. Hazır şablonlar ve soru bankası isteğe bağlıdır: `--apply` olmadan yalnız denetim raporu verir, `--apply` ile yükler; aynısı varsa atlar. Zamanlayıcı için API tek kopya çalışır.
 
 4. Sunucudaki TLS vekilini `127.0.0.1:8080` adresine yönlendirin. Dış vekil `Host`, gerçek istemci IP adresiyle **üzerine yazılmış** `X-Forwarded-For` ve `X-Forwarded-Proto: https` iletmelidir. İki vekil için `TRUST_PROXY=2` kullanılır. Giriş ve 2FA kontrolünü genel HTTPS adresinden yapın. Ayarlar → Genel ekranında kurum adını ve logoyu, Pano’da zamanlayıcıyı kontrol edin.
 
-5. Güncelleme öncesi yedek alın. Ardından `git pull`, `docker compose build` ve `docker compose up -d --wait` çalıştırın. Alan adı değiştiğinde adres web imajına gömüldüğü için `docker compose build web` ve `docker compose up -d` gerekir. API değişip IP adresi yenilendiyse `docker compose restart web` çalıştırın. Günlükler için `docker compose logs -f api` kullanın.
+5. Güncelleme öncesi yedek alın. Ardından `git pull`, `docker compose build` ve `docker compose up -d --wait` çalıştırın. Alan adı değiştiğinde adres web imajına gömüldüğü için `docker compose build web` ve `docker compose up -d` gerekir. Günlükler için `docker compose logs -f api` kullanın.
 
 Yerleşik veritabanının yedeğini Linux kabuğunda alın. `down -v` veritabanı birimini siler.
 

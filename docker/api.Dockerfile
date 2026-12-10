@@ -13,6 +13,8 @@ COPY backend-nest/package*.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/src/db/sql ./src/db/sql
+# Hazır şablon ve soru bankası (seed-content.js --file icerik/hazir-icerik.json)
+COPY backend-nest/icerik ./icerik
 COPY --chmod=755 docker/entrypoint-api.sh ./
 RUN sed -i 's/\r$//' entrypoint-api.sh
 USER node

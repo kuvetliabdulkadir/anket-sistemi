@@ -37,6 +37,11 @@ server {
     listen 80;
     server_name ${SERVER_NAME};
 
+    # API adresi Docker DNS'inden 10 sn'de bir yeniden çözülür: api yeniden başlayıp yeni IP
+    # alsa da web'i yeniden başlatmak gerekmez (değişkenli proxy_pass adresi çalışırken çözer).
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    set $api_adres http://api:3000;
+
     # Sunucu sürümü yanıtlarda görünmesin
     server_tokens off;
 
@@ -79,7 +84,7 @@ server {
     # --- Backend ---
     location /api/ {
         limit_req zone=api burst=60 nodelay;
-        proxy_pass http://api:3000;
+        proxy_pass $api_adres;
         proxy_http_version 1.1;
         proxy_set_header Host              $host;
         proxy_set_header X-Real-IP         $istemci;
@@ -91,14 +96,14 @@ server {
         location = /api/ {
             absolute_redirect off;
             if ($sayfa_gezinmesi) { return 302 /; }
-            proxy_pass http://api:3000;
+            proxy_pass $api_adres;
         }
     }
 
     # Giriş, parola sıfırlama, 2FA: daha sıkı sınır
     location ~ ^/api/auth/ {
         limit_req zone=giris burst=5 nodelay;
-        proxy_pass http://api:3000;
+        proxy_pass $api_adres;
         proxy_http_version 1.1;
         proxy_set_header Host              $host;
         proxy_set_header X-Real-IP         $istemci;
@@ -112,7 +117,7 @@ server {
         limit_req zone=webhook burst=200 nodelay;
         limit_except GET POST { deny all; }
         client_max_body_size 1m;
-        proxy_pass http://api:3000;
+        proxy_pass $api_adres;
         proxy_http_version 1.1;
         proxy_set_header Host              $host;
         proxy_set_header X-Real-IP         $istemci;
