@@ -28,20 +28,45 @@ async function kaydet(b: GeneralSettings) {
 /** Logonun en uzun kenarı en çok bu kadar piksel olur; ekranlarda en büyük hâli bunun altında. */
 const LOGO_KENAR = 384;
 
-/** PNG'yi oranı koruyarak küçültür; zaten küçükse aynısını döner. */
+/** Şeffaf kenarın dışındaki dolu alan (alfa > 8); tamamen boşsa null */
+function doluAlan(img: HTMLImageElement): { x: number; y: number; w: number; h: number } | null {
+  const w = img.naturalWidth;
+  const h = img.naturalHeight;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  ctx.drawImage(img, 0, 0);
+  const a = ctx.getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++)
+      if (a[(y * w + x) * 4 + 3] > 8) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+  return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+
+/** PNG'nin şeffaf kenar boşluğunu kırpar (logo ekranda küçük kalmasın), sonra oranı koruyarak küçültür. */
 function kucult(url: string): Promise<string> {
   return new Promise((ok, hata) => {
     const img = new Image();
     img.onload = () => {
-      const oran = LOGO_KENAR / Math.max(img.naturalWidth, img.naturalHeight);
-      if (oran >= 1) return ok(url);
+      const k = doluAlan(img) ?? { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight };
+      const oran = Math.min(1, LOGO_KENAR / Math.max(k.w, k.h));
+      const kirpik = k.w !== img.naturalWidth || k.h !== img.naturalHeight;
+      if (oran === 1 && !kirpik) return ok(url);
       const c = document.createElement('canvas');
-      c.width = Math.round(img.naturalWidth * oran);
-      c.height = Math.round(img.naturalHeight * oran);
+      c.width = Math.round(k.w * oran);
+      c.height = Math.round(k.h * oran);
       const ctx = c.getContext('2d');
       if (!ctx) return ok(url);
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(img, 0, 0, c.width, c.height);
+      ctx.drawImage(img, k.x, k.y, k.w, k.h, 0, 0, c.width, c.height);
       ok(c.toDataURL('image/png'));
     };
     img.onerror = hata;
@@ -71,7 +96,7 @@ function LogoField({ koyu, value, fallback, companyName, serverErr, onChange }: 
     const r = new FileReader();
     r.onload = () => {
       const url = String(r.result);
-      // SVG olduğu gibi; büyük PNG küçültülür (yükleme ekranında hemen görünsün)
+      // SVG olduğu gibi; PNG'nin şeffaf kenarı kırpılır, büyükse küçültülür
       if (fl.type === 'image/svg+xml') return onChange(url);
       void kucult(url).then(onChange, () => onChange(url));
     };

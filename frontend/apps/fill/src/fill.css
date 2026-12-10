@@ -608,7 +608,7 @@ body {
 }
 
 /* Logo (SVG): tek renk currentColor (.fill-logo color'ından), yükseklikle ölçeklenir */
-.fill-logo svg, .fill-logo img { height: 40px; width: auto; max-width: 240px; object-fit: contain; display: block; }
+.fill-logo svg, .fill-logo img { height: 64px; width: auto; max-width: 280px; object-fit: contain; display: block; }
 /* Açık ve koyu logo birlikte gelir; temaya uymayan gizlenir (panelde ui.css'te, doldurma ui.css yüklemez) */
 .brand-logo img.brand-logo__dark { display: none; }
 [data-theme='dark'] .brand-logo img.brand-logo__dark { display: block; }

@@ -123,7 +123,7 @@
 .fillprev { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: var(--radius-sm); background: #f6f3ef; color: #2a2522; }
 .fillprev__logo { display: flex; font-weight: 700; letter-spacing: 0.04em; }
 .fillprev__logo.is-center { justify-content: center; }
-.fillprev__logo img { max-height: 40px; }
+.fillprev__logo img { max-height: 64px; }
 .fillprev p { margin: 0; line-height: 1.5; }
 .fillprev__welcome { font-size: 15px; }
 .fillprev__privacy { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 10px; background: #fff; font-size: 13px; }
