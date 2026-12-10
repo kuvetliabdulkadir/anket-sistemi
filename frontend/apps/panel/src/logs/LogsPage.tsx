@@ -67,7 +67,7 @@ export function LogsPage({ mine = false }: { mine?: boolean }) {
 
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   const page = f.query.page ?? 1;
-  const expired = !!data && f.from < data.keptSince;
+  const keptSince = data?.keptSince;
 
   return (
     <div className="logpage">
@@ -85,7 +85,7 @@ export function LogsPage({ mine = false }: { mine?: boolean }) {
       {!list.isError && <LogFilterBar f={f} mine={mine} users={data?.users ?? []} set={set} clear={clear} />}
 
       {f.rangeInvalid && <PageNote tone="error" title={t('log.rangeError')} />}
-      {expired && <PageNote title={t('log.expiredTitle')}>{t('log.expiredText', { date: formatDate(data.keptSince) })}</PageNote>}
+      {keptSince && f.from < keptSince && <PageNote title={t('log.expiredTitle')}>{t('log.expiredText', { date: formatDate(keptSince) })}</PageNote>}
       {data?.truncated && <PageNote tone="warn" title={t('log.truncatedTitle', { limit: data.limit.toLocaleString('tr-TR') })}>{t('log.truncatedText')}</PageNote>}
 
       {f.rangeInvalid ? null : list.isLoading ? (

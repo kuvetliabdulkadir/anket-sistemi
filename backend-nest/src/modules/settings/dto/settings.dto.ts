@@ -11,6 +11,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
 import { LOGO_DESENI } from '../lib/logo-image.js';
 import { LOGO_KONUMLARI, type LogoKonumu } from '../settings.types.js';
@@ -64,14 +65,18 @@ export class GeneralDto {
   actionsEnabled?: boolean;
 }
 
-/** Saklama süreleri GÜN olarak (ekran ay=30 / yıl=365 çevirir); en az 30, en çok 3650.
+/** Saklama süreleri GÜN olarak (0 = süresiz); en az 30, en çok 3650.
  *  Loglar, kişiler ve kullanıcılarda en az 365 kuralı serviste (alan hatası: range). */
 export class RetentionDto {
-  @IsInt() @Min(30) @Max(3650) people!: number;
-  @IsInt() @Min(30) @Max(3650) users!: number;
-  @IsInt() @Min(30) @Max(3650) surveys!: number;
-  @IsInt() @Min(30) @Max(3650) responses!: number;
-  @IsInt() @Min(30) @Max(3650) audit!: number;
+  @ValidateIf(finiteDuration) @IsInt() @Min(30) @Max(3650) people!: number;
+  @ValidateIf(finiteDuration) @IsInt() @Min(30) @Max(3650) users!: number;
+  @ValidateIf(finiteDuration) @IsInt() @Min(30) @Max(3650) surveys!: number;
+  @ValidateIf(finiteDuration) @IsInt() @Min(30) @Max(3650) responses!: number;
+  @ValidateIf(finiteDuration) @IsInt() @Min(30) @Max(3650) audit!: number;
+}
+
+function finiteDuration(_dto: RetentionDto, days: unknown): boolean {
+  return days !== 0;
 }
 
 /** PUT /api/settings/fill. Boş / 400 karakter üstü metin serviste 422 (alan: length). */
@@ -81,7 +86,7 @@ export class FillScreenDto {
   @IsIn(LOGO_KONUMLARI) logoPosition!: LogoKonumu;
 }
 
-/** PUT /api/settings/sms (Faz 5 / 5.2). Alan kuralları serviste (sözleşmedeki 422 alan kodları). */
+/** PUT /api/settings/sms. Alan kuralları serviste (sözleşmedeki 422 alan kodları). */
 export class SmsDto {
   @IsString() @MaxLength(40) driver!: string;
   @IsString() @MaxLength(300) apiUrl!: string;
@@ -97,7 +102,7 @@ export class SmsTestDto {
   @IsString() @MaxLength(30) phone!: string;
 }
 
-/** PUT /api/settings/email (Faz 5 / 5.7). Alan kuralları serviste (422 alan kodları). */
+/** PUT /api/settings/email. Alan kuralları serviste (422 alan kodları). */
 export class EmailDto {
   @IsString() @MaxLength(10) driver!: string;
   @IsString() @MaxLength(253) host!: string;

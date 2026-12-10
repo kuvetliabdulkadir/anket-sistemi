@@ -139,7 +139,7 @@ export interface FillScreenSettings {
 
 /* ---------- Saklama ---------- */
 export type RetentionKind = 'people' | 'users' | 'surveys' | 'responses' | 'audit';
-export type RetentionSettings = Record<RetentionKind, number>; // GÜN; 30–3650, loglar/kişiler/kullanıcılar en az 365 (log varsayılanı 730)
+export type RetentionSettings = Record<RetentionKind, number>; // 0 = süresiz; diğer değerler gün cinsinden.
 export interface UpcomingPurge {
   kind: RetentionKind;
   label: string; // kayıt adı ("Yemekhane Anketi — Eylül 2025", "12 pasif kişi")

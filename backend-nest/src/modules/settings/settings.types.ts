@@ -50,7 +50,7 @@ export const DOLDURMA_ANAHTAR: Record<keyof FillScreenSettings, string> = {
 /** Saklama sekmesi: süreler YIL olarak gösterilir, şemada GÜN tutulur. */
 export type RetentionKind =
   'people' | 'users' | 'surveys' | 'responses' | 'audit';
-export type RetentionSettings = Record<RetentionKind, number>;
+export type RetentionSettings = Record<RetentionKind, number>; // 0 = süresiz, pozitif değer = gün.
 
 /** Yaklaşan kalıcı silme: pasife alınmış ve süresi dolmak üzere olan kayıtlar. */
 export interface UpcomingPurge {

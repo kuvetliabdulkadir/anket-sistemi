@@ -118,7 +118,7 @@ export interface AuditList {
   truncated: boolean;
   limit: number;
   /** Saklama kuralına göre en eski tutulan gün. */
-  keptSince: string;
+  keptSince: string | null;
   showIp: boolean;
   users: { id: string; name: string }[];
 }

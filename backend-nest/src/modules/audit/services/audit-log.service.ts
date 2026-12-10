@@ -57,7 +57,7 @@ export class AuditLogService {
     ]);
 
     const en = new Date();
-    en.setDate(en.getDate() - days);
+    if (days !== null) en.setDate(en.getDate() - days);
 
     return {
       items: rows.map((r) => this.satir(r, user.isSuperAdmin)),
@@ -65,7 +65,7 @@ export class AuditLogService {
       pageSize: PAGE_SIZE,
       truncated: total >= LIMIT,
       limit: LIMIT,
-      keptSince: en.toISOString().slice(0, 10),
+      keptSince: days === null ? null : en.toISOString().slice(0, 10),
       showIp: user.isSuperAdmin,
       users,
     };

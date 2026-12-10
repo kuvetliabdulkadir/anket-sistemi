@@ -28,15 +28,23 @@ const goster = (gun: number): { n: number; birim: Birim } =>
 function SureGirisi({ kind, gun, hata, onChange }: { kind: RetentionKind; gun: number; hata: boolean; onChange: (gun: number) => void }) {
   const { t } = useTranslation('admin');
   const { n, birim } = goster(gun);
+  const suresiz = gun === 0;
+  const enAzGun = kind === 'surveys' || kind === 'responses' ? 30 : 365;
   return (
     <div className="setret__in">
       <div className="setnum">
-        <input id={`ret-${kind}`} className="ui-input" type="number" min={1} max={birim === 'year' ? 10 : 120} value={n} aria-invalid={hata}
-          onChange={(e) => onChange(Math.max(1, Math.round(Number(e.target.value) || 1)) * GUN[birim])} />
-        <Select className="ui-input" value={birim} aria-label={t('set.ret.unitLabel', { kind: t(`set.ret.kind.${kind}`) })}
-          onChange={(e) => onChange(n * GUN[e.target.value as Birim])}>
+        {!suresiz && <input id={`ret-${kind}`} className="ui-input" type="number" min={1} max={birim === 'year' ? 10 : 120} value={n} aria-invalid={hata}
+          onChange={(e) => onChange(Math.max(1, Math.round(Number(e.target.value) || 1)) * GUN[birim])} />}
+        <Select id={suresiz ? `ret-${kind}` : undefined} className="ui-input" value={suresiz ? 'unlimited' : birim} aria-label={t('set.ret.unitLabel', { kind: t(`set.ret.kind.${kind}`) })}
+          onChange={(e) => {
+            const secim = e.target.value;
+            if (secim === 'unlimited') return onChange(0);
+            const gunSayisi = GUN[secim as Birim];
+            onChange((suresiz ? Math.ceil(enAzGun / gunSayisi) : n) * gunSayisi);
+          }}>
           <option value="month">{t('set.ret.unit.month')}</option>
           <option value="year">{t('set.ret.unit.year')}</option>
+          <option value="unlimited">{t('set.ret.unit.unlimited')}</option>
         </Select>
       </div>
       {hata && <p className="ui-field__error small">{t(kind === 'audit' ? 'set.ret.rangeAudit' : kind === 'people' || kind === 'users' ? 'set.ret.rangeYear' : 'set.ret.range')}</p>}
@@ -52,7 +60,7 @@ function DurationsCard() {
     onSaved: () => qc.invalidateQueries({ queryKey: UPCOMING }),
   });
   const d = f.draft;
-  const shorter = !!d && !!f.data && KINDS.some((k) => d[k] < f.data![k]);
+  const shorter = !!d && !!f.data && KINDS.some((k) => d[k] > 0 && (f.data![k] === 0 || d[k] < f.data![k]));
   return (
     <SettingsCard title={t('set.ret.title')} desc={t('set.ret.desc')} loading={!d} form={f}>
       {d && (

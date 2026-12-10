@@ -1410,8 +1410,9 @@
       "title": "Saklama süreleri",
       "desc": "Pasife alınan kayıtlar bu süre dolunca kalıcı olarak silinir. Silinmeden 30 gün önce aşağıdaki listede görünür.",
       "unit": {
-        "month": "ay",
-        "year": "yıl"
+        "month": "Ay",
+        "year": "Yıl",
+        "unlimited": "Süresiz"
       },
       "unitLabel": "{kind} süre birimi",
       "range": "1 ay ile 10 yıl arasında bir süre girin.",

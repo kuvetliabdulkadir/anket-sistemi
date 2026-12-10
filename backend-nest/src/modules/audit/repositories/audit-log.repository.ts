@@ -150,13 +150,15 @@ export class AuditLogRepository {
    * Saklama süresi (gün). sys.settings'teki retention.audit_days; yoksa şemadaki
    * varsayılan 730 kullanılır (en az 365 olmak zorunda, bkz. 013_retention_functions).
    */
-  async auditDays(tenantId: string): Promise<number> {
+  async auditDays(tenantId: string): Promise<number | null> {
     const { rows } = await sql<{ value: string | null }>`
       SELECT value::text AS value FROM sys.settings
        WHERE tenant_id = ${tenantId}::bigint AND key = 'retention.audit_days'
     `.execute(this.db);
 
-    const sayi = Number((rows[0]?.value ?? '').replace(/"/g, ''));
+    const value = rows[0]?.value?.replace(/"/g, '');
+    if (value === '0') return null;
+    const sayi = Number(value);
     return Number.isFinite(sayi) && sayi >= 365 ? sayi : 730;
   }
 }

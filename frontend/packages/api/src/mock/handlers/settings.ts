@@ -519,7 +519,7 @@ export const settingsCoreHandlers = [
     const b = (await request.json()) as RetentionSettings;
     // Gün: 30–3650; loglar, kişiler, kullanıcılar en az 365 (sunucuyla aynı)
     const yil = (k: RetentionKind) => k === 'audit' || k === 'people' || k === 'users';
-    const bad = (Object.keys(retention) as RetentionKind[]).find((k) => !Number.isInteger(b[k]) || b[k] < (yil(k) ? 365 : 30) || b[k] > 3650);
+    const bad = (Object.keys(retention) as RetentionKind[]).find((k) => b[k] !== 0 && (!Number.isInteger(b[k]) || b[k] < (yil(k) ? 365 : 30) || b[k] > 3650));
     if (bad) return invalid({ [bad]: 'range' });
     const before = { ...retention };
     Object.assign(retention, b);
@@ -538,6 +538,7 @@ export const settingsCoreHandlers = [
     ];
     const now = Date.now();
     return HttpResponse.json(SAMPLE
+      .filter((x) => retention[x.kind] !== 0)
       .map(({ ageDays, ...x }) => ({ ...x, purgeAt: new Date(now + (retention[x.kind] - ageDays) * 86400000).toISOString() }))
       .filter((x) => { const d = (new Date(x.purgeAt).getTime() - now) / 86400000; return d >= 0 && d <= 30; })
       .sort((a, b) => a.purgeAt.localeCompare(b.purgeAt)));

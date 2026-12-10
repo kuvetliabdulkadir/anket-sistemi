@@ -49,6 +49,28 @@ test.describe('07 · Sistem Ayarları (12 Sekme) — Etkileşimli Kayıt ve Doğ
     errs.assertClean('ayarlar genel kayıt');
   });
 
+  test('Saklama seçenekleri mobilde hizalanır ve süresiz seçim kaydedilir', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${PANEL_URL}/ayarlar/saklama`);
+    const unit = page.getByRole('combobox', { name: 'Kişiler süre birimi' });
+    await unit.click();
+    const options = page.getByRole('option');
+    await expect(options).toHaveText(['Ay', 'Yıl', 'Süresiz']);
+    await expect(options.first()).toHaveCSS('flex-direction', 'row');
+    await options.last().click();
+    await expect(unit).toHaveValue('Süresiz');
+    const row = page.locator('.setret > li').filter({ has: unit });
+    await expect(row.getByRole('spinbutton')).toHaveCount(0);
+    const save = page.getByRole('button', { name: 'Kaydet', exact: true });
+    await save.click();
+    await expect(page.locator('.setcard__dirty')).toHaveCount(0);
+    await expect(save).toBeDisabled();
+    await unit.click();
+    await page.getByRole('option', { name: 'Yıl', exact: true }).click();
+    await expect(row.getByRole('spinbutton')).toHaveValue('1');
+    await expect(page.getByText(/Süreyi kısaltırsanız/)).toBeVisible();
+  });
+
   test('SMS, WhatsApp (v25.0 + webhook) ve E-posta sekmeleri alanları doğrular', async ({
     page,
   }) => {

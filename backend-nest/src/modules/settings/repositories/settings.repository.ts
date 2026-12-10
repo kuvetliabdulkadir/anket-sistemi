@@ -74,9 +74,9 @@ export class SettingsRepository {
     simdi: Date,
     kiraci: string | null,
   ): Promise<{ tenantId: string; kind: 'people' | 'users'; id: string }[]> {
-    const gun = (anahtar: string) => sql`greatest(365, coalesce(
+    const gun = (anahtar: string) => sql`coalesce(
       (SELECT (s.value #>> '{}')::numeric::int FROM sys.settings s
-        WHERE s.tenant_id = t.id AND s.key = ${anahtar}), 365))`;
+        WHERE s.tenant_id = t.id AND s.key = ${anahtar}), 365)`;
     const { rows } = await sql<{ tenantId: string; kind: 'people' | 'users'; id: string }>`
       WITH ayar AS (
         SELECT t.id AS tenant_id, ${gun('retention.person_days')} AS kisi, ${gun('retention.user_days')} AS kul
@@ -84,13 +84,13 @@ export class SettingsRepository {
       (SELECT p.tenant_id::text AS "tenantId", 'people' AS kind, p.id::text AS id
          FROM people.persons p JOIN ayar a ON a.tenant_id = p.tenant_id
         WHERE p.status = 'passive' AND p.purged_at IS NULL AND p.deactivated_at IS NOT NULL
-          AND p.deactivated_at <= ${simdi}::timestamptz - make_interval(days => a.kisi)
+          AND a.kisi <> 0 AND p.deactivated_at <= ${simdi}::timestamptz - make_interval(days => greatest(365, a.kisi))
         LIMIT 1000)
       UNION ALL
       (SELECT u.tenant_id::text, 'users', u.id::text
          FROM iam.users u JOIN ayar a ON a.tenant_id = u.tenant_id
         WHERE u.status = 'passive' AND u.purged_at IS NULL AND u.deactivated_at IS NOT NULL
-          AND u.deactivated_at <= ${simdi}::timestamptz - make_interval(days => a.kul)
+          AND a.kul <> 0 AND u.deactivated_at <= ${simdi}::timestamptz - make_interval(days => greatest(365, a.kul))
         LIMIT 1000)
     `.execute(this.db);
     return rows;
@@ -164,7 +164,7 @@ export class SettingsRepository {
    */
   async upcoming(
     tenantId: string,
-    gun: { people: number; users: number },
+    gun: { people: number | null; users: number | null },
   ): Promise<{ kind: 'people' | 'users'; count: number; purge_at: Date }[]> {
     const { rows } = await sql<{ kind: 'people' | 'users'; count: number; purge_at: Date }>`
       SELECT 'people'::text AS kind, count(*)::int AS count,

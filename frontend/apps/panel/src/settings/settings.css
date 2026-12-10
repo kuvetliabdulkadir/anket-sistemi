@@ -81,15 +81,15 @@
 
 /* Saklama */
 .setret { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.setret li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--border); }
-.setret li:first-child { border-top: none; padding-top: 0; }
+.setret > li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--border); }
+.setret > li:first-child { border-top: none; padding-top: 0; }
 .setret label { display: flex; flex-direction: column; gap: 2px; }
 /* Süre: sayı + ay/yıl; hata yazısı altında, sağa yaslı */
 .setret__in { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .setret__in .ui-field__error { margin: 0; }
 /* Mobil: kayıt adı üstte, süre kutuları altında sola yaslı */
 @media (max-width: 599px) {
-  .setret li { flex-direction: column; align-items: stretch; gap: 8px; }
+  .setret > li { flex-direction: column; align-items: stretch; gap: 8px; }
   .setret__in { align-items: flex-start; }
 }
 

@@ -198,7 +198,7 @@ export class SettingsService {
       const enAz = SAKLAMA_YIL_EN_AZ.includes(tur)
         ? SAKLAMA_LOG_EN_AZ_GUN
         : SAKLAMA_EN_AZ_GUN;
-      if (gun < enAz || gun > SAKLAMA_EN_FAZLA_GUN) {
+      if (gun !== 0 && (gun < enAz || gun > SAKLAMA_EN_FAZLA_GUN)) {
         throw settingsErrors.validation({ [tur]: 'range' });
       }
       yeni[tur] = gun;
@@ -233,8 +233,8 @@ export class SettingsService {
     // Gece temizliğiyle aynı kural (settings.repository sureDolanlar: en az 365 gün); önceden kart
     // ham ayarı kullanıp temizliğin hiç yapmayacağı bir tarihi gösterebiliyordu (28 Kasım).
     const rows = await this.repo.upcoming(user.tenantId, {
-      people: Math.max(365, gun.people),
-      users: Math.max(365, gun.users),
+      people: gun.people === 0 ? null : Math.max(365, gun.people),
+      users: gun.users === 0 ? null : Math.max(365, gun.users),
     });
 
     const etiket: Record<string, string> = {
@@ -300,8 +300,10 @@ export class SettingsService {
     for (const [tur, liste] of Object.entries(SAKLAMA_ANAHTARLARI)) {
       // Bir tür birden fazla anahtarı sürüyor; ilk dolu olan okunur.
       const gun = liste
-        .map((k) => Number(harita.get(k)))
-        .find((n) => Number.isFinite(n) && n > 0);
+        .map((k) => harita.get(k))
+        .filter((v) => typeof v === 'number' || (typeof v === 'string' && v.trim() !== ''))
+        .map(Number)
+        .find((n) => Number.isFinite(n) && n >= 0);
       cikti[tur as RetentionKind] =
         gun ?? SAKLAMA_VARSAYILAN[tur as RetentionKind];
     }

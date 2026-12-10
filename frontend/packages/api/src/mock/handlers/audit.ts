@@ -25,8 +25,9 @@ export function recordView(target: string) {
 
 /** Saklama kuralına göre tutulan en eski gün (YYYY-AA-GG) */
 function keptSince() {
+  if (retention.audit === 0) return null;
   const d = new Date();
-  d.setFullYear(d.getFullYear() - retention.audit);
+  d.setDate(d.getDate() - retention.audit);
   return d.toISOString().slice(0, 10);
 }
 
@@ -44,7 +45,8 @@ function filter(sp: URLSearchParams): AuditEntry[] {
   const cat = sp.get('category') as AuditCategory | null;
   const res = sp.get('result');
   const q = trLower(sp.get('q') ?? '').trim();
-  const kept = dayMs(keptSince());
+  const since = keptSince();
+  const kept = since === null ? -Infinity : dayMs(since);
   return audit.filter((a) => {
     const at = Date.parse(a.at);
     return at >= kept

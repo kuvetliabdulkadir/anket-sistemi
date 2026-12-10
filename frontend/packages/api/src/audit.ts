@@ -46,7 +46,7 @@ export interface AuditList {
   truncated: boolean;
   limit: number;
   /** Saklama kuralına göre en eski tutulan gün; "from" bundan önceyse eski kısım silinmiştir */
-  keptSince: string;
+  keptSince: string | null;
   showIp: boolean;
   /** Kullanıcı süzgeci için (yalnız admin) */
   users: { id: string; name: string }[];
