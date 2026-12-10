@@ -14,16 +14,24 @@ const db = new Kysely<unknown>({
 
 describe('raporErisimSql', () => {
   it('kullanıcı: standart VEYA sahip VEYA listede; kimlik parametre olur', () => {
-    const c = raporErisimSql({ userId: '42', sistem: false }, sql`s.id`).compile(db);
+    const c = raporErisimSql({ userId: '42', sistem: false, superAdmin: false }, sql`s.id`).compile(db);
     expect(c.sql).toContain("es.report_access = 'standard'");
     expect(c.sql).toContain('es.owner_id = $1::bigint');
     expect(c.sql).toContain('survey.report_viewers');
     expect(c.sql).not.toContain('42');
-    expect(c.parameters).toEqual(['42', '42']);
+    expect(c.parameters).toEqual(['42', '42', '42']);
+  });
+
+  it('süper yönetici bayrağı verilmezse kullanıcı kaydından bakılır', () => {
+    expect(raporErisimSql({ userId: '42', sistem: false }, sql`s.id`).compile(db).sql).toContain('eu.is_super_admin');
   });
 
   it('sistem oturumu: TRUE', () => {
-    expect(raporErisimSql({ userId: '0', sistem: true }, sql`s.id`).compile(db).sql).toBe('TRUE');
+    expect(raporErisimSql({ userId: '0', sistem: true, superAdmin: true }, sql`s.id`).compile(db).sql).toBe('TRUE');
+  });
+
+  it('süper yönetici: TRUE (özel erişime tabi değil)', () => {
+    expect(raporErisimSql({ userId: '7', sistem: false, superAdmin: true }, sql`s.id`).compile(db).sql).toBe('TRUE');
   });
 });
 
@@ -39,6 +47,6 @@ describe('raporKimi', () => {
 
   it('süper yönetici kullanıcı sistem değildir', () => {
     const o = { ...sistemOturumu('1'), userId: '7', sessionId: 's' };
-    expect(raporKimi(o)).toEqual({ userId: '7', sistem: false });
+    expect(raporKimi(o)).toEqual({ userId: '7', sistem: false, superAdmin: true });
   });
 });

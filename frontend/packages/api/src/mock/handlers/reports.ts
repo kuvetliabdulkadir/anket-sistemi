@@ -96,6 +96,7 @@ export const reportHandlers = [
       canRespondents: !sel.anonymous && canRespondentList(),
       canQuestionRespondents: !sel.anonymous && canQuestionRespondents(),
       canManageAccess: true, // sahte katmanda rapor sahibi oturumdaki kişi sayılır
+      isOwner: true,
     };
     return HttpResponse.json(body);
   }),

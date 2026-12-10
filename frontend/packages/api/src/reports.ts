@@ -91,8 +91,10 @@ export interface ReportSummary {
   canRespondents: boolean;
   /** Soru kartında "Kim ne cevap verdi": yalnız isimli ankette ve "Soru bazlı döküm" yetkisiyle true */
   canQuestionRespondents: boolean;
-  /** Rapor erişimini yönetebilir mi: yalnız anket sahibi */
+  /** Rapor erişimini yönetebilir mi: anket sahibi ya da süper yönetici */
   canManageAccess: boolean;
+  /** Bakan kişi anketin sahibi mi (sahip erişimi anket sayfasında yönetir) */
+  isOwner: boolean;
 }
 
 /* ---------- Sorular ---------- */

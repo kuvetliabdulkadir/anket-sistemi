@@ -1,34 +1,32 @@
 // Anket detayı → Genel: "Rapor erişimi" kartı. Modu ve listeyi gösterir.
-// Yönetim rapor sayfasındadır: raporu olan ankette düğme oraya götürür (?erisim=1 çekmeceyi açar).
-// Taslak / planlı ankette rapor sayfası henüz yok; çekmece burada açılır.
+// Kişi ekleme/çıkarma burada yapılır (çekmece). Rapor sayfasındaki düğme ?erisim=1 ile buraya getirir; çekmece kendiliğinden açılır.
 // Uç yalnız sahibe açıktır; detay sayfası zaten yalnız sahibin anketini gösterir.
-import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { Users } from 'lucide-react';
-import type { SurveyStatus } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Badge, Button, Skeleton } from '@anket/ui';
 import { useReportAccess } from '../queries';
 import { ReportAccessDrawer } from './ReportAccessDrawer';
 
-/** Rapor sayfası açılabilen durumlar */
-const RAPORLU: SurveyStatus[] = ['active', 'finished', 'archived'];
-
-export function ReportAccessCard({ surveyId, status }: { surveyId: string; status: SurveyStatus }) {
+export function ReportAccessCard({ surveyId }: { surveyId: string }) {
   const { t } = useTranslation('panel');
-  const navigate = useNavigate();
   const { data, isLoading, isError } = useReportAccess(surveyId);
-  const [open, setOpen] = useState(false);
-  const raporda = RAPORLU.includes(status);
+  const [sp, setSp] = useSearchParams();
+  // Rapordan gelindiyse çekmece bir kez açılır, parametre adresten silinir
+  const [open, setOpen] = useState(() => sp.get('erisim') === '1');
+  useEffect(() => {
+    if (!sp.get('erisim')) return;
+    setSp((prev) => { const next = new URLSearchParams(prev); next.delete('erisim'); return next; }, { replace: true });
+  }, []);
 
   return (
     <section className="ui-card detail-card" aria-labelledby="dg-access">
       <div className="detail-card__head">
         <h2 id="dg-access" className="detail-card__title">{t('reportAccess.title')}</h2>
         {data && (
-          <Button variant="secondary" size="sm" icon={Users}
-            onClick={() => (raporda ? navigate(`/raporlar/${surveyId}?erisim=1`) : setOpen(true))}>
-            {t(raporda ? 'reportAccess.manageOnReport' : 'reportAccess.manage')}
+          <Button variant="secondary" size="sm" icon={Users} onClick={() => setOpen(true)}>
+            {t('reportAccess.manage')}
           </Button>
         )}
       </div>
@@ -52,7 +50,7 @@ export function ReportAccessCard({ surveyId, status }: { surveyId: string; statu
               </>
             )
           )}
-          {!raporda && <ReportAccessDrawer surveyId={surveyId} open={open} current={data} onClose={() => setOpen(false)} />}
+          <ReportAccessDrawer surveyId={surveyId} open={open} current={data} onClose={() => setOpen(false)} />
         </>
       )}
     </section>

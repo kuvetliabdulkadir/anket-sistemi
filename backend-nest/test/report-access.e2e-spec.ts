@@ -260,10 +260,12 @@ describe('Özel erişim', () => {
     expect((await panoDalgalari(GENIS)).some((d) => d.surveyId === String(anketId))).toBe(false);
   });
 
-  it('süper yönetici de listede değilse göremez', async () => {
+  it('süper yönetici listede olmasa da görür ve erişimi yönetebilir (sahip değildir)', async () => {
     await ozel();
-    expect(await listede(SUPER)).toBeUndefined();
-    await rapor(SUPER, 404);
+    expect(await listede(SUPER)).toBeDefined();
+    const r = await rapor(SUPER, 200);
+    expect(r.canManageAccess).toBe(true);
+    expect(r.isOwner).toBe(false);
   });
 
   it('boş liste: yalnız sahip görür (tüm cevaplar)', async () => {
@@ -293,11 +295,12 @@ describe('Özel erişim', () => {
     await ozel();
     const rapor = app.get(ReportBreakdownService, { strict: false });
     expect(await rapor.sonKaynak(sistemOturumu(tenantId), anketId)).not.toBeNull();
-    expect(await rapor.sonKaynak({ ...sistemOturumu(tenantId) }, anketId)).toBeNull();
+    // Kopya sistem sayılmaz; süper yönetici bayrağı da kaldırılınca kurala tabidir
+    expect(await rapor.sonKaynak({ ...sistemOturumu(tenantId), isSuperAdmin: false }, anketId)).toBeNull();
   });
 });
 
-describe('Erişim yönetimi uçları (yalnız sahip)', () => {
+describe('Erişim yönetimi uçları (sahip ve süper yönetici)', () => {
   const yol = () => `/api/surveys/${anketId}/report-access`;
 
   it('sahip okur ve değiştirir; değişiklik denetim kaydına tek işlemde yazılır', async () => {
@@ -323,9 +326,25 @@ describe('Erişim yönetimi uçları (yalnız sahip)', () => {
   it('boş liste geçerlidir: yalnız sahip görür', async () => {
     const c = await giris(SAHIP);
     await sunucu.put(yol()).set('Cookie', c).send({ mode: 'restricted', viewerIds: [] }).expect(200);
-    // Erişimi yönet düğmesi yalnız sahibe
-    expect((await rapor(SAHIP, 200)).canManageAccess).toBe(true);
+    // Erişimi yönet düğmesi sahibe (anket sayfasına yönlendirir)
+    const r = await rapor(SAHIP, 200);
+    expect(r.canManageAccess).toBe(true);
+    expect(r.isOwner).toBe(true);
     await rapor(LISTEDEKI, 404);
+  });
+
+  it('süper yönetici sahip olmasa da okur ve değiştirir; sahip listeye yazılmaz', async () => {
+    const c = await giris(SUPER);
+    await sunucu.get(yol()).set('Cookie', c).expect(200);
+    await sunucu.get(`${yol()}/candidates`).set('Cookie', c).expect(200);
+    const r = await sunucu
+      .put(yol())
+      .set('Cookie', c)
+      .send({ mode: 'restricted', viewerIds: [listedekiId, sahipId] })
+      .expect(200);
+    expect(r.body.viewers.map((v: { id: string }) => v.id)).toEqual([String(listedekiId)]);
+    await rapor(LISTEDEKI, 200);
+    await rapor(GENIS, 404);
   });
 
   it('başka kurumdan ya da rapor izni olmayan kişi eklenemez (422), liste değişmez', async () => {

@@ -1,4 +1,4 @@
-// Rapor erişimi kuralları (göç 075). Yalnız anketin sahibi görür ve değiştirir; başkasına anket
+// Rapor erişimi kuralları (göç 075). Anketin sahibi ve süper yönetici görür ve değiştirir; başkasına anket
 // "yok" (404) görünür, liste sızmaz. Değişiklik ve denetim satırı tek işlemde yazılır.
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
@@ -40,11 +40,11 @@ export class ReportAccessService {
 
   async put(user: SessionUser, id: string, dto: ReportAccessDto, ip: string | null): Promise<ReportAccessView> {
     if (!ID.test(id)) throw hata.notFound();
-    // Sahip kendini listeye eklemez (zaten görür); tekrar eden kimlik tek sayılır
-    const istenen = [...new Set(dto.viewerIds)].filter((x) => x !== user.userId);
     await this.repo.transaction(async (trx) => {
       const a = await this.repo.anket(user.tenantId, id, trx);
-      if (!a || a.ownerId !== user.userId) throw hata.notFound();
+      if (!a || !yonetir(user, a.ownerId)) throw hata.notFound();
+      // Sahip listeye yazılmaz (zaten görür); tekrar eden kimlik tek sayılır
+      const istenen = [...new Set(dto.viewerIds)].filter((x) => x !== a.ownerId);
       if (istenen.length) {
         const gecerli = await this.repo.adaylar(user.tenantId, a.ownerId, { ids: istenen, limit: istenen.length });
         if (gecerli.length !== istenen.length) throw hata.invalidViewers();
@@ -67,7 +67,12 @@ export class ReportAccessService {
   private async sahibin(user: SessionUser, id: string) {
     if (!ID.test(id)) throw hata.notFound();
     const a = await this.repo.anket(user.tenantId, id);
-    if (!a || a.ownerId !== user.userId) throw hata.notFound();
+    if (!a || !yonetir(user, a.ownerId)) throw hata.notFound();
     return a;
   }
+}
+
+/** Erişimi sahip ve süper yönetici yönetir */
+function yonetir(user: SessionUser, ownerId: string): boolean {
+  return ownerId === user.userId || user.isSuperAdmin;
 }

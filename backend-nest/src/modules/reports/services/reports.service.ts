@@ -110,8 +110,10 @@ export class ReportsService {
       canRawComments: izin('report.rawComments'),
       canRespondents: !anonim && izin('report.respondentList'),
       canQuestionRespondents: !anonim && izin('report.questionRespondents'),
-      // Rapor erişimini yalnız anket sahibi yönetir (Erişimi yönet düğmesi)
-      canManageAccess: anket.sahip,
+      // Rapor erişimini anket sahibi ve süper yönetici yönetir (Erişimi yönet düğmesi).
+      // Sahip anket sayfasına yönlendirilir; süper yönetici başkasının anketinde çekmeceyi raporda açar.
+      canManageAccess: anket.sahip || user.isSuperAdmin,
+      isOwner: anket.sahip,
     };
 
     await this.repo.recordView(user.tenantId, user.userId, anketId, ip);

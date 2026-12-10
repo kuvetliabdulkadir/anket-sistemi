@@ -38,9 +38,6 @@ export function ReportPage() {
   const { data: r, isLoading, error, refetch } = useReportSummary(id, waveId);
   const [exportFmt, setExportFmt] = useState<ExportFormat | null>(null);
   const exporter = useExport();
-  // Anket sayfasındaki karttan ?erisim=1 ile gelindi: erişim çekmecesi bir kez açılır, parametre silinir
-  const [erisimAc] = useState(() => sp.get('erisim') === '1');
-  useEffect(() => { if (sp.get('erisim')) set('erisim', null); }, []);
   // Sayfadan çıkınca burada girilen kod ham indirme için geçersiz olur (28 Kasım)
   useEffect(() => () => kodSil(id), [id]);
 
@@ -81,7 +78,7 @@ export function ReportPage() {
     <>
       {back}
       <ReportHead r={r} onWave={(w) => set('gonderim', w)} onExport={setExportFmt}
-        access={r.canManageAccess && <ReportAccessButton surveyId={id} autoOpen={erisimAc} />} />
+        access={r.canManageAccess && <ReportAccessButton surveyId={id} isOwner={r.isOwner} />} />
       {sp.get('cikti') && <ExportReady jobId={sp.get('cikti')!} />}
 
       {r.locked ? (

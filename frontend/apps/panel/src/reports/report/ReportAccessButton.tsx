@@ -1,16 +1,33 @@
-// Rapor başlığında "Erişimi yönet": yalnız anket sahibine görünür, rapor erişimi çekmecesini açar.
-// Anket sayfasındaki karttan ?erisim=1 ile gelinirse çekmece kendiliğinden açılır.
+// Rapor başlığında "Erişimi yönet": anket sahibine ve süper yöneticiye görünür.
+// Sahip için yönetim anket sayfasındadır; düğme oraya götürür (?erisim=1 çekmeceyi açar).
+// Süper yönetici başkasının anket sayfasını açamaz; çekmece burada açılır.
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { Users } from 'lucide-react';
 import { useTranslation } from '@anket/i18n';
 import { Button } from '@anket/ui';
 import { useReportAccess } from '../../surveys/queries';
 import { ReportAccessDrawer } from '../../surveys/reportAccess/ReportAccessDrawer';
 
-export function ReportAccessButton({ surveyId, autoOpen }: { surveyId: string; autoOpen: boolean }) {
+export function ReportAccessButton({ surveyId, isOwner }: { surveyId: string; isOwner: boolean }) {
+  const { t } = useTranslation('panel');
+  const navigate = useNavigate();
+
+  if (isOwner) {
+    return (
+      <Button variant="secondary" icon={Users} onClick={() => navigate(`/anketler/${surveyId}?erisim=1`)}>
+        {t('reportAccess.manageOnSurvey')}
+      </Button>
+    );
+  }
+  return <DrawerButton surveyId={surveyId} />;
+}
+
+/** Süper yönetici: çekmece rapor sayfasında açılır */
+function DrawerButton({ surveyId }: { surveyId: string }) {
   const { t } = useTranslation('panel');
   const { data } = useReportAccess(surveyId);
-  const [open, setOpen] = useState(autoOpen);
+  const [open, setOpen] = useState(false);
 
   return (
     <>

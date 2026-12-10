@@ -712,14 +712,14 @@
       "standard": "Standart erişim",
       "standardText": "Rapor görme izni olan yöneticiler kendi birimlerinin sonuçlarını görür.",
       "restricted": "Özel erişim",
-      "restrictedText": "Raporu yalnız siz ve seçtiğiniz kişiler görür. Tüm birimlere yetkili yöneticiler ve süper yönetici de bu kurala tabidir."
+      "restrictedText": "Raporu yalnız siz ve seçtiğiniz kişiler görür. Tüm birimlere yetkili yöneticiler de bu kurala tabidir; süper yönetici her raporu görür."
     },
     "onlyOwner": "Raporu yalnız siz görüyorsunuz.",
     "viewersCount": "Siz ve {count} kişi",
     "scopeNote": "Listedeki kişiler yalnız kendi birimlerinin sonuçlarını görür. İsim görme ve dışa aktarma için ayrıca izinleri olmalıdır.",
     "edit": "Düzenle",
     "manage": "Erişimi yönet",
-    "manageOnReport": "Rapor sayfasında yönet",
+    "manageOnSurvey": "Erişimi yönet",
     "drawerTitle": "Raporu kimler görebilir",
     "search": "Kişi ara",
     "searchPlaceholder": "Ad veya e-posta",
