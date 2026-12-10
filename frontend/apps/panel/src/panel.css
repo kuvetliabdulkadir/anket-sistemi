@@ -38,6 +38,18 @@
 .content--narrow {
   max-width: 880px;
 }
+.page-loading {
+  min-height: calc(100dvh - 56px);
+  display: grid;
+  place-items: center;
+}
+.content > .page-loading {
+  min-height: calc(100dvh - 104px);
+}
+.page-loading .brand-logo :is(svg, img) {
+  height: 54px;
+  width: auto;
+}
 /* Tam sayfa boş/hata/yetkisiz durumları: içerik alanının tepesine yapışmasın, dikey ortalansın.
    Yalnız .content'in DOĞRUDAN çocukları; kart/tablo/çekmece içindeki küçük durumlar etkilenmez. */
 .content > .ui-state {
