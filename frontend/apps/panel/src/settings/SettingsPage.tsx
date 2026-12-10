@@ -44,24 +44,26 @@ export function SettingsPage() {
 
   return (
     <div className="setpage">
-      <div className="page-head"><h1 className="page-title">{t('set.title')}</h1></div>
       <div className="setlayout">
-        <nav className="setnav" aria-label={t('set.navLabel')}>
-          {tabs.map((x) => (
-            <NavLink key={x.slug} to={`/ayarlar/${x.slug}`} className={({ isActive }) => 'setnav__item' + (isActive ? ' is-active' : '')}
-              onClick={(e) => { e.preventDefault(); go(x.slug); }}>
-              <x.icon size={16} aria-hidden="true" />
-              <span>{t(`set.tab.${x.slug}`)}</span>
-              {x.soon && <span className="setnav__soon">{t('set.soon')}</span>}
-            </NavLink>
-          ))}
-        </nav>
-        <label className="setnav-mobile">
-          <span className="sr-only">{t('set.navLabel')}</span>
-          <Select className="ui-input" value={current.slug} onChange={(e) => go(e.target.value)}>
-            {tabs.map((x) => <option key={x.slug} value={x.slug}>{t(`set.tab.${x.slug}`)}</option>)}
-          </Select>
-        </label>
+        <div className="setside">
+          <div className="page-head"><h1 className="page-title">{t('set.title')}</h1></div>
+          <nav className="setnav" aria-label={t('set.navLabel')}>
+            {tabs.map((x) => (
+              <NavLink key={x.slug} to={`/ayarlar/${x.slug}`} className={({ isActive }) => 'setnav__item' + (isActive ? ' is-active' : '')}
+                onClick={(e) => { e.preventDefault(); go(x.slug); }}>
+                <x.icon size={16} aria-hidden="true" />
+                <span>{t(`set.tab.${x.slug}`)}</span>
+                {x.soon && <span className="setnav__soon">{t('set.soon')}</span>}
+              </NavLink>
+            ))}
+          </nav>
+          <label className="setnav-mobile">
+            <span className="sr-only">{t('set.navLabel')}</span>
+            <Select className="ui-input" value={current.slug} onChange={(e) => go(e.target.value)}>
+              {tabs.map((x) => <option key={x.slug} value={x.slug}>{t(`set.tab.${x.slug}`)}</option>)}
+            </Select>
+          </label>
+        </div>
         <div className="setmain">
           <DirtyContext.Provider value={report}>
             <Tab key={current.slug} />
