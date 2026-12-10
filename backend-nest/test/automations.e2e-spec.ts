@@ -298,7 +298,7 @@ const iceAktar = (rows: object[], eventType = 'sale_completed') =>
   sunucu
     .post('/api/settings/events/import')
     .set('Cookie', oturum)
-    .send({ eventType, rows });
+    .send({ eventType, rows, dealerDecisions: { 'Yok Bayi': 'skip' } }); // bulunamayan bayi kararı verilmezse önce sorulur
 
 describe('kural yönetimi', () => {
   it('meta: katalog, kitleler, varsayılanlar, sınır', async () => {
@@ -1046,7 +1046,7 @@ describe('kuruma özel olay türleri (göç 059)', () => {
       { phone: TEL_B, date: bugun(), type: '  GARANTİ   teslimi ' },
     ];
     const on = (await ice({ rows }).expect(200)).body;
-    expect(on).toEqual({ needsConfirm: true, newTypes: ['Garanti Teslimi'] });
+    expect(on).toEqual({ needsConfirm: true, newTypes: ['Garanti Teslimi'], unknownDealers: [] });
     expect(await turler()).toEqual([]);
     expect(
       (await q(`SELECT count(*)::int AS n FROM dist.automation_events WHERE tenant_id = $1`, [tenantId])).n,
