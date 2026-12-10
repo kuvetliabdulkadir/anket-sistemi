@@ -1,5 +1,5 @@
-// Panelin GERÇEK backend ve izole test veritabanıyla çalışan Playwright testleri (e2e-live/).
-// Sahte API (MSW) ile çalışan testler ayrı: playwright.config.ts + e2e/.
+// Panelin GERÇEK backend ve izole test veritabanıyla çalışan Playwright testleri (tests/live/).
+// Sahte API (MSW) ile çalışan testler ayrı: playwright.config.ts + tests/mock/.
 //
 // Çalıştırma: npm run test:e2e:live  (önce backend-nest/.env.test hazır olmalı; adı _test ile
 // biten yerel veritabanı, bkz. backend-nest: npm run db:test:prepare)
@@ -7,13 +7,13 @@
 // Doldurma uygulaması 5186'da açılır. Gerçek SMS/e-posta GİTMEZ: izin listeleri ve sağlayıcı
 // aşağıda boşaltılır (süreç ortamı .env'deki değeri ezer), SMS sahte sürücüye düşer.
 import { defineConfig } from '@playwright/test';
-import { API_PORT, FILL_PORT, PANEL_PORT, TEST_ANAHTARI } from './e2e-live/ortam';
+import { API_PORT, FILL_PORT, PANEL_PORT, TEST_ANAHTARI } from './tests/helpers/live-ortam';
 
 const PANEL = `http://localhost:${PANEL_PORT}`;
 const FILL = `http://localhost:${FILL_PORT}`;
 
 export default defineConfig({
-  testDir: './e2e-live',
+  testDir: './tests/live',
   timeout: 60_000,
   expect: { timeout: 12_000 },
   fullyParallel: false,

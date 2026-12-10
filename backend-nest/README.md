@@ -48,6 +48,7 @@ Uygulanmış bir SQL dosyası sonradan DEĞİŞTİRİLMEZ; değişiklik yeni num
 | `npm run test:e2e` | Uçtan uca testler (gerçek veritabanına, yalnız `e2e-*` kiracılarına yazar) |
 | `npm run db:migrate` | Bekleyen SQL dosyalarını uygular |
 | `npm run seed:packages` | Hazır yetki paketlerini her kiracıya yazar (tekrar çalıştırılabilir) |
+| `npm run seed:content` | JSON dosyasından (`icerik/hazir-icerik.json`) hazır şablon ve soru bankası yükler (varsayılan deneme, `-- --apply` ile yazar) |
 | `npm run seed:units`, `npm run seed:demo-users` | Örnek birimler ve deneme kullanıcıları |
 | `npm run invite:user` | Kullanıcıya parola belirleme bağlantısı üretir |
 | `npm run db:cleanup-sessions` | Süresi geçmiş oturumları siler |

@@ -15,6 +15,9 @@
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test:e2e": "playwright test",
+    "test:e2e:fill": "playwright test tests/mock/fill",
+    "test:e2e:panel": "playwright test tests/mock/panel",
+    "test:e2e:regression": "playwright test tests/mock/regression",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:live": "playwright test -c playwright.live.config.ts"

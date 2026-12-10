@@ -5,7 +5,7 @@ const PANEL_PORT = Number(process.env.E2E_PANEL_PORT ?? 5183);
 const FILL_PORT = Number(process.env.E2E_FILL_PORT ?? 5184);
 
 export default defineConfig({
-  testDir: './e2e',
+  testDir: './tests/mock',
   timeout: 90_000,
   expect: { timeout: 12_000 },
   fullyParallel: false,

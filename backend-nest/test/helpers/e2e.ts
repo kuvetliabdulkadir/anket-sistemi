@@ -60,3 +60,26 @@ export async function rolYaz(c: PoolClient, tenantId: string, ad: string, izinle
   );
   return rol;
 }
+
+/** Test kiracısını kurar (varsa adını günceller) ve kimliğini döner. */
+export async function kiraciYaz(c: PoolClient, ad: string, slug: string): Promise<string> {
+  return (
+    await c.query(
+      `INSERT INTO sys.tenants (name, slug) VALUES ($1,$2)
+       ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+      [ad, slug],
+    )
+  ).rows[0].id as string;
+}
+
+/** İzin kataloğunu `iam.permissions` tablosuna işler (idempotent). */
+export async function izinleriYukle(c: PoolClient): Promise<void> {
+  const { PERMISSION_CATALOG } = await import('../../src/common/security/permissions.js');
+  for (const izin of PERMISSION_CATALOG) {
+    await c.query(
+      `INSERT INTO iam.permissions (name, module, is_sensitive) VALUES ($1,$2,$3)
+       ON CONFLICT (name) DO UPDATE SET module = EXCLUDED.module`,
+      [izin.code, izin.group, izin.sensitive],
+    );
+  }
+}
