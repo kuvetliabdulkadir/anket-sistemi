@@ -11,8 +11,21 @@ export function AutoTextarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>)
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
+
+    let measuredWidth = 0;
+    function resize(textarea: HTMLTextAreaElement) {
+      const width = textarea.clientWidth;
+      // Sayfa geçişinde gizli editör ölçülemez; görünür olduğunda tekrar ölç.
+      if (width === 0 || width === measuredWidth) return;
+      measuredWidth = width;
+      textarea.style.height = 'auto';
+      textarea.style.height = `${textarea.scrollHeight}px`;
+    }
+
+    resize(el);
+    const observer = new ResizeObserver(() => resize(el));
+    observer.observe(el);
+    return () => observer.disconnect();
   }, [props.value]);
   return <textarea ref={ref} rows={1} {...props} />;
 }

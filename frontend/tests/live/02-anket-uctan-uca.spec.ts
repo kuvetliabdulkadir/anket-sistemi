@@ -234,3 +234,24 @@ test('anonim ankette 5 kişinin altındaki kitleye gönderim kurulamaz', async (
   expect(res.status()).toBe(422);
   expect(await res.text()).toContain('AUDIENCE_BELOW_THRESHOLD');
 });
+
+test('şablondan oluşturulan taslağın soruları ve soru tipleri ilk açılışta görünür', async ({ page }) => {
+  await girisTamam(page);
+  const api = page.request;
+  const name = `Canlı şablon ${Date.now()}`;
+  const surveyId = await anketYayimla(api, name, { privacy: 'named' });
+  await tamam(await api.post('/api/templates', { data: { surveyId, name, categoryId: null } }));
+
+  await page.goto('/sablonlar?tur=benim');
+  await page.getByRole('button', { name: `Kullan: ${name}`, exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Oluştur ve düzenle' }).click();
+  await expect(page).toHaveURL(/\/anketler\/[^/]+\/duzenle$/);
+
+  const question = page.locator('[id^="qtext-"]');
+  await expect(question).toHaveCount(1);
+  await expect(question).toBeVisible();
+  await expect(question).toHaveValue('Hizmetten memnun musunuz?');
+  await expect.poll(() => question.evaluate((el) => el.scrollHeight - el.clientHeight))
+    .toBeLessThanOrEqual(1);
+  await expect(page.locator('.pal-item').first()).toBeVisible();
+});
