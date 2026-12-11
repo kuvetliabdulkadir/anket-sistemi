@@ -1,4 +1,10 @@
 # Yerel PostgreSQL için .env.docker içindeki db profili açıktır.
+x-api-image: &api-image
+  image: ${COMPOSE_PROJECT_NAME:-anketsistemi}-api
+  build:
+    context: .
+    dockerfile: docker/api.Dockerfile
+
 services:
   db:
     image: postgres:16-bookworm
@@ -19,18 +25,48 @@ services:
       retries: 20
     restart: unless-stopped
 
+  db-roles:
+    image: postgres:16-bookworm
+    profiles: [db]
+    environment:
+      PGHOST: db
+      PGDATABASE: anket
+      PGUSER: ${DB_USER:-anket}
+      PGPASSWORD: ${DB_PASSWORD:-}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:-}
+      DB_MIGRATION_PASSWORD: ${DB_MIGRATION_PASSWORD:-}
+    volumes:
+      - ./docker/db-roles.sh:/db-roles.sh:ro
+    entrypoint: ["sh", "-c", "tr -d '\\r' </db-roles.sh | sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  migrate:
+    <<: *api-image
+    command: ["migrate"]
+    environment:
+      DATABASE_URL: ${MIGRATION_DATABASE_URL:?MIGRATION_DATABASE_URL gerekli}
+    healthcheck:
+      disable: true
+    depends_on:
+      db-roles:
+        condition: service_completed_successfully
+        required: false
+
   api:
-    build:
-      context: .
-      dockerfile: docker/api.Dockerfile
+    <<: *api-image
     env_file: ${ANKET_ENV_FILE:-.env.docker}
     environment:
       DATABASE_URL: ${DATABASE_URL:?DATABASE_URL gerekli}
       APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?APP_ENCRYPTION_KEY gerekli}
+      # .env.docker aynı zamanda Compose girdisidir. Yetkili parolalar API'ye taşınmaz.
+      DB_PASSWORD: ""
+      DB_MIGRATION_PASSWORD: ""
+      MIGRATION_DATABASE_URL: ""
     depends_on:
-      db:
-        condition: service_healthy
-        required: false
+      migrate:
+        condition: service_completed_successfully
     deploy:
       replicas: 1
     restart: unless-stopped

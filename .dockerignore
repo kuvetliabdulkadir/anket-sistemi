@@ -17,6 +17,8 @@
 !frontend/packages/**
 !docker/
 !docker/entrypoint-api.sh
+!docker/db-grants.mjs
+!docker/db-grants.sql
 !docker/nginx/
 !docker/nginx/anket.conf.template
 **/node_modules

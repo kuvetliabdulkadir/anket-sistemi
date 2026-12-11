@@ -16,6 +16,7 @@ COPY --from=build /app/src/db/sql ./src/db/sql
 # Hazır şablon ve soru bankası (seed-content.js --file icerik/hazir-icerik.json)
 COPY backend-nest/icerik ./icerik
 COPY --chmod=755 docker/entrypoint-api.sh ./
+COPY docker/db-grants.mjs docker/db-grants.sql ./
 RUN sed -i 's/\r$//' entrypoint-api.sh
 USER node
 HEALTHCHECK --interval=10s --timeout=4s --start-period=2m CMD node -e "fetch('http://127.0.0.1:3000/api/branding').then(r=>process.exit(r.status===200?0:1)).catch(()=>process.exit(1))"
