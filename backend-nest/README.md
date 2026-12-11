@@ -37,6 +37,11 @@ npm run start:dev           # http://localhost:3000/api
 
 Uygulanmış bir SQL dosyası sonradan DEĞİŞTİRİLMEZ; değişiklik yeni numaralı dosyayla yapılır.
 
+`DB_POOL_WARMUP` varsayılan olarak `0` değerindedir. Pozitif bir değer verilirse uygulama, HTTP
+isteklerini kabul etmeden önce bu sayıda PostgreSQL bağlantısı açar ve boşta kalan havuzu bu
+sayının altına düşürmez. Değer `DB_POOL_MAX` sınırını aşamaz. Her uygulama örneği kendi havuzunu
+kullanır. Isıtma sırasında bağlantı kurulamazsa uygulama açılışı başarısız olur.
+
 ## Komutlar
 
 | Komut | Ne yapar |

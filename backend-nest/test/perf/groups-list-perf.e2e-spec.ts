@@ -18,7 +18,7 @@ import cookieParser from 'cookie-parser';
 import { sql } from 'kysely';
 import pg, { Pool } from 'pg';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../../src/app.module.js';
 import { ApiExceptionFilter } from '../../src/common/http/api-exception.filter.js';
 import { DATABASE } from '../../src/db/db.module.js';
@@ -60,23 +60,7 @@ let birimler: string[] = [];
 
 describe.skipIf(!ACIK)('GET /api/groups ölçümü', () => {
   beforeAll(async () => {
-    const modul = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = modul.createNestApplication<NestExpressApplication>({
-      logger: ['error'],
-    });
-    app.use(cookieParser());
-    app.setGlobalPrefix('api');
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
-    app.useGlobalFilters(new ApiExceptionFilter());
-    await app.listen(0, '127.0.0.1'); // eş zamanlı istekler tek sunucuyu paylaşsın
+    app = await uygulamaBaslat();
     sunucu = request(app.getHttpServer());
     pool = new Pool({ connectionString: process.env.DATABASE_URL });
     await veriKur();
@@ -87,6 +71,54 @@ describe.skipIf(!ACIK)('GET /api/groups ölçümü', () => {
     await pool?.end();
     await app?.close();
   });
+
+  it('havuz ısıtması ilk eşzamanlı rol isteklerinden bağlantı açılışını çıkarır', async () => {
+    const oturum = await giris();
+    const istekSayisi = 5;
+    const sonuclar = [];
+
+    // Açılış sırasının etkisini azaltmak için modları sırayla değiştir.
+    for (const [tur, baglantiSayisi] of [0, 5, 5, 0, 0, 5].entries()) {
+      vi.stubEnv('DB_POOL_WARMUP', String(baglantiSayisi));
+      const yeniBaglantilar = vi.spyOn(pg.Client.prototype, 'connect');
+      let ornek: NestExpressApplication | undefined;
+      try {
+        const baslangic = performance.now();
+        ornek = await uygulamaBaslat();
+        const acilisMs = Math.round(performance.now() - baslangic);
+        const acilisBaglanti = yeniBaglantilar.mock.calls.length;
+        const istemci = request(ornek.getHttpServer());
+        const ilkIstekler = () => Promise.all(Array.from({ length: istekSayisi }, async () => {
+          const t = performance.now();
+          await istemci.get('/api/person-roles').set('Cookie', oturum).expect(200);
+          return Math.round(performance.now() - t);
+        }));
+        const sureler = await ilkIstekler();
+        sonuclar.push({
+          ayar: baglantiSayisi, acilisMs, acilisBaglanti,
+          istekBaglanti: yeniBaglantilar.mock.calls.length - acilisBaglanti,
+          istekOrtMs: ort(sureler), istekMaxMs: Math.max(...sureler),
+        });
+        if (tur === 5) {
+          // pg havuzunun varsayılan 10 sn boşta kalma süresini geç.
+          await bekle(10_500);
+          await ilkIstekler();
+          expect(yeniBaglantilar.mock.calls).toHaveLength(baglantiSayisi);
+        }
+      } finally {
+        yeniBaglantilar.mockRestore();
+        vi.unstubAllEnvs();
+        await ornek?.close();
+      }
+    }
+
+    console.table(sonuclar);
+    for (const sonuc of sonuclar) {
+      expect(sonuc.acilisBaglanti).toBe(sonuc.ayar);
+      if (sonuc.ayar === 0) expect(sonuc.istekBaglanti).toBeGreaterThan(0);
+      else expect(sonuc.istekBaglanti).toBe(0);
+    }
+  }, 60_000);
 
   it('10 / 50 / 100 / 500 dinamik grup', async () => {
     const oturum = await giris();
@@ -238,6 +270,21 @@ const ort = (a: number[]) =>
   Math.round(a.reduce((x, y) => x + y, 0) / a.length);
 
 /** Ölçüm başlamadan uygulama havuzundaki bağlantıların hepsini açar. */
+async function uygulamaBaslat(): Promise<NestExpressApplication> {
+  const modul = await Test.createTestingModule({ imports: [AppModule] }).compile();
+  const ornek = modul.createNestApplication<NestExpressApplication>({ logger: ['error'] });
+  ornek.use(cookieParser());
+  ornek.setGlobalPrefix('api');
+  ornek.useGlobalPipes(new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+  }));
+  ornek.useGlobalFilters(new ApiExceptionFilter());
+  await ornek.listen(0, '127.0.0.1');
+  return ornek;
+}
+
 async function havuzuIsit(): Promise<void> {
   const db = app.get<Database>(DATABASE);
   const baslama = performance.now();

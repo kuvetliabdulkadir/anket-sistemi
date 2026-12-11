@@ -17,6 +17,7 @@ export const DATABASE = Symbol('DATABASE');
         createDatabase(
           cfg.getOrThrow<string>('DATABASE_URL'),
           Number(cfg.get('DB_POOL_MAX') ?? 10),
+          Number(cfg.get('DB_POOL_WARMUP') ?? 0),
         ),
     },
   ],
