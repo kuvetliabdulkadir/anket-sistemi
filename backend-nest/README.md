@@ -42,6 +42,14 @@ isteklerini kabul etmeden önce bu sayıda PostgreSQL bağlantısı açar ve bo�
 sayının altına düşürmez. Değer `DB_POOL_MAX` sınırını aşamaz. Her uygulama örneği kendi havuzunu
 kullanır. Isıtma sırasında bağlantı kurulamazsa uygulama açılışı başarısız olur.
 
+Portal ve Kişi Kaynağı için sırasıyla `PORTAL_ALLOWED_TARGETS` ve `PEOPLE_SOURCE_ALLOWED_TARGETS`
+ayarlanır. Değerler virgülle ayrılmış tam HTTP(S) kökenleridir (protokol, sunucu ve port).
+Alan adını onaylanan IP ile eşleyin (`https://portal.kurum.test=10.20.0.10`). Doğrudan IP
+kullanılıyorsa yalnız köken yeterlidir (`http://10.20.0.11:8080`). Uygulama belirtilen IP'ye
+bağlanır ve HTTPS sertifikasını URL'deki alan adına göre doğrular. DNS ya da IP planı değişirse
+izin listesini de güncelleyin. HTTP entegrasyonları etkin bir kurulumda dağıtımdan önce mevcut
+hedeflerin izin listesine eklenmesi gerekir. Boş liste HTTP isteklerini engeller.
+
 ## Komutlar
 
 | Komut | Ne yapar |

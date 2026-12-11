@@ -14,6 +14,7 @@
 //   - Zamanlanmış çalışma bağlantıyı kaydeden süper yönetici adına yapılır (denetim onun adıyla).
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { integrationHttp, integrationTarget, IntegrationTargetError } from '../../common/security/integration-http.js';
 import { createHash } from 'node:crypto';
 import { AuditService } from '../../audit/audit.service.js';
 import { ApiError } from '../../common/http/api-error.js';
@@ -177,7 +178,14 @@ export class PeopleSourceService {
     const baseUrl = g.baseUrl.trim().replace(/\/+$/, '');
     const secret = g.secret?.trim() ?? '';
     const f: Record<string, string> = {};
-    if (baseUrl && !/^https?:\/\/[^\s/]+/.test(baseUrl)) f.baseUrl = 'format';
+    if (baseUrl) {
+      try {
+        integrationTarget(baseUrl, this.cfg.get<string>('PEOPLE_SOURCE_ALLOWED_TARGETS'));
+      } catch (e) {
+        if (!(e instanceof IntegrationTargetError)) throw e;
+        f.baseUrl = 'format';
+      }
+    }
     if (g.enabled && !baseUrl) f.baseUrl = 'required';
     // Adres değişince eski anahtar yeni adrese gönderilmesin: yeniden girilmeli.
     const adresDegisti = !!eski?.base_url && eski.base_url !== baseUrl;
@@ -715,18 +723,17 @@ export class PeopleSourceService {
     yol: string,
     gizli: string,
   ): Promise<unknown[]> {
-    const adres = `${taban.replace(/\/+$/, '')}/${yol.replace(/^\/+/, '')}`;
-    let yanit: Response;
     try {
-      yanit = await fetch(adres, {
+      return await integrationHttp(taban, yol, this.cfg.get<string>('PEOPLE_SOURCE_ALLOWED_TARGETS'), {
         headers: {
           Authorization: `Bearer ${gizli}`,
           Accept: 'application/json',
         },
         signal: AbortSignal.timeout(ZAMAN_ASIMI_MS),
-        redirect: 'error',
-      });
+      }, (yanit) => this.listeYaniti(yanit, yol));
     } catch (e) {
+      if (e instanceof KaynakHatasi) throw e;
+      if (e instanceof IntegrationTargetError) throw new KaynakHatasi(e.message);
       const ad = (e as Error).name;
       throw new KaynakHatasi(
         ad === 'TimeoutError'
@@ -734,6 +741,9 @@ export class PeopleSourceService {
           : `${yol}: sunucuya ulaşılamadı.`,
       );
     }
+  }
+
+  private async listeYaniti(yanit: Response, yol: string): Promise<unknown[]> {
     if (yanit.status === 401 || yanit.status === 403)
       throw new KaynakHatasi(
         `${yol}: API anahtarı kabul edilmedi (HTTP ${yanit.status}).`,

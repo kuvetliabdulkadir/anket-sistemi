@@ -119,7 +119,8 @@ beforeAll(async () => {
       .end(JSON.stringify(govde));
   });
   await new Promise<void>((ok) => cip.listen(0, '127.0.0.1', ok));
-  cipAdres = `http://127.0.0.1:${(cip.address() as AddressInfo).port}`;
+  cipAdres = `http://cip.e2e.invalid:${(cip.address() as AddressInfo).port}`;
+  process.env.PEOPLE_SOURCE_ALLOWED_TARGETS = `${cipAdres}=127.0.0.1`;
 
   const modul = await Test.createTestingModule({
     imports: [AppModule],
@@ -223,6 +224,13 @@ const kisiDurumu = async () =>
   ).rows;
 
 describe('kişi kaynağı (/api/settings/people-source)', () => {
+  it('onaylanmamış kişi kaynağı hedefi kaydedilmez', async () => {
+    const oturum = await giris(ADMIN);
+    const r = await sunucu.put('/api/settings/people-source').set('Cookie', oturum)
+      .send(ayar({ baseUrl: 'https://onaysiz-kaynak.test' })).expect(422);
+    expect(r.body.fields).toHaveProperty('baseUrl');
+  });
+
   it('yalnız süper yönetici; anahtar geri okunmaz, boş anahtarla açılamaz', async () => {
     const uye = await giris(UYE);
     await sunucu

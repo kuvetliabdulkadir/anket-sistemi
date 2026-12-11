@@ -72,6 +72,12 @@ describe('GET / PUT /api/settings/portal', () => {
     });
   });
 
+  it('onaylanmamış portal hedefi kaydedilmez', async () => {
+    const r = await u.sunucu.put('/api/settings/portal').set('Cookie', adminCerez)
+      .send({ driver: 'http', baseUrl: 'https://onaysiz-portal.test', authKind: 'none', enabled: true }).expect(422);
+    expect(r.body.fields).toHaveProperty('baseUrl');
+  });
+
   it('HTTP sürücüsünde geçersiz baseUrl, statusPath, authHeader ve secret 422 ile reddedilir', async () => {
     for (const govde of [
       { driver: 'http', baseUrl: 'ftp://hatali', enabled: true },

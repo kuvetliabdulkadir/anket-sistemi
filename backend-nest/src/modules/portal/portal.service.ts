@@ -9,6 +9,7 @@ import { AuditService } from '../../audit/audit.service.js';
 import { ApiError } from '../../common/http/api-error.js';
 import { decrypt, encrypt, loadKey } from '../../common/security/crypto.js';
 import { deriveKey } from '../../common/security/keys.js';
+import { integrationTarget, IntegrationTargetError } from '../../common/security/integration-http.js';
 import type { SessionUser } from '../auth/repositories/auth.repository.js';
 import { aksiyonLinki, raporLinki } from '../actions/lib/action-mail.js';
 import { SchedulerService } from '../scheduler/services/scheduler.service.js';
@@ -93,6 +94,12 @@ export class PortalService implements OnModuleInit {
     const enabled = g.enabled === true;
     if (driver === 'http') {
       if (!baseUrl || !/^https?:\/\//i.test(baseUrl)) throw hata.validation({ baseUrl: 'invalid' });
+      try {
+        integrationTarget(baseUrl, this.cfg.get<string>('PORTAL_ALLOWED_TARGETS'));
+      } catch (e) {
+        if (e instanceof IntegrationTargetError) throw hata.validation({ baseUrl: 'invalid' });
+        throw e;
+      }
       if (!statusPath.includes('{id}')) throw hata.validation({ statusPath: 'invalid' });
       if (authKind === 'header' && !authHeader) throw hata.validation({ authHeader: 'required' });
     }
@@ -160,7 +167,7 @@ export class PortalService implements OnModuleInit {
           await this.repo.yoklandi(t.id); // kapalıyken sıra başında kalıp diğer talepleri tıkamasın
           continue;
         }
-        const surucu = portalSurucusu(this.baglantiAc(b));
+        const surucu = portalSurucusu(this.baglantiAc(b), this.cfg.get<string>('PORTAL_ALLOWED_TARGETS'));
         if (t.state === 'pending') {
           const bilgi = await this.repo.aksiyonBilgisi(t.action_id);
           if (!bilgi) continue;
