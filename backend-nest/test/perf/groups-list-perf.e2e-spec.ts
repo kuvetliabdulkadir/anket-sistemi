@@ -4,20 +4,25 @@
 // GET /api/groups (dinamik sayımlar tek toplu sorguda, 8 Aralık) ve tek grup detay/önizleme.
 // Ölçülen: istek başına sorgu, süre, havuz kuyruğu ve liste sürerken gelen hafif isteğin
 // (GET /api/person-roles) süresi.
-// Havuz üretim varsayılanında (10). Kendi kiracısını ('e2e-groups-perf') ve 5000 kişiyi kurar;
-// bitince kişileri ve grupları siler. Sonuçlar tablo olarak konsola yazılır, eşik denetimi yoktur.
+// Havuz üretim varsayılanında (10). Yeni PostgreSQL bağlantılarının açılış süresi ayrı ölçülür.
+// Kendi kiracısını ('e2e-groups-perf') ve 5000 kişiyi kurar, bitince kişileri ve grupları siler.
+// Sonuçlar tablo olarak yazılır. Süreler için geçme eşiği yoktur.
+const HAVUZ_BOYUTU = 10;
 process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
-process.env.DB_POOL_MAX = '10';
+process.env.DB_POOL_MAX = String(HAVUZ_BOYUTU);
 
 import { ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
+import { sql } from 'kysely';
 import pg, { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../src/app.module.js';
 import { ApiExceptionFilter } from '../../src/common/http/api-exception.filter.js';
+import { DATABASE } from '../../src/db/db.module.js';
+import type { Database } from '../../src/db/kysely.js';
 import { hashPassword } from '../../src/modules/auth/lib/password.js';
 import type { GroupRule, GroupSummary } from '../../src/modules/groups/groups.types.js';
 import { GroupsRepository } from '../../src/modules/groups/repositories/groups.repository.js';
@@ -85,6 +90,7 @@ describe.skipIf(!ACIK)('GET /api/groups ölçümü', () => {
 
   it('10 / 50 / 100 / 500 dinamik grup', async () => {
     const oturum = await giris();
+    await havuzuIsit();
     const taban = await hafifIstekler(oturum, 5, false);
     const tablo: Record<string, unknown>[] = [];
 
@@ -125,6 +131,7 @@ describe.skipIf(!ACIK)('GET /api/groups ölçümü', () => {
   it('500 grupta 1 / 3 / 5 eş zamanlı liste isteği', async () => {
     const oturum = await giris();
     await gruplariKur(500);
+    await havuzuIsit();
     await liste(oturum);
     const tablo: Record<string, unknown>[] = [];
     for (const k of [1, 3, 5]) {
@@ -181,6 +188,7 @@ describe.skipIf(!ACIK)('GET /api/groups ölçümü', () => {
           [tenantId, `Tek ${durum}`, JSON.stringify({ all: kural })],
         )
       ).rows[0].id as string;
+      await havuzuIsit();
 
       for (const [uc, istek] of [
         [
@@ -228,6 +236,31 @@ describe.skipIf(!ACIK)('GET /api/groups ölçümü', () => {
 const bekle = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const ort = (a: number[]) =>
   Math.round(a.reduce((x, y) => x + y, 0) / a.length);
+
+/** Ölçüm başlamadan uygulama havuzundaki bağlantıların hepsini açar. */
+async function havuzuIsit(): Promise<void> {
+  const db = app.get<Database>(DATABASE);
+  const baslama = performance.now();
+  const sureler: number[] = [];
+  let birak!: () => void;
+  const hazir = new Promise<void>((resolve) => { birak = resolve; });
+  const istekler = Array.from({ length: HAVUZ_BOYUTU }, () =>
+    db.connection().execute(async (baglanti) => {
+      await sql`SELECT 1`.execute(baglanti);
+      sureler.push(Math.round(performance.now() - baslama));
+      // İlk alınan bağlantılar havuza erken dönüp sonraki isteğe verilmesin.
+      if (sureler.length === HAVUZ_BOYUTU) birak();
+      await hazir;
+    }),
+  );
+  try {
+    await Promise.all(istekler);
+  } finally {
+    birak();
+    await Promise.allSettled(istekler);
+  }
+  console.log('Bağlantı havuzu hazırlığı (ms)', { ortalama: ort(sureler), enYavas: Math.max(...sureler) });
+}
 
 async function giris(): Promise<string> {
   return cerez(
