@@ -14,6 +14,7 @@ process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -236,6 +237,15 @@ describe('sözleşme okuyucusunun kendisi', () => {
     // Yanıttan bir alan düşerse karşılaştırma patlamalı.
     expect(() => karsilastir({ id: '1' }, 'panel.ts', 'Me')).toThrow();
   });
+});
+
+it('beş girişsiz aksiyon paylaşım ucu Swagger içinde Aksiyonlar etiketiyle listelenir', () => {
+  const { paths } = SwaggerModule.createDocument(app, new DocumentBuilder().build());
+  const yol = '/api/public/actions/{token}';
+  expect(paths[yol]?.get?.tags).toContain('Aksiyonlar');
+  for (const ek of ['/otp/request', '/otp/verify', '/state', '/notes']) {
+    expect(paths[`${yol}${ek}`]?.post?.tags, `${yol}${ek}`).toContain('Aksiyonlar');
+  }
 });
 
 describe('sözleşme uyumu — oturum ve kurum', () => {

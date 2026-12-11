@@ -43,12 +43,17 @@ const SCHEMA_INFO = {
   },
   act: {
     ozet: 'Aksiyon takibi',
-    uzun: 'Anket sonucuna göre açılan iyileştirme işleri: `actions` iş kaydı ve sorumlusu, `updates` gelişme notları, `followers` takip edenler. Sonuç bir sonraki anketle ölçülür.',
+    uzun: 'Anket sonucuna göre açılan iyileştirme işleri `actions` tablosunda tutulur. `updates` gelişme notlarını, `followers` takipçileri, `share_links` ise cihaz kilitli paylaşım bağlantılarını ve tek kullanımlık OTP durumunu saklar.',
   },
   audit: {
     ozet: 'Denetim kaydı (hash zincirli)',
     uzun: 'Tek tablo: `log`. Yalnız ekleme yapılır; satır **güncellenemez ve silinemez** (tetikleyiciyle korunur). Her satır öncekinin özetini taşır (`prev_hash` → `hash`, hash zinciri); zinciri uygulama yazar, veritabanı da satırların sonradan değişmesini engeller. Böylece araya girip kayıt değiştirmek fark edilir. Giriş denemeleri, kimlik çözme, hassas veri açma ve yetki değişiklikleri buraya yazılır.',
   },
+};
+
+const COL_NOTE = {
+  'act.share_links.otp_send_pending_until': 'Devam eden OTP gönderiminin son geçerlilik zamanı. Aynı bağlantı için başka bir gönderim bu süre boyunca ayrılmaz.',
+  'act.share_links.otp_sent_at': 'OTP e-postası başarıyla gönderildiğinde güncellenir ve yeniden gönderme bekleme süresini başlatır.',
 };
 
 const CONTYPE = {
@@ -249,7 +254,8 @@ SCHEMAS.forEach((sch, si) => {
         .replace('timestamp without time zone', 'timestamp')
         .replace('character varying', 'varchar')
         .replace('double precision', 'float8');
-      let aciklama = d.colNote[`${key}.${c.nm}`] || '';
+      const kolonAnahtari = `${key}.${c.nm}`;
+      let aciklama = d.colNote[kolonAnahtari] || COL_NOTE[kolonAnahtari] || '';
       if (fks[c.nm]) aciklama = (aciklama ? aciklama + ' ' : '') + `→ \`${fks[c.nm]}\``;
       w(`| ${mark}\`${c.nm}\` | \`${kisaTip}\` | ${c.nullable === 'NO' ? '✓' : ''} | ${esc(dflt)} | ${esc(aciklama)} |`);
     });

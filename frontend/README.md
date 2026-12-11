@@ -48,6 +48,7 @@ durur (yerel deneme derlemesi için: `VITE_YEREL_DERLEME=1`).
 ```powershell
 npm run typecheck    # tür kontrolü (tüm workspace'ler)
 npm run build        # derleme (apps/panel/dist + apps/fill/dist)
+npm run test:unit    # Vitest, 6 dosyada 25 birim testi
 npm run test:e2e     # Playwright, sahte API ile (backend gerekmez)
 npm run test:e2e:live  # Playwright, gerçek backend + test veritabanı
 ```

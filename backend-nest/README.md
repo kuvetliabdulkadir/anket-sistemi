@@ -6,7 +6,7 @@ Uçların sözleşmesi frontend tarafında durur: `../frontend/packages/api/src/
 ## Gerçek uçlar
 
 Tüm ana modüller gerçek PostgreSQL veritabanı üzerinde çalışır (`src/modules/` altında 27 klasör,
-`src/db/sql/` altında 77 göç dosyası `001` → `077`):
+`src/db/sql/` altında 78 göç dosyası `001` → `078`):
 
 | Alan | Ne var |
 | --- | --- |
@@ -54,7 +54,9 @@ Uygulanmış bir SQL dosyası sonradan DEĞİŞTİRİLMEZ; değişiklik yeni num
 | `npm run db:cleanup-sessions` | Süresi geçmiş oturumları siler |
 | `npm run audit:verify` | Denetim kaydı zincirini doğrular (yalnız okur) |
 | `npm run db:types` | Veritabanından tür dosyasını yeniden üretir |
-| `npm run docs:api` | Swagger/OpenAPI uç ve açıklama kapsamını ölçer (270 uç, 26 etiket) |
+| `npm run docs:api` | Swagger/OpenAPI uç ve açıklama kapsamını ölçer (275 uç, 26 etiket) |
+
+Proje haritası, Swagger dışında kalan dört harici API ve üç webhook ucu dahil 282 HTTP ucu listeler.
 
 ## Canlıya alırken
 

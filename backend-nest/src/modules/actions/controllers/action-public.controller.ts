@@ -1,5 +1,6 @@
 // Girişsiz, ilk tıklamada cihaza kilitlenen aksiyon özet uçları (/api/public/actions/:token).
 import { Body, Controller, Get, Injectable, Param, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 import { IsString, MaxLength, MinLength } from 'class-validator';
 import type { Request, Response } from 'express';
 import { RateLimitGuard, type RateLimitAyar } from '../../../common/http/rate-limit.guard.js';
@@ -38,6 +39,7 @@ class PublicNoteDto {
 
 @Controller('public/actions')
 @UseGuards(ActionShareRateLimitGuard)
+@ApiTags('Aksiyonlar')
 export class ActionPublicController {
   constructor(private readonly svc: ActionShareService) {}
 
@@ -56,6 +58,7 @@ export class ActionPublicController {
     return typeof v === 'string' && v ? v : undefined;
   }
 
+  /** Paylaşım bağlantısıyla aksiyon özetini açar (ilk açılışta cihaza kilitler, başka cihazda OTP ister). */
   @Get(':token')
   async open(
     @Param('token') token: string,
@@ -71,11 +74,13 @@ export class ActionPublicController {
       : { status: 'otp_required', maskedEmail: r.maskedEmail, actionTitle: r.actionTitle };
   }
 
+  /** Başka cihazdan açılış için sorumlunun e-postasına 6 haneli doğrulama kodu gönderir. */
   @Post(':token/otp/request')
   requestOtp(@Param('token') token: string) {
     return this.svc.otpIste(token);
   }
 
+  /** 6 haneli doğrulama kodunu onaylar ve yeni cihaz çerezini yazar. */
   @Post(':token/otp/verify')
   async verifyOtp(
     @Param('token') token: string,
@@ -87,6 +92,7 @@ export class ActionPublicController {
     return { status: 'ok', action: r.action };
   }
 
+  /** Yetkili cihazdan aksiyon durumunu günceller (iptal hariç). */
   @Post(':token/state')
   changeState(
     @Param('token') token: string,
@@ -96,6 +102,7 @@ export class ActionPublicController {
     return this.svc.durumGuncelle(token, this.cerezOku(req), body.state, istekIp(req));
   }
 
+  /** Yetkili cihazdan aksiyona not ekler. */
   @Post(':token/notes')
   addNote(
     @Param('token') token: string,
