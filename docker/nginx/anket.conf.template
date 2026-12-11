@@ -1,7 +1,10 @@
-# Dış TLS vekili X-Forwarded-For başlığını gerçek istemci IP adresiyle değiştirir.
+# İstemci IP'si: X-Forwarded-For'un EN SAĞDAKİ adresi. Onu dış TLS vekili yazar
+# (web yalnız 127.0.0.1'e açık, başka kimse ulaşamaz); istemcinin sola eklediği sahte adresler
+# hız sınırını ve günlüğü etkilemez.
 map $http_x_forwarded_for $istemci {
-    ""      $remote_addr;
-    default $http_x_forwarded_for;
+    ""                          $remote_addr;
+    "~(?<xff_son>[^, ]+) *$"     $xff_son;
+    default                     $remote_addr;
 }
 
 # Hız sınırı (uygulamadaki sınırlara EK): IP başına
