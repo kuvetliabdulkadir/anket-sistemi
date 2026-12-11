@@ -33,15 +33,20 @@ export function formatDate(iso: string, opts: Intl.DateTimeFormatOptions = { day
   return new Intl.DateTimeFormat(i18n.language || 'tr', { timeZone: 'Europe/Istanbul', ...opts }).format(new Date(iso));
 }
 
-/** Göreli zaman (ör. "2 saat önce", "3 gün önce"); bir haftadan eskiyse tarih yazılır */
+/** Göreli zaman (ör. "şimdi", "2 saat önce", "dün", "2 gün önce"); bir haftadan eskiyse tarih yazılır */
 export function formatRelative(iso: string) {
   const diff = (new Date(iso).getTime() - Date.now()) / 1000; // saniye, geçmiş için eksi
   const abs = Math.abs(diff);
-  const rtf = new Intl.RelativeTimeFormat(i18n.language || 'tr', { numeric: 'auto' });
-  if (abs < 60) return rtf.format(0, 'second');
-  if (abs < 3600) return rtf.format(Math.round(diff / 60), 'minute');
-  if (abs < 86400) return rtf.format(Math.round(diff / 3600), 'hour');
-  if (abs < 7 * 86400) return rtf.format(Math.round(diff / 86400), 'day');
+  const lang = i18n.language || 'tr';
+  const rtfAuto = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
+  const rtfAlways = new Intl.RelativeTimeFormat(lang, { numeric: 'always' });
+  if (abs < 60) return rtfAuto.format(0, 'second');
+  if (abs < 3600) return rtfAlways.format(Math.round(diff / 60), 'minute');
+  if (abs < 86400) return rtfAlways.format(Math.round(diff / 3600), 'hour');
+  if (abs < 7 * 86400) {
+    const days = Math.round(diff / 86400);
+    return (Math.abs(days) <= 1 ? rtfAuto : rtfAlways).format(days, 'day');
+  }
   return formatDate(iso, { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
