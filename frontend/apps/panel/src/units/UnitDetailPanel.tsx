@@ -25,7 +25,7 @@ interface Props {
 
 export function UnitDetailPanel({ id, units, types, canManage, canSeePeople, onEdit, onAddChild, onMove, onToggle, onSelect, onBack }: Props) {
   const { t } = useTranslation('panel');
-  const f = (k: string, o?: Record<string, unknown>) => t(`units.${k}`, o);
+  const f = (k: string, o?: Record<string, unknown>) => t(`units.${k}`, o ?? {});
   const { data: u, isLoading, isError } = useUnit(id);
   if (isLoading) return <section className="ui-card upanel"><Skeleton height={260} /></section>;
   if (isError || !u) return <section className="ui-card upanel"><ErrorState title={f('loadError')} /></section>;

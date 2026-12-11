@@ -15,7 +15,7 @@ export async function buildWorkbook(job: ExportJob, t: TFunction, justification?
   const id = job.surveyId;
   const w = job.waveId;
   const r = await reportsApi.summary(id, w);
-  const x = (k: string, o?: Record<string, unknown>) => t(`reports.xl.${k}`, o);
+  const x = (k: string, o?: Record<string, unknown>) => t(`reports.xl.${k}`, o ?? {});
   const sheets: Sheet[] = [];
   const wave = w ? r.waves.find((v) => v.id === w)?.name : x('allWaves');
 

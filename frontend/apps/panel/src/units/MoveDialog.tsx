@@ -17,7 +17,7 @@ interface Props {
 
 export function MoveDialog({ unit, target, units, onClose, onMoved }: Props) {
   const { t } = useTranslation('panel');
-  const f = (k: string, o?: Record<string, unknown>) => t(`units.moveDlg.${k}`, o);
+  const f = (k: string, o?: Record<string, unknown>) => t(`units.moveDlg.${k}`, o ?? {});
   const [to, setTo] = useState(target);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);

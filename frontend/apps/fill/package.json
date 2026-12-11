@@ -15,16 +15,16 @@
     "@anket/i18n": "*",
     "@anket/survey-renderer": "*",
     "@anket/ui": "*",
-    "lucide-react": "^0.511.0",
+    "lucide-react": "^1.89.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
-    "@vitejs/plugin-react": "^4.5.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "typescript": "~5.8.3",
-    "vite": "^6.3.5"
+    "vite": "^8.4.2"
   },
   "msw": {
     "workerDirectory": [

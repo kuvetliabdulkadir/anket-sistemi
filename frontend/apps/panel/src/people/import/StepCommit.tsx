@@ -29,7 +29,7 @@ interface Props {
 
 export function StepCommit({ p, c, set, tree, missing }: Props) {
   const { t } = useTranslation('panel');
-  const f = (k: string, o?: Record<string, unknown>) => t(`people.imp.commit.${k}`, o);
+  const f = (k: string, o?: Record<string, unknown>) => t(`people.imp.commit.${k}`, o ?? {});
   // Kapsam süzgeci mevcut kişileri filtreler: pasif roller de listede olmalı.
   const { roles } = usePersonRoles();
   const willUpdate = p.rows.filter((r) => r.status === 'update').length;
@@ -73,7 +73,7 @@ export function StepCommit({ p, c, set, tree, missing }: Props) {
 
 export function StepResult({ r, back = '/kisiler' }: { r: ImportResult; back?: string }) {
   const { t } = useTranslation('panel');
-  const f = (k: string, o?: Record<string, unknown>) => t(`people.imp.result.${k}`, o);
+  const f = (k: string, o?: Record<string, unknown>) => t(`people.imp.result.${k}`, o ?? {});
   return (
     <div className="imp-step imp-result">
       <p className="imp-result__big">{f('summary', { added: r.added, updated: r.updated, skipped: r.skipped, deactivated: r.deactivated })}</p>

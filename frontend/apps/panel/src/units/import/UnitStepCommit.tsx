@@ -23,7 +23,7 @@ interface Props {
 
 export function UnitStepCommit({ p, deactivate, onDeactivate, missing }: Props) {
   const { t } = useTranslation('panel');
-  const f = (k: string, o?: Record<string, unknown>) => t(`units.imp.commit.${k}`, o);
+  const f = (k: string, o?: Record<string, unknown>) => t(`units.imp.commit.${k}`, o ?? {});
   const willAdd = p.rows.filter((r) => r.status === 'new').length;
   const willUpdate = p.rows.filter((r) => r.status === 'update').length;
   const kapanacak = missing ? missing.units.filter((u) => !u.blocked) : [];
@@ -75,7 +75,7 @@ export function UnitStepCommit({ p, deactivate, onDeactivate, missing }: Props) 
 
 export function UnitStepResult({ r }: { r: UnitImportResult }) {
   const { t } = useTranslation('panel');
-  const f = (k: string, o?: Record<string, unknown>) => t(`units.imp.result.${k}`, o);
+  const f = (k: string, o?: Record<string, unknown>) => t(`units.imp.result.${k}`, o ?? {});
   return (
     <div className="imp-step imp-result">
       <p className="imp-result__big">{f('summary', { created: r.created, updated: r.updated, moved: r.moved, skipped: r.skipped, deactivated: r.deactivated })}</p>

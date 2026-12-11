@@ -25,7 +25,7 @@ interface Props {
 
 export function StepPreview({ p, skippedRows, decisions, setDecision }: Props) {
   const { t } = useTranslation('panel');
-  const f = (k: string, o?: Record<string, unknown>) => t(`people.imp.pre.${k}`, o);
+  const f = (k: string, o?: Record<string, unknown>) => t(`people.imp.pre.${k}`, o ?? {});
   const [tab, setTab] = useState<Tab>(p.counts.duplicate ? 'duplicate' : p.counts.error ? 'error' : 'all');
   const isWarn = (r: RowResult) => (r.status === 'new' || r.status === 'update') && r.warnings.length > 0;
   const rows = p.rows.filter((r) => tab === 'all' || (tab === 'warning' ? isWarn(r) : r.status === tab));

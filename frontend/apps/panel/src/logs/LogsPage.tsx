@@ -58,7 +58,7 @@ export function LogsPage({ mine = false }: { mine?: boolean }) {
   const exp = useMutation({
     mutationFn: () => auditApi.export({ ...f.query, page: undefined }),
     onSuccess: ({ items }) => {
-      exportLogs(items, showIp, mine, t);
+      exportLogs(items, showIp, mine, (k, o) => t(k, o ?? {}));
       toast(t('log.exportDone', { count: items.length }));
       qc.invalidateQueries({ queryKey: ['audit'] }); // aktarma kaydı listede görünsün
     },

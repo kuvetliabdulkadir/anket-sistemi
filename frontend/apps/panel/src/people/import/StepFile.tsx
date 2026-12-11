@@ -38,7 +38,7 @@ const KISI_SABLONU = {
 
 export function StepFile({ state, error, busy, onFile, onChange, template = true, templateData = KISI_SABLONU }: Props) {
   const { t } = useTranslation('panel');
-  const f = (k: string, o?: Record<string, unknown>) => t(`people.imp.file.${k}`, o);
+  const f = (k: string, o?: Record<string, unknown>) => t(`people.imp.file.${k}`, o ?? {});
   // CSV kodlama kutusu kapalı başlar: doğru sezildiği sürece kullanıcıya soru sorulmaz
   const [encOpen, setEncOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);

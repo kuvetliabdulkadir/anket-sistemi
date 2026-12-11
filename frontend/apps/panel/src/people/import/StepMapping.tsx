@@ -23,7 +23,7 @@ interface Props {
 
 export function StepMapping({ headers, body, m, set, tree, layoutNote, layoutName, onLayoutName }: Props) {
   const { t } = useTranslation('panel');
-  const f = (k: string, o?: Record<string, unknown>) => t(`people.imp.map.${k}`, o);
+  const f = (k: string, o?: Record<string, unknown>) => t(`people.imp.map.${k}`, o ?? {});
   // Seçenekler kurumun rol kataloğundan; yalnız aktif roller yeni atama alabilir.
   const { roles } = usePersonRoles();
   const rolSecenekleri = activeRoles(roles);

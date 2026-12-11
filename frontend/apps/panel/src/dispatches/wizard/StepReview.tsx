@@ -44,7 +44,7 @@ export function StepReview({ s, meta, preview: pv, onEdit, onChange }: Props) {
     <section className="st-card" aria-labelledby="wz-h5">
       <h2 id="wz-h5" className="st-card__title">{t('wizard.step.review')}</h2>
 
-      {blocks.map((b) => <Note key={b.key} tone="error">{t(`wizard.block.${b.key}`, b.values)}</Note>)}
+      {blocks.map((b) => <Note key={b.key} tone="error">{t(`wizard.block.${b.key}`, b.values ?? {})}</Note>)}
 
       <div className="wz-rcards">
         {card(t('wizard.review.survey'), 0, <>

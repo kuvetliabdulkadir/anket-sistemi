@@ -19,7 +19,7 @@ const nf = new Intl.NumberFormat('tr-TR');
 
 export function GroupsPage() {
   const { t } = useTranslation('panel');
-  const f = (k: string, o?: Record<string, unknown>) => t(`people.grp.${k}`, o);
+  const f = (k: string, o?: Record<string, unknown>) => t(`people.grp.${k}`, o ?? {});
   const { data: me } = useMe();
   // Grup yazma izni yoksa "Grup oluştur" hiç çizilmez: eskiden düğme görünüyordu ve 403 dönüyordu
   const canManage = can(me, 'groups.manage');
@@ -81,7 +81,7 @@ export function GroupsPage() {
 /** Telefon: kart (ad + açıklama, tür ve durum rozeti, üye sayısı, son kullanım) */
 function GroupCards({ items, onOpen }: { items: GroupSummary[]; onOpen: (id: string) => void }) {
   const { t } = useTranslation('panel');
-  const f = (k: string, o?: Record<string, unknown>) => t(`people.grp.${k}`, o);
+  const f = (k: string, o?: Record<string, unknown>) => t(`people.grp.${k}`, o ?? {});
   return (
     <ul className="scards">
       {items.map((g) => (

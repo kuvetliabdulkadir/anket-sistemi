@@ -19,7 +19,7 @@ const blank = (field: GroupRule['field'], firstRole: string): GroupRule => ({ fi
 
 export function RuleBuilder({ rules, set, units, groupId }: { rules: GroupRule[]; set: (r: GroupRule[]) => void; units: UnitNode[]; groupId?: string }) {
   const { t } = useTranslation('panel');
-  const f = (k: string, o?: Record<string, unknown>) => t(`people.grp.rule.${k}`, o);
+  const f = (k: string, o?: Record<string, unknown>) => t(`people.grp.rule.${k}`, o ?? {});
   const [show, setShow] = useState(false);
   const { roles } = usePersonRoles();
   const firstRole = roles.find((r) => r.status === 'active')?.code ?? '';

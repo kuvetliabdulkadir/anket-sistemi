@@ -25,7 +25,7 @@ const STEPS = ['file', 'column', 'preview', 'result'];
 
 export function DeactivateWizard() {
   const { t } = useTranslation('panel');
-  const f = (k: string, o?: Record<string, unknown>) => t(`people.deact.${k}`, o);
+  const f = (k: string, o?: Record<string, unknown>) => t(`people.deact.${k}`, o ?? {});
   const qc = useQueryClient();
   const [step, setStep] = useState(0);
   const [fs, setFs] = useState<FileState | null>(null);

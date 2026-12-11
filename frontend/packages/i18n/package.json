@@ -8,10 +8,10 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "i18next": "^26.7.2",
+    "i18next": "^27.2.11",
     "i18next-icu": "^2.3.0",
-    "intl-messageformat": "^10.7.0",
-    "react-i18next": "^15.5.0"
+    "intl-messageformat": "^12.2.1",
+    "react-i18next": "^18.0.3"
   },
   "peerDependencies": {
     "react": "^19.1.0"

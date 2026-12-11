@@ -61,7 +61,7 @@ export const QuestionCard = forwardRef<HTMLElement, Props>(function QuestionCard
       {error && (
         <p id={errorId} className="sr-error" role="alert">
           <AlertCircle size={16} aria-hidden="true" />
-          {t(error.key, error.values)}
+          {t(error.key, error.values ?? {})}
         </p>
       )}
     </section>

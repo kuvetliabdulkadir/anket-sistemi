@@ -14,7 +14,7 @@ import '../people.css';
 
 export function ImportsTab({ canImport }: { canImport: boolean }) {
   const { t } = useTranslation('panel');
-  const f = (k: string, o?: Record<string, unknown>) => t(`people.imps.${k}`, o);
+  const f = (k: string, o?: Record<string, unknown>) => t(`people.imps.${k}`, o ?? {});
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: pqk.imports, queryFn: importsApi.history });
 
   async function report(id: string, fileName: string) {

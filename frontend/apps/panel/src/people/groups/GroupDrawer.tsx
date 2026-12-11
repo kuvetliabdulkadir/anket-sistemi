@@ -18,7 +18,7 @@ const EMPTY: GroupBody = { name: '', description: '', kind: 'static', rules: [],
 
 export function GroupDrawer({ id, open, onClose }: { id: string | null; open: boolean; onClose: () => void }) {
   const { t } = useTranslation('panel');
-  const f = (k: string, o?: Record<string, unknown>) => t(`people.grp.${k}`, o);
+  const f = (k: string, o?: Record<string, unknown>) => t(`people.grp.${k}`, o ?? {});
   const qc = useQueryClient();
   const toast = useToast();
   const g = useGroup(id);

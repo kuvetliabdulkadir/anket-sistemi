@@ -20,7 +20,7 @@ interface Props {
 
 export function UnitStepMapping({ headers, body, m, set, tree }: Props) {
   const { t } = useTranslation('panel');
-  const f = (k: string, o?: Record<string, unknown>) => t(`units.imp.map.${k}`, o);
+  const f = (k: string, o?: Record<string, unknown>) => t(`units.imp.map.${k}`, o ?? {});
   const typeCol = m.columns.indexOf('typeRaw');
   const missing = missingUnitFields(m);
 

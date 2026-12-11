@@ -18,7 +18,7 @@ import '../../people/people.css';
 
 export function UnitImportsTab() {
   const { t } = useTranslation('panel');
-  const f = (k: string, o?: Record<string, unknown>) => t(`units.imps.${k}`, o);
+  const f = (k: string, o?: Record<string, unknown>) => t(`units.imps.${k}`, o ?? {});
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['unitImports', 'history'],
     queryFn: unitImportsApi.history,

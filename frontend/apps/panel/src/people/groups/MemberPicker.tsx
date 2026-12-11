@@ -9,7 +9,7 @@ import { usePeople } from '../queries';
 
 export function MemberPicker({ members, set }: { members: GroupMember[]; set: (m: GroupMember[]) => void }) {
   const { t } = useTranslation('panel');
-  const f = (k: string, o?: Record<string, unknown>) => t(`people.grp.members.${k}`, o);
+  const f = (k: string, o?: Record<string, unknown>) => t(`people.grp.members.${k}`, o ?? {});
   const [q, setQ] = useState('');
   const term = useDebounced(q, 300);
   const { data } = usePeople({ q: term || undefined, page: 1 });
