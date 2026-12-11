@@ -6,7 +6,7 @@ Uçların sözleşmesi frontend tarafında durur: `../frontend/packages/api/src/
 ## Gerçek uçlar
 
 Tüm ana modüller gerçek PostgreSQL veritabanı üzerinde çalışır (`src/modules/` altında 27 klasör,
-`src/db/sql/` altında 76 göç dosyası `001` → `076`):
+`src/db/sql/` altında 77 göç dosyası `001` → `077`):
 
 | Alan | Ne var |
 | --- | --- |
@@ -16,7 +16,7 @@ Tüm ana modüller gerçek PostgreSQL veritabanı üzerinde çalışır (`src/mo
 | Anket oluşturucu | Anketler, taslak/yayın/sürüm kilidi, şablonlar, soru bankası, kategoriler, rapor etiketleri, anket bazında rapor erişimi (Standart/Özel + raporu görebilecekler listesi, `/api/surveys/:id/report-access`) (`/api/surveys/*`, `/api/templates/*`, `/api/library/*`) |
 | Gönderim ve doldurma | Çok kanallı gönderim sihirbazı (SMS/WhatsApp/E-posta), tekrarlayan dönemler, otomatik gönderim kuralları, girişsiz doldurma (`/api/f/*`, cihaz kilidi, SMS koduyla devralma) |
 | Mesajlaşma ve webhook | İleti Merkezi SMS, Meta WhatsApp Cloud API, SMTP e-posta + abonelikten çık (`/api/abonelik/*`), Meta WhatsApp webhook'u (`/api/webhook/whatsapp`) |
-| Raporlar, pano, aksiyonlar | Raporlar (anonim eşik, adımlı görünürlük, maskeli/ham yorumlar, dışa aktarma, takip listesi), Genel Bakış panosu, aksiyon takibi, bildirimler, değiştirilemez denetim kaydı |
+| Raporlar, pano, aksiyonlar | Raporlar (anonim eşik, adımlı görünürlük, maskeli/ham yorumlar, dışa aktarma, takip listesi), Genel Bakış panosu, aksiyon takibi ve girişsiz cihaz-kilitli/OTP paylaşım uçları (`/api/public/actions/*`), bildirimler, değiştirilemez denetim kaydı |
 | Otomatik aksiyon ve dış sistemler | Düşük cevapta kendiliğinden aksiyon (kural + yönlendirme ya da kuralsız otomatik mod, tek cevap ve toplu rapor tetikleyicisi), kurum portalında talep açma (`/api/webhook/portal/:id`, yoklama), dış sistem API'si (`/api/external/events`, `/api/external/actions`, kuruma özel anahtar) |
 
 Ayrıntılı dosya dosya rehber: `../docs/Teslim Belgesi/09-Backend-Kod-Rehberi.md`.
@@ -44,7 +44,7 @@ Uygulanmış bir SQL dosyası sonradan DEĞİŞTİRİLMEZ; değişiklik yeni num
 | `npm run start:dev` | Geliştirme sunucusu (dosya değişince yeniden başlar) |
 | `npm run build` / `npm run start:prod` | Derleme / derlenmiş sürümü çalıştırma |
 | `npm run typecheck`, `npm run lint` | Tür kontrolü, lint |
-| `npm test` | Birim testleri |
+| `npm test` | Birim ve sözleşme testleri (`test:unit`, `test:contract`, `test:schema` ayrı da çalıştırılabilir) |
 | `npm run test:e2e` | Uçtan uca testler (gerçek veritabanına, yalnız `e2e-*` kiracılarına yazar) |
 | `npm run db:migrate` | Bekleyen SQL dosyalarını uygular |
 | `npm run seed:packages` | Hazır yetki paketlerini her kiracıya yazar (tekrar çalıştırılabilir) |
