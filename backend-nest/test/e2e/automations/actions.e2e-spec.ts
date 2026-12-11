@@ -12,6 +12,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../../../src/app.module.js';
 import { ApiExceptionFilter } from '../../../src/common/http/api-exception.filter.js';
 import { LoginRateLimitGuard } from '../../../src/common/http/rate-limit.guard.js';
+import { ActionShareRateLimitGuard } from '../../../src/modules/actions/controllers/action-public.controller.js';
 import { hashPassword } from '../../../src/modules/auth/lib/password.js';
 import { ActionNotifyService } from '../../../src/modules/actions/services/action-notify.service.js';
 import type { MailGonderim } from '../../../src/modules/mail/mail.types.js';
@@ -29,6 +30,7 @@ let app: NestExpressApplication;
 let pool: Pool;
 let sunucu: ReturnType<typeof request>;
 let hizSiniri: LoginRateLimitGuard;
+let paylasimHizSiniri: ActionShareRateLimitGuard;
 let tenantId: string;
 let birimA: string;
 let birimB: string;
@@ -83,6 +85,7 @@ beforeAll(async () => {
   await app.init();
   sunucu = request(app.getHttpServer());
   hizSiniri = modul.get(LoginRateLimitGuard, { strict: false });
+  paylasimHizSiniri = modul.get(ActionShareRateLimitGuard, { strict: false });
   bildirim = modul.get(ActionNotifyService, { strict: false });
   pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
@@ -589,7 +592,7 @@ describe('aksiyon bildirimleri (6.4)', () => {
       to: SORUMLU,
       subject: expect.stringContaining('size yeni bir aksiyon atandı'),
     });
-    expect(kurucu.giden[0]!.text).toContain(`/aksiyonlar/${a.id}`);
+    expect(kurucu.giden[0]!.text).toMatch(/\/a\/[A-Za-z0-9_-]{16,}/);
     expect(kurucu.giden[0]!.text).not.toContain('Dinlenme alanı'); // açıklama postaya girmez
 
     kurucu.giden = [];
@@ -721,5 +724,23 @@ describe('aksiyon bildirimleri (6.4)', () => {
     expect(await bildirim.hatirlatmaTuru(saat(0, 13), tenantId)).toBe(1);
     expect(kurucu.giden.at(-1)!.text).toContain('Yarın biten');
     expect(kurucu.giden.at(-1)!.text).not.toContain('Öbür gün biten');
+  });
+
+  it('paylaşım uçları 30 istekten sonra 429 RATE_LIMITED döner ve giriş sayacını etkilemez', async () => {
+    paylasimHizSiniri.sifirla();
+    hizSiniri.sifirla();
+    try {
+      const sahteToken = 'x'.repeat(32);
+      for (let i = 0; i < 30; i++) {
+        await sunucu.get(`/api/public/actions/${sahteToken}`).expect(404);
+      }
+      const sinir = await sunucu.get(`/api/public/actions/${sahteToken}`).expect(429);
+      expect(sinir.body).toMatchObject({ code: 'RATE_LIMITED' });
+      // Paylaşım hız sınırı dolmuşken giriş ucu kendi sayacını kullandığı için 200 döner.
+      await sunucu.post('/api/auth/login').send({ email: ADMIN, password: PAROLA }).expect(200);
+    } finally {
+      paylasimHizSiniri.sifirla();
+      hizSiniri.sifirla();
+    }
   });
 });

@@ -11,6 +11,7 @@ import { ActionNotifyService } from '../../actions/services/action-notify.servic
 import {
   dusukSorular,
   kosulSaglandi,
+  otomatikAksiyonMetni,
   yolCoz,
   type YolBaglami,
   type YolSatiri,
@@ -188,43 +189,25 @@ export class ActionTriggerService implements OnModuleInit {
       const anket = await this.repo.anketBilgisi(c.tenantId, c.surveyId);
       if (!anket) return null;
       const dusukler = dusukSorular(ayar.threshold, answers, tipler, tersler);
-      const dusuk = dusukler.length > 0;
-      const iletisim = contactConsent === 'yes';
-      if (!dusuk && !iletisim) return null;
+      const metin = otomatikAksiyonMetni({
+        anketBasligi: anket.title,
+        threshold: ayar.threshold,
+        dusukler,
+        contactConsent,
+        etiketler,
+      });
+      if (!metin) return null;
 
       const sorumlu = (await this.repo.yoneticiBul(c.tenantId, c.unitId)) ?? anket.ownerId;
-      const autoKind: 'low_score' | 'follow_up' = dusuk ? 'low_score' : 'follow_up';
-      const baslik =
-        dusuk && iletisim
-          ? `Düşük puan + İletişim isteği: ${anket.title}`
-          : dusuk
-            ? `Düşük puan: ${anket.title}`
-            : `Müşteri iletişim istiyor: ${anket.title}`;
-
-      const satirlar: string[] = [];
-      if (dusukler.length) {
-        const ozet = dusukler
-          .slice(0, 5)
-          .map((d) => {
-            const ad = etiketler?.get(d.key) ?? d.key;
-            const olcek = d.type === 'nps' ? `${d.raw}/10` : `${d.raw}/5${d.reverse ? ' (ters)' : ''}`;
-            return `• ${ad}: ${olcek}`;
-          })
-          .join('\n');
-        satirlar.push(`Eşik altı puanlar (< ${ayar.threshold}/10):\n${ozet}`);
-      }
-      if (contactConsent === 'yes') satirlar.push('İletişim isteği: Evet (müşteri aranmak istiyor)');
-      else if (contactConsent === 'no') satirlar.push('İletişim isteği: Hayır (müşteri aranmak istemiyor)');
-
       const id = await this.repo.aksiyonAcOtomatik({
         tenantId: c.tenantId,
         ownerId: sorumlu,
-        title: baslik,
-        description: satirlar.length ? satirlar.join('\n\n') : null,
+        title: metin.title,
+        description: metin.description,
         unitId: c.unitId,
         waveId: c.waveId,
         surveyId: c.surveyId,
-        autoKind,
+        autoKind: metin.autoKind,
         invitationId: c.invitationId,
         lineage: null,
         baseline: null,
@@ -232,7 +215,7 @@ export class ActionTriggerService implements OnModuleInit {
       });
       if (id) {
         await this.portal.kuyrugaAl(c.tenantId, id);
-        this.bildirim.atandi({ actionId: id, ownerId: sorumlu, atayan: 'Otomatik', baslik, sonTarih: null });
+        this.bildirim.atandi({ actionId: id, ownerId: sorumlu, atayan: 'Otomatik', baslik: metin.title, sonTarih: null });
       }
       return null;
     } catch (e) {

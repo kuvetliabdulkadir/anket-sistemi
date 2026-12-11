@@ -1,9 +1,18 @@
 // Girişsiz, ilk tıklamada cihaza kilitlenen aksiyon özet uçları (/api/public/actions/:token).
-import { Body, Controller, Get, Param, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, Injectable, Param, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { IsString, MaxLength, MinLength } from 'class-validator';
 import type { Request, Response } from 'express';
+import { RateLimitGuard, type RateLimitAyar } from '../../../common/http/rate-limit.guard.js';
 import { istekIp } from '../../../common/http/request-ip.js';
 import { ActionShareService } from '../services/action-share.service.js';
+
+/** IP başına 10 dakikada 30 istek: paylaşım linki ve OTP kaba kuvvet denemelerini sınırlar. */
+@Injectable()
+export class ActionShareRateLimitGuard extends RateLimitGuard {
+  protected ayar(): RateLimitAyar {
+    return { pencereMs: 10 * 60 * 1000, enFazla: 30 };
+  }
+}
 
 const CEREZ = 'act_dev';
 const CEREZ_MS = 14 * 24 * 60 * 60 * 1000;
@@ -28,6 +37,7 @@ class PublicNoteDto {
 }
 
 @Controller('public/actions')
+@UseGuards(ActionShareRateLimitGuard)
 export class ActionPublicController {
   constructor(private readonly svc: ActionShareService) {}
 

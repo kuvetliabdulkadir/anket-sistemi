@@ -248,7 +248,7 @@ describe('ActionTriggerService — tekil cevap sonrası otomatik & elle kural te
     unitPath,
   });
 
-  it('otomatik mod açıkken düşük puan + iletişim izni ayrı aksiyon açar; sınır değer ve anonim açmaz; tekilleştirme çalışır', async () => {
+  it('otomatik mod açıkken düşük puan + iletişim izni tek birleşik aksiyon açar; sınır değer ve anonim açmaz; tekilleştirme çalışır', async () => {
     await u.sunucu.put('/api/settings/auto-actions').set('Cookie', adminCerez).send({ enabled: true, threshold: 6, minN: 5 }).expect(200);
 
     const d1 = await davetAc(birimYonetimliId, `${KOK}.a`);
@@ -263,8 +263,7 @@ describe('ActionTriggerService — tekil cevap sonrası otomatik & elle kural te
       ])
     ).rows;
     expect(a1).toEqual([
-      { title: 'Müşteri iletişim istiyor: Müşteri Memnuniyeti', owner_id: yoneticiId, auto_kind: 'follow_up' },
-      { title: 'Düşük puan: Müşteri Memnuniyeti', owner_id: yoneticiId, auto_kind: 'low_score' },
+      { title: 'Düşük puan + İletişim isteği: Müşteri Memnuniyeti', owner_id: yoneticiId, auto_kind: 'low_score' },
     ]);
 
     const d2 = await davetAc(birimYonetimsizId, `${KOK}.b`);
@@ -277,7 +276,7 @@ describe('ActionTriggerService — tekil cevap sonrası otomatik & elle kural te
     const d3 = await davetAc(birimYonetimliId, `${KOK}.a`);
     await actionTrigger.afterSubmit(baglam(d3, birimYonetimliId, `${KOK}.a`), { q1: 3, __consent: 'no' }, tipler);
     await actionTrigger.afterSubmit(baglam(d3, birimYonetimliId, `${KOK}.a`, 'anonymous'), { q1: 1, __consent: 'yes' }, tipler);
-    expect((await u.tek<{ c: number }>(`SELECT count(*)::int AS c FROM act.actions WHERE tenant_id=$1`, [tenantId])).c).toBe(3);
+    expect((await u.tek<{ c: number }>(`SELECT count(*)::int AS c FROM act.actions WHERE tenant_id=$1`, [tenantId])).c).toBe(2);
   });
 
   it('ankette aktif elle aksiyon kuralı varsa otomatik mod o ankete karışmaz; elle kural çalışır', async () => {

@@ -14,7 +14,7 @@ import { NotificationsModule } from '../notifications/notifications.module.js';
 import { MailModule } from '../mail/mail.module.js';
 import { PeopleModule } from '../people/people.module.js';
 import { ReportsModule } from '../reports/reports.module.js';
-import { ActionPublicController } from './controllers/action-public.controller.js';
+import { ActionPublicController, ActionShareRateLimitGuard } from './controllers/action-public.controller.js';
 import { ActionsController } from './controllers/actions.controller.js';
 import { ActionShareRepository } from './repositories/action-share.repository.js';
 import { ActionsRepository } from './repositories/actions.repository.js';
@@ -38,6 +38,7 @@ import { ActionsService } from './services/actions.service.js';
     ActionResponseService,
     ActionScoreService,
     ActionShareService,
+    ActionShareRateLimitGuard,
   ],
   // zamanlayıcı: gecikme postası turu
   exports: [ActionsService, ActionNotifyService, ActionShareService],

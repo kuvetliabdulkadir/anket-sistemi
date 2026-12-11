@@ -1,6 +1,6 @@
 // Girişsiz, ilk tıklamada cihaza kilitlenen aksiyon özet ve müdahale sayfası (/a/:token).
 // Sorumlu sadece kendine atanan bu tek aksiyonu görür, durumunu günceller ve not ekleyebilir.
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useParams } from 'react-router';
 import { CheckCircle2, Pause, Play, RotateCcw, ShieldCheck } from 'lucide-react';
 import {
@@ -9,7 +9,7 @@ import {
   type ActionState,
   type PublicActionData,
 } from '@anket/api';
-import { formatDate, formatDateTime, useTranslation } from '@anket/i18n';
+import { formatDate, formatDateTime, useTranslation, type TFunction } from '@anket/i18n';
 import { BrandLogo, Button, ErrorState, Field, Skeleton } from '@anket/ui';
 import { Note } from '../components/formBits';
 import { DueDate, PriorityText, StateBadge, scoreText } from './cells';
@@ -34,6 +34,15 @@ const GECIS: Record<ActionState, { to: ActionState; icon: typeof Play; key: stri
   cancelled: [],
 };
 
+function rateLimitMessage(ex: unknown, t: TFunction): string | null {
+  if (!(ex instanceof ApiError) || (ex.status !== 429 && ex.code !== 'RATE_LIMITED')) return null;
+  const raw = Number(ex.fields?.retryAfter);
+  if (Number.isFinite(raw) && raw > 0) {
+    return t('auth.errors.RATE_LIMITED', { minutes: Math.max(1, Math.ceil(raw / 60)) });
+  }
+  return 'Çok fazla deneme yapıldı. Lütfen biraz bekleyip tekrar deneyin.';
+}
+
 export function PublicActionPage() {
   const { token = '' } = useParams();
   const { t } = useTranslation('panel');
@@ -47,6 +56,8 @@ export function PublicActionPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
+  const otpId = useId();
+  const noteId = useId();
 
   useEffect(() => {
     let alive = true;
@@ -67,7 +78,9 @@ export function PublicActionPage() {
       })
       .catch((e) => {
         if (!alive) return;
-        if (e instanceof ApiError && e.status === 404) setNotFound(true);
+        const rateLimit = rateLimitMessage(e, t);
+        if (rateLimit) setErr(rateLimit);
+        else if (e instanceof ApiError && e.status === 404) setNotFound(true);
         else setErr('Aksiyon yüklenemedi. Lütfen tekrar deneyin.');
       })
       .finally(() => {
@@ -89,8 +102,8 @@ export function PublicActionPage() {
           ? `Kod az önce ${r.maskedEmail} adresine gönderildi. Lütfen gelen kutunuzu kontrol edin.`
           : `6 haneli doğrulama kodu ${r.maskedEmail} adresine gönderildi.`,
       );
-    } catch {
-      setErr('Doğrulama kodu gönderilemedi. Lütfen tekrar deneyin.');
+    } catch (ex) {
+      setErr(rateLimitMessage(ex, t) ?? 'Doğrulama kodu gönderilemedi. Lütfen tekrar deneyin.');
     } finally {
       setBusy(null);
     }
@@ -106,10 +119,15 @@ export function PublicActionPage() {
       setOtpInfo(null);
       setNotice(null);
     } catch (ex) {
-      const code = ex instanceof ApiError ? ex.code : '';
-      if (code === 'OTP_EXPIRED') setErr('Doğrulama kodunun süresi doldu. Yeni kod isteyin.');
-      else if (code === 'OTP_LOCKED') setErr('Çok fazla hatalı deneme yapıldı. Yeni kod isteyin.');
-      else setErr('Doğrulama kodu hatalı.');
+      const rateLimit = rateLimitMessage(ex, t);
+      if (rateLimit) {
+        setErr(rateLimit);
+      } else {
+        const code = ex instanceof ApiError ? ex.code : '';
+        if (code === 'OTP_EXPIRED') setErr('Doğrulama kodunun süresi doldu. Yeni kod isteyin.');
+        else if (code === 'OTP_LOCKED') setErr('Çok fazla hatalı deneme yapıldı. Yeni kod isteyin.');
+        else setErr('Doğrulama kodu hatalı.');
+      }
     } finally {
       setBusy(null);
     }
@@ -122,8 +140,8 @@ export function PublicActionPage() {
       const updated = await publicActionsApi.setState(token, to);
       setAction(updated);
       setNotice('Aksiyon durumu güncellendi.');
-    } catch {
-      setErr('Durum güncellenemedi.');
+    } catch (ex) {
+      setErr(rateLimitMessage(ex, t) ?? 'Durum güncellenemedi.');
     } finally {
       setBusy(null);
     }
@@ -139,8 +157,8 @@ export function PublicActionPage() {
       setAction(updated);
       setNote('');
       setNotice('Not eklendi.');
-    } catch {
-      setErr('Not eklenemedi.');
+    } catch (ex) {
+      setErr(rateLimitMessage(ex, t) ?? 'Not eklenemedi.');
     } finally {
       setBusy(null);
     }
@@ -178,8 +196,9 @@ export function PublicActionPage() {
               </Button>
             ) : (
               <form className="actpub__otpform" onSubmit={verifyOtp}>
-                <Field label="6 haneli doğrulama kodu">
+                <Field label="6 haneli doğrulama kodu" htmlFor={otpId}>
                   <input
+                    id={otpId}
                     className="ui-input"
                     inputMode="numeric"
                     maxLength={8}
@@ -256,7 +275,7 @@ export function PublicActionPage() {
                     disabled={!!busy}
                     onClick={() => changeState(g.to)}
                   >
-                    {t(`act.btn.${g.key}`)}
+                    {t(`act.do.${g.key}`)}
                   </Button>
                 ))}
               </div>
@@ -264,25 +283,25 @@ export function PublicActionPage() {
 
             {action.canAddNote && (
               <form className="actd__note" onSubmit={submitNote}>
-                <Field label={t('act.note.label')}>
+                <Field label={t('act.addNote')} htmlFor={noteId} hint={t('act.f.descriptionHint')}>
                   <textarea
+                    id={noteId}
                     className="ui-input"
                     rows={3}
                     maxLength={2000}
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
-                    placeholder={t('act.note.placeholder')}
                   />
                 </Field>
                 <Button type="submit" variant="secondary" loading={busy === 'note'} disabled={!note.trim() || !!busy}>
-                  {t('act.note.add')}
+                  {t('act.saveNote')}
                 </Button>
               </form>
             )}
 
             {action.updates.length > 0 && (
               <section>
-                <h3 className="actd__h">{t('act.history')}</h3>
+                <h3 className="actd__h">{t('act.log')}</h3>
                 <ul className="actlog">
                   {action.updates.map((u) => (
                     <li key={u.id} className="actlog__item">

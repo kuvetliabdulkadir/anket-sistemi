@@ -127,3 +127,41 @@ export function kosulSaglandi(
 export function puan10(metric: 'avg' | 'nps', score: number): number {
   return metric === 'nps' ? (score + 100) / 20 : score * 2;
 }
+
+/** Kuralsız otomatik tekil aksiyon için birleşik tür, başlık ve açıklama üretir (saf). */
+export function otomatikAksiyonMetni(v: {
+  anketBasligi: string;
+  threshold: number;
+  dusukler: readonly DusukSoru[];
+  contactConsent: 'yes' | 'no' | null;
+  etiketler?: ReadonlyMap<string, string>;
+}): { autoKind: 'low_score' | 'follow_up'; title: string; description: string | null } | null {
+  const dusuk = v.dusukler.length > 0;
+  const iletisim = v.contactConsent === 'yes';
+  if (!dusuk && !iletisim) return null;
+
+  const autoKind: 'low_score' | 'follow_up' = dusuk ? 'low_score' : 'follow_up';
+  const title =
+    dusuk && iletisim
+      ? `Düşük puan + İletişim isteği: ${v.anketBasligi}`
+      : dusuk
+        ? `Düşük puan: ${v.anketBasligi}`
+        : `Müşteri iletişim istiyor: ${v.anketBasligi}`;
+
+  const satirlar: string[] = [];
+  if (dusuk) {
+    const ozet = v.dusukler
+      .slice(0, 5)
+      .map((d) => {
+        const ad = v.etiketler?.get(d.key) ?? d.key;
+        const olcek = d.type === 'nps' ? `${d.raw}/10` : `${d.raw}/5${d.reverse ? ' (ters)' : ''}`;
+        return `• ${ad}: ${olcek}`;
+      })
+      .join('\n');
+    satirlar.push(`Eşik altı puanlar (< ${v.threshold}/10):\n${ozet}`);
+  }
+  if (v.contactConsent === 'yes') satirlar.push('İletişim isteği: Evet (müşteri aranmak istiyor)');
+  else if (v.contactConsent === 'no') satirlar.push('İletişim isteği: Hayır (müşteri aranmak istemiyor)');
+
+  return { autoKind, title, description: satirlar.length ? satirlar.join('\n\n') : null };
+}

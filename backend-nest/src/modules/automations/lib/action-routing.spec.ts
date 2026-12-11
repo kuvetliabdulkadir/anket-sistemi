@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { puan10, kosulSaglandi, kosulTemizle, yolCoz, yolHatasi, type YolSatiri } from './action-routing.js';
+import { dusukSorular, otomatikAksiyonMetni, puan10, kosulSaglandi, kosulTemizle, yolCoz, yolHatasi, type YolSatiri } from './action-routing.js';
 
 const y = (position: number, match: YolSatiri['match'], targetKind: YolSatiri['targetKind'] = 'user'): YolSatiri => ({
   position, match, targetKind, targetUserId: '1', targetUnitId: null, targetField: null,
@@ -60,5 +60,22 @@ describe('aksiyon yönlendirme', () => {
     expect(kosulSaglandi({ kind: 'low_score', threshold: 6 }, { q1: 1, q2: 5 }, tip, ters)).toBe(false); // (6-1)*2=10
     expect(kosulSaglandi({ kind: 'low_score', threshold: 6 }, { q1: 5, q2: 5 }, tip, ters)).toBe(true); // (6-5)*2=2 < 6
     expect(kosulSaglandi({ kind: 'low_score', threshold: 6 }, { q1: 4, q2: 5 }, tip, ters)).toBe(true); // (6-4)*2=4 < 6
+  });
+  it('kuralsız otomatik metin: düşük puan + iletişim birlikte tek aksiyona birleşir, hayır cevabı yazılır', () => {
+    const tip = new Map([['q1', 'scale5']]);
+    const etiket = new Map([['q1', 'Dersi beğendiniz mi?']]);
+    const dusuk = dusukSorular(6, { q1: 2 }, tip);
+    const ikisi = otomatikAksiyonMetni({ anketBasligi: 'Memnuniyet', threshold: 6, dusukler: dusuk, contactConsent: 'yes', etiketler: etiket });
+    expect(ikisi?.autoKind).toBe('low_score');
+    expect(ikisi?.title).toBe('Düşük puan + İletişim isteği: Memnuniyet');
+    expect(ikisi?.description).toContain('Dersi beğendiniz mi?: 2/5');
+    expect(ikisi?.description).toContain('İletişim isteği: Evet');
+
+    const hayir = otomatikAksiyonMetni({ anketBasligi: 'Memnuniyet', threshold: 6, dusukler: dusuk, contactConsent: 'no', etiketler: etiket });
+    expect(hayir?.title).toBe('Düşük puan: Memnuniyet');
+    expect(hayir?.description).toContain('İletişim isteği: Hayır');
+
+    const yok = otomatikAksiyonMetni({ anketBasligi: 'Memnuniyet', threshold: 6, dusukler: [], contactConsent: 'no' });
+    expect(yok).toBeNull();
   });
 });
