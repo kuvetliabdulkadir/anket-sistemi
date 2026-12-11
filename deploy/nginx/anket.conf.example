@@ -203,6 +203,21 @@ server {
         add_header X-Content-Type-Options "nosniff" always;
     }
 
+    # --- Girişsiz aksiyon paylaşım ekranı (/a/<link>) ---
+    location ^~ /a/ {
+        root /var/www/anket/panel;
+        try_files /index.html =404;
+        # Linkteki gizli kod başka siteye sızmasın, arama motoru dizine almasın, önbelleğe alınmasın
+        add_header Referrer-Policy "no-referrer" always;
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        add_header Cache-Control "no-store" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    }
+
     # --- Panel (tek sayfa uygulaması) ---
     location / {
         root /var/www/anket/panel;
