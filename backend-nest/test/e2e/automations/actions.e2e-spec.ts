@@ -8,11 +8,12 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import { Pool } from 'pg';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../../../src/app.module.js';
 import { ApiExceptionFilter } from '../../../src/common/http/api-exception.filter.js';
 import { LoginRateLimitGuard } from '../../../src/common/http/rate-limit.guard.js';
 import { ActionShareRateLimitGuard } from '../../../src/modules/actions/controllers/action-public.controller.js';
+import { ActionShareRepository } from '../../../src/modules/actions/repositories/action-share.repository.js';
 import { hashPassword } from '../../../src/modules/auth/lib/password.js';
 import { ActionNotifyService } from '../../../src/modules/actions/services/action-notify.service.js';
 import type { MailGonderim } from '../../../src/modules/mail/mail.types.js';
@@ -724,6 +725,59 @@ describe('aksiyon bildirimleri (6.4)', () => {
     expect(await bildirim.hatirlatmaTuru(saat(0, 13), tenantId)).toBe(1);
     expect(kurucu.giden.at(-1)!.text).toContain('Yarın biten');
     expect(kurucu.giden.at(-1)!.text).not.toContain('Öbür gün biten');
+  });
+
+  it('aynı OTP eşzamanlı doğrulandığında PostgreSQL yalnızca bir cihazı yetkilendirir', async () => {
+    paylasimHizSiniri.sifirla();
+    const aksiyon = await ac();
+    await bildirim.sonPosta;
+    const token = kurucu.giden[0]?.text.match(/\/a\/([A-Za-z0-9_-]{16,})/)?.[1];
+    expect(token).toBeDefined();
+    const yol = `/api/public/actions/${token}`;
+    await sunucu.get(yol).expect(200).expect(({ body }) => {
+      expect(body).toMatchObject({ status: 'ok', action: { id: aksiyon.id } });
+    });
+    await sunucu.post(`${yol}/otp/request`).expect(201);
+    const kod = kurucu.giden.at(-1)?.text.match(/doğrulama kodunuz: (\d{6})/)?.[1];
+    expect(kod).toBeDefined();
+
+    const depo = app.get(ActionShareRepository);
+    const tuket = depo.otpTemizleVeBagla.bind(depo);
+    let yazmayaBasla!: () => void;
+    const ikiIstekHazir = new Promise<void>((resolve) => { yazmayaBasla = resolve; });
+    let hazirIstek = 0;
+    // İki istek de kodu okuduktan sonra gerçek PostgreSQL güncellemesine ilerler.
+    const casus = vi.spyOn(depo, 'otpTemizleVeBagla').mockImplementation(async (...args) => {
+      hazirIstek += 1;
+      if (hazirIstek === 2) yazmayaBasla();
+      await ikiIstekHazir;
+      return tuket(...args);
+    });
+
+    try {
+      const dogrula = () => sunucu.post(`${yol}/otp/verify`).send({ code: kod }).timeout(5_000);
+      const sonuclar = await Promise.all([dogrula(), dogrula()]);
+      expect(casus).toHaveBeenCalledTimes(2);
+      expect(sonuclar.map((res) => res.status).sort()).toEqual([201, 400]);
+
+      const kazanan = sonuclar.find((res) => res.status === 201)!;
+      const reddedilen = sonuclar.find((res) => res.status === 400)!;
+      expect(kazanan.body).toMatchObject({ status: 'ok', action: { id: aksiyon.id } });
+      expect(reddedilen.body).toMatchObject({ code: 'OTP_EXPIRED' });
+      expect(reddedilen.headers['set-cookie']).toBeUndefined();
+
+      const baslik = kazanan.headers['set-cookie'];
+      const cerezler = Array.isArray(baslik) ? baslik : baslik ? [baslik] : [];
+      const cihazCerezi = cerezler.find((satir) => satir.startsWith('act_dev='))?.split(';')[0];
+      expect(cihazCerezi).toBeDefined();
+      await sunucu.get(yol).set('Cookie', cihazCerezi!).expect(200).expect(({ body }) => {
+        expect(body).toMatchObject({ status: 'ok', action: { id: aksiyon.id } });
+      });
+    } finally {
+      yazmayaBasla();
+      casus.mockRestore();
+      paylasimHizSiniri.sifirla();
+    }
   });
 
   it('paylaşım uçları 30 istekten sonra 429 RATE_LIMITED döner ve giriş sayacını etkilemez', async () => {

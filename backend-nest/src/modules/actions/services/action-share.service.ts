@@ -208,7 +208,15 @@ export class ActionShareService {
       throw new ApiError(HttpStatus.BAD_REQUEST, 'INVALID_OTP');
     }
     const yeniCihaz = randomBytes(24).toString('base64url');
-    await this.shareRepo.otpTemizleVeBagla(link.id, sha256(yeniCihaz));
+    const tuketildi = await this.shareRepo.otpTemizleVeBagla(
+      link.id,
+      beklenen,
+      OTP_DENEME_SINIRI,
+      sha256(yeniCihaz),
+    );
+    if (!tuketildi) {
+      throw new ApiError(HttpStatus.BAD_REQUEST, 'OTP_EXPIRED');
+    }
     return { status: 'ok', action: await this.paketle(aksiyon), setDeviceCookie: yeniCihaz };
   }
 

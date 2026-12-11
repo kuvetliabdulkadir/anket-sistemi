@@ -14,7 +14,7 @@ function kur(link: Record<string, unknown> | null, ownerId = '42') {
     cihazBagla: vi.fn().mockResolvedValue(true),
     otpKaydet: vi.fn().mockResolvedValue(undefined),
     otpDenemeArtir: vi.fn().mockResolvedValue(undefined),
-    otpTemizleVeBagla: vi.fn().mockResolvedValue(undefined),
+    otpTemizleVeBagla: vi.fn().mockResolvedValue(true),
   };
   const actionsRepo = {
     detailById: vi.fn().mockResolvedValue({
@@ -115,5 +115,48 @@ describe('ActionShareService', () => {
     expect(err).toBeInstanceOf(ApiError);
     expect((err as ApiError).getStatus()).toBe(HttpStatus.NOT_FOUND);
     expect((err as ApiError).code).toBe('SHARE_LINK_INVALID');
+  });
+
+  it('geçerli OTP atomik olarak tüketilir ve cihaz çerezi üretir', async () => {
+    const otpHash = sha('action-otp:1:123456');
+    const { svc, shareRepo } = kur({
+      id: '1', tenant_id: '1', action_id: '99', owner_id: '42',
+      claimed_device_hash: sha('eski-cihaz'), otp_hash: otpHash,
+      otp_expires_at: new Date(Date.now() + 60_000), otp_attempts: 0, otp_sent_at: new Date(),
+      expires_at: new Date(Date.now() + 60_000),
+    });
+    const res = await svc.otpDogrula(token, '123456');
+    expect(res.status).toBe('ok');
+    expect(res.setDeviceCookie).toBeTruthy();
+    expect(shareRepo.otpTemizleVeBagla).toHaveBeenCalledWith('1', otpHash, 5, expect.any(Buffer));
+  });
+
+  it('eşzamanlı OTP doğrulamasında kod zaten tüketilmişse 400 OTP_EXPIRED döner', async () => {
+    const otpHash = sha('action-otp:1:123456');
+    const { svc, shareRepo } = kur({
+      id: '1', tenant_id: '1', action_id: '99', owner_id: '42',
+      claimed_device_hash: sha('eski-cihaz'), otp_hash: otpHash,
+      otp_expires_at: new Date(Date.now() + 60_000), otp_attempts: 0, otp_sent_at: new Date(),
+      expires_at: new Date(Date.now() + 60_000),
+    });
+    shareRepo.otpTemizleVeBagla.mockResolvedValueOnce(false);
+    const err = await svc.otpDogrula(token, '123456').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).getStatus()).toBe(HttpStatus.BAD_REQUEST);
+    expect((err as ApiError).code).toBe('OTP_EXPIRED');
+  });
+
+  it('deneme sınırı dolmuş OTP 429 OTP_LOCKED döner', async () => {
+    const otpHash = sha('action-otp:1:123456');
+    const { svc } = kur({
+      id: '1', tenant_id: '1', action_id: '99', owner_id: '42',
+      claimed_device_hash: sha('eski-cihaz'), otp_hash: otpHash,
+      otp_expires_at: new Date(Date.now() + 60_000), otp_attempts: 5, otp_sent_at: new Date(),
+      expires_at: new Date(Date.now() + 60_000),
+    });
+    const err = await svc.otpDogrula(token, '123456').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).getStatus()).toBe(HttpStatus.TOO_MANY_REQUESTS);
+    expect((err as ApiError).code).toBe('OTP_LOCKED');
   });
 });

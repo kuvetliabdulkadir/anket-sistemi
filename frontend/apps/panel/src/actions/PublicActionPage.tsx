@@ -9,10 +9,11 @@ import {
   type ActionState,
   type PublicActionData,
 } from '@anket/api';
-import { formatDate, formatDateTime, useTranslation, type TFunction } from '@anket/i18n';
+import { formatDate, formatDateTime, useTranslation } from '@anket/i18n';
 import { BrandLogo, Button, ErrorState, Field, Skeleton } from '@anket/ui';
 import { Note } from '../components/formBits';
 import { DueDate, PriorityText, StateBadge, scoreText } from './cells';
+import { publicOtpVerifyErrorMessage, publicRateLimitMessage } from './publicActionErrors';
 import { ResponseSummaryCard } from './ResponseSummaryCard';
 import './actions.css';
 
@@ -33,15 +34,6 @@ const GECIS: Record<ActionState, { to: ActionState; icon: typeof Play; key: stri
   done: [{ to: 'in_progress', icon: RotateCcw, key: 'reopen' }],
   cancelled: [],
 };
-
-function rateLimitMessage(ex: unknown, t: TFunction): string | null {
-  if (!(ex instanceof ApiError) || (ex.status !== 429 && ex.code !== 'RATE_LIMITED')) return null;
-  const raw = Number(ex.fields?.retryAfter);
-  if (Number.isFinite(raw) && raw > 0) {
-    return t('auth.errors.RATE_LIMITED', { minutes: Math.max(1, Math.ceil(raw / 60)) });
-  }
-  return 'Çok fazla deneme yapıldı. Lütfen biraz bekleyip tekrar deneyin.';
-}
 
 export function PublicActionPage() {
   const { token = '' } = useParams();
@@ -78,7 +70,7 @@ export function PublicActionPage() {
       })
       .catch((e) => {
         if (!alive) return;
-        const rateLimit = rateLimitMessage(e, t);
+        const rateLimit = publicRateLimitMessage(e, t);
         if (rateLimit) setErr(rateLimit);
         else if (e instanceof ApiError && e.status === 404) setNotFound(true);
         else setErr('Aksiyon yüklenemedi. Lütfen tekrar deneyin.');
@@ -103,7 +95,7 @@ export function PublicActionPage() {
           : `6 haneli doğrulama kodu ${r.maskedEmail} adresine gönderildi.`,
       );
     } catch (ex) {
-      setErr(rateLimitMessage(ex, t) ?? 'Doğrulama kodu gönderilemedi. Lütfen tekrar deneyin.');
+      setErr(publicRateLimitMessage(ex, t) ?? 'Doğrulama kodu gönderilemedi. Lütfen tekrar deneyin.');
     } finally {
       setBusy(null);
     }
@@ -119,15 +111,7 @@ export function PublicActionPage() {
       setOtpInfo(null);
       setNotice(null);
     } catch (ex) {
-      const rateLimit = rateLimitMessage(ex, t);
-      if (rateLimit) {
-        setErr(rateLimit);
-      } else {
-        const code = ex instanceof ApiError ? ex.code : '';
-        if (code === 'OTP_EXPIRED') setErr('Doğrulama kodunun süresi doldu. Yeni kod isteyin.');
-        else if (code === 'OTP_LOCKED') setErr('Çok fazla hatalı deneme yapıldı. Yeni kod isteyin.');
-        else setErr('Doğrulama kodu hatalı.');
-      }
+      setErr(publicOtpVerifyErrorMessage(ex, t));
     } finally {
       setBusy(null);
     }
@@ -141,7 +125,7 @@ export function PublicActionPage() {
       setAction(updated);
       setNotice('Aksiyon durumu güncellendi.');
     } catch (ex) {
-      setErr(rateLimitMessage(ex, t) ?? 'Durum güncellenemedi.');
+      setErr(publicRateLimitMessage(ex, t) ?? 'Durum güncellenemedi.');
     } finally {
       setBusy(null);
     }
@@ -158,7 +142,7 @@ export function PublicActionPage() {
       setNote('');
       setNotice('Not eklendi.');
     } catch (ex) {
-      setErr(rateLimitMessage(ex, t) ?? 'Not eklenemedi.');
+      setErr(publicRateLimitMessage(ex, t) ?? 'Not eklenemedi.');
     } finally {
       setBusy(null);
     }

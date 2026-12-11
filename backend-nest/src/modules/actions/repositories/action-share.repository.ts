@@ -71,11 +71,25 @@ export class ActionShareRepository {
     `.execute(this.db);
   }
 
-  async otpTemizleVeBagla(id: string, deviceHash: Buffer): Promise<void> {
-    await sql`
+  /** Kodu atomik olarak tüketip cihazı yetkilendirir; eşleşmezse / süresi dolduysa / kilitliyse false döner. */
+  async otpTemizleVeBagla(
+    id: string,
+    otpHash: Buffer,
+    maxAttempts: number,
+    deviceHash: Buffer,
+  ): Promise<boolean> {
+    const { rows } = await sql<{ id: string }>`
       UPDATE act.share_links
-         SET claimed_device_hash = ${deviceHash}, otp_hash = NULL, otp_expires_at = NULL, otp_attempts = 0
+         SET claimed_device_hash = ${deviceHash},
+             otp_hash = NULL,
+             otp_expires_at = NULL,
+             otp_attempts = 0
        WHERE id = ${id}::bigint
+         AND otp_hash = ${otpHash}
+         AND otp_expires_at > now()
+         AND otp_attempts < ${maxAttempts}
+       RETURNING id::text AS id
     `.execute(this.db);
+    return rows.length > 0;
   }
 }
