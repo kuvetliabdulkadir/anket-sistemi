@@ -38,6 +38,9 @@ export interface AksiyonDetayi extends AksiyonSatiri {
   wave_id: string | null;
   wave_name: string | null;
   question_lineage_id: string | null;
+  question_text: string | null;
+  source_invitation_id: string | null;
+  contact_consent: 'yes' | 'no' | null;
   follow_up_wave_id: string | null;
   follow_up_wave_name: string | null;
   /** takip gönderimi bitti mi: sonuç puanı o zaman sabitlenir (G6) */
@@ -50,6 +53,26 @@ export interface AksiyonDetayi extends AksiyonSatiri {
   created_by_name: string;
   created_at: Date;
   done_at: Date | null;
+}
+
+export interface TekilCevapHam {
+  response_id: string;
+  first_name: string;
+  last_name: string;
+  phone_enc: Buffer | null;
+  email_enc: Buffer | null;
+  submitted_at: string;
+  has_follow_up: boolean;
+}
+
+export interface TekilCevapSatiri {
+  question_text: string;
+  row_label: string | null;
+  type: string;
+  reverse: boolean;
+  points: number | null;
+  value_num: number | null;
+  comment_text: string | null;
 }
 
 export interface ListeSuzgeci {
@@ -169,6 +192,9 @@ export class ActionsRepository {
              a.survey_id::text AS survey_id, s.title AS survey_title, a.updated_at,
              a.description, a.wave_id::text AS wave_id, w.name AS wave_name,
              a.question_lineage_id::text AS question_lineage_id,
+             (SELECT q.text FROM survey.questions q WHERE q.lineage_id = a.question_lineage_id ORDER BY q.id DESC LIMIT 1) AS question_text,
+             a.source_invitation_id::text AS source_invitation_id,
+             a.contact_consent,
              a.follow_up_wave_id::text AS follow_up_wave_id, fw.name AS follow_up_wave_name,
              coalesce(fw.state IN ('completed', 'stopped'), false) AS follow_up_done,
              a.baseline, a.outcome, a.cancel_reason, u.path::text AS unit_path,
@@ -184,6 +210,70 @@ export class ActionsRepository {
          AND ${this.gorunur(userId, scope)}
     `.execute(this.db);
     return rows[0] ?? null;
+  }
+
+  /** Paylaşım linki için aksiyon detayı (yetki doğrulaması share_links üzerinden yapılır). */
+  async detailById(actionId: string): Promise<(AksiyonDetayi & { tenant_id: string }) | null> {
+    if (!/^\d{1,18}$/.test(actionId)) return null;
+    const { rows } = await sql<AksiyonDetayi & { tenant_id: string }>`
+      SELECT a.tenant_id::text AS tenant_id,
+             a.id::text AS id, a.title, a.state::text AS state, a.priority::text AS priority,
+             a.due_on::text AS due_on, ${GECIKMIS} AS overdue,
+             a.owner_id::text AS owner_id, ou.name AS owner_name,
+             a.unit_id::text AS unit_id, u.name AS unit_name,
+             a.survey_id::text AS survey_id, s.title AS survey_title, a.updated_at,
+             a.description, a.wave_id::text AS wave_id, w.name AS wave_name,
+             a.question_lineage_id::text AS question_lineage_id,
+             (SELECT q.text FROM survey.questions q WHERE q.lineage_id = a.question_lineage_id ORDER BY q.id DESC LIMIT 1) AS question_text,
+             a.source_invitation_id::text AS source_invitation_id,
+             a.contact_consent,
+             a.follow_up_wave_id::text AS follow_up_wave_id, fw.name AS follow_up_wave_name,
+             coalesce(fw.state IN ('completed', 'stopped'), false) AS follow_up_done,
+             a.baseline, a.outcome, a.cancel_reason, u.path::text AS unit_path,
+             cu.name AS created_by_name, a.created_at, a.done_at
+        FROM act.actions a
+        JOIN iam.users ou ON ou.id = a.owner_id
+        JOIN iam.users cu ON cu.id = a.created_by
+        LEFT JOIN org.units u ON u.id = a.unit_id
+        LEFT JOIN survey.surveys s ON s.id = a.survey_id
+        LEFT JOIN dist.waves w ON w.id = a.wave_id
+        LEFT JOIN dist.waves fw ON fw.id = a.follow_up_wave_id
+       WHERE a.id = ${actionId}::bigint
+    `.execute(this.db);
+    return rows[0] ?? null;
+  }
+
+  /** Tekil (isimli) davetten gelen cevap ve kişi bilgisi. */
+  async tekilCevap(invitationId: string): Promise<{ kisi: TekilCevapHam; satirlar: TekilCevapSatiri[] } | null> {
+    const { rows } = await sql<TekilCevapHam>`
+      SELECT r.id::text AS response_id, p.first_name, p.last_name, p.phone_enc, p.email_enc,
+             to_char(COALESCE(r.submitted_at, r.submitted_on::timestamptz) AT TIME ZONE 'UTC',
+                     'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS submitted_at,
+             EXISTS (SELECT 1 FROM dist.follow_ups f WHERE f.response_id = r.id) AS has_follow_up
+        FROM dist.invitations inv
+        JOIN resp.responses r ON r.wave_id = inv.wave_id AND r.person_id = inv.person_id AND r.privacy_mode = 'named'
+        JOIN people.persons p ON p.id = inv.person_id
+       WHERE inv.id = ${invitationId}::bigint
+       ORDER BY r.submitted_at DESC NULLS LAST LIMIT 1
+    `.execute(this.db);
+    const kisi = rows[0];
+    if (!kisi) return null;
+    const { rows: satirlar } = await sql<TekilCevapSatiri>`
+      SELECT q.text AS question_text, m.label AS row_label, q.type::text AS type, q.reverse,
+             CASE WHEN jsonb_typeof(q.settings->'points') = 'number'
+                  THEN (q.settings->>'points')::numeric::int END AS points,
+             a.value_num::float AS value_num,
+             c.text_masked AS comment_text
+        FROM resp.answers a
+        JOIN survey.questions q ON q.id = a.question_id
+        LEFT JOIN survey.sections sec ON sec.id = q.section_id
+        LEFT JOIN survey.matrix_rows m ON m.id = a.row_id
+        LEFT JOIN resp.comments c ON c.id = a.comment_id
+       WHERE a.response_id = ${kisi.response_id}::uuid
+         AND (a.value_num IS NOT NULL OR (c.text_masked IS NOT NULL AND btrim(c.text_masked) <> ''))
+       ORDER BY COALESCE(sec.sort, 0), q.sort, COALESCE(m.sort, 0), a.id
+    `.execute(this.db);
+    return { kisi, satirlar };
   }
 
   /** Kişi bu anketin raporuna kapıdan girebilir mi (rapor erişim modu + liste; kapsam ayrıca uygulanır) */

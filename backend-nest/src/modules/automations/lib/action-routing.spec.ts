@@ -54,4 +54,11 @@ describe('aksiyon yönlendirme', () => {
     expect(kosulSaglandi({ kind: 'low_score', threshold: 6 }, { x: 1 }, tip)).toBe(false);
     expect(kosulSaglandi({ kind: 'follow_up_yes' }, { __consent: 'yes' }, tip)).toBe(true);
   });
+  it('ters puanlı (reverse) soruda 1 iyi (10), 5 kötü (2) sayılır', () => {
+    const tip = new Map([['q1', 'scale5'], ['q2', 'star']]);
+    const ters = new Set(['q1']);
+    expect(kosulSaglandi({ kind: 'low_score', threshold: 6 }, { q1: 1, q2: 5 }, tip, ters)).toBe(false); // (6-1)*2=10
+    expect(kosulSaglandi({ kind: 'low_score', threshold: 6 }, { q1: 5, q2: 5 }, tip, ters)).toBe(true); // (6-5)*2=2 < 6
+    expect(kosulSaglandi({ kind: 'low_score', threshold: 6 }, { q1: 4, q2: 5 }, tip, ters)).toBe(true); // (6-4)*2=4 < 6
+  });
 });

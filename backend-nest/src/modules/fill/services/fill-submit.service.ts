@@ -99,6 +99,8 @@ export class FillSubmitService {
     }
 
     const esleme = new Map<string, SoruEslemesi>();
+    const tersler = new Set<string>();
+    const etiketler = new Map<string, string>();
     for (const q of await this.repo.questionMap(davet.version_id)) {
       esleme.set(q.client_id, {
         id: q.id,
@@ -106,6 +108,8 @@ export class FillSubmitService {
         options: new Map(q.options.map((o) => [o.value, o.id])),
         rows: new Map(q.rows.map((r) => [r.key, r.id])),
       });
+      if (q.reverse) tersler.add(q.client_id);
+      if (q.text) etiketler.set(q.client_id, q.text);
     }
     const sozluk = await this.sozluk(davet.tenant_id);
     const satirlar = cevapSatirlari(
@@ -151,6 +155,8 @@ export class FillSubmitService {
             },
             dogrulama.gorunurCevaplar,
             new Map([...esleme].map(([k, v]) => [k, v.type])),
+            tersler,
+            etiketler,
           )
         : null;
 

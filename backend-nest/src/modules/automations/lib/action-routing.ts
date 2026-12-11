@@ -72,25 +72,52 @@ export function yolCoz(yollar: readonly YolSatiri[], b: YolBaglami): YolSatiri |
   return null;
 }
 
+/** Tekil sayısal cevabı 0–10 ölçeğine çevirir (ters puanlı ölçek/yıldızda 6 - değer). */
+export function tekilPuan10(tip: string | undefined, deger: number, reverse = false): number | null {
+  if (tip === 'nps') return deger;
+  if (tip === 'scale5' || tip === 'star') return (reverse ? 6 - deger : deger) * 2;
+  return null;
+}
+
+export interface DusukSoru {
+  key: string;
+  raw: number;
+  score10: number;
+  type: string;
+  reverse: boolean;
+}
+
+/** Eşiğin altında kalan sayısal soruları döner (en düşük puan önce). */
+export function dusukSorular(
+  threshold: number,
+  answers: Record<string, unknown>,
+  tipler: ReadonlyMap<string, string>,
+  tersler?: ReadonlySet<string>,
+): DusukSoru[] {
+  const out: DusukSoru[] = [];
+  for (const [kimlik, deger] of Object.entries(answers)) {
+    const tip = tipler.get(kimlik);
+    if (!tip || typeof deger !== 'number') continue;
+    const rev = tersler?.has(kimlik) === true;
+    const score10 = tekilPuan10(tip, deger, rev);
+    if (score10 !== null && score10 < threshold) out.push({ key: kimlik, raw: deger, score10, type: tip, reverse: rev });
+  }
+  return out.sort((a, b) => a.score10 - b.score10);
+}
+
 /**
- * Tek cevabın koşulu sağlayıp sağlamadığı. low_score: NPS (0-10) ya da 5'li ölçek/yıldız (×2 ile 10 üzerinden)
- * cevaplarından EN DÜŞÜĞÜ eşiğin ALTINDAYSA; follow_up_yes: "iletişime geçelim" cevabı evet.
+ * Tek cevabın koşulu sağlayıp sağlamadığı. low_score: NPS (0-10) ya da 5'li ölçek/yıldız (ters puanlıysa 6 - değer,
+ * ×2 ile 10 üzerinden) cevaplarından EN DÜŞÜĞÜ eşiğin ALTINDAYSA; follow_up_yes: "iletişime geçelim" cevabı evet.
  */
 export function kosulSaglandi(
   k: Kosul,
   answers: Record<string, unknown>,
   tipler: ReadonlyMap<string, string>,
+  tersler?: ReadonlySet<string>,
 ): boolean {
   if (k.kind === 'report_low_score') return false; // toplu kural tek cevapta değerlendirilmez
   if (k.kind === 'follow_up_yes') return answers['__consent'] === 'yes';
-  let en: number | null = null;
-  for (const [kimlik, deger] of Object.entries(answers)) {
-    const tip = tipler.get(kimlik);
-    if (typeof deger !== 'number') continue;
-    const puan = tip === 'nps' ? deger : tip === 'scale5' || tip === 'star' ? deger * 2 : null;
-    if (puan !== null && (en === null || puan < en)) en = puan;
-  }
-  return en !== null && en < (k.threshold ?? 0);
+  return dusukSorular(k.threshold ?? 0, answers, tipler, tersler).length > 0;
 }
 
 /**

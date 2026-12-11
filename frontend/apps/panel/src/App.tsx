@@ -30,6 +30,7 @@ const RuleDetailPage = lazy(() => import('./dispatches/auto/detail/RuleDetailPag
 const RuleWizard = lazy(() => import('./dispatches/auto/wizard/RuleWizard').then((m) => ({ default: m.RuleWizard })));
 const RecurringPage = lazy(() => import('./dispatches/recurring/RecurringPage').then((m) => ({ default: m.RecurringPage })));
 const ActionsPage = lazy(() => import('./actions/ActionsPage').then((m) => ({ default: m.ActionsPage })));
+const PublicActionPage = lazy(() => import('./actions/PublicActionPage').then((m) => ({ default: m.PublicActionPage })));
 const ReportsPage = lazy(() => import('./reports/list/ReportsPage').then((m) => ({ default: m.ReportsPage })));
 const ReportPage = lazy(() => import('./reports/report/ReportPage').then((m) => ({ default: m.ReportPage })));
 const PrintReport = lazy(() => import('./reports/report/export/PrintReport').then((m) => ({ default: m.PrintReport })));
@@ -66,6 +67,18 @@ export function App() {
   // Panelin kendi açtığı yazdırma görünümü kuralın dışındadır.
   const yardimciSekme = location.pathname.endsWith('/yazdir');
   const tekSekme = useSingleTab(!!me && !yardimciSekme);
+
+  // Girişsiz cihaz-kilitli aksiyon özeti linki (/a/:token) — oturum istemez.
+  if (location.pathname.startsWith('/a/')) {
+    return (
+      <Suspense fallback={<div className="boot-screen" role="status" aria-label={t('loading')}><BrandLogo className="boot-screen__logo" yedek="amblem" /></div>}>
+        <Routes>
+          <Route path="a/:token" element={<PublicActionPage />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
+    );
+  }
 
   // Parola sayfaları oturum İSTEMEZ: kullanıcının ya parolası yok ya da unutmuş.
   // Bu yüzden /api/me beklenmeden, kontrollerden önce açılırlar.

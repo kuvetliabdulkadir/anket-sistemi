@@ -13,6 +13,7 @@ import { useToast } from '../toast';
 import { ActionForm } from './ActionForm';
 import { DueDate, PriorityText, StateBadge, scoreDelta, scoreText } from './cells';
 import { aqk, useAction } from './queries';
+import { ResponseSummaryCard } from './ResponseSummaryCard';
 
 /** Bulunulan durumdan açılan geçişler (sunucu kuralıyla aynı; iptal ayrı). */
 const GECIS: Record<ActionState, { to: ActionState; icon: typeof Play; key: string }[]> = {
@@ -116,7 +117,20 @@ function Detay({ a }: { a: ActionDetail }) {
         {a.survey && (
           <div>
             <dt>{t('act.f.survey')}</dt>
-            <dd><Link to={`/raporlar/${a.survey.id}`}>{a.survey.title}</Link>{a.wave ? ` · ${a.wave.name}` : ''}</dd>
+            <dd>
+              {a.canViewReport !== false ? (
+                <Link to={`/raporlar/${a.survey.id}`}>{a.survey.title}</Link>
+              ) : (
+                <span>{a.survey.title}</span>
+              )}
+              {a.wave ? ` · ${a.wave.name}` : ''}
+            </dd>
+          </div>
+        )}
+        {a.questionText && (
+          <div>
+            <dt>İlgili soru</dt>
+            <dd>{a.questionText}</dd>
           </div>
         )}
         {a.followers.length > 0 && <div><dt>{t('act.f.followers')}</dt><dd>{a.followers.map((f) => f.name).join(', ')}</dd></div>}
@@ -125,6 +139,7 @@ function Detay({ a }: { a: ActionDetail }) {
       </dl>
 
       {a.state === 'cancelled' && a.cancelReason && <Note tone="warn">{t('act.cancelledNote', { reason: a.cancelReason })}</Note>}
+      {a.responseSummary && <ResponseSummaryCard s={a.responseSummary} />}
       {a.description && <p className="actd__desc">{a.description}</p>}
 
       {/* Önce / sonra puanı (rapordaki karşılaştırma hesabı; eşik altı → boş) */}

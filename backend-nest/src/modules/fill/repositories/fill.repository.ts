@@ -272,6 +272,8 @@ export class FillRepository {
       id: string;
       client_id: string;
       type: string;
+      text: string;
+      reverse: boolean;
       options: { value: string; id: string }[];
       rows: { key: string; id: string }[];
     }[]
@@ -280,10 +282,13 @@ export class FillRepository {
       id: string;
       client_id: string;
       type: string;
+      text: string;
+      reverse: boolean;
       options: { value: string; id: string }[];
       rows: { key: string; id: string }[];
     }>`
       SELECT q.id::text AS id, q.settings->>'id' AS client_id, q.type::text AS type,
+             q.text, q.reverse,
              coalesce((SELECT json_agg(json_build_object('value', o.value, 'id', o.id::text))
                          FROM survey.question_options o WHERE o.question_id = q.id), '[]') AS options,
              coalesce((SELECT json_agg(json_build_object('key', r.row_key, 'id', r.id::text))

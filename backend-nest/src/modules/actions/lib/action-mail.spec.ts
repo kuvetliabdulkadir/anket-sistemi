@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   aksiyonLinki,
   atamaPostasi,
+  dogrulamaKoduPostasi,
   gecikmePostasi,
+  paylasimLinki,
   postaSaatiMi,
 } from './action-mail.js';
 
@@ -46,5 +48,20 @@ describe('aksiyon postaları', () => {
   it('posta saati İstanbul 09:00 ve sonrası', () => {
     expect(postaSaatiMi(new Date('2026-11-20T05:59:00Z'))).toBe(false); // 08:59
     expect(postaSaatiMi(new Date('2026-11-20T06:00:00Z'))).toBe(true); // 09:00
+  });
+
+  it('paylaşım linki ve 6 haneli doğrulama kodu postası', () => {
+    expect(paylasimLinki('https://anket.example.com/', 'tok_123')).toBe(
+      'https://anket.example.com/a/tok_123',
+    );
+    const p = dogrulamaKoduPostasi({
+      ad: 'Ali',
+      kurum: 'Özbağ',
+      baslik: 'Düşük puan <test>',
+      kod: '482910',
+    });
+    expect(p.subject).toBe('Özbağ: aksiyon doğrulama kodunuz');
+    expect(p.text).toContain('482910');
+    expect(p.html).toContain('Düşük puan &lt;test&gt;');
   });
 });

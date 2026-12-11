@@ -10,9 +10,34 @@ export const trTarih = (g: string) => g.split('-').reverse().join('.');
 export const aksiyonLinki = (panelUrl: string, id: string) =>
   `${panelUrl.replace(/\/+$/, '')}/aksiyonlar/${id}`;
 
+/** Girişsiz cihaz-kilitli aksiyon özeti bağlantısı: /a/:token */
+export const paylasimLinki = (panelUrl: string, token: string) =>
+  `${panelUrl.replace(/\/+$/, '')}/a/${token}`;
+
 /** Panel bağlantısı: /raporlar/:anketId (girişli; erişim panelde denetlenir) */
 export const raporLinki = (panelUrl: string, surveyId: string) =>
   `${panelUrl.replace(/\/+$/, '')}/raporlar/${surveyId}`;
+
+/** Başka cihazdan açılan aksiyon linki için 6 haneli doğrulama kodu postası. */
+export function dogrulamaKoduPostasi(v: {
+  ad: string;
+  kurum: string;
+  baslik: string;
+  kod: string;
+}): PostaMetni {
+  const kurum = v.kurum || 'Anket Sistemi';
+  return {
+    subject: `${kurum}: aksiyon doğrulama kodunuz`,
+    text:
+      `Merhaba ${v.ad},\n\n"${v.baslik}" aksiyonunu yeni bir cihazda açmak için doğrulama kodunuz: ${v.kod}\n` +
+      `Kod 10 dakika geçerlidir. Bu isteği siz yapmadıysanız dikkate almayın.\n`,
+    html:
+      `<p>Merhaba ${kacir(v.ad)},</p>` +
+      `<p>"${kacir(v.baslik)}" aksiyonunu yeni bir cihazda açmak için doğrulama kodunuz:</p>` +
+      `<p style="font-size:24px;font-weight:700;letter-spacing:4px">${kacir(v.kod)}</p>` +
+      `<p>Kod 10 dakika geçerlidir. Bu isteği siz yapmadıysanız dikkate almayın.</p>`,
+  };
+}
 
 /** Sorumluya atama postası. */
 export function atamaPostasi(v: {

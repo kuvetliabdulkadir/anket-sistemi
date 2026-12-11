@@ -43,10 +43,63 @@ export interface ActionUpdate {
   at: string;
 }
 
+export interface ActionResponseScore {
+  question: string;
+  type: string;
+  raw: number;
+  max: number;
+  reverse: boolean;
+  score10: number;
+}
+
+export interface ActionResponseComment {
+  question: string;
+  text: string;
+}
+
+export interface ActionResponseSummary {
+  respondentName: string;
+  phone: string | null;
+  email: string | null;
+  contactConsent: 'yes' | 'no' | null;
+  submittedAt: string;
+  scores: ActionResponseScore[];
+  comments: ActionResponseComment[];
+}
+
+export interface PublicActionData {
+  id: string;
+  title: string;
+  description: string | null;
+  state: ActionState;
+  priority: ActionPriority;
+  dueOn: string | null;
+  overdue: boolean;
+  ownerName: string;
+  unitName: string | null;
+  surveyTitle: string | null;
+  waveName: string | null;
+  questionText: string | null;
+  baseline: ActionScore | null;
+  responseSummary: ActionResponseSummary | null;
+  createdAt: string;
+  doneAt: string | null;
+  updates: ActionUpdate[];
+  canChangeState: boolean;
+  canAddNote: boolean;
+}
+
+export type PublicActionOpenResult =
+  | { status: 'ok'; action: PublicActionData }
+  | { status: 'otp_required'; maskedEmail: string; actionTitle: string };
+
 export interface ActionDetail extends ActionRow {
   description: string | null;
   wave: ActionRef | null;
   questionLineageId: string | null;
+  questionText?: string | null;
+  canViewReport?: boolean;
+  responseSummary?: ActionResponseSummary | null;
   followUpWave: ActionRef | null;
   baseline: ActionScore | null;
   outcome: ActionScore | null;
@@ -124,4 +177,28 @@ export const actionsApi = {
     apiFetch<ActionDetail>(`/actions/${id}/notes`, { method: 'POST', body: { note } }),
   setFollowers: (id: string, userIds: string[]) =>
     apiFetch<ActionDetail>(`/actions/${id}/followers`, { method: 'PUT', body: { userIds } }),
+};
+
+export const publicActionsApi = {
+  open: (token: string) => apiFetch<PublicActionOpenResult>(`/public/actions/${encodeURIComponent(token)}`),
+  requestOtp: (token: string) =>
+    apiFetch<{ ok: true; maskedEmail: string; cooldown?: boolean }>(
+      `/public/actions/${encodeURIComponent(token)}/otp/request`,
+      { method: 'POST' },
+    ),
+  verifyOtp: (token: string, code: string) =>
+    apiFetch<{ status: 'ok'; action: PublicActionData }>(
+      `/public/actions/${encodeURIComponent(token)}/otp/verify`,
+      { method: 'POST', body: { code } },
+    ),
+  setState: (token: string, state: ActionState) =>
+    apiFetch<PublicActionData>(`/public/actions/${encodeURIComponent(token)}/state`, {
+      method: 'POST',
+      body: { state },
+    }),
+  addNote: (token: string, note: string) =>
+    apiFetch<PublicActionData>(`/public/actions/${encodeURIComponent(token)}/notes`, {
+      method: 'POST',
+      body: { note },
+    }),
 };

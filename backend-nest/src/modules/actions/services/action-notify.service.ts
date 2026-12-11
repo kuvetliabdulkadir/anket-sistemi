@@ -15,10 +15,12 @@ import {
   atamaPostasi,
   gecikmePostasi,
   hatirlatmaPostasi,
+  paylasimLinki,
   postaSaatiMi,
 } from '../lib/action-mail.js';
 import { bugunIstanbul } from '../lib/action-rules.js';
 import { ActionsRepository } from '../repositories/actions.repository.js';
+import { ActionShareService } from './action-share.service.js';
 
 @Injectable()
 export class ActionNotifyService {
@@ -31,6 +33,7 @@ export class ActionNotifyService {
     private readonly posta: MailService,
     private readonly cfg: ConfigService,
     private readonly zil: NotificationsService,
+    private readonly paylasim: ActionShareService,
   ) {}
 
   private panelUrl(): string {
@@ -58,6 +61,13 @@ export class ActionNotifyService {
         dedupeKey: `action_assigned:${v.actionId}:${Date.now()}`,
       });
       if (!k.email) return;
+      let link = aksiyonLinki(this.panelUrl(), v.actionId);
+      try {
+        const token = await this.paylasim.olustur(k.tenantId, v.actionId, v.ownerId);
+        link = paylasimLinki(this.panelUrl(), token);
+      } catch (e) {
+        this.log.warn(`Paylaşım linki üretilemedi (aksiyon ${v.actionId}): ${(e as Error).message}`);
+      }
       try {
         await this.posta.send({
           to: k.email,
@@ -68,7 +78,7 @@ export class ActionNotifyService {
             atayan: v.atayan,
             baslik: v.baslik,
             sonTarih: v.sonTarih,
-            link: aksiyonLinki(this.panelUrl(), v.actionId),
+            link,
           }),
         });
       } catch (e) {

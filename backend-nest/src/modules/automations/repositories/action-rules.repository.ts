@@ -251,14 +251,15 @@ export class ActionRulesRepository {
   async aksiyonAc(v: {
     tenantId: string; ownerId: string; title: string; description: string | null; unitId: string | null;
     waveId: string; surveyId: string; priority: string; dueDays: number; ruleId: string; invitationId: string;
+    contactConsent?: 'yes' | 'no' | null;
   }): Promise<string | null> {
     const { rows } = await sql<{ id: string }>`
       INSERT INTO act.actions (tenant_id, title, description, owner_id, unit_id, wave_id, survey_id, priority, due_on,
-                               created_by, source, rule_id, source_invitation_id)
+                               created_by, source, rule_id, source_invitation_id, contact_consent)
       VALUES (${v.tenantId}::bigint, ${v.title}, ${v.description}, ${v.ownerId}::bigint, ${v.unitId}::bigint,
               ${v.waveId}::bigint, ${v.surveyId}::bigint, ${v.priority}::act.priority,
               (now() AT TIME ZONE 'Europe/Istanbul')::date + ${v.dueDays}::int,
-              ${v.ownerId}::bigint, 'rule', ${v.ruleId}::bigint, ${v.invitationId}::bigint)
+              ${v.ownerId}::bigint, 'rule', ${v.ruleId}::bigint, ${v.invitationId}::bigint, ${v.contactConsent ?? null})
       ON CONFLICT DO NOTHING
       RETURNING id::text AS id
     `.execute(this.db);
@@ -331,14 +332,16 @@ export class ActionRulesRepository {
     tenantId: string; ownerId: string; title: string; description: string | null; unitId: string | null;
     waveId: string; surveyId: string; autoKind: 'low_score' | 'follow_up' | 'unit_low'; invitationId: string | null;
     lineage: string | null; baseline: { score: number; n: number } | null;
+    contactConsent?: 'yes' | 'no' | null;
   }): Promise<string | null> {
     const { rows } = await sql<{ id: string }>`
       INSERT INTO act.actions (tenant_id, title, description, owner_id, unit_id, wave_id, survey_id, priority, due_on,
-                               created_by, source, auto_kind, source_invitation_id, source_unit_id, question_lineage_id, baseline)
+                               created_by, source, auto_kind, source_invitation_id, source_unit_id, question_lineage_id, baseline, contact_consent)
       VALUES (${v.tenantId}::bigint, ${v.title}, ${v.description}, ${v.ownerId}::bigint, ${v.unitId}::bigint,
               ${v.waveId}::bigint, ${v.surveyId}::bigint, 'medium', (now() AT TIME ZONE 'Europe/Istanbul')::date + 14,
               ${v.ownerId}::bigint, 'auto', ${v.autoKind}, ${v.invitationId}::bigint,
-              ${v.autoKind === 'unit_low' ? v.unitId : null}::bigint, ${v.lineage}::uuid, ${v.baseline ? JSON.stringify(v.baseline) : null}::jsonb)
+              ${v.autoKind === 'unit_low' ? v.unitId : null}::bigint, ${v.lineage}::uuid, ${v.baseline ? JSON.stringify(v.baseline) : null}::jsonb,
+              ${v.contactConsent ?? null})
       ON CONFLICT DO NOTHING
       RETURNING id::text AS id
     `.execute(this.db);

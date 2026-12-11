@@ -9,6 +9,7 @@ import { PortalService } from '../../portal/portal.service.js';
 import { SchedulerService } from '../../scheduler/services/scheduler.service.js';
 import { ActionNotifyService } from '../../actions/services/action-notify.service.js';
 import {
+  dusukSorular,
   kosulSaglandi,
   yolCoz,
   type YolBaglami,
@@ -27,11 +28,13 @@ export interface TetikBaglami {
   unitPath: string;
 }
 
-/** Yeniden deneme satırında saklanan bağlam (göç 071): koşul için yalnız sayısal cevaplar + iletişim onayı */
+/** Yeniden deneme satırında saklanan bağlam (göç 071): koşul için yalnız sayısal cevaplar + iletişim onayı + ters puan bilgisi */
 export interface TetikKaydi {
   c: TetikBaglami;
   answers: Record<string, number | string>;
   types: Record<string, string>;
+  reverses?: string[];
+  labels?: Record<string, string>;
 }
 
 /** Cevaplardan koşulun kullandığı kısmı ayıklar; yorum ve serbest metin saklanmaz. */
@@ -39,17 +42,30 @@ export function tetikKaydi(
   c: TetikBaglami,
   answers: Record<string, unknown>,
   tipler: ReadonlyMap<string, string>,
+  tersler?: ReadonlySet<string>,
+  etiketler?: ReadonlyMap<string, string>,
 ): TetikKaydi {
   const a: Record<string, number | string> = {};
   const t: Record<string, string> = {};
+  const r: string[] = [];
+  const l: Record<string, string> = {};
   for (const [k, v] of Object.entries(answers)) {
     if (typeof v === 'number') {
       a[k] = v;
       const tip = tipler.get(k);
       if (tip) t[k] = tip;
+      if (tersler?.has(k)) r.push(k);
+      const et = etiketler?.get(k);
+      if (et) l[k] = et.slice(0, 140);
     } else if (k === '__consent' && typeof v === 'string') a[k] = v;
   }
-  return { c, answers: a, types: t };
+  return {
+    c,
+    answers: a,
+    types: t,
+    ...(r.length ? { reverses: r } : {}),
+    ...(Object.keys(l).length ? { labels: l } : {}),
+  };
 }
 
 @Injectable()
@@ -99,22 +115,32 @@ export class ActionTriggerService implements OnModuleInit {
   }
 
   private calistir(k: TetikKaydi): Promise<string | null> {
-    return this.afterSubmit(k.c, k.answers, new Map(Object.entries(k.types)));
+    return this.afterSubmit(
+      k.c,
+      k.answers,
+      new Map(Object.entries(k.types)),
+      k.reverses ? new Set(k.reverses) : undefined,
+      k.labels ? new Map(Object.entries(k.labels)) : undefined,
+    );
   }
 
   async afterSubmit(
     c: TetikBaglami,
     answers: Record<string, unknown>,
     tipler: ReadonlyMap<string, string>,
+    tersler?: ReadonlySet<string>,
+    etiketler?: ReadonlyMap<string, string>,
   ): Promise<string | null> {
     if (c.privacyMode !== 'named') return null;
+    const contactConsent: 'yes' | 'no' | null =
+      answers['__consent'] === 'yes' ? 'yes' : answers['__consent'] === 'no' ? 'no' : null;
     const kurallar = await this.repo.aktifler(c.tenantId, c.surveyId);
-    if (!kurallar.length) return this.otomatik(c, answers, tipler);
+    if (!kurallar.length) return this.otomatik(c, answers, tipler, tersler, etiketler, contactConsent);
     const alanlar = await this.repo.olayAlanlari(c.waveId, c.personId);
     let hata: string | null = null; // dolu → yeniden denenir (aksiyon açma tekil indeksle güvenli: tekrar çalışmak çift kayıt açmaz)
     for (const k of kurallar) {
       try {
-        if (!kosulSaglandi(k.condition, answers, tipler)) continue;
+        if (!kosulSaglandi(k.condition, answers, tipler, tersler)) continue;
         // Yönlendirme hedef bulamazsa anketi oluşturan (yedek sorumlu): düşük puan sessizce kaybolmaz
         const sorumlu = (await this.sorumluBul(c, k.routes, alanlar)) ?? (await this.repo.anketBilgisi(c.tenantId, c.surveyId))?.ownerId ?? null;
         if (!sorumlu) continue;
@@ -130,6 +156,7 @@ export class ActionTriggerService implements OnModuleInit {
           dueDays: k.dueDays,
           ruleId: k.id,
           invitationId: c.invitationId,
+          contactConsent,
         });
         if (id) await this.portal.kuyrugaAl(c.tenantId, id);
         if (id)
@@ -144,27 +171,68 @@ export class ActionTriggerService implements OnModuleInit {
 
   /**
    * Kuralsız otomatik mod (göç 067): kurum ayarı açıksa ve ankette elle kural yoksa varsayılanlar çalışır.
-   * Düşük puan (eşik altı) ve "iletişime geçelim: evet" ayrı aksiyon açar; sorumlu = cevaplayan birimin yöneticisi,
-   * yoksa anketi oluşturan. Hata cevabı bozmaz (çağıran try/catch ile sarar, burada da loglanır).
+   * Düşük puan (eşik altı) ve "iletişime geçelim: evet" aynı cevapta birlikteyse TEK aksiyon açar;
+   * sorumlu = cevaplayan birimin yöneticisi, yoksa anketi oluşturan. Hata cevabı bozmaz.
    */
-  private async otomatik(c: TetikBaglami, answers: Record<string, unknown>, tipler: ReadonlyMap<string, string>): Promise<string | null> {
+  private async otomatik(
+    c: TetikBaglami,
+    answers: Record<string, unknown>,
+    tipler: ReadonlyMap<string, string>,
+    tersler: ReadonlySet<string> | undefined,
+    etiketler: ReadonlyMap<string, string> | undefined,
+    contactConsent: 'yes' | 'no' | null,
+  ): Promise<string | null> {
     try {
       const ayar = await this.repo.otomatikAyar(c.tenantId);
       if (!ayar.enabled) return null;
       const anket = await this.repo.anketBilgisi(c.tenantId, c.surveyId);
       if (!anket) return null;
+      const dusukler = dusukSorular(ayar.threshold, answers, tipler, tersler);
+      const dusuk = dusukler.length > 0;
+      const iletisim = contactConsent === 'yes';
+      if (!dusuk && !iletisim) return null;
+
       const sorumlu = (await this.repo.yoneticiBul(c.tenantId, c.unitId)) ?? anket.ownerId;
-      const turler: { kind: 'low_score' | 'follow_up'; baslik: string }[] = [];
-      if (kosulSaglandi({ kind: 'low_score', threshold: ayar.threshold }, answers, tipler)) turler.push({ kind: 'low_score', baslik: `Düşük puan: ${anket.title}` });
-      if (kosulSaglandi({ kind: 'follow_up_yes' }, answers, tipler)) turler.push({ kind: 'follow_up', baslik: `Müşteri iletişim istiyor: ${anket.title}` });
-      for (const t of turler) {
-        const id = await this.repo.aksiyonAcOtomatik({
-          tenantId: c.tenantId, ownerId: sorumlu, title: t.baslik, description: null, unitId: c.unitId, waveId: c.waveId,
-          surveyId: c.surveyId, autoKind: t.kind, invitationId: c.invitationId, lineage: null, baseline: null,
-        });
-        if (!id) continue;
+      const autoKind: 'low_score' | 'follow_up' = dusuk ? 'low_score' : 'follow_up';
+      const baslik =
+        dusuk && iletisim
+          ? `Düşük puan + İletişim isteği: ${anket.title}`
+          : dusuk
+            ? `Düşük puan: ${anket.title}`
+            : `Müşteri iletişim istiyor: ${anket.title}`;
+
+      const satirlar: string[] = [];
+      if (dusukler.length) {
+        const ozet = dusukler
+          .slice(0, 5)
+          .map((d) => {
+            const ad = etiketler?.get(d.key) ?? d.key;
+            const olcek = d.type === 'nps' ? `${d.raw}/10` : `${d.raw}/5${d.reverse ? ' (ters)' : ''}`;
+            return `• ${ad}: ${olcek}`;
+          })
+          .join('\n');
+        satirlar.push(`Eşik altı puanlar (< ${ayar.threshold}/10):\n${ozet}`);
+      }
+      if (contactConsent === 'yes') satirlar.push('İletişim isteği: Evet (müşteri aranmak istiyor)');
+      else if (contactConsent === 'no') satirlar.push('İletişim isteği: Hayır (müşteri aranmak istemiyor)');
+
+      const id = await this.repo.aksiyonAcOtomatik({
+        tenantId: c.tenantId,
+        ownerId: sorumlu,
+        title: baslik,
+        description: satirlar.length ? satirlar.join('\n\n') : null,
+        unitId: c.unitId,
+        waveId: c.waveId,
+        surveyId: c.surveyId,
+        autoKind,
+        invitationId: c.invitationId,
+        lineage: null,
+        baseline: null,
+        contactConsent,
+      });
+      if (id) {
         await this.portal.kuyrugaAl(c.tenantId, id);
-        this.bildirim.atandi({ actionId: id, ownerId: sorumlu, atayan: 'Otomatik', baslik: t.baslik, sonTarih: null });
+        this.bildirim.atandi({ actionId: id, ownerId: sorumlu, atayan: 'Otomatik', baslik, sonTarih: null });
       }
       return null;
     } catch (e) {

@@ -39,6 +39,7 @@ import {
   notYazabilir,
 } from '../lib/action-permissions.js';
 import { ActionNotifyService } from './action-notify.service.js';
+import { ActionResponseService } from './action-response.service.js';
 import { ActionScoreService } from './action-score.service.js';
 import {
   ActionsRepository,
@@ -71,6 +72,7 @@ export class ActionsService {
     private readonly audit: AuditService,
     private readonly puanlar: ActionScoreService,
     private readonly bildirim: ActionNotifyService,
+    private readonly cevaplar: ActionResponseService,
   ) {}
 
   private async kim(user: SessionUser): Promise<Kim> {
@@ -553,10 +555,11 @@ export class ActionsService {
 
   private async detay(k: Kim, d: AksiyonDetayi) {
     const puanGorur = await this.puanlar.gorur(k, d);
-    const [takipci, notlar, son] = await Promise.all([
+    const [takipci, notlar, son, cevapOzeti] = await Promise.all([
       this.repo.followers(d.id),
       this.repo.updates(d.id),
       puanGorur ? this.puanlar.sonuc(k, d) : { outcome: null, final: false },
+      this.cevaplar.ozet(d.source_invitation_id, d.contact_consent),
     ]);
     const rol = aksiyonRolu(
       k,
@@ -568,6 +571,9 @@ export class ActionsService {
       description: d.description,
       wave: d.wave_id ? { id: d.wave_id, name: d.wave_name ?? '' } : null,
       questionLineageId: d.question_lineage_id,
+      questionText: d.question_text,
+      canViewReport: puanGorur,
+      responseSummary: cevapOzeti,
       followUpWave: d.follow_up_wave_id
         ? { id: d.follow_up_wave_id, name: d.follow_up_wave_name ?? '' }
         : null,
