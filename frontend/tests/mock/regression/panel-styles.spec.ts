@@ -1,6 +1,15 @@
 import { expect, test } from '@playwright/test';
 import { PANEL_URL, setMockSession } from '../../helpers/mock-helpers';
 
+test('mock panel açılışında marka isteğini MSW karşılar', async ({ page }) => {
+  await setMockSession(page, { role: 'admin' });
+  const request = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/branding');
+  await page.goto(PANEL_URL + '/anketler');
+  const response = await request;
+  expect(response.fromServiceWorker()).toBe(true);
+  expect(response.status()).toBe(200);
+});
+
 test('Sayfa geçişlerinde ve önbellekteki sayfaya dönüşte amblem görünür', async ({ page }) => {
   await setMockSession(page, { role: 'admin' });
   await page.route('**/api/branding', (route) =>

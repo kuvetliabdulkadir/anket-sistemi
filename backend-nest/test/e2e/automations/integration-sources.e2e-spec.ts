@@ -195,9 +195,16 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await pool?.end();
-  await app?.close();
-  await new Promise((ok) => cip?.close(ok));
+  try {
+    // Playwright aynı test veritabanını farklı bir anahtarla açar ve zamanlayıcısı bu kaynağı görür.
+    if (pool && tenantId) {
+      await pool.query('DELETE FROM sys.integration_sources WHERE tenant_id = $1', [tenantId]);
+    }
+  } finally {
+    await pool?.end();
+    await app?.close();
+    if (cip) await new Promise((ok) => cip.close(ok));
+  }
 });
 
 beforeEach(() => app.get(LoginRateLimitGuard, { strict: false }).sifirla());

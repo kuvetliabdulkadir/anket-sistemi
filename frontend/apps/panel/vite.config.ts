@@ -38,14 +38,22 @@ function adresDenetimi(deger: string | undefined, yerel: boolean): Plugin {
   };
 }
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   const API = env.VITE_API_PROXY ?? 'http://localhost:3000';
-  // Derlemede mod yazılmamışsa gerçek API (src/config.ts ile aynı kural)
-  const canli = env.VITE_API_MODE !== 'mock';
+  // Açık mod yoksa geliştirme mock, üretim gerçek API kullanır (src/config.ts).
+  const canli = env.VITE_API_MODE === 'live' ||
+    (env.VITE_API_MODE !== 'mock' && (process.env.NODE_ENV ? process.env.NODE_ENV === 'production' : command === 'build'));
+  const markaMock = !canli && !(env.VITE_LIVE_GROUPS ?? '').split(',').some((grup) => grup.trim() === 'settingsCore');
   return {
     plugins: [
       react(),
+      {
+        name: 'marka-acilis-modu',
+        transformIndexHtml: (html) => markaMock
+          ? html.replace('<script src="/boot-logo.js">', '<script src="/boot-logo.js" data-mock-branding>')
+          : html,
+      },
       sahteIsciyiCikar(canli),
       adresDenetimi(env.VITE_FILL_URL, !canli || (process.env.VITE_YEREL_DERLEME ?? env.VITE_YEREL_DERLEME) === '1'),
     ],

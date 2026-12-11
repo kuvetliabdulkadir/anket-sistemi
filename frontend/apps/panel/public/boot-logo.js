@@ -1,7 +1,7 @@
 // Açılış ekranı (index.html, React yüklenmeden önce): kurum logosunu gösterir. Sekme ikonu da kurum logosu olur.
 // Hız için sunucuyu beklemeden son bilinen duruma göre hemen başlar (brand.ts'nin sakladığı "anket:logo-var":
 // 0 logo yok, 1 logo var, 2 koyu logo da var). Kayıt yoksa (ilk açılış) amblemle başlar.
-// Sonra /api/branding'e sorar; durum değiştiyse görseli düzeltir. hasLogo false ise logo istenmez (404 olmasın).
+// Gerçek marka için /api/branding'e sorar. Sahte marka isteğini React, MSW hazır olunca yapar.
 // Ayrı dosya: üretim CSP'si satır içi betiğe izin vermez. React aynı işi BrandLogo ile sürdürür.
 (function () {
   var img = document.getElementById('boot-logo');
@@ -20,6 +20,12 @@
   /** Duruma göre görsel adresi (0/1/2, yukarıdaki gibi) */
   var adres = function (d) { return d === '0' ? '/anket-mark.svg' : d === '2' && koyuTema ? '/api/branding/logo-dark' : '/api/branding/logo'; };
   var saklanan = null;
+  var markaMock = document.currentScript.hasAttribute('data-mock-branding');
+  setTimeout(goster, 1500); // Yavaş bağlantıda boş ekran kalmasın.
+  if (markaMock) {
+    img.src = adres('0');
+    return;
+  }
   try { saklanan = localStorage.getItem('anket:logo-var'); } catch (e) { /* gizli sekme */ }
   img.src = adres(saklanan || '0');
 
@@ -32,6 +38,4 @@
       var yeni = adres(d);
       if (img.getAttribute('src') !== yeni) img.src = yeni;
     });
-  // Yavaş bağlantıda boş ekran kalmasın
-  setTimeout(goster, 1500);
 })();
