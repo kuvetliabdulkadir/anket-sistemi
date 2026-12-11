@@ -14,12 +14,14 @@ const ADMIN = 'e2e-live-admin@ozbag.local';
 const PAROLA = 'E2eCanli12345';
 const BACKEND = resolve(__dirname, '../../../backend-nest');
 
-/** Test veritabanı adresi backend-nest/.env.test'ten okunur (backend'in kullandığıyla aynı). */
+/** Backend gibi önce süreç ortamındaki, yoksa .env.test'teki adresi kullanır. */
 function testVeritabani(): string {
-  const ortam = parseEnv(readFileSync(join(BACKEND, '.env.test'), 'utf8'));
-  const url = ortam.DATABASE_URL ?? '';
+  const url =
+    process.env.DATABASE_URL ??
+    parseEnv(readFileSync(join(BACKEND, '.env.test'), 'utf8')).DATABASE_URL ??
+    '';
   if (!/\/[a-z0-9_]+_test(\?|$)/i.test(url))
-    throw new Error('.env.test bir *_test veritabanı göstermeli');
+    throw new Error('DATABASE_URL bir *_test veritabanı göstermeli');
   return url;
 }
 
