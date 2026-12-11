@@ -99,14 +99,8 @@ const OKUNMUS_KISI: KuralKolonlari = {
   rolVar: (kod) => sql`${kod} = ANY(k.roller)`,
 };
 
-/**
- * Toplu sayımda tek sorgudaki grup sayısı: grup başına bir sütun, PostgreSQL bir sorguda
- * en çok 1664 sütun döndürür. 1000 gruba kadar tek sorgu.
- */
+/** Kural parametrelerinin ve sonuç kümesinin boyutunu sınırlayan parça büyüklüğü. */
 const TOPLU_SAYIM_PARCA = 1000;
-
-/** Toplu sayımda kapsam dışı kişinin ağırlığı (2^32): kapsam içi sayı bunun altında kalır. */
-const KAPSAM_DISI_KAT = 4294967296;
 
 /** Yalnız rakamdan oluşan kimlikler; ::bigint dönüşümünü patlatacak değerler atılır. */
 function sayisal(ids: readonly string[]): string[] {
@@ -239,68 +233,70 @@ export class GroupsRepository {
     return { inScope: rows[0]?.ic ?? 0, outOfScope: rows[0]?.dis ?? 0 };
   }
 
-  /**
-   * Birçok dinamik grubun üye sayıları tek seferde (liste ucu). Grup başına sorgu yerine
-   * kiracının aktif kişileri BİR KEZ okunur ve kuralın baktığı dört değere göre (birim yolu,
-   * kaynak, roller, kapsam) sayılarak gruplanır: 5000 kişi birkaç düzine satıra iner. Her
-   * grubun kuralı bu satırlara TEK bir toplam olarak uygulanır: kapsam içi kişi 1, kapsam dışı
-   * KAPSAM_DISI_KAT sayar; toplam bölünerek ikisi ayrılır (kural ifadesi ve birim alt sorgusu
-   * grup başına bir kez kalır, planlama yarıya iner). Sonuç ruleCount ile aynıdır
-   * (test/groups-rule-counts.e2e-spec.ts karşılaştırır).
-   */
+  /** Önce kişileri özetler, sonra her ortak koşulu özette bir kez değerlendirerek grupları sayar. */
   async ruleCounts(
     tenantId: string,
     gruplar: readonly { id: string; rules: readonly GroupRule[] }[],
     scope: Scope,
   ): Promise<Map<string, MemberCount>> {
     const sonuc = new Map<string, MemberCount>();
-    const kapsam = this.scopeFragment(scope);
+    const kapsam = kisiKapsamSql(scope, sql`o.roller`);
 
     for (let bas = 0; bas < gruplar.length; bas += TOPLU_SAYIM_PARCA) {
       const parca = gruplar.slice(bas, bas + TOPLU_SAYIM_PARCA);
-      const sutunlar = parca.map((g, n) => {
-        const kural = this.ruleFragment(tenantId, g.rules, OKUNMUS_KISI);
-        // ic NULL ise (kapsam belirsiz) CASE NULL döner ve kişi iki sayıya da girmez: ruleCount gibi
-        return sql`sum(k.n * CASE WHEN k.ic THEN 1 WHEN NOT k.ic THEN ${sql.lit(KAPSAM_DISI_KAT)}::bigint END)
-                     FILTER (WHERE ${kural}) AS ${sql.ref(`g${n}`)}`;
-      });
+      const benzersizKosullar: GroupRule[] = [];
+      const kosulIndeksleri = new Map<string, number>();
+      const kayitlar = parca.map(({ rules }, sira) => ({
+        sira,
+        kosullar: rules.map((kural) => {
+          const anahtar = JSON.stringify([kural.field, kural.op, kural.value]);
+          const mevcut = kosulIndeksleri.get(anahtar);
+          if (mevcut !== undefined) return mevcut;
+          const indeks = benzersizKosullar.length;
+          benzersizKosullar.push(kural);
+          kosulIndeksleri.set(anahtar, indeks);
+          return indeks;
+        }),
+      }));
+      const eslesenKosullar = benzersizKosullar.map((kural, i) =>
+        sql`CASE WHEN ${this.ruleFragment(tenantId, [kural], OKUNMUS_KISI)} THEN ${sql.lit(i)} END`,
+      );
 
-      const { rows } = await sql<Record<string, string | null>>`
+      const { rows } = await sql<{ sira: number; ic: number; dis: number }>`
         WITH kisi AS MATERIALIZED (
-          -- Kişi başına bir satır; roller düz LEFT JOIN ile (sıralı: aynı küme aynı dizi).
-          -- İki toplu kümeyi birleştiren biçim, yeni yüklenmiş tabloda (istatistik eskiyken)
-          -- iç içe döngü planına düşüp saniyeler sürüyordu.
-          SELECT cu.path, p.source::text AS source, (${kapsam}) AS ic,
+          SELECT p.unit_id, p.source::text AS source,
                  coalesce(array_agg(r.code ORDER BY r.code) FILTER (WHERE r.code IS NOT NULL),
                           '{}'::text[]) AS roller
             FROM people.persons p
-            -- Birim yolu kişi başına birincil anahtardan (LIMIT 1 alt sorguyu ayrı tutar):
-            -- düz JOIN, kişi tablosu istatistikte boş görünürken (büyük aktarım sonrası) her
-            -- kişi için birim tablosunu baştan sona taramaya düşüyordu.
-            CROSS JOIN LATERAL (
-              SELECT u.path FROM org.units u WHERE u.id = p.unit_id LIMIT 1
-            ) cu
             LEFT JOIN people.person_roles pr ON pr.person_id = p.id
             LEFT JOIN people.roles r ON r.id = pr.role_id
            WHERE p.tenant_id = ${tenantId}::bigint
              AND p.status = 'active'
-           GROUP BY p.id, cu.path
+           GROUP BY p.id
+        ),
+        ozet AS MATERIALIZED (
+          SELECT unit_id, source, roller, count(*)::int AS n FROM kisi GROUP BY 1, 2, 3
         ),
         k AS MATERIALIZED (
-          SELECT path, source, roller, ic, count(*)::int AS n FROM kisi GROUP BY 1, 2, 3, 4
+          -- Birim yolu ve kapsam kişi başına değil, özet satırı başına çözülür.
+          SELECT cu.path, o.source, o.roller, (${kapsam}) AS ic, o.n
+            FROM ozet o JOIN org.units cu ON cu.id = o.unit_id
+        ),
+        eslesmeler AS MATERIALIZED (
+          SELECT ic, n, array_remove(ARRAY[${sql.join(eslesenKosullar)}]::int[], NULL) AS kosullar
+            FROM k
         )
-        SELECT ${sql.join(sutunlar, sql`, `)} FROM k
+        SELECT g.sira,
+               coalesce(sum(e.n) FILTER (WHERE e.ic), 0)::int AS ic,
+               coalesce(sum(e.n) FILTER (WHERE NOT e.ic), 0)::int AS dis
+          FROM jsonb_to_recordset(${JSON.stringify(kayitlar)}::jsonb) AS g(sira int, kosullar int[])
+          LEFT JOIN eslesmeler e ON cardinality(g.kosullar) > 0 AND g.kosullar <@ e.kosullar
+         GROUP BY g.sira ORDER BY g.sira
       `.execute(this.db);
 
-      const satir = rows[0] ?? {};
-      parca.forEach((g, n) => {
-        const toplam = BigInt(satir[`g${n}`] ?? 0);
-        const kat = BigInt(KAPSAM_DISI_KAT);
-        sonuc.set(g.id, {
-          inScope: Number(toplam % kat),
-          outOfScope: Number(toplam / kat),
-        });
-      });
+      for (const { sira, ic, dis } of rows) {
+        sonuc.set(parca[sira]!.id, { inScope: ic, outOfScope: dis });
+      }
     }
     return sonuc;
   }

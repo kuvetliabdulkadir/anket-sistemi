@@ -111,7 +111,7 @@ export class GroupsService {
 
   // ----------------------------------------------------------------- okuma
 
-  /** Liste. Üye sayıları statikte tek sorguda, dinamikte grup başına hesaplanır. */
+  /** Liste. Statik ve dinamik üye sayıları ayrı toplu sorgularla hesaplanır. */
   async list(user: SessionUser): Promise<GroupSummary[]> {
     const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
     this.okumaIzni(yetki.permissions);

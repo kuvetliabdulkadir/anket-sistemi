@@ -30,14 +30,17 @@ export function kapsamSql(scope: Scope, kolon: YolKolonu): RawBuilder<unknown> {
   return tur ? sql`(${birim} AND ${tur})` : birim;
 }
 
-/** Kişi sorgusu (people.persons p + org.units cu): birim VE kişinin rollerinden biri izinli türde. */
-export function kisiKapsamSql(scope: Scope): RawBuilder<unknown> {
+/** Kişi sorgusunda birim ve rol kapsamı. Roller önceden gruplanmışsa diziyi kullanır. */
+export function kisiKapsamSql(scope: Scope, roller?: RawBuilder<unknown>): RawBuilder<unknown> {
   if (scope.unlimited) return sql`TRUE`;
   const birim = birimSql(scope, 'cu.path');
   if (scope.types == null) return birim;
-  return sql`(${birim} AND EXISTS (
-    SELECT 1 FROM people.person_roles kpr JOIN people.roles kro ON kro.id = kpr.role_id
-     WHERE kpr.person_id = p.id AND kro.code = ANY(${scope.types}::text[])))`;
+  const tur = roller
+    ? sql`${roller} && ${scope.types}::text[]`
+    : sql`EXISTS (
+        SELECT 1 FROM people.person_roles kpr JOIN people.roles kro ON kro.id = kpr.role_id
+         WHERE kpr.person_id = p.id AND kro.code = ANY(${scope.types}::text[]))`;
+  return sql`(${birim} AND ${tur})`;
 }
 
 /** Tek bir tür sütunu (davet / cevap anlık görüntüsü) izinli türlerde mi. */

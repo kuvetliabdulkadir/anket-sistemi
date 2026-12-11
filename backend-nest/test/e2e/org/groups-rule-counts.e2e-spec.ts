@@ -259,6 +259,9 @@ describe('dinamik grup sayımı: toplu = grup başına', () => {
     expect(herkes.get('bos')).toEqual({ inScope: 0, outOfScope: 0 });
     expect(herkes.get('a')).toEqual({ inScope: 24, outOfScope: 0 });
 
+    const yalnizBos = await repo.ruleCounts(tenantId, [{ id: 'bos', rules: [] }], sinirsiz);
+    expect(yalnizBos.get('bos')).toEqual({ inScope: 0, outOfScope: 0 });
+
     // Alt ağaç A kapsamı: a + a1 içeride (24), kök + b dışarıda (24)
     const a = await repo.ruleCounts(
       tenantId,

@@ -15,10 +15,12 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import pg, { Pool } from 'pg';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../src/app.module.js';
 import { ApiExceptionFilter } from '../../src/common/http/api-exception.filter.js';
 import { hashPassword } from '../../src/modules/auth/lib/password.js';
+import type { GroupRule, GroupSummary } from '../../src/modules/groups/groups.types.js';
+import { GroupsRepository } from '../../src/modules/groups/repositories/groups.repository.js';
 import { cerez, kullaniciYaz } from '../helpers/e2e.js';
 
 const ACIK = process.env.PERF_TESTS === '1';
@@ -116,6 +118,8 @@ describe.skipIf(!ACIK)('GET /api/groups ölçümü', () => {
     }
     console.log('Taban: hafif istek tek başına ortMs', ort(taban));
     console.table(tablo);
+    expect(tablo.every((satir) => satir.hata === 0)).toBe(true);
+    await sayimlariDogrula(oturum, 500);
   }, 300_000);
 
   it('500 grupta 1 / 3 / 5 eş zamanlı liste isteği', async () => {
@@ -143,6 +147,7 @@ describe.skipIf(!ACIK)('GET /api/groups ölçümü', () => {
       });
     }
     console.table(tablo);
+    expect(tablo.every((satir) => satir.hata === 0)).toBe(true);
   }, 300_000);
 
   // Detay ve önizleme tek grup sayımını (ruleCount) ve üye listesini (ruleMembers) kullanır.
@@ -214,6 +219,7 @@ describe.skipIf(!ACIK)('GET /api/groups ölçümü', () => {
       }
     }
     console.table(tablo);
+    expect(tablo.every((satir) => satir.hata === 0)).toBe(true);
   }, 300_000);
 });
 
@@ -257,19 +263,50 @@ async function hafifIstekler(oturum: string, adet: number, esZamanli: boolean) {
 }
 
 async function gruplariKur(n: number): Promise<void> {
+  const birimIslemleri = ['under', 'eq', 'neq'] as const;
+  const islemler = ['eq', 'neq'] as const;
+  const rolKurallari = [[], ...['employee', 'customer'].flatMap((value) =>
+    islemler.map((op): GroupRule[] => [{ field: 'type', op, value }]),
+  )];
+  const kaynakKurallari = [[], ...['manual', 'excel', 'integration'].flatMap((value) =>
+    islemler.map((op): GroupRule[] => [{ field: 'source', op, value }]),
+  )];
+  const secenekler = birimler.flatMap((value) => birimIslemleri.flatMap((op) =>
+    rolKurallari.flatMap((roller) => kaynakKurallari.map((kaynaklar) =>
+      [{ field: 'unit', op, value }, ...roller, ...kaynaklar],
+    )),
+  ));
+  // 37 ve 630 aralarında asal. İlk küçük örnekler de birim, rol ve kaynakta çeşitlenir.
+  const kurallar = Array.from({ length: n }, (_, i) =>
+    JSON.stringify({ all: secenekler[(i * 37) % secenekler.length] }),
+  );
+  expect(new Set(kurallar).size).toBe(n);
   await pool.query('DELETE FROM people.groups WHERE tenant_id = $1', [
     tenantId,
   ]);
   await pool.query(
     `INSERT INTO people.groups (tenant_id, name, is_dynamic, rule)
-     SELECT $1, 'Dinamik ' || g, true,
-            jsonb_build_object('all', jsonb_build_array(
-              jsonb_build_object('field','unit','op','under','value', ($2::text[])[1 + g % 6]),
-              jsonb_build_object('field','type','op', CASE WHEN g % 2 = 0 THEN 'eq' ELSE 'neq' END,
-                                 'value','employee')))
-       FROM generate_series(1, $3) g`,
-    [tenantId, birimler, n],
+     SELECT $1, 'Dinamik ' || g, true, kural
+       FROM unnest($2::jsonb[]) WITH ORDINALITY AS grup(kural, g)`,
+    [tenantId, kurallar],
   );
+}
+
+async function sayimlariDogrula(oturum: string, beklenen: number): Promise<void> {
+  const { rows } = await pool.query<{ id: string; rule: { all: GroupRule[] } }>(
+    'SELECT id::text, rule FROM people.groups WHERE tenant_id = $1',
+    [tenantId],
+  );
+  const kurallar = new Map(rows.map((r) => [r.id, r.rule.all]));
+  const res = await sunucu.get('/api/groups').set('Cookie', oturum).expect(200);
+  const gruplar = res.body as GroupSummary[];
+  expect(gruplar).toHaveLength(beklenen);
+  const repo = app.get(GroupsRepository);
+  const kapsam = { unlimited: true, allUnits: true, types: null, subtreePaths: [], exactPaths: [] };
+  for (const grup of gruplar) {
+    const sayi = await repo.ruleCount(tenantId, kurallar.get(grup.id)!, kapsam);
+    expect({ inScope: grup.members, outOfScope: grup.outOfScope }, grup.name).toEqual(sayi);
+  }
 }
 
 async function temizle(): Promise<void> {
@@ -358,14 +395,16 @@ async function veriKur(): Promise<void> {
 async function kisileriYaz(): Promise<void> {
   await temizle();
   await pool.query(
-    `INSERT INTO people.persons (tenant_id, first_name, last_name, unit_id)
-     SELECT $1, 'K', 'P' || g, ($2::bigint[])[1 + g % 6] FROM generate_series(1, $3) g`,
+    `INSERT INTO people.persons (tenant_id, first_name, last_name, unit_id, source)
+     SELECT $1, 'K', 'P' || g, ($2::bigint[])[1 + g % 6],
+            (ARRAY['manual', 'excel', 'integration'])[1 + (g / 6) % 3]::people.person_source
+       FROM generate_series(1, $3) g`,
     [tenantId, birimler, KISI],
   );
   await pool.query(
     `INSERT INTO people.person_roles (person_id, role_id)
      SELECT p.id, r.id FROM people.persons p JOIN people.roles r ON r.tenant_id = p.tenant_id
-        AND r.code = CASE WHEN p.id % 3 = 0 THEN 'customer' ELSE 'employee' END
+        AND r.code = CASE WHEN (p.id / 18) % 3 = 0 THEN 'customer' ELSE 'employee' END
       WHERE p.tenant_id = $1`,
     [tenantId],
   );
