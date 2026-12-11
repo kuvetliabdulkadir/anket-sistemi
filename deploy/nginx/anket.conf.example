@@ -36,14 +36,15 @@ map "$request_method:$http_sec_fetch_mode:$http_accept" $sayfa_gezinmesi {
     ~*^GET:navigate:(?:[^,]+,\s*)*text/html\b 1;
 }
 
-# Erişim günlüğüne linkteki gizli kod YAZILMAZ: /f/<kod>, /api/f/<kod>/…, /api/abonelik/<kod>
-# yerine *** yazılır (günlüğü okuyan kişi linkle ankete giremesin). Derlenmiş dosyalar olduğu gibi.
+# Erişim günlüğüne linkteki gizli kod YAZILMAZ: /f/<kod>, /api/f/<kod>/…, /a/<kod>,
+# /api/public/actions/<kod>/…, /api/abonelik/<kod> yerine *** yazılır (günlüğü okuyan kişi
+# linkle ankete veya aksiyona giremesin). Derlenmiş dosyalar olduğu gibi.
 # Webhook doğrulamasındaki sorgu dizisi (hub.verify_token = doğrulama kodu) de yazılmaz.
 map $request_uri $kayit_uri {
-    "~^/f/assets/"                                    $request_uri;
-    "~^/api/webhook/whatsapp\?"                       "/api/webhook/whatsapp?***";
-    "~^/(?<on>(api/)?f/|api/abonelik/)[^/?]+(?<son>.*)$" "/${on}***${son}";
-    default                                           $request_uri;
+    "~^/f/assets/"                                                              $request_uri;
+    "~^/api/webhook/whatsapp\?"                                                 "/api/webhook/whatsapp?***";
+    "~^/(?<on>(api/)?f/|a/|api/public/actions/|api/abonelik/)[^/?]+(?<son>.*)$" "/${on}***${son}";
+    default                                                                     $request_uri;
 }
 log_format anket '$remote_addr - [$time_local] "$request_method $kayit_uri $server_protocol" '
                  '$status $body_bytes_sent "$http_user_agent" $request_time';
