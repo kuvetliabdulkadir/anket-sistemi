@@ -54,7 +54,7 @@ export default defineConfig({
       },
     },
     {
-      command: `npm run dev --workspace @anket/fill -- --port ${FILL_PORT}`,
+      command: `npm run dev --workspace @anket/fill -- --port ${FILL_PORT} --bypass-lock`,
       url: FILL,
       reuseExistingServer: false,
       timeout: 60_000,
@@ -65,7 +65,7 @@ export default defineConfig({
       },
     },
     {
-      command: `npm run dev --workspace @anket/panel -- --port ${PANEL_PORT}`,
+      command: `npm run dev --workspace @anket/panel -- --port ${PANEL_PORT} --bypass-lock`,
       url: PANEL,
       reuseExistingServer: false,
       timeout: 60_000,

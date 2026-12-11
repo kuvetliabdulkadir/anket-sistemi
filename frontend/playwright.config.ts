@@ -26,7 +26,7 @@ export default defineConfig({
   // Ayrı test portları (5183 / 5184): geliştirme sunucularıyla (5173 / 5174) asla çakışmaz.
   webServer: [
     {
-      command: `npm run dev --workspace @anket/panel -- --port ${PANEL_PORT}`,
+      command: `npm run dev --workspace @anket/panel -- --port ${PANEL_PORT} --bypass-lock`,
       url: `http://localhost:${PANEL_PORT}`,
       reuseExistingServer: !isCI,
       timeout: 60_000,
@@ -38,7 +38,7 @@ export default defineConfig({
       },
     },
     {
-      command: `npm run dev --workspace @anket/fill -- --port ${FILL_PORT}`,
+      command: `npm run dev --workspace @anket/fill -- --port ${FILL_PORT} --bypass-lock`,
       url: `http://localhost:${FILL_PORT}`,
       reuseExistingServer: !isCI,
       timeout: 60_000,
