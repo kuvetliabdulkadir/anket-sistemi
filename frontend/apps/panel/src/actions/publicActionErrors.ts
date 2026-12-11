@@ -11,6 +11,13 @@ export function publicRateLimitMessage(ex: unknown, t: TFunction): string | null
   return 'Çok fazla deneme yapıldı. Lütfen biraz bekleyip tekrar deneyin.';
 }
 
+export function publicOtpRequestErrorMessage(ex: unknown, t: TFunction): string {
+  if (ex instanceof ApiError && ex.code === 'OTP_SEND_IN_PROGRESS') {
+    return 'Doğrulama kodu gönderiliyor. Biraz sonra tekrar deneyin.';
+  }
+  return publicRateLimitMessage(ex, t) ?? 'Doğrulama kodu gönderilemedi. Lütfen tekrar deneyin.';
+}
+
 /** OTP doğrulama hatasını öncelik sırasıyla (OTP_EXPIRED / OTP_LOCKED > RATE_LIMITED > hatalı kod) metne çevirir. */
 export function publicOtpVerifyErrorMessage(ex: unknown, t: TFunction): string {
   const code = ex instanceof ApiError ? ex.code : '';

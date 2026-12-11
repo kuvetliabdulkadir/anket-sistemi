@@ -169,23 +169,33 @@ export class ActionShareService {
       throw new ApiError(HttpStatus.BAD_REQUEST, 'OWNER_EMAIL_MISSING');
     }
     const maskedEmail = maskeliAdres(alici.email);
-    if (link.otp_sent_at && Date.now() - link.otp_sent_at.getTime() < OTP_BEKLEME_MS) {
+    const ayrilan = await this.shareRepo.otpGonderiminiAyir(link.id, OTP_BEKLEME_MS);
+    if (ayrilan === 'cooldown') {
       return { ok: true, maskedEmail, cooldown: true };
+    }
+    if (ayrilan === 'pending') {
+      throw new ApiError(HttpStatus.CONFLICT, 'OTP_SEND_IN_PROGRESS');
     }
     const kod = String(randomInt(100000, 1000000));
     const otpHash = sha256(`action-otp:${link.id}:${kod}`);
-    const expiresAt = new Date(Date.now() + OTP_DK * 60 * 1000);
-    await this.shareRepo.otpKaydet(link.id, otpHash, expiresAt);
-    await this.posta.send({
-      to: alici.email,
-      tenantId: alici.tenantId,
-      ...dogrulamaKoduPostasi({
-        ad: alici.name.split(' ')[0] || alici.name,
-        kurum: alici.kurum,
-        baslik: aksiyon.title,
-        kod,
-      }),
-    });
+    try {
+      await this.posta.send({
+        to: alici.email,
+        tenantId: alici.tenantId,
+        ...dogrulamaKoduPostasi({
+          ad: alici.name.split(' ')[0] || alici.name,
+          kurum: alici.kurum,
+          baslik: aksiyon.title,
+          kod,
+        }),
+      });
+    } catch (hata) {
+      await this.shareRepo.otpGonderiminiBirak(link.id, ayrilan);
+      throw hata;
+    }
+    if (!(await this.shareRepo.otpGonderiminiTamamla(link.id, ayrilan, otpHash, OTP_DK))) {
+      throw new ApiError(HttpStatus.CONFLICT, 'OTP_SEND_IN_PROGRESS');
+    }
     return { ok: true, maskedEmail };
   }
 

@@ -1,12 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '@anket/api';
 import type { TFunction } from '@anket/i18n';
-import { publicOtpVerifyErrorMessage, publicRateLimitMessage } from './publicActionErrors';
+import { publicOtpRequestErrorMessage, publicOtpVerifyErrorMessage, publicRateLimitMessage } from './publicActionErrors';
 
 const fakeT = ((key: string, opts?: Record<string, unknown>) =>
   `${key}:${String(opts?.minutes ?? '')}`) as unknown as TFunction;
 
 describe('publicActionErrors', () => {
+  it('posta gönderimi sürüyorsa gönderildiğini söylemeden bekleme mesajını döner', () => {
+    expect(publicOtpRequestErrorMessage(new ApiError(409, 'OTP_SEND_IN_PROGRESS'), fakeT)).toBe(
+      'Doğrulama kodu gönderiliyor. Biraz sonra tekrar deneyin.',
+    );
+    expect(publicOtpRequestErrorMessage(new ApiError(500, 'SERVER_ERROR'), fakeT)).toBe(
+      'Doğrulama kodu gönderilemedi. Lütfen tekrar deneyin.',
+    );
+  });
+
   it('OTP_LOCKED (429) için hız sınırı yerine yeni kod isteme mesajını döner', () => {
     const err = new ApiError(429, 'OTP_LOCKED');
     expect(publicRateLimitMessage(err, fakeT)).toBeNull();

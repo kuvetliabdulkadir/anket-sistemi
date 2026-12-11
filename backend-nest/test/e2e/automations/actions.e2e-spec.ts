@@ -17,7 +17,7 @@ import { ActionShareRepository } from '../../../src/modules/actions/repositories
 import { hashPassword } from '../../../src/modules/auth/lib/password.js';
 import { ActionNotifyService } from '../../../src/modules/actions/services/action-notify.service.js';
 import type { MailGonderim } from '../../../src/modules/mail/mail.types.js';
-import { MailDriverBuilder } from '../../../src/modules/mail/services/mail.service.js';
+import { MailDriverBuilder, MailService } from '../../../src/modules/mail/services/mail.service.js';
 import { cerez, kullaniciYaz, rolYaz } from '../../helpers/e2e.js';
 
 const PAROLA = 'E2eParola123';
@@ -727,7 +727,7 @@ describe('aksiyon bildirimleri (6.4)', () => {
     expect(kurucu.giden.at(-1)!.text).not.toContain('Öbür gün biten');
   });
 
-  it('aynı OTP eşzamanlı doğrulandığında PostgreSQL yalnızca bir cihazı yetkilendirir', async () => {
+  const otpYoluAc = async () => {
     paylasimHizSiniri.sifirla();
     const aksiyon = await ac();
     await bildirim.sonPosta;
@@ -737,6 +737,84 @@ describe('aksiyon bildirimleri (6.4)', () => {
     await sunucu.get(yol).expect(200).expect(({ body }) => {
       expect(body).toMatchObject({ status: 'ok', action: { id: aksiyon.id } });
     });
+    return { aksiyon, yol };
+  };
+
+  it('OTP postası gönderilemezse hemen tekrar istenir ve gelen kod doğrulanır', async () => {
+    const { aksiyon, yol } = await otpYoluAc();
+    kurucu.giden = [];
+    kurucu.kapali = true;
+    try {
+      await sunucu.post(`${yol}/otp/request`).expect(500);
+      expect(kurucu.giden).toHaveLength(0);
+    } finally {
+      kurucu.kapali = false;
+    }
+
+    const tekrar = await sunucu.post(`${yol}/otp/request`).expect(201);
+    expect(tekrar.body.cooldown).toBeUndefined();
+    expect(kurucu.giden).toHaveLength(1);
+    const kod = kurucu.giden[0]?.text.match(/doğrulama kodunuz: (\d{6})/)?.[1];
+    expect(kod).toBeDefined();
+    await sunucu.post(`${yol}/otp/verify`).send({ code: kod }).expect(201).expect(({ body }) => {
+      expect(body).toMatchObject({ status: 'ok', action: { id: aksiyon.id } });
+    });
+  });
+
+  it('eşzamanlı OTP istemede gönderim tamamlanana kadar yalnız ilk istek posta yollar', async () => {
+    const { aksiyon, yol } = await otpYoluAc();
+    kurucu.giden = [];
+    const depo = app.get(ActionShareRepository);
+    const ayir = depo.otpGonderiminiAyir.bind(depo);
+    let ayirmayaIzinVer!: () => void;
+    const ikiIstekHazir = new Promise<void>((resolve) => { ayirmayaIzinVer = resolve; });
+    let hazirIstek = 0;
+    // İki istek de aynı gönderim hakkı için gerçek PostgreSQL güncellemesine ulaşır.
+    const ayirmaCasusu = vi.spyOn(depo, 'otpGonderiminiAyir').mockImplementation(async (...args) => {
+      hazirIstek += 1;
+      if (hazirIstek === 2) ayirmayaIzinVer();
+      await ikiIstekHazir;
+      return ayir(...args);
+    });
+
+    const posta = app.get(MailService);
+    const gonder = posta.send.bind(posta);
+    let postayaIzinVer!: () => void;
+    const devam = new Promise<void>((resolve) => { postayaIzinVer = resolve; });
+    const postaCasusu = vi.spyOn(posta, 'send').mockImplementation(async (m) => {
+      await devam;
+      return gonder(m);
+    });
+
+    const iste = () => sunucu.post(`${yol}/otp/request`).timeout(4_000).then((res) => res);
+    const istekler = [iste(), iste()];
+    try {
+      const reddedilen = await Promise.race(istekler);
+      expect(ayirmaCasusu).toHaveBeenCalledTimes(2);
+      expect(reddedilen.status).toBe(409);
+      expect(reddedilen.body.code).toBe('OTP_SEND_IN_PROGRESS');
+    } finally {
+      ayirmayaIzinVer();
+      postayaIzinVer();
+      await Promise.allSettled(istekler);
+      ayirmaCasusu.mockRestore();
+      postaCasusu.mockRestore();
+    }
+
+    const sonuclar = await Promise.all(istekler);
+    expect(sonuclar.map((res) => res.status).sort()).toEqual([201, 409]);
+    const tekrar = await sunucu.post(`${yol}/otp/request`).expect(201);
+    expect(tekrar.body.cooldown).toBe(true);
+    expect(kurucu.giden).toHaveLength(1);
+    const kod = kurucu.giden[0]?.text.match(/doğrulama kodunuz: (\d{6})/)?.[1];
+    expect(kod).toBeDefined();
+    await sunucu.post(`${yol}/otp/verify`).send({ code: kod }).expect(201).expect(({ body }) => {
+      expect(body).toMatchObject({ status: 'ok', action: { id: aksiyon.id } });
+    });
+  });
+
+  it('aynı OTP eşzamanlı doğrulandığında PostgreSQL yalnızca bir cihazı yetkilendirir', async () => {
+    const { aksiyon, yol } = await otpYoluAc();
     await sunucu.post(`${yol}/otp/request`).expect(201);
     const kod = kurucu.giden.at(-1)?.text.match(/doğrulama kodunuz: (\d{6})/)?.[1];
     expect(kod).toBeDefined();

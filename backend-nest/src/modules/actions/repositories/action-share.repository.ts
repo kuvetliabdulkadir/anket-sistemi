@@ -57,11 +57,40 @@ export class ActionShareRepository {
     return rows.length > 0;
   }
 
-  async otpKaydet(id: string, otpHash: Buffer, otpExpiresAt: Date): Promise<void> {
-    await sql`
+  /** Ayrılan süreyi sonraki güncellemelerde aynı gönderimi tanımak için kullanır. */
+  async otpGonderiminiAyir(id: string, beklemeMs: number): Promise<Date | 'cooldown' | 'pending'> {
+    const { rows: [ayrilan] } = await sql<{ otp_send_pending_until: Date }>`
       UPDATE act.share_links
-         SET otp_hash = ${otpHash}, otp_expires_at = ${otpExpiresAt}, otp_attempts = 0, otp_sent_at = now()
-       WHERE id = ${id}::bigint
+         SET otp_send_pending_until = date_trunc('milliseconds', clock_timestamp()) + interval '2 minutes'
+       WHERE id = ${id}::bigint AND expires_at > now()
+         AND (otp_send_pending_until IS NULL OR otp_send_pending_until <= now())
+         AND (otp_sent_at IS NULL OR otp_sent_at <= now() - ${beklemeMs}::int * interval '1 millisecond')
+       RETURNING otp_send_pending_until
+    `.execute(this.db);
+    if (ayrilan) return ayrilan.otp_send_pending_until;
+
+    const { rows: [durum] } = await sql<{ cooldown: boolean | null }>`
+      SELECT otp_sent_at > now() - ${beklemeMs}::int * interval '1 millisecond' AS cooldown
+        FROM act.share_links WHERE id = ${id}::bigint AND expires_at > now()
+    `.execute(this.db);
+    return durum?.cooldown ? 'cooldown' : 'pending';
+  }
+
+  async otpGonderiminiTamamla(id: string, ayrilan: Date, otpHash: Buffer, omurDk: number): Promise<boolean> {
+    const { rows } = await sql<{ id: string }>`
+      UPDATE act.share_links
+         SET otp_hash = ${otpHash}, otp_expires_at = now() + ${omurDk}::int * interval '1 minute',
+             otp_attempts = 0, otp_sent_at = now(), otp_send_pending_until = NULL
+       WHERE id = ${id}::bigint AND otp_send_pending_until = ${ayrilan}
+       RETURNING id::text AS id
+    `.execute(this.db);
+    return rows.length > 0;
+  }
+
+  async otpGonderiminiBirak(id: string, ayrilan: Date): Promise<void> {
+    await sql`
+      UPDATE act.share_links SET otp_send_pending_until = NULL
+       WHERE id = ${id}::bigint AND otp_send_pending_until = ${ayrilan}
     `.execute(this.db);
   }
 

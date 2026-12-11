@@ -12,7 +12,6 @@ function kur(link: Record<string, unknown> | null, ownerId = '42') {
     olustur: vi.fn().mockResolvedValue(undefined),
     bul: vi.fn().mockResolvedValue(link),
     cihazBagla: vi.fn().mockResolvedValue(true),
-    otpKaydet: vi.fn().mockResolvedValue(undefined),
     otpDenemeArtir: vi.fn().mockResolvedValue(undefined),
     otpTemizleVeBagla: vi.fn().mockResolvedValue(true),
   };

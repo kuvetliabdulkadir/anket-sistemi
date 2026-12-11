@@ -13,7 +13,7 @@ import { formatDate, formatDateTime, useTranslation } from '@anket/i18n';
 import { BrandLogo, Button, ErrorState, Field, Skeleton } from '@anket/ui';
 import { Note } from '../components/formBits';
 import { DueDate, PriorityText, StateBadge, scoreText } from './cells';
-import { publicOtpVerifyErrorMessage, publicRateLimitMessage } from './publicActionErrors';
+import { publicOtpRequestErrorMessage, publicOtpVerifyErrorMessage, publicRateLimitMessage } from './publicActionErrors';
 import { ResponseSummaryCard } from './ResponseSummaryCard';
 import './actions.css';
 
@@ -95,7 +95,7 @@ export function PublicActionPage() {
           : `6 haneli doğrulama kodu ${r.maskedEmail} adresine gönderildi.`,
       );
     } catch (ex) {
-      setErr(publicRateLimitMessage(ex, t) ?? 'Doğrulama kodu gönderilemedi. Lütfen tekrar deneyin.');
+      setErr(publicOtpRequestErrorMessage(ex, t));
     } finally {
       setBusy(null);
     }
