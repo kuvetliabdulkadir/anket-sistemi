@@ -1,6 +1,6 @@
 // Portal bağlantısı ve talep SQL'i (göç 064).
 import { Inject, Injectable } from '@nestjs/common';
-import { sql, type Kysely } from 'kysely';
+import { sql, type Transaction } from 'kysely';
 import { DATABASE } from '../../db/db.module.js';
 import type { Database } from '../../db/kysely.js';
 import type { DB } from '../../db/types.generated.js';
@@ -18,30 +18,38 @@ export interface TalepSatiri {
 const BAGLANTI = sql`id::text AS id, tenant_id::text AS tenant_id, driver, base_url, create_path, status_path, auth_kind,
   auth_header, secret_enc, secret_last4, webhook_secret_enc, webhook_last4, enabled, poll_enabled, closed_statuses`;
 const TALEP = sql`id::text AS id, tenant_id::text AS tenant_id, action_id::text AS action_id, state, external_id, attempts, last_error`;
+const PORTAL_AYAR_KILIDI = 847_201_002;
 
 @Injectable()
 export class PortalRepository {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
-  transaction<T>(is: (trx: Kysely<DB>) => Promise<T>): Promise<T> {
+  transaction<T>(is: (trx: Transaction<DB>) => Promise<T>): Promise<T> {
     return this.db.transaction().execute((trx) => is(trx));
   }
 
-  async baglanti(tenantId: string): Promise<BaglantiSatiri | null> {
-    const { rows } = await sql<BaglantiSatiri>`SELECT ${BAGLANTI} FROM act.portal_connections WHERE tenant_id = ${tenantId}::bigint`.execute(this.db);
+  async baglanti(tenantId: string, db = this.db): Promise<BaglantiSatiri | null> {
+    const { rows } = await sql<BaglantiSatiri>`SELECT ${BAGLANTI} FROM act.portal_connections WHERE tenant_id = ${tenantId}::bigint`.execute(db);
     return rows[0] ?? null;
+  }
+
+  async kayitIcinBaglanti(trx: Transaction<DB>, tenantId: string): Promise<BaglantiSatiri | null> {
+    // Portal satırı henüz yokken de aynı kurumun ayar kayıtlarını sıraya koy.
+    await sql`SELECT pg_advisory_xact_lock(${PORTAL_AYAR_KILIDI}::int, (${tenantId}::bigint % 2147483647)::int)`.execute(trx);
+    return this.baglanti(tenantId, trx);
   }
   async baglantiKimlikle(id: string): Promise<BaglantiSatiri | null> {
     const { rows } = await sql<BaglantiSatiri>`SELECT ${BAGLANTI} FROM act.portal_connections WHERE id = ${id}::bigint`.execute(this.db);
     return rows[0] ?? null;
   }
 
-  /** Kaydı yazar (yoksa açar). Boş secret/webhookSecret mevcut değeri korur. */
-  async kaydet(v: {
+  /** Portal anahtarında undefined korur, null siler. Boş webhook anahtarı mevcut değeri korur. */
+  async kaydet(trx: Transaction<DB>, v: {
     tenantId: string; driver: string; baseUrl: string | null; createPath: string; statusPath: string; authKind: string;
     authHeader: string | null; enabled: boolean; pollEnabled: boolean; closedStatuses: string[] | null;
-    secret: { enc: Buffer; last4: string | null } | null; webhook: { enc: Buffer; last4: string | null } | null;
+    secret: { enc: Buffer; last4: string | null } | null | undefined; webhook: { enc: Buffer; last4: string | null } | null;
   }): Promise<void> {
+    const anahtarDegisti = v.secret !== undefined;
     await sql`
       INSERT INTO act.portal_connections (tenant_id, driver, base_url, create_path, status_path, auth_kind, auth_header,
                                           enabled, poll_enabled, secret_enc, secret_last4, webhook_secret_enc, webhook_last4, closed_statuses)
@@ -53,12 +61,12 @@ export class PortalRepository {
         create_path = EXCLUDED.create_path, status_path = EXCLUDED.status_path, auth_kind = EXCLUDED.auth_kind,
         auth_header = EXCLUDED.auth_header, enabled = EXCLUDED.enabled, poll_enabled = EXCLUDED.poll_enabled,
         closed_statuses = CASE WHEN ${v.closedStatuses}::text[] IS NULL THEN act.portal_connections.closed_statuses ELSE EXCLUDED.closed_statuses END,
-        secret_enc = COALESCE(EXCLUDED.secret_enc, act.portal_connections.secret_enc),
-        secret_last4 = CASE WHEN EXCLUDED.secret_enc IS NULL THEN act.portal_connections.secret_last4 ELSE EXCLUDED.secret_last4 END,
+        secret_enc = CASE WHEN ${anahtarDegisti} THEN EXCLUDED.secret_enc ELSE act.portal_connections.secret_enc END,
+        secret_last4 = CASE WHEN ${anahtarDegisti} THEN EXCLUDED.secret_last4 ELSE act.portal_connections.secret_last4 END,
         webhook_secret_enc = COALESCE(EXCLUDED.webhook_secret_enc, act.portal_connections.webhook_secret_enc),
         webhook_last4 = CASE WHEN EXCLUDED.webhook_secret_enc IS NULL THEN act.portal_connections.webhook_last4 ELSE EXCLUDED.webhook_last4 END,
         updated_at = now()
-    `.execute(this.db);
+    `.execute(trx);
   }
 
   /** Aksiyon için talep kuyruğa alınır (bir kez); kapanmış/iptal aksiyon kuyruğa girmez. */

@@ -82,7 +82,6 @@ export class PortalService implements OnModuleInit {
   /** Kaydeder. Yeni webhook anahtarı yalnız üretildiği çağrıda `webhookSecret` olarak bir kez döner. */
   async save(user: SessionUser, g: PortalGirdisi, ip: string | null) {
     this.ensureSuper(user);
-    const eski = await this.repo.baglanti(user.tenantId);
     const driver = g.driver === 'http' ? 'http' : 'sandbox';
     const metin = (x: unknown, en: number) => (typeof x === 'string' ? x.trim().slice(0, en) : '');
     const baseUrl = metin(g.baseUrl, 300) || null;
@@ -96,11 +95,6 @@ export class PortalService implements OnModuleInit {
       if (!baseUrl || !/^https?:\/\//i.test(baseUrl)) throw hata.validation({ baseUrl: 'invalid' });
       if (!statusPath.includes('{id}')) throw hata.validation({ statusPath: 'invalid' });
       if (authKind === 'header' && !authHeader) throw hata.validation({ authHeader: 'required' });
-      if (authKind !== 'none' && !secret && !eski?.secret_enc) throw hata.validation({ secret: 'required' });
-      // Adres başka sunucuya çevrilirse kayıtlı anahtar oraya gitmesin: yeni anahtar istenir.
-      if (authKind !== 'none' && !secret && eski?.secret_enc && koken(eski.base_url) !== koken(baseUrl)) {
-        throw hata.validation({ secret: 'required' });
-      }
     }
     // Kapalı durumlar: gönderilmezse mevcut korunur; küçük harf, kırpılmış, tekrarsız (1-20 eleman, her biri 1-40 karakter)
     let closedStatuses: string[] | null = null;
@@ -110,19 +104,25 @@ export class PortalService implements OnModuleInit {
       if (closedStatuses.length < 1 || closedStatuses.length > 20 || closedStatuses.some((x) => x.length > 40))
         throw hata.validation({ closedStatuses: 'invalid' });
     }
-    // Webhook anahtarı: ilk açılışta ya da istenince yenilenir (düz hâli yalnız bu yanıtta)
-    let webhookSecret: string | null = null;
-    if (g.rotateWebhookSecret === true || !eski?.webhook_secret_enc) webhookSecret = randomBytes(24).toString('base64url');
-    await this.repo.kaydet({
-      tenantId: user.tenantId, driver, baseUrl, createPath, statusPath, authKind, authHeader, enabled,
-      pollEnabled: g.pollEnabled !== false, closedStatuses,
-      secret: secret ? { enc: encrypt(secret, this.key()), last4: secret.length >= 8 ? secret.slice(-4) : null } : null,
-      webhook: webhookSecret ? { enc: encrypt(webhookSecret, this.key()), last4: webhookSecret.slice(-4) } : null,
+    const webhookSecret = await this.repo.transaction(async (trx) => {
+      const eski = await this.repo.kayitIcinBaglanti(trx, user.tenantId);
+      const kokenDegisti = koken(eski?.base_url) !== koken(baseUrl);
+      if (driver === 'http' && authKind !== 'none' && !secret && (kokenDegisti || !eski?.secret_enc)) {
+        throw hata.validation({ secret: 'required' });
+      }
+      const yeniWebhook = g.rotateWebhookSecret === true || !eski?.webhook_secret_enc
+        ? randomBytes(24).toString('base64url') : null;
+      await this.repo.kaydet(trx, {
+        tenantId: user.tenantId, driver, baseUrl, createPath, statusPath, authKind, authHeader, enabled,
+        pollEnabled: g.pollEnabled !== false, closedStatuses,
+        secret: secret ? { enc: encrypt(secret, this.key()), last4: secret.length >= 8 ? secret.slice(-4) : null }
+          : kokenDegisti ? null : undefined,
+        webhook: yeniWebhook ? { enc: encrypt(yeniWebhook, this.key()), last4: yeniWebhook.slice(-4) } : null,
+      });
+      await this.audit.append(trx, { tenantId: user.tenantId, actorId: user.userId, action: 'portal.update', subjectType: 'portal',
+        subjectId: null, meta: { driver, enabled }, ip });
+      return yeniWebhook;
     });
-    await this.repo.transaction((trx) =>
-      this.audit.append(trx, { tenantId: user.tenantId, actorId: user.userId, action: 'portal.update', subjectType: 'portal',
-        subjectId: null, meta: { driver, enabled }, ip }),
-    );
     return { ...(await this.get(user)), webhookSecret };
   }
 

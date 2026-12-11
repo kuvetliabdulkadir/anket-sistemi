@@ -138,6 +138,26 @@ describe('GET / PUT /api/settings/portal', () => {
     // Yeni anahtarla kabul edilir
     await kaydet({ baseUrl: 'https://yeni-portal.test', secret: 'gizli-token-2222' }).expect(200);
   });
+
+  it('kimlik doğrulama kapalıyken köken değişirse eski anahtar silinir', async () => {
+    const kaydet = (govde: Record<string, unknown>) =>
+      u.sunucu.put('/api/settings/portal').set('Cookie', adminCerez)
+        .send({ driver: 'http', authKind: 'bearer', ...govde });
+    const oncekiAdres = 'https://portal.kurum.test';
+    const yeniAdres = 'https://yeni-portal.kurum.test';
+
+    const ilk = (await kaydet({ baseUrl: oncekiAdres, secret: 'gizli-token-1111' }).expect(200)).body;
+    const kapali = (await kaydet({ baseUrl: oncekiAdres, authKind: 'none' }).expect(200)).body;
+    expect(kapali).toMatchObject({ authKind: 'none', secretSet: true });
+
+    const tasinan = (await kaydet({ baseUrl: yeniAdres, authKind: 'none' }).expect(200)).body;
+    expect(tasinan).toMatchObject({ baseUrl: yeniAdres, secretSet: false, secretLast4: null, webhookLast4: ilk.webhookLast4 });
+
+    const ret = await kaydet({ baseUrl: yeniAdres }).expect(422);
+    expect(ret.body).toMatchObject({ code: 'VALIDATION', fields: { secret: 'required' } });
+    const acik = (await kaydet({ baseUrl: yeniAdres, secret: 'gizli-token-2222' }).expect(200)).body;
+    expect(acik).toMatchObject({ authKind: 'bearer', secretSet: true, secretLast4: '2222' });
+  });
 });
 
 describe('POST /api/settings/portal/sandbox/:actionId/close', () => {
