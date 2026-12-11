@@ -97,6 +97,10 @@ export class PortalService implements OnModuleInit {
       if (!statusPath.includes('{id}')) throw hata.validation({ statusPath: 'invalid' });
       if (authKind === 'header' && !authHeader) throw hata.validation({ authHeader: 'required' });
       if (authKind !== 'none' && !secret && !eski?.secret_enc) throw hata.validation({ secret: 'required' });
+      // Adres başka sunucuya çevrilirse kayıtlı anahtar oraya gitmesin: yeni anahtar istenir.
+      if (authKind !== 'none' && !secret && eski?.secret_enc && koken(eski.base_url) !== koken(baseUrl)) {
+        throw hata.validation({ secret: 'required' });
+      }
     }
     // Kapalı durumlar: gönderilmezse mevcut korunur; küçük harf, kırpılmış, tekrarsız (1-20 eleman, her biri 1-40 karakter)
     let closedStatuses: string[] | null = null;
@@ -226,5 +230,15 @@ export class PortalService implements OnModuleInit {
       this.audit.append(trx, { tenantId: user.tenantId, actorId: user.userId, action: 'portal.sandbox_close', subjectType: 'action',
         subjectId: actionId, meta: {}, ip }),
     );
+  }
+}
+
+/** Adresin kökeni (şema + sunucu + port); çözülemezse adresin kendisi. */
+function koken(adres: string | null | undefined): string | null {
+  if (!adres) return null;
+  try {
+    return new URL(adres).origin;
+  } catch {
+    return adres;
   }
 }

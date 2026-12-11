@@ -18,12 +18,15 @@ export async function createDatabase(connectionString: string, poolMax = 10, poo
     min: poolWarmup,
     // Bağlantı kurulamazsa sonsuza kadar beklemesin.
     connectionTimeoutMillis: 5000,
+    // Takılan sorgu veya açık kalan işlem bağlantıyı süresiz tutmasın.
+    statement_timeout: 120_000,
+    idle_in_transaction_session_timeout: 60_000,
   });
+  // Boştaki bağlantı koparsa (DB yeniden başladı vb.) süreç çökmesin, yalnız günlüğe yazılsın.
+  pool.on('error', (error) => Logger.error(error.message, error.stack, 'PostgresPool'));
 
   const db = new Kysely<DB>({ dialect: new PostgresDialect({ pool }) });
   if (poolWarmup === 0) return db;
-
-  pool.on('error', (error) => Logger.error(error.message, error.stack, 'PostgresPool'));
   let releaseAll!: () => void;
   const release = new Promise<void>((resolve) => { releaseAll = resolve; });
   let ready = 0;

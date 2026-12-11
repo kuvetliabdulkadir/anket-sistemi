@@ -5,12 +5,14 @@ import { ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { istekIp } from '../../common/http/request-ip.js';
 import { CurrentUser } from '../auth/guards/current-user.decorator.js';
+import { PermissionGuard, RequireSuperAdmin } from '../auth/guards/permission.guard.js';
 import { SessionGuard } from '../auth/guards/session.guard.js';
 import type { SessionUser } from '../auth/repositories/auth.repository.js';
 import { ApiKeysService, type AnahtarGirdisi } from './api-keys.service.js';
 
 @Controller('settings/api-keys')
-@UseGuards(SessionGuard)
+@UseGuards(SessionGuard, PermissionGuard)
+@RequireSuperAdmin() // 2FA kurmamış süper yönetici giremez (permission.guard)
 @ApiTags('Dış API')
 export class ApiKeysController {
   constructor(private readonly service: ApiKeysService) {}

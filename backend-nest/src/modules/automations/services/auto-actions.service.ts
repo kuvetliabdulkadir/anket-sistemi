@@ -3,6 +3,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
 import { ApiError } from '../../../common/http/api-error.js';
+import { superTotpZorunluMu } from '../../../common/security/totp-enforce.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { ActionRulesRepository, otomatikTemizle, type OtomatikAyar } from '../repositories/action-rules.repository.js';
 
@@ -12,6 +13,8 @@ export class AutoActionsService {
 
   private ensureSuper(user: SessionUser) {
     if (!user.isSuperAdmin) throw new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN');
+    // 2FA kurmamış süper yönetici bu ayarları değiştiremez (permission.guard ile aynı kural).
+    if (!user.totpConfirmed && superTotpZorunluMu()) throw new ApiError(HttpStatus.FORBIDDEN, 'TOTP_REQUIRED');
   }
 
   get(user: SessionUser) {

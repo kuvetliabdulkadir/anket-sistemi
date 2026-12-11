@@ -104,6 +104,17 @@ describe('süper yönetici ve kod adımı (28 Kasım güvenlik)', () => {
       (await sunucu.post('/api/users/invite').set('Cookie', c).send({ name: 'Davetli Kişi', email: 'x-davet@ozbag.local' }).expect(403)).body
         .code,
     ).toBe('TOTP_REQUIRED');
+    // Entegrasyon ve otomasyon ayarları da aynı kurala bağlı (11 Aralık)
+    for (const yol of [
+      '/api/settings/api-keys',
+      '/api/settings/event-source',
+      '/api/settings/portal',
+      '/api/settings/people-source',
+      '/api/settings/auto-actions',
+      '/api/settings/action-rules',
+    ]) {
+      expect((await sunucu.get(yol).set('Cookie', c).expect(403)).body.code, yol).toBe('TOTP_REQUIRED');
+    }
     // Kurulum uçları açık kalır (yoksa kimse 2FA kuramazdı)
     await sunucu.post('/api/auth/totp/setup').set('Cookie', c).expect(200);
 

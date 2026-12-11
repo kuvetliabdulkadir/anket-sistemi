@@ -35,7 +35,8 @@ export class HttpPortalDriver implements PortalDriver {
     if (!this.b.baseUrl) throw new PortalHata('Portal adresi yok', true);
     let r: Response;
     try {
-      r = await fetch(url, { ...init, headers: this.basliklar(), signal: AbortSignal.timeout(10_000) });
+      // Yönlendirme izlenmez: anahtar başlığı başka adrese taşınmasın.
+      r = await fetch(url, { ...init, headers: this.basliklar(), signal: AbortSignal.timeout(10_000), redirect: 'error' });
     } catch (e) {
       throw new PortalHata(`Bağlantı hatası: ${(e as Error).message}`, false);
     }

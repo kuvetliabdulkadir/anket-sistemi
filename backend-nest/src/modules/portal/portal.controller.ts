@@ -8,6 +8,7 @@ import type { Request } from 'express';
 import { RateLimitGuard, type RateLimitAyar } from '../../common/http/rate-limit.guard.js';
 import { istekIp } from '../../common/http/request-ip.js';
 import { CurrentUser } from '../auth/guards/current-user.decorator.js';
+import { PermissionGuard, RequireSuperAdmin } from '../auth/guards/permission.guard.js';
 import { SessionGuard } from '../auth/guards/session.guard.js';
 import type { SessionUser } from '../auth/repositories/auth.repository.js';
 import { PortalService, type PortalGirdisi } from './portal.service.js';
@@ -20,7 +21,8 @@ export class PortalWebhookRateLimitGuard extends RateLimitGuard {
 }
 
 @Controller('settings/portal')
-@UseGuards(SessionGuard)
+@UseGuards(SessionGuard, PermissionGuard)
+@RequireSuperAdmin() // 2FA kurmamış süper yönetici giremez (permission.guard)
 @ApiTags('Portal')
 export class PortalSettingsController {
   constructor(private readonly service: PortalService) {}

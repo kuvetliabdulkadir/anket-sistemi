@@ -5,6 +5,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
 import { ApiError } from '../../../common/http/api-error.js';
+import { superTotpZorunluMu } from '../../../common/security/totp-enforce.js';
 import { squash } from '../../../common/text/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import {
@@ -34,6 +35,8 @@ export class EventTypesService {
 
   private ensureSuper(user: SessionUser) {
     if (!user.isSuperAdmin) throw typeErrors.forbidden();
+    // 2FA kurmamış süper yönetici bu ayarları değiştiremez (permission.guard ile aynı kural).
+    if (!user.totpConfirmed && superTotpZorunluMu()) throw new ApiError(HttpStatus.FORBIDDEN, 'TOTP_REQUIRED');
   }
 
   /** Kurumun özel tür kodları (kural doğrulaması için). */

@@ -118,6 +118,26 @@ describe('GET / PUT /api/settings/portal', () => {
     expect(typeof yenilenen.webhookSecret).toBe('string');
     expect(yenilenen.webhookSecret).not.toBe(ilk.webhookSecret);
   });
+
+  it('adres başka sunucuya çevrilirse kayıtlı anahtar kullanılmaz: yeni anahtar istenir', async () => {
+    const kaydet = (govde: Record<string, unknown>) =>
+      u.sunucu.put('/api/settings/portal').set('Cookie', adminCerez)
+        .send({ driver: 'http', authKind: 'bearer', enabled: true, ...govde });
+
+    await kaydet({ baseUrl: 'https://portal.kurum.test', secret: 'gizli-token-1111' }).expect(200);
+
+    // Aynı sunucuda yalnız yol değişirse eski anahtar korunur
+    await kaydet({ baseUrl: 'https://portal.kurum.test/v2' }).expect(200);
+
+    // Başka sunucu: anahtarsız reddedilir, kayıt değişmez
+    const ret = await kaydet({ baseUrl: 'https://saldirgan.test' }).expect(422);
+    expect(JSON.stringify(ret.body)).toContain('secret');
+    const okunan = (await u.sunucu.get('/api/settings/portal').set('Cookie', adminCerez).expect(200)).body;
+    expect(okunan).toMatchObject({ baseUrl: 'https://portal.kurum.test/v2', secretLast4: '1111' });
+
+    // Yeni anahtarla kabul edilir
+    await kaydet({ baseUrl: 'https://yeni-portal.test', secret: 'gizli-token-2222' }).expect(200);
+  });
 });
 
 describe('POST /api/settings/portal/sandbox/:actionId/close', () => {

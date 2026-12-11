@@ -32,6 +32,7 @@ import {
 import type { Request } from 'express';
 import { istekIp } from '../../common/http/request-ip.js';
 import { CurrentUser } from '../auth/guards/current-user.decorator.js';
+import { PermissionGuard, RequireSuperAdmin } from '../auth/guards/permission.guard.js';
 import { SessionGuard } from '../auth/guards/session.guard.js';
 import type { SessionUser } from '../auth/repositories/auth.repository.js';
 import { PeopleSourceService, SIKLIKLAR } from './people-source.service.js';
@@ -76,7 +77,8 @@ class KimlikParam {
 }
 
 @Controller('settings/people-source')
-@UseGuards(SessionGuard)
+@UseGuards(SessionGuard, PermissionGuard)
+@RequireSuperAdmin() // 2FA kurmamış süper yönetici giremez (permission.guard)
 @ApiTags('Ayarlar')
 export class PeopleSourceController {
   constructor(private readonly service: PeopleSourceService) {}
