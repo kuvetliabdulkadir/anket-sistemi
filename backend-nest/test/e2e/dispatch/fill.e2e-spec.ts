@@ -7,6 +7,7 @@ import { Test } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import { Pool } from 'pg';
+import { SchedulerRepository } from '../../../src/modules/scheduler/repositories/scheduler.repository.js';
 import sharp from 'sharp';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -758,6 +759,27 @@ describe('gönder (3.9d) ve yorumda isim gizleme (3.9e)', () => {
     const photo = await q('SELECT * FROM resp.photos WHERE id=$1',[body.id]);
     expect(photo.invitation_id).toBeNull();
     expect(photo.response_id).toBeTruthy();
+    const scheduler = app.get(SchedulerRepository);
+    const keys = ['photo.quota_mib','retention.photo_days'];
+    try {
+      await q(`INSERT INTO sys.settings(tenant_id,key,value) VALUES ($1,'photo.quota_mib','1'),($1,'retention.photo_days','30')`,[tenantId]);
+      const extra = await q(`INSERT INTO resp.photos(response_id,question_id,image,thumb,expires_at)
+        VALUES ($1,$2,$3,$4,NULL) RETURNING id`,[photo.response_id,photo.question_id,Buffer.alloc(1048576),photo.thumb]);
+      await sunucu.post(`/api/f/${b.token}/photos/pic`).set('Cookie',other).attach('photo',png,'p.png').expect(507);
+      const end = await q(`SELECT closes_at FROM dist.waves WHERE id=$1`,[a.dalga]);
+      await q(`UPDATE dist.waves SET state='completed' WHERE id=$1`,[a.dalga]);
+      const after = (days:number)=> new Date(end.closes_at.getTime()+days*86400000);
+      await scheduler.purgePhotos(after(29),tenantId);
+      expect(await q('SELECT id FROM resp.photos WHERE id=$1',[extra.id])).toBeDefined();
+      await scheduler.purgePhotos(after(31),tenantId);
+      expect(await q('SELECT id FROM resp.photos WHERE id=$1',[extra.id])).toBeUndefined();
+      expect(await q('SELECT id FROM resp.responses WHERE id=$1',[photo.response_id])).toBeDefined();
+      await sunucu.post(`/api/f/${b.token}/photos/pic`).set('Cookie',other).attach('photo',png,'p.png').expect(201);
+    } finally {
+      await q('DELETE FROM sys.settings WHERE tenant_id=$1 AND key=ANY($2::text[])',[tenantId,keys]);
+    }
+    await q(`INSERT INTO resp.photos(id,response_id,question_id,image,thumb,expires_at)
+      VALUES ($1,$2,$3,$4,$5,NULL)`,[body.id,photo.response_id,photo.question_id,photo.image,photo.thumb]);
     await q('DELETE FROM resp.responses WHERE id=$1',[photo.response_id]);
     expect(await q('SELECT id FROM resp.photos WHERE id=$1',[body.id])).toBeUndefined();
   });

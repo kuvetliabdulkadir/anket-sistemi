@@ -3,6 +3,7 @@
 // Okuma: istenen anahtarlar tek sorguda. Yazma: upsert, updated_at tazelenir.
 import { Inject, Injectable } from '@nestjs/common';
 import { sql, type Kysely } from 'kysely';
+import { photoPolicy } from '../photo-policy.js';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import type { DB } from '../../../db/types.generated.js';
@@ -10,6 +11,10 @@ import type { DB } from '../../../db/types.generated.js';
 @Injectable()
 export class SettingsRepository {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  photos(tenant: string) {
+    return photoPolicy(this.db, tenant);
+  }
 
   transaction<T>(is: (trx: Kysely<DB>) => Promise<T>): Promise<T> {
     return this.db.transaction().execute((trx) => is(trx));

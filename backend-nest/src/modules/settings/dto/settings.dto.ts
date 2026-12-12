@@ -65,6 +65,11 @@ export class GeneralDto {
   actionsEnabled?: boolean;
 }
 
+export class PhotoSettingsDto {
+  @IsInt() @Min(1) @Max(1048576) quotaMiB!: number;
+  @IsInt() @Min(0) @Max(3650) retentionDays!: number;
+}
+
 /** Saklama süreleri GÜN olarak (0 = süresiz); en az 30, en çok 3650.
  *  Loglar, kişiler ve kullanıcılarda en az 365 kuralı serviste (alan hatası: range). */
 export class RetentionDto {

@@ -556,6 +556,18 @@ describe('ayarlar — genel', () => {
 });
 
 describe('ayarlar — saklama', () => {
+  it('fotoğraf kotasını ve gün sınırını doğrular, kurum ayarını saklar', async () => {
+    const cookie = await giris(ADMIN);
+    const url = '/api/settings/photos';
+    const get = () => sunucu.get(url).set('Cookie', cookie).expect(200);
+    const save = (quotaMiB:number,retentionDays:number) =>
+      sunucu.put(url).set('Cookie',cookie).send({quotaMiB,retentionDays});
+    expect((await get()).body).toMatchObject({quotaMiB:1024,retentionDays:0});
+    await save(0,30).expect(400);
+    await save(10,-1).expect(400);
+    await save(25,90).expect(200);
+    expect((await get()).body).toMatchObject({quotaMiB:25,retentionDays:90});
+  });
   it('varsayılanlar gün olarak gelir (loglar 2 yıl)', async () => {
     const oturum = await giris(ADMIN);
     const res = await sunucu

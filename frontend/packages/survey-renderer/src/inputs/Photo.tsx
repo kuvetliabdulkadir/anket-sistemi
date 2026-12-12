@@ -42,13 +42,13 @@ export function Photo({
   const { token, pending } = useContext(PhotoToken);
   const ids = Array.isArray(value) ? value : [];
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState('');
   const [previews, setPreviews] = useState<Record<string, string>>({});
   async function add(file?: File) {
     if (!file || busy) return;
     pending(1);
     setBusy(true);
-    setError(false);
+    setError('');
     try {
       const blob = await compress(file);
       const { id } = token
@@ -59,8 +59,10 @@ export function Photo({
         setPreviews((old) => ({ ...old, [id]: String(reader.result) }));
       reader.readAsDataURL(blob);
       onChange([...ids, id]);
-    } catch {
-      setError(true);
+    } catch (cause) {
+      setError(cause instanceof Error && 'status' in cause && cause.status === 507
+        ? 'Kurumun fotoğraf kotası doldu. Anket yöneticisine başvurun.'
+        : 'Yükleme başarısız. Daha küçük bir fotoğraf seçin veya tekrar deneyin.');
     } finally {
       pending(-1);
       setBusy(false);
@@ -118,7 +120,7 @@ export function Photo({
       {busy && <p role="status">Fotoğraf hazırlanıyor ve yükleniyor…</p>}
       {error && (
         <p role="alert">
-          Yükleme başarısız. Daha küçük bir fotoğraf seçin veya tekrar deneyin.
+          {error}
         </p>
       )}
     </fieldset>

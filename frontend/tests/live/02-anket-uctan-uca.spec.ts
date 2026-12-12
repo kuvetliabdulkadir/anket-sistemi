@@ -95,6 +95,7 @@ async function anketYayimla(
   api: APIRequestContext,
   baslik: string,
   ayarlar: Record<string, unknown>,
+  photo = false,
 ): Promise<string> {
   const { id } = await tamam<{ id: string }>(
     await api.post('/api/surveys', {
@@ -117,8 +118,8 @@ async function anketYayimla(
             questions: [
               {
                 id: 'q1',
-                type: 'scale5',
-                text: 'Hizmetten memnun musunuz?',
+                type: photo ? 'photo' : 'scale5',
+                text: photo ? 'Fotoğraf yükleyin' : 'Hizmetten memnun musunuz?',
                 required: true,
               },
             ],
@@ -159,7 +160,8 @@ function gonderimGovdesi(anketId: string, kisiId: string, gizlilik: 'named' | 'a
   };
 }
 
-test('anket uçtan uca: oluştur, yayımla, gönder, cevapla, raporda gör', async ({
+for (const photo of [false, true]) {
+test((photo ? 'Fotoğraf' : 'Puan') + ' anket uçtan uca: oluştur, yayımla, gönder, cevapla, raporda gör', async ({
   page,
   browser,
 }) => {
@@ -172,7 +174,7 @@ test('anket uçtan uca: oluştur, yayımla, gönder, cevapla, raporda gör', asy
 
   const kisiId = await kisiEkle(api, damga);
   // Tek katılımcı: isimli anket (anonim ankette rapor 5 cevaptan önce açılmaz, aşağıdaki teste bakın).
-  const anketId = await anketYayimla(api, baslik, { privacy: 'named' });
+  const anketId = await anketYayimla(api, baslik, { privacy: 'named' }, photo);
 
   const gonderim = await tamam<{ id: string; created: number }>(
     await api.post('/api/waves', {
@@ -196,7 +198,17 @@ test('anket uçtan uca: oluştur, yayımla, gönder, cevapla, raporda gör', asy
   const doldur = await katilimci.newPage();
   await doldur.goto(`http://localhost:${FILL_PORT}/${token}`);
   await doldur.getByRole('button', { name: 'Ankete Başla' }).click();
-  await doldur.getByRole('radio', { name: '4', exact: true }).click();
+  if (photo) {
+    const image = await doldur.locator('body').screenshot();
+    const uploaded = doldur.waitForResponse(res => res.url().endsWith('/photos/q1'));
+    await doldur.getByLabel('Fotoğraf ekle').setInputFiles({
+      name: 'test.png', mimeType: 'image/png', buffer: image,
+    });
+    expect((await uploaded).status()).toBe(201);
+    await expect(doldur.getByRole('button', {name: '1. fotoğrafı kaldır'})).toBeVisible();
+  } else {
+    await doldur.getByRole('radio', { name: '4', exact: true }).click();
+  }
   const ileri = doldur.getByRole('button', { name: /İleri/i });
   if (await ileri.isVisible().catch(() => false)) await ileri.click();
   await doldur.getByRole('button', { name: 'Anketi Gönder' }).click();
@@ -214,7 +226,18 @@ test('anket uçtan uca: oluştur, yayımla, gönder, cevapla, raporda gör', asy
   await page.goto(`/raporlar/${anketId}`);
   await expect(page.getByText(baslik).first()).toBeVisible();
   await expect(page.getByText('1/1 katılım').first()).toBeVisible();
+  if (photo) {
+    await page.getByText('Sorular', {exact:true}).first().click();
+    const thumb = page.getByRole('img', {name:'1. fotoğrafı büyüt'});
+    await expect(thumb).toBeVisible();
+    await expect.poll(()=>thumb.evaluate((img: HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0);
+    const popup = page.waitForEvent('popup');
+    await thumb.click();
+    const full = await popup;
+    await expect.poll(()=>full.locator('img').evaluate((img: HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(240);
+  }
 });
+}
 
 test('anonim ankette 5 kişinin altındaki kitleye gönderim kurulamaz', async ({ page }) => {
   await girisTamam(page);

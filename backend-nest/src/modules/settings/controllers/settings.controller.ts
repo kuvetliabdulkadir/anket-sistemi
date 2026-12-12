@@ -10,7 +10,7 @@ import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { CurrentUser } from '../../auth/guards/current-user.decorator.js';
 import { PermissionGuard, RequireSuperAdmin } from '../../auth/guards/permission.guard.js';
 import { SessionGuard } from '../../auth/guards/session.guard.js';
-import { FillScreenDto, GeneralDto, RetentionDto } from '../dto/settings.dto.js';
+import { FillScreenDto, GeneralDto, PhotoSettingsDto, RetentionDto } from '../dto/settings.dto.js';
 import { SettingsService } from '../services/settings.service.js';
 import type { FillScreenSettings, GeneralSettings, RetentionSettings, UpcomingPurge } from '../settings.types.js';
 
@@ -51,6 +51,18 @@ export class SettingsController {
     @Req() req: Request,
   ): Promise<FillScreenSettings> {
     return this.settings.saveFillScreen(user, dto, istekIp(req));
+  }
+
+  /** Kurumun fotoğraf kotası ve gönderim sonrası saklama süresi. */
+  @Get('photos')
+  photos(@CurrentUser() user: SessionUser) {
+    return this.settings.photos(user);
+  }
+
+  /** Fotoğraf sınırlarını günceller. */
+  @Put('photos')
+  savePhotos(@CurrentUser() user: SessionUser, @Body() dto: PhotoSettingsDto, @Req() req: Request) {
+    return this.settings.savePhotos(user, dto, istekIp(req));
   }
 
   /** Saklama süreleri (yıl). Şemada gün olarak tutulur. */

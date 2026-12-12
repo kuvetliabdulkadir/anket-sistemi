@@ -2,6 +2,7 @@
 // Token ve çerez yalnız sha256 özetleriyle aranır.
 import { BadRequestException, HttpException, Inject, Injectable } from '@nestjs/common';
 import { sql, type Kysely } from 'kysely';
+import { lockPhotoPolicy, photoPolicy } from '../../settings/photo-policy.js';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import type { DB } from '../../../db/types.generated.js';
@@ -267,8 +268,13 @@ export class FillRepository {
   /* ---------- gönder (3.9d) ---------- */
 
   /** Yayındaki sürümün soruları: editör kimliği, tip, seçenek ve satır kimlikleri. */
-  async savePhoto(invitation: string, question: string, photo: {image: Buffer; thumb: Buffer}) {
+  async savePhoto(tenant: string, invitation: string, question: string, photo: {image: Buffer; thumb: Buffer}) {
     return this.db.transaction().execute(async trx => {
+      await lockPhotoPolicy(trx, tenant);
+      const policy = await photoPolicy(trx, tenant);
+      if (policy.usedBytes + photo.image.length + photo.thumb.length > policy.quotaMiB * 1024 * 1024) {
+        throw new HttpException('Photo storage quota exceeded', 507);
+      }
       await sql`SELECT id FROM dist.invitations WHERE id = ${invitation} FOR UPDATE`.execute(trx);
       const {rows} = await sql<{id:string}>`
         INSERT INTO resp.photos(invitation_id,question_id,image,thumb)

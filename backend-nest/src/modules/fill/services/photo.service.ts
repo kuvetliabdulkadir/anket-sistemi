@@ -22,7 +22,7 @@ export class PhotoService {
     this.active++;
     try {
       const photo = await cleanPhoto(file);
-      return await this.repo.savePhoto(davet.invitation_id, question.id, photo);
+      return await this.repo.savePhoto(davet.tenant_id, davet.invitation_id, question.id, photo);
     } finally {
       this.active--;
     }
