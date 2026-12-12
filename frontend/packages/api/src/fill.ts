@@ -3,6 +3,12 @@ import { apiFetch } from './client';
 import type { Answers, FillResolveResponse, OtherTexts } from './types';
 
 /** Link token'ı biçim kontrolü: sunucuya gitmeden önce (güvenlik 11.1) */
+export function uploadPhoto(token:string, key:string, photo:Blob) {
+  const body = new FormData();
+  body.append('photo',photo,'photo.webp');
+  return apiFetch<{id:string}>(`/f/${encodeURIComponent(token)}/photos/${encodeURIComponent(key)}`,{method:'POST',body});
+}
+
 export function isValidTokenFormat(token: string): boolean {
   return /^[A-Za-z0-9_-]{8,64}$/.test(token);
 }

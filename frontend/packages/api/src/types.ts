@@ -17,6 +17,7 @@ export type QuestionType =
   | 'ranking' // sıralama
   | 'short_text'
   | 'long_text'
+  | 'photo'
   | 'multi_text' // çoklu metin kutusu
   | 'repeat_list' // liste / çoklu giriş (katılımcı madde ekler)
   | 'number'

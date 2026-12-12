@@ -1,7 +1,7 @@
 // Rapor uçları. İzin: report.view; hangi raporun görüneceği sahiplik + kapsamla (K8).
 import {
   Body,
-  Controller,
+  Controller, Header, NotFoundException, StreamableFile,
   Get,
   HttpCode,
   Param,
@@ -90,6 +90,35 @@ export class ReportsController {
   }
 
   /** Sorudaki "Diğer" seçeneğine yazılan serbest metin yanıtlarını döner. */
+  /** Fotoğraf dışa aktarımını kaydeder. */
+  @Post(':id/questions/:qid/photos/export')
+  @RequirePermission('report.export')
+  async downloadPhotos(@CurrentUser() user:SessionUser, @Param('id') id:string, @Param('qid') key:string,
+    @Query() q:ReportWaveQueryDto, @Req() req:Request) {
+    return this.sorular.download(user,id,key,q.wave ?? null,istekIp(req));
+  }
+
+  /** Görülebilir fotoğrafları listeler. */
+  @Get(':id/questions/:qid/photos')
+  @RequirePermission('report.view')
+  @Header('Cache-Control','private, no-store')
+  async photos(@CurrentUser() user:SessionUser, @Param('id') id:string, @Param('qid') key:string,
+    @Query() q:ReportWaveQueryDto) {
+    return (await this.sorular.photos(user,id,key,q.wave ?? null)).map(row=>row.id);
+  }
+
+  /** Fotoğrafı veya küçük resmini getirir. */
+  @Get(':id/questions/:qid/photos/:photo/:size')
+  @RequirePermission('report.view')
+  @Header('Cache-Control','private, no-store')
+  @Header('X-Content-Type-Options','nosniff')
+  async photo(@CurrentUser() user:SessionUser, @Param('id') id:string, @Param('qid') key:string,
+    @Param('photo') photo:string, @Param('size') size:string, @Query() q:ReportWaveQueryDto) {
+    const [row] = await this.sorular.photos(user,id,key,q.wave ?? null,photo,size === 'thumb');
+    if (!row) throw new NotFoundException();
+    return new StreamableFile(row.data,{type:'image/webp'});
+  }
+
   @Get(':id/questions/:qid/other')
   @RequirePermission('report.view')
   other(

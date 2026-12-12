@@ -39,16 +39,24 @@ export async function buildWorkbook(job: ExportJob, t: TFunction, justification?
   if (job.parts.includes('questions')) {
     const { items } = await reportsApi.questions(id, w);
     const rows: Cell[][] = [];
-    items.forEach((q) => {
+    for (const q of items) {
       rows.push([`${q.no}. ${q.text}`], [`${t(`qtype.${q.type}`)} · ${t('reports.q.answered', { count: q.answered })}`]);
       if (q.insufficient) rows.push([t('reports.q.insufficient')]);
       else if (!q.data) rows.push([t('reports.q.noAnswer')]);
+      else if (q.type === 'photo') {
+        const ids = await reportsApi.photos(id,q.id,w);
+        for (const photo of ids) {
+          const url = new URL(`/api/reports/${id}/questions/${encodeURIComponent(q.id)}/photos/${photo}/full`,location.origin);
+          if (w) url.searchParams.set('wave',w);
+          rows.push([url.href]);
+        }
+      }
       else {
         const tb = tableOf(q.data, t);
         rows.push(tb.head, ...tb.rows.map((row) => row.map((c, i) => (i && /^-?[\d.]+(,\d+)?$/.test(c) ? Number(c.replace(/\./g, '').replace(',', '.')) : c))));
       }
       rows.push([]);
-    });
+    }
     sheets.push({ name: x('sheetQuestions'), rows, widths: [48, 14, 14, 14, 14, 14, 14] });
   }
 

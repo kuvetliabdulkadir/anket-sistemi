@@ -2,6 +2,7 @@
 // YENİ TİP EKLEMEK: bileşeni inputs/ altına yaz, buraya bir satır ekle, api/types.ts'teki listeye ekle.
 import type { AnswerValue, Question, QuestionType } from '@anket/api';
 import { Dropdown, MultiChoice, SingleChoice, YesNo } from './inputs/Choice';
+import { Photo } from './inputs/Photo';
 import { Matrix } from './inputs/Matrix';
 import { Ranking } from './inputs/Ranking';
 import { Nps, Scale5, SemanticDiff, Stars } from './inputs/Scale';
@@ -75,6 +76,13 @@ export const REGISTRY: Record<QuestionType, QuestionTypeDef> = {
       return null;
     },
     autoAdvance: () => false,
+    seconds: 30,
+  },
+  photo: {
+    Component: Photo,
+    isAnswered: (_,v)=>Array.isArray(v) && v.length > 0,
+    validate: (q,v)=>Array.isArray(v) && v.length > (q.maxItems ?? 3) ? {key:'question.listMaxError',values:{count:q.maxItems ?? 3}} : null,
+    autoAdvance: ()=>false,
     seconds: 30,
   },
   multi_text: {

@@ -35,7 +35,7 @@ function crc32(b: Uint8Array): number {
 }
 
 /** Sıkıştırmasız zip */
-function zip(files: { name: string; data: Uint8Array }[]): Blob {
+export function zip(files: { name: string; data: Uint8Array }[], type = "application/zip"): Blob {
   const parts: Uint8Array[] = [];
   const central: Uint8Array[] = [];
   let offset = 0;
@@ -70,7 +70,7 @@ function zip(files: { name: string; data: Uint8Array }[]): Blob {
   end.setUint16(10, files.length, true);
   end.setUint32(12, size, true);
   end.setUint32(16, offset, true);
-  return new Blob([...parts, ...central, new Uint8Array(end.buffer)] as BlobPart[], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)] as BlobPart[], { type });
 }
 
 function sheetXml(s: Sheet): string {
@@ -97,7 +97,7 @@ export function buildXlsx(sheets: Sheet[]): Blob {
     { name: 'xl/_rels/workbook.xml.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${ns}package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${ns}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}</Relationships>` },
     ...sheets.map((s, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, data: sheetXml(s) })),
   ];
-  return zip(files.map((f) => ({ name: f.name, data: enc.encode(f.data) })));
+  return zip(files.map((f) => ({ name: f.name, data: enc.encode(f.data) })), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 }
 
 export function downloadBlob(blob: Blob, fileName: string) {

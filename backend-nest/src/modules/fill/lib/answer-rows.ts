@@ -27,6 +27,7 @@ export interface SoruEslemesi {
 
 export interface CevapSatiri {
   questionId: string;
+  photos?: string[];
   optionId?: string;
   rowId?: string;
   valueNum?: number;
@@ -63,6 +64,9 @@ export function cevapSatirlari(
     };
 
     switch (q.type) {
+      case 'photo':
+        if (Array.isArray(deger) && deger.length) out.push({ questionId: q.id, photos: deger });
+        break;
       case 'single':
       case 'dropdown':
       case 'yes_no':

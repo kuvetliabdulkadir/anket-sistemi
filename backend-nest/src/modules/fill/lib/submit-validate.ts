@@ -128,6 +128,7 @@ function cevaplandiMi(q: BelgeSorusu, v: unknown): boolean {
         (q.rows ?? []).length > 0 &&
         (q.rows ?? []).every((r) => isNum(v[r.id]))
       );
+    case 'photo':
     case 'ranking':
       return Array.isArray(v) && v.length > 0;
     case 'short_text':
@@ -192,6 +193,11 @@ function tipDogrula(
       }
       return null;
     }
+    case 'photo':
+      return Array.isArray(v) && v.length <= Math.min(3, q.maxItems ?? 3)
+        && new Set(v).size === v.length
+        && v.every(id => typeof id === 'string' && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id))
+        ? null : 'INVALID';
     case 'ranking': {
       if (!Array.isArray(v)) return 'INVALID';
       if (q.options && q.options.length > 0) {

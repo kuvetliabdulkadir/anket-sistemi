@@ -26,6 +26,7 @@ function summarize(q: Question, v: AnswerValue, other: string, t: T): string | n
       return String(v);
     case 'matrix':
       return t('review.rowsAnswered', { count: Object.keys(v as object).length });
+    case 'photo': return String((v as string[]).length) + ' fotoğraf';
     case 'multi_text':
       return Object.values(v as Record<string, string>).join(' / ');
     default: {

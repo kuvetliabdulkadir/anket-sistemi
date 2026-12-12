@@ -18,7 +18,7 @@ export function QuestionsTab({ r, onComments }: { r: ReportSummary; onComments: 
       {data.items.map((q, i) => (
         <Fragment key={q.id}>
           {(i === 0 || data.items[i - 1].section !== q.section) && <h2 className="qlist__section">{q.section}</h2>}
-          <QuestionCard q={q} surveyId={r.surveyId} surveyTitle={r.title} waveId={r.waveId} canWho={r.canQuestionRespondents} canPerson={r.canRespondents} canAction={canAction} onComments={onComments} />
+          <QuestionCard canExport={r.canExport} q={q} surveyId={r.surveyId} surveyTitle={r.title} waveId={r.waveId} canWho={r.canQuestionRespondents} canPerson={r.canRespondents} canAction={canAction} onComments={onComments} />
         </Fragment>
       ))}
     </div>

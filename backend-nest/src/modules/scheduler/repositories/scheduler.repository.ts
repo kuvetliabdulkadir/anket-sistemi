@@ -63,6 +63,7 @@ export class SchedulerRepository {
     simdi: Date,
     kiraci: string | null,
   ): Promise<{ waves: number; surveys: number }> {
+    if (!kiraci) await sql`DELETE FROM resp.photos WHERE expires_at <= now()`.execute(this.db);
     const { rows } = await sql<{ waves: number; surveys: number }>`
       WITH bitti AS (
         -- Son gün geçtiyse ya da davet edilen HERKES anketi tamamladıysa gönderim kendiliğinden biter.

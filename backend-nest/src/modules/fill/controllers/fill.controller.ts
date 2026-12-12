@@ -2,7 +2,7 @@
 // Cihaz çerezi: httpOnly, SameSite=Strict, yalnız /api/f yolunda; panel çerezinden ayrı.
 // Yanıtlar önbelleğe alınmaz ve başka siteye adres sızdırmaz (Referrer-Policy).
 import {
-  Body,
+  Body, UploadedFile,
   Controller,
   Get,
   Headers,
@@ -75,12 +75,17 @@ function cerezYaz(res: Response, deger: string): void {
 
 const cerezi = (req: Request): unknown => req.cookies?.[FILL_COOKIE];
 
+import { FileInterceptor } from '@nestjs/platform-express';
+import { PhotoService } from '../services/photo.service.js';
+import { PHOTO_LIMIT } from '../lib/photo.js';
+
 @Controller('f')
 @ApiTags('Doldurma')
 // Geçersiz link / yanlış kod deneyen IP'ye fren (services/fill-abuse.service.ts)
 @UseInterceptors(FillAbuseInterceptor)
 export class FillController {
   constructor(
+    private readonly photos: PhotoService,
     private readonly service: FillService,
     private readonly lease: FillLeaseService,
     private readonly draft: FillDraftService,
@@ -89,6 +94,14 @@ export class FillController {
   ) {}
 
   /** Linkin durumu ve anketi. Taze linkte cihaz BAĞLANMAZ (bkz. open); bağlı cihazda devam eder. */
+  /** Davet için geçici bir fotoğraf yükler. */
+  @Post(':token/photos/:qid')
+  @UseInterceptors(FileInterceptor('photo', {limits:{fileSize:PHOTO_LIMIT + 1, files:1, fields:0, parts:2}}))
+  upload(@Param('token') token:string, @Param('qid') qid:string, @Req() req:Request,
+    @UploadedFile() file?: {buffer:Buffer}) {
+    return this.photos.upload(token,cerezi(req),qid,file?.buffer);
+  }
+
   @Get(':token')
   async resolve(
     @Param('token') token: string,

@@ -32,6 +32,7 @@ import { FillLeaseService } from './services/fill-lease.service.js';
 import { FillSubmitService } from './services/fill-submit.service.js';
 import { FillTakeoverService } from './services/fill-takeover.service.js';
 import { TakeoverRepository } from './repositories/takeover.repository.js';
+import { PhotoService } from './services/photo.service.js';
 import { FillService } from './services/fill.service.js';
 
 @Module({
@@ -39,6 +40,7 @@ import { FillService } from './services/fill.service.js';
   imports: [AutomationsModule, MessagingModule, PeopleModule, ReportsModule],
   controllers: [FillController],
   providers: [
+    PhotoService,
     FillRepository,
     FillService,
     FillAuthService,

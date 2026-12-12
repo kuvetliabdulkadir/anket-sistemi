@@ -279,6 +279,8 @@ function qs(o: object): string {
 }
 
 export const reportsApi = {
+  photos: (id:string,key:string,wave?:string|null,archive=false) =>
+    apiFetch<string[]>(`/reports/${id}/questions/${encodeURIComponent(key)}/photos${archive?'/export':''}${qs({wave})}`, {method:archive?'POST':'GET'}),
   list: (q: ReportListQuery) => apiFetch<{ items: ReportListItem[] }>(`/reports${qs(q)}`),
   summary: (id: string, waveId?: string | null) => apiFetch<ReportSummary>(`/reports/${id}${qs({ wave: waveId })}`),
   questions: (id: string, waveId?: string | null) => apiFetch<{ items: QuestionResult[] }>(`/reports/${id}/questions${qs({ wave: waveId })}`),

@@ -108,6 +108,10 @@ export const TYPE_META: Record<QuestionType, TypeMeta> = {
     icon: Rows3, group: 'text', card: 'preview', settings: ['fields'], logicOps: ['answered'], compatible: [],
     defaults: (t) => ({ fields: [1, 2].map((n) => ({ id: uid('f'), label: t('editor.defaults.field', { n }), required: false })) }),
   },
+  photo: {
+    icon: List, group: 'text', card: 'preview', settings: ['listRange'], logicOps: ['answered'], compatible: [],
+    defaults: () => ({ maxItems: 3 }),
+  },
   repeat_list: {
     icon: List, group: 'text', card: 'preview', settings: ['listRange', 'maxLength'], logicOps: ['answered'], compatible: [],
     defaults: () => ({ minItems: 1, maxItems: 5, maxLength: 200 }),

@@ -1,6 +1,6 @@
 // Doldurma uçlarının SQL'i (Faz 3 / 3.9). Panel oturumu YOK: kimlik linkteki token + cihaz çerezi.
 // Token ve çerez yalnız sha256 özetleriyle aranır.
-import { Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, HttpException, Inject, Injectable } from '@nestjs/common';
 import { sql, type Kysely } from 'kysely';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
@@ -267,6 +267,21 @@ export class FillRepository {
   /* ---------- gönder (3.9d) ---------- */
 
   /** Yayındaki sürümün soruları: editör kimliği, tip, seçenek ve satır kimlikleri. */
+  async savePhoto(invitation: string, question: string, photo: {image: Buffer; thumb: Buffer}) {
+    return this.db.transaction().execute(async trx => {
+      await sql`SELECT id FROM dist.invitations WHERE id = ${invitation} FOR UPDATE`.execute(trx);
+      const {rows} = await sql<{id:string}>`
+        INSERT INTO resp.photos(invitation_id,question_id,image,thumb)
+        SELECT ${invitation}, ${question}, ${photo.image}, ${photo.thumb}
+        FROM resp.photos WHERE invitation_id = ${invitation} AND expires_at > now()
+        HAVING count(*) < 40 AND count(*) FILTER (WHERE expires_at > now()+interval '1439 minutes') < 10
+        RETURNING id
+      `.execute(trx);
+      if (!rows[0]) throw new HttpException('Upload limit',429);
+      return rows[0];
+    });
+  }
+
   async questionMap(versionId: string): Promise<
     {
       id: string;
@@ -333,6 +348,7 @@ export class FillRepository {
     durationBucket: string | null;
     satirlar: {
       questionId: string;
+      photos?: string[];
       optionId?: string;
       rowId?: string;
       valueNum?: number;
@@ -372,6 +388,18 @@ export class FillRepository {
       const cevapId = rows[0]!.id;
 
       for (const s of v.satirlar) {
+        if (s.photos) {
+          const bound = await sql`
+            UPDATE resp.photos SET response_id = ${cevapId}::uuid, invitation_id = NULL, expires_at = NULL
+            WHERE invitation_id = ${v.d.invitation_id} AND question_id = ${s.questionId}
+              AND expires_at > now() AND id = ANY(${s.photos}::uuid[])
+            RETURNING id
+          `.execute(trx);
+          if (bound.rows.length !== s.photos.length) throw new BadRequestException();
+          await sql`INSERT INTO resp.answers(response_id, question_id, photo_count)
+            VALUES (${cevapId}, ${s.questionId}, ${s.photos.length})`.execute(trx);
+          continue;
+        }
         let yorumId: string | null = null;
         if (s.yorum) {
           const y = await sql<{ id: string }>`

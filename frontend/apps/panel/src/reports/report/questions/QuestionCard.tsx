@@ -8,11 +8,13 @@ import { useTranslation } from '@anket/i18n';
 import { downloadChartPng } from '../../../lib/chartPng';
 import { ActionForm } from '../../../actions/ActionForm';
 import { Menu } from '../../../surveys/editor/Menu';
+import { PhotoGallery } from './PhotoGallery';
 import { QuestionChart } from './QuestionChart';
 import { tableOf } from './tableOf';
 import { WhoAnswered } from './WhoAnswered';
 
 interface Props {
+  canExport?: boolean;
   q: QuestionResult;
   surveyId: string;
   surveyTitle: string;
@@ -26,7 +28,7 @@ interface Props {
   onComments: (questionId: string) => void;
 }
 
-export function QuestionCard({ q, surveyId, surveyTitle, waveId, canWho, canPerson, canAction, onComments }: Props) {
+export function QuestionCard({ canExport, q, surveyId, surveyTitle, waveId, canWho, canPerson, canAction, onComments }: Props) {
   const { t } = useTranslation('panel');
   const [asTable, setAsTable] = useState(false);
   const [who, setWho] = useState(false);
@@ -59,6 +61,8 @@ export function QuestionCard({ q, surveyId, surveyTitle, waveId, canWho, canPers
         <p className="qcard__note">{t('reports.q.insufficient')}</p>
       ) : !q.data ? (
         <p className="qcard__note">{t('reports.q.noAnswer')}{q.conditional && ` ${t('reports.q.conditional')}`}</p>
+      ) : q.type === 'photo' ? (
+        <PhotoGallery canExport={!!canExport} key={waveId} survey={surveyId} question={q.id} wave={waveId}/>
       ) : asTable && table ? (
         <div className="table-wrap">
           <table className="table qtable">

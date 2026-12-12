@@ -22,8 +22,8 @@ describe('yapiHatasi', () => {
     expect(yapiHatasi([{ id: 's1', title: '', questions: [] }])).toBeNull();
   });
 
-  it('16 tipin hepsi tanınır', () => {
-    expect(Object.keys(TIP_ISLEMLERI)).toHaveLength(16);
+  it('17 tipin hepsi tanınır', () => {
+    expect(Object.keys(TIP_ISLEMLERI)).toHaveLength(17);
     for (const type of Object.keys(TIP_ISLEMLERI)) expect(yapiHatasi(belge([tek({ type })]).sections)).toBeNull();
   });
 

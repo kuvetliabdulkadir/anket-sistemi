@@ -10,7 +10,7 @@
 
 import { EVET_HAYIR } from './survey-publish.js';
 
-/** 16 soru tipi ve her tipin mantık kuralında izin verilen işlemleri (panel typeMeta.ts). */
+/** 17 soru tipi ve her tipin mantık kuralında izin verilen işlemleri (panel typeMeta.ts). */
 export const TIP_ISLEMLERI = {
   single: ['in', 'not_in', 'answered'],
   multi: ['in', 'not_in', 'answered'],
@@ -24,6 +24,7 @@ export const TIP_ISLEMLERI = {
   ranking: ['answered'],
   short_text: ['answered'],
   long_text: ['answered'],
+  photo: ['answered'],
   multi_text: ['answered'],
   repeat_list: ['answered'],
   number: ['gt', 'lt', 'answered'],
@@ -72,6 +73,7 @@ export function yapiHatasi(sections: unknown[]): string | null {
       soruKimlikleri.add(q.id);
       if (typeof q.type !== 'string' || !(q.type in TIP_ISLEMLERI)) return `${qy}.type`;
       if (!metin(q.text)) return `${qy}.text`;
+      if (q.type === 'photo' && q.maxItems !== undefined && (typeof q.maxItems !== 'number' || ![1, 2, 3].includes(q.maxItems))) return `${qy}.maxItems`;
       if (q.required !== undefined && typeof q.required !== 'boolean') return `${qy}.required`;
       if (q.options !== undefined && !etiketListesi(q.options, SINIR.secenek)) return `${qy}.options`;
       if (q.rows !== undefined && !etiketListesi(q.rows, SINIR.satir)) return `${qy}.rows`;

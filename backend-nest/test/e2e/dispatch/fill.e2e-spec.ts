@@ -7,6 +7,7 @@ import { Test } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import { Pool } from 'pg';
+import sharp from 'sharp';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../../../src/app.module.js';
@@ -733,6 +734,34 @@ describe('gönder (3.9d) ve yorumda isim gizleme (3.9e)', () => {
       .set('Idempotency-Key', anahtar);
     return (cerez ? r.set('Cookie', cerez) : r).send(govde);
   };
+  it('fotoğraf davete bağlanır, başka davette kullanılamaz ve cevapla silinir',async()=>{
+    let version = await q('SELECT id FROM survey.versions WHERE survey_id=$1 AND no=2',[anket2]);
+    if (!version) {
+      version = await q('INSERT INTO survey.versions(survey_id,no) VALUES ($1,2) RETURNING id',[anket2]);
+      await q(`INSERT INTO survey.questions(version_id,key,type,text,settings,sort)
+        VALUES ($1,'Q1','photo','Fotoğraf','{"id":"pic"}',1)`,[version.id]);
+      await q(`UPDATE survey.versions SET state='published',published_at=now(),definition=$2 WHERE id=$1`,
+        [version.id,JSON.stringify({sections:[{id:'s',questions:[{id:'pic',type:'photo',required:true}]}]})]);
+    }
+    const options = {anket:anket2,surum:version.id};
+    const a = await davet(options);
+    const b = await davet(options);
+    const cookie = cihazCerezi(await ac(a.token).expect(200))!;
+    const other = cihazCerezi(await ac(b.token).expect(200))!;
+    const png = await sharp({create:{width:20,height:20,channels:3,background:'blue'}}).png().toBuffer();
+    const upload = (data:Buffer)=>sunucu.post(`/api/f/${a.token}/photos/pic`).set('Cookie',cookie).attach('photo',data,'p.png');
+    await upload(Buffer.from('bad')).expect(400);
+    const {body} = await upload(png).expect(201);
+    const payload = {answers:{pic:[body.id]},other:{}};
+    await gonder(b.token,other,payload).expect(400);
+    await gonder(a.token,cookie,payload).expect(204);
+    const photo = await q('SELECT * FROM resp.photos WHERE id=$1',[body.id]);
+    expect(photo.invitation_id).toBeNull();
+    expect(photo.response_id).toBeTruthy();
+    await q('DELETE FROM resp.responses WHERE id=$1',[photo.response_id]);
+    expect(await q('SELECT id FROM resp.photos WHERE id=$1',[body.id])).toBeUndefined();
+  });
+
   const CEVAP = {
     answers: {
       k1: 4,

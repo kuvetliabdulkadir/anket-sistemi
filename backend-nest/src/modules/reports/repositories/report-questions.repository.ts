@@ -2,6 +2,7 @@
 // (release_no dolu), test olmayan ve kapsamdaki cevaplar.
 import { Inject, Injectable } from '@nestjs/common';
 import { sql, type RawBuilder } from 'kysely';
+import { AuditService } from '../../../audit/audit.service.js';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import { kapsamSql } from '../../auth/lib/scope-sql.js';
@@ -25,7 +26,14 @@ const SORU_KIMLIGI = sql`COALESCE(q.settings->>'id', q.lineage_id::text)`;
 
 @Injectable()
 export class ReportQuestionsRepository {
-  constructor(@Inject(DATABASE) private readonly db: Database) {}
+  constructor(@Inject(DATABASE) private readonly db: Database, private readonly audit:AuditService) {}
+
+  async recordDownload(tenantId:string, actorId:string, subjectId:string, question:string, count:number, ip:string|null) {
+    await this.db.transaction().execute(trx=>this.audit.append(trx,{
+      tenantId, actorId, subjectId, subjectType:'survey',action:'report.exported',ip,
+      meta:{format:'zip',question,count},
+    }));
+  }
 
   /** Seçili gönderimlerin sürümlerindeki sorular; seçenek ve matris satırlarıyla. */
   async sorular(dalgalar: string[]): Promise<SoruSatiri[]> {
@@ -93,6 +101,24 @@ export class ReportQuestionsRepository {
    * Bir sorunun cevaplayan sayısı ve "Diğer" metinleri (maskeli). Sıra veritabanından gelmez;
    * servis alfabetik dizer (cevap zamanı belli olmasın).
    */
+  async photos(dalgalar: string[], k: KapsamKosulu, key: string, threshold: number, id?: string, small = false) {
+    const content = !id ? sql`NULL` : small ? sql`p.thumb` : sql`p.image`;
+    const {rows} = await sql<{id:string; data:Buffer}>`
+      WITH visible AS (
+        SELECT p.id, a.response_id FROM resp.photos p
+        JOIN resp.answers a USING(response_id,question_id)
+        JOIN resp.responses r ON r.id = a.response_id
+        JOIN survey.questions q ON q.id = a.question_id
+        WHERE ${SORU_KIMLIGI} = ${key} AND ${gorunurler(dalgalar,k)} AND ${cevapGorunurSql(k.cevap)}
+      )
+      SELECT p.id, ${content} AS data FROM visible v JOIN resp.photos p ON p.id = v.id
+      WHERE (SELECT count(DISTINCT response_id) FROM visible) >= ${threshold}
+        AND ${id ? sql`p.id::text = ${id}` : sql`TRUE`}
+      ORDER BY p.id
+    `.execute(this.db);
+    return rows;
+  }
+
   async diger(
     dalgalar: string[],
     k: KapsamKosulu,

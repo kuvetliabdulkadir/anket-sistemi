@@ -8,7 +8,7 @@ import {
 } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { BrandLogo } from '@anket/ui';
-import { QuestionCard, getTypeDef, validateQuestion, type ValidationError } from '@anket/survey-renderer';
+import { PhotoToken, QuestionCard, getTypeDef, validateQuestion, type ValidationError } from '@anket/survey-renderer';
 import { HelpSheet } from '../components/HelpSheet';
 import { Layout } from '../components/Layout';
 import { IntroScreen } from '../screens/IntroScreen';
@@ -65,6 +65,7 @@ export function FillFlow({ token, backend, onAnswersChange }: Props) {
   const api = useMemo(() => backend ?? httpBackend(token), [backend, token]);
 
   /* ---------- Durum ---------- */
+  const [uploads,setUploads] = useState(0);
   const [phase, setPhase] = useState<Phase>('loading');
   const [status, setStatus] = useState<StatusKind>('invalid');
   const [res, setRes] = useState<FillResolveResponse | null>(null);
@@ -295,6 +296,7 @@ export function FillFlow({ token, backend, onAnswersChange }: Props) {
   }
 
   function goNext() {
+    if (uploads > 0) return;
     clearTimeout(autoTimer.current);
     const found = validateItems(page);
     if (Object.keys(found).length) return showErrors(found);
@@ -539,11 +541,11 @@ export function FillFlow({ token, backend, onAnswersChange }: Props) {
           <div className="footer-stack">
             {isLast && !fromReview && submitError && <p className="sr-error" role="alert">{t('question.submitFailed')}</p>}
             <div className="nav-row">
-              <button type="button" className="btn btn--secondary btn--lg" onClick={goBack} disabled={submitting}>
+              <button type="button" className="btn btn--secondary btn--lg" onClick={goBack} disabled={submitting || uploads > 0}>
                 <ArrowLeft size={18} aria-hidden="true" />
                 {t('actions.back', { ns: 'common' })}
               </button>
-              <button type="button" className="btn btn--primary btn--lg" onClick={goNext} disabled={submitting}>
+              <button type="button" className="btn btn--primary btn--lg" onClick={goNext} disabled={submitting || uploads > 0}>
                 {fromReview ? t('review.backToReview') : isLast ? (submitting ? t('question.submitting') : lastLabel) : t('actions.next', { ns: 'common' })}
                 {!isLast && !fromReview && <ArrowRight size={18} aria-hidden="true" />}
                 {fromReview && <ListChecks size={18} aria-hidden="true" />}
@@ -554,6 +556,7 @@ export function FillFlow({ token, backend, onAnswersChange }: Props) {
         }
       >
         <p className="section-label">{sectionLabel(t('question.section', { number: sectionNo }), page[0]?.sectionTitle)}</p>
+        <PhotoToken.Provider value={{token: backend ? null : token, pending: change=>setUploads(n=>n+change)}}>
         <div className="cards">
           {page.map(({ q, number }) => (
             <QuestionCard
@@ -573,6 +576,7 @@ export function FillFlow({ token, backend, onAnswersChange }: Props) {
             />
           ))}
         </div>
+        </PhotoToken.Provider>
         {/* Kayıt durumu: saat yazmaz (anonimlik) */}
         <p className="save-state" aria-live="polite">
           {saveState === 'saving' ? t('question.saving') : saveState === 'saved' ? t('question.saved') : ''}

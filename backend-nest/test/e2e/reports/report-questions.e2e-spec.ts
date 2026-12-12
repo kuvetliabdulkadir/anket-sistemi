@@ -2,6 +2,7 @@
 // Kurulum: anonim anket, eşik 5, 6 görünür cevap; her soru tipinden bir soru + koşullu soru.
 process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { generateSync } from 'otplib';
 import { Pool, type PoolClient } from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -153,7 +154,7 @@ async function veriKur(): Promise<void> {
       'Soru Sahibi',
       false,
     );
-    const rol = await rolYaz(c, tenantId, 'E2E Rapor Soru', ['report.view']);
+    const rol = await rolYaz(c, tenantId, 'E2E Rapor Soru', ['report.view','report.export']);
     await c.query('DELETE FROM iam.role_assignments WHERE user_id=$1', [sahip]);
     await c.query(
       `INSERT INTO iam.role_assignments (user_id, role_id, unit_id, unit_path, include_descendants, granted_by)
@@ -203,6 +204,7 @@ async function veriKur(): Promise<void> {
     });
     const tarih = await soruYaz(c, surum, bolum, 6, 'date', 'tarih');
     const metin = await soruYaz(c, surum, bolum, 7, 'long_text', 'metin');
+    const photo = await soruYaz(c,surum,bolum,9,'photo','pic');
     const kosullu = await soruYaz(c, surum, bolum, 8, 'scale5', 'kosullu');
     await c.query(
       `INSERT INTO survey.logic_rules (version_id, target_question_id, condition) VALUES ($1,$2,$3)`,
@@ -282,6 +284,9 @@ async function veriKur(): Promise<void> {
           [tenantId, dalga, surum, kisi, birim, KOK],
         )
       ).rows[0].id as string;
+      await c.query('INSERT INTO resp.answers(response_id,question_id,photo_count) VALUES ($1,$2,1)',[id,photo.id]);
+      await c.query('INSERT INTO resp.photos(response_id,question_id,image,thumb,expires_at) VALUES ($1,$2,$3,$4,NULL)',
+        [id,photo.id,Buffer.from('full'),Buffer.from('thumb')]);
       await cevap(id, secim.id, {
         option: secim.secenek[secimler[i]!],
         text: digerler[i] ?? undefined,
@@ -312,6 +317,25 @@ const al = async (yol: string, durum = 200) =>
   ).body;
 
 describe('GET /reports/:id/questions (4.4)', () => {
+  it('fotoğraf galerisi yalnız ilgili sorunun görsellerini verir',async()=>{
+    const ids = await al('/questions/pic/photos');
+    expect(ids).toHaveLength(6);
+    const archive = () => sunucu.post('/api/reports/'+anketId+'/questions/pic/photos/export').set('Cookie',oturum);
+    expect((await archive().expect(403)).body.code).toBe('TOTP_REQUIRED');
+    try {
+      const setup = await sunucu.post('/api/auth/totp/setup').set('Cookie',oturum).expect(200);
+      await sunucu.post('/api/auth/totp/confirm').set('Cookie',oturum)
+        .send({code:generateSync({secret:setup.body.secret})}).expect(200);
+      expect((await archive().expect(201)).body).toEqual(ids);
+    } finally {
+      const owner = 'SELECT id FROM iam.users WHERE tenant_id=$1 AND lower(email)=lower($2)';
+      await pool.query('DELETE FROM iam.totp_recovery_codes WHERE user_id IN ('+owner+')',[tenantId,SAHIP]);
+      await pool.query('DELETE FROM iam.user_totp WHERE user_id IN ('+owner+')',[tenantId,SAHIP]);
+    }
+    expect(await al('/questions/pic/photos/'+ids[0]+'/thumb')).toEqual(Buffer.from('thumb'));
+    expect(await al('/questions/pic/photos/'+ids[0]+'/full')).toEqual(Buffer.from('full'));
+    await al('/questions/az/photos/'+ids[0]+'/full',404);
+  });
   it('her soru tipi sözleşmedeki biçimde, anket sırasıyla', async () => {
     const { items } = await al('/questions');
     expect(items.map((q: { id: string }) => q.id)).toEqual([
@@ -323,6 +347,7 @@ describe('GET /reports/:id/questions (4.4)', () => {
       'tarih',
       'metin',
       'kosullu',
+      'pic',
     ]);
     const [secim, sayi, az, matris, sira, tarih, metin, kosullu] = items;
     expect(secim).toMatchObject({
@@ -397,6 +422,7 @@ describe('GET /reports/:id/questions (4.4)', () => {
       ]);
     await esik(10);
     try {
+      await al('/questions/pic/photos',409);
       expect((await al('/questions', 409)).code).toBe('REPORT_LOCKED');
       expect((await al('/questions/secim/other', 409)).code).toBe(
         'REPORT_LOCKED',

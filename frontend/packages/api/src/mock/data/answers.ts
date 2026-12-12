@@ -56,6 +56,7 @@ export function answerFor(q: Question, c: GenContext): { value: AnswerValue; oth
   if (!q.required && !['short_text', 'long_text', 'multi_text', 'repeat_list'].includes(q.type) && r.next() < 0.12) return { value: null };
   const opts = q.options ?? [];
   switch (q.type) {
+    case 'photo': return { value: null };
     case 'scale5':
     case 'star':
       return { value: likert(c, q) };

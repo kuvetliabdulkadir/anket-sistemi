@@ -1,5 +1,5 @@
 // Sorular sekmesi (Faz 4 / 4.4): soru kartları ve "Diğer" metinleri. Kilitliyken 409.
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { soruBirlestir } from '../lib/question-meta.js';
 import { soruSonuclari } from '../lib/question-results.js';
@@ -42,6 +42,19 @@ export class ReportQuestionsService {
    * "Diğer" metinleri, maskeli ve alfabetik. Soru eşik altındaysa (kartta sonuç yok) metin de
    * verilmez; bilinmeyen soru boş liste (sahte API ile aynı).
    */
+  async download(user:SessionUser, survey:string,key:string,wave:string|null,ip:string|null){
+    const context = await this.ctx.acikBaglam(user,survey,wave);
+    if (!context.izin('report.view')) throw new ForbiddenException();
+    const rows = await this.repo.photos(context.secili.flatMap(x=>x.dalgalar),context.k,key,context.gosterimEsigi);
+    await this.repo.recordDownload(user.tenantId,user.userId,context.anket.id,key,rows.length,ip);
+    return rows.map(row=>row.id);
+  }
+
+  async photos(user:SessionUser, survey:string, key:string, wave:string|null, id?:string, small=false) {
+    const context = await this.ctx.acikBaglam(user,survey,wave);
+    return this.repo.photos(context.secili.flatMap(x=>x.dalgalar),context.k,key,context.gosterimEsigi,id,small);
+  }
+
   async other(
     user: SessionUser,
     anketId: string,

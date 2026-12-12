@@ -43,7 +43,7 @@ export type PeoplePersonSource = "excel" | "integration" | "manual";
 
 export type SurveyPrivacyMode = "anonymous" | "named";
 
-export type SurveyQuestionType = "date" | "dropdown" | "long_text" | "matrix" | "multi" | "multi_text" | "nps" | "number" | "ranking" | "repeat_list" | "scale5" | "semantic_diff" | "short_text" | "single" | "star" | "yes_no";
+export type SurveyQuestionType = "date" | "dropdown" | "long_text" | "matrix" | "multi" | "multi_text" | "nps" | "number" | "photo" | "ranking" | "repeat_list" | "scale5" | "semantic_diff" | "short_text" | "single" | "star" | "yes_no";
 
 export type SurveySurveyState = "archived" | "closed" | "draft" | "live" | "scheduled";
 

@@ -151,6 +151,12 @@ export function Block({ block, q, privacy, onChange, readOnly }: { block: Settin
       );
     }
     case 'listRange':
+      if (q.type === 'photo') return <label>En fazla fotoğraf
+        <select value={q.maxItems ?? 3} onChange={e=>onChange({maxItems:Number(e.target.value)})}>
+          {[1,2,3].map(n=><option key={n}>{n}</option>)}
+        </select>
+        <small>Anonim anketlerde yüz, plaka veya konum ayrıntıları katılımcıyı tanıtabilir.</small>
+      </label>;
       return (
         <div className="ed-pair">
           <NumField label={t('editor.s.minItems')} value={q.minItems} min={0} max={q.maxItems ?? 50} onChange={(minItems) => onChange({ minItems })} />
