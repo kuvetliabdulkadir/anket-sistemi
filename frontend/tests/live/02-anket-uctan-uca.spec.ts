@@ -231,10 +231,21 @@ test((photo ? 'Fotoğraf' : 'Puan') + ' anket uçtan uca: oluştur, yayımla, g�
     const thumb = page.getByRole('img', {name:'1. fotoğrafı büyüt'});
     await expect(thumb).toBeVisible();
     await expect.poll(()=>thumb.evaluate((img: HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0);
-    const popup = page.waitForEvent('popup');
+    const reportUrl = page.url();
+    const tabCount = page.context().pages().length;
     await thumb.click();
-    const full = await popup;
-    await expect.poll(()=>full.locator('img').evaluate((img: HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(240);
+    const full = page.getByRole('img', {name:'Büyütülmüş fotoğraf'});
+    await expect.poll(()=>full.evaluate((img: HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(240);
+    expect(page.context().pages()).toHaveLength(tabCount);
+    await expect(page).toHaveURL(reportUrl);
+    await page.keyboard.press('Escape');
+    await expect(full).toHaveCount(0);
+    const download = page.waitForEvent('download', {timeout: 12000});
+    await page.getByRole('button', {name:/ZIP indir/}).click();
+    const archive = readFileSync(await (await download).path());
+    expect(archive.readUInt32LE(0)).toBe(0x04034b50);
+    expect(archive.readUInt16LE(archive.length - 12)).toBe(1);
+    expect(archive.toString('ascii',30,30+archive.readUInt16LE(26))).toBe('fotograf-1.webp');
   }
 });
 }

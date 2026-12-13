@@ -44,12 +44,8 @@ export async function buildWorkbook(job: ExportJob, t: TFunction, justification?
       if (q.insufficient) rows.push([t('reports.q.insufficient')]);
       else if (!q.data) rows.push([t('reports.q.noAnswer')]);
       else if (q.type === 'photo') {
-        const ids = await reportsApi.photos(id,q.id,w);
-        for (const photo of ids) {
-          const url = new URL(`/api/reports/${id}/questions/${encodeURIComponent(q.id)}/photos/${photo}/full`,location.origin);
-          if (w) url.searchParams.set('wave',w);
-          rows.push([url.href]);
-        }
+        const ids = await reportsApi.photos(id, q.id, w);
+        rows.push([t('qtype.photo'), ids.length]);
       }
       else {
         const tb = tableOf(q.data, t);
