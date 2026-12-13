@@ -140,7 +140,6 @@ export interface FillScreenSettings {
 /* ---------- Saklama ---------- */
 export interface PhotoSettings {
   quotaMiB: number;
-  retentionDays: number;
   usedBytes: number;
 }
 
@@ -256,8 +255,8 @@ export const settingsApi = {
   saveFill: (body: FillScreenSettings) => apiFetch<FillScreenSettings>('/settings/fill', { method: 'PUT', body }),
 
   photos: () => apiFetch<PhotoSettings>('/settings/photos'),
-  savePhotos: ({quotaMiB, retentionDays}: PhotoSettings) =>
-    apiFetch<PhotoSettings>('/settings/photos', {method:'PUT', body:{quotaMiB, retentionDays}}),
+  savePhotos: ({quotaMiB}: PhotoSettings) =>
+    apiFetch<PhotoSettings>('/settings/photos', {method:'PUT', body:{quotaMiB}}),
   retention: () => apiFetch<RetentionSettings>('/settings/retention'),
   saveRetention: (body: RetentionSettings) => apiFetch<RetentionSettings>('/settings/retention', { method: 'PUT', body }),
   upcomingPurges: () => apiFetch<UpcomingPurge[]>('/settings/retention/upcoming'),

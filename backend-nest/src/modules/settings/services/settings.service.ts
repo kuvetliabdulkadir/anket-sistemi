@@ -1,4 +1,4 @@
-import { lockPhotoPolicy, photoPolicy, PHOTO_DAYS, PHOTO_QUOTA } from '../photo-policy.js';
+import { lockPhotoPolicy, photoPolicy, PHOTO_QUOTA } from '../photo-policy.js';
 // Ayarların iş kuralları. Sözleşme: frontend/packages/api/src/settings.ts
 //
 // Yetki: Ayarlar yalnız SÜPER ADMİNDE (tasarım 7.9). "Mesaj şablonlarını yönet" izni
@@ -194,9 +194,8 @@ export class SettingsService {
       const previous = await photoPolicy(trx, tenant);
       await this.repo.set(trx, tenant, {
         [PHOTO_QUOTA]: dto.quotaMiB,
-        [PHOTO_DAYS]: dto.retentionDays,
       });
-      const saved = { ...previous, quotaMiB: dto.quotaMiB, retentionDays: dto.retentionDays };
+      const saved = { ...previous, quotaMiB: dto.quotaMiB };
       await this.audit.append(trx, {
         tenantId: tenant, actorId: user.userId, action: 'setting.retention',
         subjectType: 'setting', subjectId: 'photos', meta: { diff: this.fark(previous, saved) }, ip,

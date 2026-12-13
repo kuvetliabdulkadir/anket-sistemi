@@ -65,7 +65,7 @@ const smsView = () => {
 };
 const urlOk = (s: string) => /^https:\/\/[^\s/]+\.[^\s]+$/.test(s.trim());
 
-const photos = {quotaMiB: 1024, retentionDays: 0, usedBytes: 0};
+const photos = {quotaMiB: 1024, usedBytes: 0};
 
 export const settingsHandlers = [
   /* ---------- Genel ---------- */
@@ -541,10 +541,9 @@ export const settingsCoreHandlers = [
   http.get('/api/settings/photos', () => isAdmin() ? HttpResponse.json(photos) : forbidden()),
   http.put('/api/settings/photos', async ({request}) => {
     if (!isAdmin()) return forbidden();
-    const {quotaMiB, retentionDays} = await request.json() as typeof photos;
+    const {quotaMiB} = await request.json() as typeof photos;
     if (!Number.isInteger(quotaMiB) || quotaMiB < 1 || quotaMiB > 1048576) return invalid({quotaMiB:'range'});
-    if (!Number.isInteger(retentionDays) || retentionDays < 0 || retentionDays > 3650) return invalid({retentionDays:'range'});
-    Object.assign(photos, {quotaMiB, retentionDays});
+    Object.assign(photos, {quotaMiB});
     return HttpResponse.json(photos);
   }),
   http.get('/api/settings/retention', async () => {

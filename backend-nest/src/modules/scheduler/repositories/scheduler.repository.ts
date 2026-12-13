@@ -18,16 +18,10 @@ import {
 export class SchedulerRepository {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
-  async purgePhotos(simdi: Date, kiraci: string | null) {
+  async purgePendingPhotos(simdi: Date, kiraci: string | null) {
     await sql`DELETE FROM resp.photos p USING dist.invitations i, dist.waves w
       WHERE p.invitation_id=i.id AND i.wave_id=w.id AND p.expires_at <= ${simdi}
         AND (${kiraci}::bigint IS NULL OR w.tenant_id=${kiraci})`.execute(this.db);
-    await sql`DELETE FROM resp.photos p USING resp.responses r, dist.waves w, sys.settings s
-      WHERE p.response_id=r.id AND r.wave_id=w.id AND s.tenant_id=r.tenant_id
-        AND s.key='retention.photo_days' AND s.value <> '0'::jsonb
-        AND w.state IN ('completed','stopped')
-        AND w.closes_at + make_interval(days => CASE WHEN s.key='retention.photo_days' THEN s.value::int END) <= ${simdi}
-        AND (${kiraci}::bigint IS NULL OR r.tenant_id=${kiraci})`.execute(this.db);
   }
 
   /**
@@ -75,7 +69,7 @@ export class SchedulerRepository {
     simdi: Date,
     kiraci: string | null,
   ): Promise<{ waves: number; surveys: number }> {
-    await this.purgePhotos(simdi, kiraci);
+    await this.purgePendingPhotos(simdi, kiraci);
     const { rows } = await sql<{ waves: number; surveys: number }>`
       WITH bitti AS (
         -- Son gün geçtiyse ya da davet edilen HERKES anketi tamamladıysa gönderim kendiliğinden biter.

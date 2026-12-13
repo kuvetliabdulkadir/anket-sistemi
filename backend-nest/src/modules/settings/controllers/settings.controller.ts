@@ -53,13 +53,13 @@ export class SettingsController {
     return this.settings.saveFillScreen(user, dto, istekIp(req));
   }
 
-  /** Kurumun fotoğraf kotası ve gönderim sonrası saklama süresi. */
+  /** Kurumun fotoğraf kotası. */
   @Get('photos')
   photos(@CurrentUser() user: SessionUser) {
     return this.settings.photos(user);
   }
 
-  /** Fotoğraf sınırlarını günceller. */
+  /** Fotoğraf kotasını günceller. */
   @Put('photos')
   savePhotos(@CurrentUser() user: SessionUser, @Body() dto: PhotoSettingsDto, @Req() req: Request) {
     return this.settings.savePhotos(user, dto, istekIp(req));

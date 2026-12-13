@@ -55,11 +55,10 @@ function SureGirisi({ kind, gun, hata, onChange }: { kind: RetentionKind; gun: n
 function PhotoCard() {
   const form = useSettingForm({
     queryKey: ['settings', 'photos'], load: settingsApi.photos, save: settingsApi.savePhotos,
-    fields: ['quotaMiB', 'retentionDays'],
+    fields: ['quotaMiB'],
   });
   const d = form.draft;
-  const invalid = !!d && (!Number.isInteger(d.quotaMiB) || d.quotaMiB < 1 || d.quotaMiB > 1048576
-    || !Number.isInteger(d.retentionDays) || d.retentionDays < 0 || d.retentionDays > 3650);
+  const invalid = !!d && (!Number.isInteger(d.quotaMiB) || d.quotaMiB < 1 || d.quotaMiB > 1048576);
   return (
     <SettingsCard title="Anket fotoğrafları" desc="Kota, geçici yüklemeleri ve küçük resimleri de kapsar."
       form={{...form, dirty: form.dirty && !invalid}} loading={!d}>
@@ -69,13 +68,10 @@ function PhotoCard() {
           <li><label htmlFor="photo-quota">Kurum kotası (MiB)</label>
             <input id="photo-quota" className="ui-input" type="number" min={1} max={1048576}
               value={d.quotaMiB} onChange={e=>form.set({quotaMiB:Number(e.target.value)})}/></li>
-          <li><label htmlFor="photo-days">Gönderim kapanışından sonra saklama (gün)</label>
-            <input id="photo-days" className="ui-input" type="number" min={0} max={3650}
-              value={d.retentionDays} onChange={e=>form.set({retentionDays:Number(e.target.value)})}/></li>
         </ul>
-        {invalid && <Note tone="warn">Kota 1–1.048.576 MiB, süre 0–3.650 gün aralığında tam sayı olmalı.</Note>}
+        {invalid && <Note tone="warn">Kota 1–1.048.576 MiB aralığında tam sayı olmalı.</Note>}
         {d.usedBytes >= d.quotaMiB * 1048576 && <Note tone="warn">Kota dolu. Yeni yüklemeler durur, mevcut fotoğraflar korunur.</Note>}
-        <Note tone={d.retentionDays > 0 ? 'warn' : undefined}>0 gün süresiz saklar. Süre mevcut gönderimlere de uygulanır. Süresi dolan fotoğraflar kalıcı olarak silinir.</Note>
+        <Note>Fotoğraflar yanıtla birlikte silinir. Gönderilmeyen yüklemeler 24 saat sonra temizlenir.</Note>
       </>}
     </SettingsCard>
   );
