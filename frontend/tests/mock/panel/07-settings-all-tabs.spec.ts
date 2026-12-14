@@ -61,9 +61,11 @@ test.describe('07 · Sistem Ayarları (12 Sekme) — Etkileşimli Kayıt ve Doğ
     await expect(unit).toHaveValue('Süresiz');
     const row = page.locator('.setret > li').filter({ has: unit });
     await expect(row.getByRole('spinbutton')).toHaveCount(0);
-    const save = page.getByRole('button', { name: 'Kaydet', exact: true });
+    const durations = page.locator('section.setcard').filter({ has: unit });
+    const save = durations.getByRole('button', { name: 'Kaydet', exact: true });
+    await expect(save).toBeEnabled();
     await save.click();
-    await expect(page.locator('.setcard__dirty')).toHaveCount(0);
+    await expect(durations.locator('.setcard__dirty')).toHaveCount(0);
     await expect(save).toBeDisabled();
     await unit.click();
     await page.getByRole('option', { name: 'Yıl', exact: true }).click();
