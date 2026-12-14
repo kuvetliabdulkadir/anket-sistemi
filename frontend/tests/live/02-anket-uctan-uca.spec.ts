@@ -3,8 +3,8 @@
 // gerçek mesaj gitmez) → katılımcının doldurması (doldurma ekranı) → rapor (ekran + API).
 // Ayrıca anonim ankette eşik kuralı: 5 kişinin altındaki kitleye gönderim kurulamaz.
 import { createRequire } from 'node:module';
-import { createHmac, hkdfSync } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { createHash, createHmac, hkdfSync } from 'node:crypto';
+import { writeFileSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseEnv } from 'node:util';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
@@ -215,6 +215,48 @@ test((photo ? 'Fotoğraf' : 'Puan') + ' anket uçtan uca: oluştur, yayımla, g�
   await expect(doldur.getByText('Teşekkür ederiz.')).toBeVisible();
   await katilimci.close();
 
+  const image = await raporuDogrula(page, anketId, baslik, photo);
+  if (image && process.env.PHOTO_DRILL_FILE) {
+    const fingerprint = await fotografOzeti(anketId, image);
+    writeFileSync(process.env.PHOTO_DRILL_FILE, JSON.stringify({ anketId, baslik, fingerprint }));
+  }
+});
+}
+
+async function fotografOzeti(anketId: string, image: Buffer) {
+  const { Client } = createRequire(join(BACKEND, 'package.json'))('pg');
+  const db = new Client({ connectionString: testVeritabani() });
+  await db.connect();
+  try {
+    const { rows } = await db.query(
+      `SELECT p.id, p.response_id, p.question_id,
+              encode(sha256(p.image), 'hex') AS image, encode(sha256(p.thumb), 'hex') AS thumb
+         FROM resp.photos p
+         JOIN resp.responses r ON r.id = p.response_id
+         JOIN dist.waves w ON w.id = r.wave_id
+        WHERE w.survey_id = $1 AND octet_length(p.thumb) > 0`,
+      [anketId],
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0].image).toBe(createHash('sha256').update(image).digest('hex'));
+    return rows[0];
+  } finally {
+    await db.end();
+  }
+}
+
+if (process.env.PHOTO_DRILL_RESTORE === '1') {
+  test('Yedekten fotoğraf ve önizleme aynı yanıtın raporunda açılır', async ({ page }) => {
+    const { anketId, baslik, fingerprint } = JSON.parse(readFileSync(process.env.PHOTO_DRILL_FILE!, 'utf8'));
+    await girisTamam(page);
+    const image = await raporuDogrula(page, anketId, baslik, true);
+    expect(image).toBeDefined();
+    expect(await fotografOzeti(anketId, image!)).toEqual(fingerprint);
+  });
+}
+
+async function raporuDogrula(page: Page, anketId: string, baslik: string, photo: boolean) {
+  const api = page.request;
   // Rapor: API sayıları ve panel ekranı.
   const rapor = await tamam<{
     locked: boolean;
@@ -256,8 +298,8 @@ test((photo ? 'Fotoğraf' : 'Puan') + ' anket uçtan uca: oluştur, yayımla, g�
     expect(bytes.toString('ascii', 8, 12)).toBe('WEBP');
     expect(bytes.readUInt32LE(4) + 8).toBe(bytes.length);
     await expect(page).toHaveURL(reportUrl);
+    return bytes;
   }
-});
 }
 
 test('anonim ankette 5 kişinin altındaki kitleye gönderim kurulamaz', async ({ page }) => {

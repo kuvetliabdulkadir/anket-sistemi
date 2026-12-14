@@ -11,9 +11,18 @@ import { API_PORT, FILL_PORT, PANEL_PORT, TEST_ANAHTARI } from './tests/helpers/
 
 const PANEL = `http://localhost:${PANEL_PORT}`;
 const FILL = `http://localhost:${FILL_PORT}`;
+const restore = process.env.PHOTO_DRILL_RESTORE === '1';
+if (restore) {
+  const db = new URL(process.env.DATABASE_URL ?? '');
+  if (!['localhost', '127.0.0.1'].includes(db.hostname) ||
+      !/^\/anket_restore_drill_\d+_test$/.test(db.pathname) || !process.env.PHOTO_DRILL_FILE) {
+    throw new Error('Fotoğraf doğrulaması yalnız yerel geri yükleme kopyasında çalışabilir.');
+  }
+}
 
 export default defineConfig({
   testDir: './tests/live',
+  grep: restore ? /Yedekten fotoğraf/ : process.env.PHOTO_DRILL_FILE ? /Fotoğraf anket/ : undefined,
   timeout: 60_000,
   expect: { timeout: 12_000 },
   fullyParallel: false,
@@ -31,8 +40,9 @@ export default defineConfig({
   webServer: [
     {
       // Derle → test verisini kur (yalnız *_test veritabanında çalışır) → backend'i aç
-      command:
-        'npm --prefix ../backend-nest run seed:e2e-live && npm --prefix ../backend-nest run start:e2e-live',
+      command: restore
+        ? 'npm --prefix ../backend-nest run start:e2e-live'
+        : 'npm --prefix ../backend-nest run seed:e2e-live && npm --prefix ../backend-nest run start:e2e-live',
       url: `http://localhost:${API_PORT}/api/health`,
       reuseExistingServer: false,
       timeout: 180_000,
@@ -50,7 +60,7 @@ export default defineConfig({
         SMS_ALLOWLIST: '',
         SMTP_HOST: '',
         MAIL_ALLOWLIST: '',
-        SCHEDULER_ENABLED: 'true',
+        SCHEDULER_ENABLED: restore ? 'false' : 'true',
       },
     },
     {

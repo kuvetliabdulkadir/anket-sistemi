@@ -8,6 +8,8 @@ on:
 
 jobs:
   restore-drill:
+    env:
+      PHOTO_DRILL_FILE: /tmp/anket-photo-drill.json
     name: Yedek Geri Yükleme Provası (PostgreSQL 16)
     runs-on: ubuntu-24.04
     services:
@@ -31,7 +33,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: backend-nest/package-lock.json
+          cache-dependency-path: |
+            backend-nest/package-lock.json
+            frontend/package-lock.json
 
       - name: PostgreSQL 16 istemci araçlarını kur (pg_dump · pg_restore · psql)
         run: |
@@ -60,7 +64,14 @@ jobs:
           DATABASE_URL=postgres://postgres:ci_postgres_password@127.0.0.1:5432/anket_test
           EOF
           npm run db:test:prepare
-          npm run seed:e2e-live
+
+      - name: Chromium ile örnek anketi doldur ve fotoğraf özetlerini kaydet
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run test:e2e:live -- 02-anket-uctan-uca
+          test -s "$PHOTO_DRILL_FILE"
 
       - name: Yedek al (custom dump + SHA-256) ve restore-test.sh ile doğrula
         env:
@@ -75,4 +86,4 @@ jobs:
             --file=/tmp/anket_ci_drill.dump anket_test
           sha256sum /tmp/anket_ci_drill.dump > /tmp/anket_ci_drill.dump.sha256
           chmod +x deploy/backup/restore-test.sh
-          ./deploy/backup/restore-test.sh /tmp/anket_ci_drill.dump
+          ./deploy/backup/restore-test.sh /tmp/anket_ci_drill.dump --verify-photo
