@@ -36,7 +36,8 @@ jobs:
       - name: PostgreSQL 16 istemci araçlarını kur (pg_dump · pg_restore · psql)
         run: |
           sudo apt-get update
-          sudo apt-get install -y postgresql-client-16 || sudo apt-get install -y postgresql-client
+          sudo apt-get install -y postgresql-client-16
+          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
 
       - name: Backend bağımlılıklarını kur
         working-directory: backend-nest
@@ -66,6 +67,9 @@ jobs:
           PGPASSWORD: ci_postgres_password
           ADMIN_DATABASE_URL: postgres://postgres:ci_postgres_password@127.0.0.1:5432/postgres
         run: |
+          for tool in pg_dump pg_restore psql; do
+            "$tool" --version | grep -E 'PostgreSQL\) 16\.'
+          done
           pg_dump --format=custom --no-owner --no-acl \
             --host=127.0.0.1 --port=5432 --username=postgres \
             --file=/tmp/anket_ci_drill.dump anket_test
