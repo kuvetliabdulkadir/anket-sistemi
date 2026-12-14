@@ -240,12 +240,22 @@ test((photo ? 'Fotoğraf' : 'Puan') + ' anket uçtan uca: oluştur, yayımla, g�
     await expect(page).toHaveURL(reportUrl);
     await page.keyboard.press('Escape');
     await expect(full).toHaveCount(0);
-    const download = page.waitForEvent('download', {timeout: 12000});
-    await page.getByRole('button', {name:/ZIP indir/}).click();
-    const archive = readFileSync(await (await download).path());
-    expect(archive.readUInt32LE(0)).toBe(0x04034b50);
-    expect(archive.readUInt16LE(archive.length - 12)).toBe(1);
-    expect(archive.toString('ascii',30,30+archive.readUInt16LE(26))).toBe('fotograf-1.webp');
+    await expect(page.getByRole('button', {name:/ZIP indir/})).toHaveCount(0);
+    const save = page.getByRole('button', {name:'1. fotoğrafı indir'});
+    const exportRoute = '**/photos/export*';
+    await page.route(exportRoute, route => route.fulfill({status:403, json:{code:'FORBIDDEN'}}));
+    await save.click();
+    await expect(page.getByText('İndirme tamamlanamadı.')).toBeVisible();
+    await page.unroute(exportRoute);
+    const download = page.waitForEvent('download', {timeout:12000});
+    await save.click();
+    const file = await download;
+    expect(file.suggestedFilename()).toBe('fotograf-1.webp');
+    const bytes = readFileSync(await file.path());
+    expect(bytes.toString('ascii', 0, 4)).toBe('RIFF');
+    expect(bytes.toString('ascii', 8, 12)).toBe('WEBP');
+    expect(bytes.readUInt32LE(4) + 8).toBe(bytes.length);
+    await expect(page).toHaveURL(reportUrl);
   }
 });
 }

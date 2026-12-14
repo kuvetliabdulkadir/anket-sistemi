@@ -1,6 +1,6 @@
 import { reportsApi } from '@anket/api';
 import { Modal } from '@anket/ui';
-import { downloadBlob, zip } from '../../../lib/xlsx';
+import { downloadBlob } from '../../../lib/xlsx';
 import { useEffect, useState } from 'react';
 
 async function readPhoto(url: string) {
@@ -15,9 +15,10 @@ async function readPhoto(url: string) {
       header.getUint32(4, true) + 8 !== data.length) {
     throw new Error('Geçersiz WebP dosyası');
   }
-  const bitmap = await createImageBitmap(new Blob([data], { type: 'image/webp' }));
+  const blob = new Blob([data], { type: 'image/webp' });
+  const bitmap = await createImageBitmap(blob);
   bitmap.close();
-  return data;
+  return blob;
 }
 
 export function PhotoGallery({
@@ -35,32 +36,24 @@ export function PhotoGallery({
   const query = wave ? '?wave=' + encodeURIComponent(wave) : '';
   const [items, setItems] = useState<string[]>([]);
   const [error, setError] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
   const [imageError, setImageError] = useState(false);
-  async function download() {
-    setBusy(true);
+  async function download(id: string, index: number) {
+    setBusy(id);
     setFailed(false);
     try {
       const ids = await reportsApi.photos(survey, question, wave, true);
-      let files: { name: string; data: Uint8Array }[] = [];
-      let part = 1;
-      for (const [index, id] of ids.entries()) {
-        if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id)) throw Error();
-        files.push({
-          name: 'fotograf-' + (index + 1) + '.webp',
-          data: await readPhoto(base + '/' + id + '/full' + query),
-        });
-        if (files.length === 40 || id === ids[ids.length - 1]) {
-          downloadBlob(zip(files), 'fotograflar-' + part++ + '.zip');
-          files = [];
-        }
+      if (!ids.includes(id) || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id)) {
+        throw new Error('Fotoğraf indirilemiyor');
       }
+      const photo = await readPhoto(base + '/' + id + '/full' + query);
+      downloadBlob(photo, 'fotograf-' + (index + 1) + '.webp');
     } catch {
       setFailed(true);
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
   useEffect(() => {
@@ -78,28 +71,34 @@ export function PhotoGallery({
   if (error) return <p role="alert">Fotoğraflar yüklenemedi.</p>;
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-      {canExport && items.length > 0 && (
-        <button type="button" disabled={busy} onClick={download}>
-          {busy ? 'Hazırlanıyor…' : 'ZIP indir (40’ar fotoğraf)'}
-        </button>
-      )}
       {failed && <p role="alert">İndirme tamamlanamadı.</p>}
       {items.map((id, i) => (
-        <button
-          key={id}
-          type="button"
-          style={{ border: 0, background: 'none', padding: 0, cursor: 'zoom-in' }}
-          onClick={() => { setImageError(false); setSelected(i); }}
-        >
-          <img
-            loading="lazy"
-            width={144}
-            height={108}
-            style={{ objectFit: 'cover', borderRadius: 6 }}
-            src={base + '/' + id + '/thumb' + query}
-            alt={String(i + 1) + '. fotoğrafı büyüt'}
-          />
-        </button>
+        <div key={id} style={{ display: 'grid', gap: 4 }}>
+          <button
+            type="button"
+            style={{ border: 0, background: 'none', padding: 0, cursor: 'zoom-in' }}
+            onClick={() => { setImageError(false); setSelected(i); }}
+          >
+            <img
+              loading="lazy"
+              width={144}
+              height={108}
+              style={{ objectFit: 'cover', borderRadius: 6 }}
+              src={base + '/' + id + '/thumb' + query}
+              alt={String(i + 1) + '. fotoğrafı büyüt'}
+            />
+          </button>
+          {canExport && (
+            <button
+              type="button"
+              aria-label={String(i + 1) + '. fotoğrafı indir'}
+              disabled={busy !== null}
+              onClick={() => download(id, i)}
+            >
+              {busy === id ? 'Hazırlanıyor…' : 'İndir'}
+            </button>
+          )}
+        </div>
       ))}
       {selected !== null && items[selected] && (
         <Modal open title={`Fotoğraf ${selected + 1} / ${items.length}`} closeLabel="Kapat"
