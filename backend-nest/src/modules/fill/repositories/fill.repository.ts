@@ -6,6 +6,7 @@ import { sql, type Kysely } from 'kysely';
 import { lockPhotoPolicy, photoLimitBytes, photoUsedBytes } from '../../settings/photo-policy.js';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
+import { runAsSystem } from '../../../db/tenant-context.js';
 import type { DB } from '../../../db/types.generated.js';
 import type { OturumSatiri } from '../lib/link-decision.js';
 import type { TetikKaydi } from '../../automations/services/action-trigger.service.js';
@@ -69,6 +70,18 @@ export class FillRepository {
 
   transaction<T>(is: (trx: Kysely<DB>) => Promise<T>): Promise<T> {
     return this.db.transaction().execute((trx) => is(trx));
+  }
+
+  /** Linkin oturumu ve daveti. Kurum henüz bilinmediği için sistem kapsamında aranır;
+   *  çağıran ardından bindLinkTenant ile kapsamı davetin kurumuna daraltır. */
+  linkBul(hash: Buffer) {
+    return runAsSystem(async () => {
+      const harcanmis = await this.sessionByToken(hash);
+      const davet = harcanmis
+        ? await this.byInvitation(harcanmis.invitationId)
+        : await this.byFreshToken(hash);
+      return { harcanmis, davet };
+    });
   }
 
   /** Token davetin şu anki (taze) token'ı mı? */

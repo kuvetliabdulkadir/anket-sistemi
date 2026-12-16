@@ -13,6 +13,7 @@ import type { Request, Response } from 'express';
 import { createHash } from 'node:crypto';
 import { logoCoz } from '../lib/logo-image.js';
 import { SettingsRepository } from '../repositories/settings.repository.js';
+import { runAsSystem } from '../../../db/tenant-context.js';
 
 @Controller('branding')
 @ApiTags('Ayarlar')
@@ -26,11 +27,12 @@ export class BrandingController {
   ): Promise<{ companyName: string; hasLogo: boolean; hasLogoDark: boolean }> {
     // Ad değişince açılan her sayfa yeni adı görsün
     res.setHeader('Cache-Control', 'no-cache');
-    const [ad, logo, koyu] = await Promise.all([
+    // Girişsiz uç: kurum ayarı sistem kapsamında okunur.
+    const [ad, logo, koyu] = await runAsSystem(() => Promise.all([
       this.repo.publicCompanyName(),
       this.repo.publicLogo(),
       this.repo.publicLogo(true),
-    ]);
+    ]));
     return {
       companyName: (ad ?? '').trim(),
       hasLogo: logoCoz(logo) !== null,
@@ -52,7 +54,7 @@ export class BrandingController {
 
   /** Resmi ETag ile gönderir; yoksa 404. */
   private async gonder(koyu: boolean, req: Request, res: Response): Promise<void> {
-    const resim = logoCoz(await this.repo.publicLogo(koyu));
+    const resim = logoCoz(await runAsSystem(() => this.repo.publicLogo(koyu)));
     if (!resim) throw new NotFoundException();
 
     // Logo değişince ETag değişir; tarayıcı her açılışta kısa bir "değişti mi" sorar.

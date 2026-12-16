@@ -11,6 +11,7 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { bindTenant, runAsSystem } from '../../../db/tenant-context.js';
 import type { Request } from 'express';
 import { errors } from '../../../common/http/api-error.js';
 import { AuthRepository, type SessionUser } from '../repositories/auth.repository.js';
@@ -47,9 +48,11 @@ export class SessionGuard implements CanActivate {
     const sessionId = req.cookies?.[SESSION_COOKIE] as string | undefined;
     if (!sessionId) throw errors.unauthenticated();
 
-    const kullanici = await this.repo.touchSession(sessionId);
+    // Oturum kurum bilinmeden bulunur; kapsam ardından bu kuruma daraltılır.
+    const kullanici = await runAsSystem(() => this.repo.touchSession(sessionId));
     if (!kullanici) throw errors.unauthenticated();
 
+    bindTenant(kullanici.tenantId);
     req.user = kullanici;
 
     // Giriş yarım: parola doğru ama TOTP kodu girilmemiş.

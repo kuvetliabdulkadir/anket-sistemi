@@ -4,6 +4,7 @@
 // Sorumlu sadece kendine ait bu aksiyonun özetini görür, durumunu güncelleyebilir ve not ekleyebilir.
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
+import { bindLinkTenant, runAsSystem } from '../../../db/tenant-context.js';
 import { AuditService } from '../../../audit/audit.service.js';
 import { ApiError } from '../../../common/http/api-error.js';
 import { squash } from '../../../common/text/text.js';
@@ -86,8 +87,9 @@ export class ActionShareService {
     if (!token || token.length < 16 || token.length > 128) {
       throw new ApiError(HttpStatus.NOT_FOUND, 'SHARE_LINK_INVALID');
     }
-    const link = await this.shareRepo.bul(sha256(token));
+    const link = await runAsSystem(() => this.shareRepo.bul(sha256(token)));
     if (!link) throw new ApiError(HttpStatus.NOT_FOUND, 'SHARE_LINK_INVALID');
+    bindLinkTenant(link.tenant_id);
     const aksiyon = await this.actionsRepo.detailById(link.action_id);
     if (!aksiyon || aksiyon.owner_id !== link.owner_id) {
       throw new ApiError(HttpStatus.NOT_FOUND, 'SHARE_LINK_INVALID');

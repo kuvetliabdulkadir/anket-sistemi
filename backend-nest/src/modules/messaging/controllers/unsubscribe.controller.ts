@@ -18,6 +18,7 @@ import {
 } from '../../../common/http/rate-limit.guard.js';
 import { istekIp } from '../../../common/http/request-ip.js';
 import { UnsubscribeService } from '../services/unsubscribe.service.js';
+import { runAsSystem } from '../../../db/tenant-context.js';
 
 /** IP başına 10 dakikada 60 istek: token tahmini denemesini yavaşlatır. */
 @Injectable()
@@ -36,13 +37,13 @@ export class UnsubscribeController {
   /** Abonelikten çıkış bağlantısının geçerliliğini ve mevcut durumu döner. */
   @Get(':token')
   durum(@Param('token') token: string) {
-    return this.service.durum(token);
+    return runAsSystem(() => this.service.durum(token));
   }
 
   /** Katılımcıyı anket iletişim aboneliğinden çıkarır. */
   @Post(':token')
   @HttpCode(HttpStatus.OK)
   cik(@Param('token') token: string, @Req() req: Request) {
-    return this.service.cik(token, istekIp(req));
+    return runAsSystem(() => this.service.cik(token, istekIp(req)));
   }
 }

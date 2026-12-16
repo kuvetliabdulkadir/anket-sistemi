@@ -24,6 +24,7 @@ import { ForgotPasswordDto, InviteUserDto, SetPasswordDto } from '../dto/passwor
 import { PasswordTokenService, type TokenBilgisi } from '../services/password-token.service.js';
 import { SessionGuard } from '../guards/session.guard.js';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { runAsSystem } from '../../../db/tenant-context.js';
 
 @Controller()
 @ApiTags('Kimlik')
@@ -40,7 +41,7 @@ export class PasswordTokenController {
   @Get('auth/password-token/:token')
   @UseGuards(LoginRateLimitGuard)
   inspect(@Param('token') token: string): Promise<TokenBilgisi> {
-    return this.service.inspect(token);
+    return runAsSystem(() => this.service.inspect(token));
   }
 
   /** Parolayı kurar (davet veya sıfırlama). */
@@ -52,7 +53,7 @@ export class PasswordTokenController {
     @Body() dto: SetPasswordDto,
     @Req() req: Request,
   ): Promise<void> {
-    await this.service.setPassword(token, dto.password, istekIp(req));
+    await runAsSystem(() => this.service.setPassword(token, dto.password, istekIp(req)));
   }
 
   /**
@@ -65,7 +66,7 @@ export class PasswordTokenController {
   async forgot(@Body() dto: ForgotPasswordDto, @Req() req: Request): Promise<void> {
     // Bağlantı e-postayla gider. SMTP hesabı yoksa sahte sürücü, geliştirmede
     // LOG_RESET_LINKS=true ise metni günlüğe yazar (üretimde asla).
-    await this.service.requestReset(dto.email.trim(), istekIp(req));
+    await runAsSystem(() => this.service.requestReset(dto.email.trim(), istekIp(req)));
   }
 
   // ---------- Yönetici uçları (oturum + admin) ----------

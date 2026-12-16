@@ -13,6 +13,7 @@ import { PermissionGuard, RequireSuperAdmin } from '../auth/guards/permission.gu
 import { SessionGuard } from '../auth/guards/session.guard.js';
 import type { SessionUser } from '../auth/repositories/auth.repository.js';
 import { PortalService } from './portal.service.js';
+import { runAsSystem } from '../../db/tenant-context.js';
 
 @Injectable()
 export class PortalWebhookRateLimitGuard extends RateLimitGuard {
@@ -58,7 +59,8 @@ export class PortalWebhookController {
   @HttpCode(HttpStatus.OK)
   async al(@Param('id') id: string, @Req() req: RawBodyRequest<Request>) {
     const imza = req.headers['x-portal-signature'];
-    await this.service.webhook(id, req.rawBody, typeof imza === 'string' ? imza : undefined, req.body);
+    // Oturumsuz: bağlantı kurum bilinmeden kimliğinden bulunur.
+    await runAsSystem(() => this.service.webhook(id, req.rawBody, typeof imza === 'string' ? imza : undefined, req.body));
     return { ok: true };
   }
 }

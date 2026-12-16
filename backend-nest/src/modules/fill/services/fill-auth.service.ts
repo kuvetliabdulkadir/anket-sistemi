@@ -8,6 +8,7 @@
 //   410 INVITATION_COMPLETED  zaten doldurulmuş
 //   410 INVITATION_EXPIRED    süresi dolmuş / durdurulmuş / henüz başlamamış
 import { HttpStatus, Injectable } from '@nestjs/common';
+import { bindLinkTenant } from '../../../db/tenant-context.js';
 import { ApiError } from '../../../common/http/api-error.js';
 import { tokenHash } from '../../messaging/lib/invite-link.js';
 import { linkDurumu } from '../lib/fill-view.js';
@@ -57,11 +58,9 @@ export class FillAuthService {
         ? hamCerez
         : null;
     const ozet = tokenHash(token);
-    const harcanmis = await this.repo.sessionByToken(ozet);
-    const davet = harcanmis
-      ? await this.repo.byInvitation(harcanmis.invitationId)
-      : await this.repo.byFreshToken(ozet);
+    const { harcanmis, davet } = await this.repo.linkBul(ozet);
     if (!davet) throw fillErrors.invalid();
+    bindLinkTenant(davet.tenant_id);
 
     const durum = linkDurumu(
       {
@@ -90,10 +89,8 @@ export class FillAuthService {
   async kiraci(token: string): Promise<string | null> {
     if (!TOKEN_BICIMI.test(token)) return null;
     const ozet = tokenHash(token);
-    const harcanmis = await this.repo.sessionByToken(ozet);
-    const davet = harcanmis
-      ? await this.repo.byInvitation(harcanmis.invitationId)
-      : await this.repo.byFreshToken(ozet);
+    const { davet } = await this.repo.linkBul(ozet);
+    if (davet) bindLinkTenant(davet.tenant_id);
     return davet?.tenant_id ?? null;
   }
 }

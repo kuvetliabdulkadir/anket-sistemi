@@ -45,3 +45,36 @@ Yerleşik veritabanının yedeğini Linux kabuğunda alın. `down -v` veritaban�
 umask 077
 docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -Fc anket' > anket.dump
 ```
+
+## 080 sürümüne geçiş
+
+Önce yedek alın ve eski API süreçlerini durdurun. Yeni API ve
+`080_tenant_rls.sql` birlikte devreye girmeli. Eski API kurum kapsamını
+ayarlamadığı için yeni politikalarla kayıtları göremez. Önceki sürüme dönmek
+gerekirse aynı sürüme ait yedeği ayrı bir veritabanına geri yükleyip doğrulayın.
+
+API için tabloların sahibi olmayan `anket_api` rolünü kullanın. PostgreSQL'e
+doğrudan veya oturum bazlı havuz üzerinden bağlanın. Kysely her fiziksel
+bağlantıda ilk kullanımda ve kapsam değiştiğinde `anket.tenant` ayarını yazar.
+Bu ayarı havuz dışında değiştirmeyin ve oturumu sıfırlamayın. İşlem bazlı PgBouncer bu
+ayarın bir sonraki sorguda aynı bağlantıda kalmasını garanti etmez.
+
+Oturum, dış API anahtarı ve anket veya aksiyon bağlantısı çözüldükten sonra
+sorgular kurum kapsamındadır. Kurum belirlenmemiş bir sorgu hiçbir kurum satırını
+görmez. Giriş, bağlantı çözümleme, webhook ve zamanlayıcı gibi kurumlar arası işler
+`system` kapsamını kodda açıkça (`runAsSystem`) ister. RLS, kurum filtresi unutulan
+sorgulara karşı ek koruma sağlar. Uygulama rolü bu ayarı değiştirebildiğinden
+veritabanı kimlik bilgilerini gizli tutun. Yeni bir kuruma özel tablo eklerken
+aynı migration içinde politikalarını da tanımlayın.
+
+Yalıtılmış bir test kurulumunda API rolüyle kapsam ve havuz testini çalıştırın.
+Test işlemi geri alınır, kimlik dizileri ilerleyebilir.
+
+```sh
+docker compose exec -T api node --input-type=module < docker/test-rls.mjs
+```
+
+Web konteyneri UID 101 ile 8080 portunu dinler. Dışarıdaki `WEB_PORT`
+değişmez. Bellek sınırı API, migration ve PostgreSQL için ayrı ayrı 2 GiB,
+web için 512 MiB ve rol kurulumu için 256 MiB'dir. Büyük içe aktarmalar
+öncesinde bu sınırları kurulumun yüküne göre gözden geçirin.

@@ -9,6 +9,8 @@ export default defineConfig({
     include: ['**/*.e2e-spec.ts'],
     // Yalnız ayrı test veritabanında koşar (.env.test, adı _test ile biter): geliştirme verisi kirlenmez
     globalSetup: ['./test/helpers/db-guard.ts'],
+    // Uygulama havuzu RLS'e takılan test rolüyle açılır (TEST_APP_DATABASE_URL)
+    setupFiles: ['./test/helpers/rls-app-db.ts'],
     // Testler 2FA'yı açık görür, .env'de kapalı olsa bile.
     // Zamanlayıcı testlerde kendiliğinden dönmez (testler tick()'i çağırır); testte gerçek SMS asla gitmez.
     env: {

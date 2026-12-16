@@ -16,9 +16,10 @@ import { hashPassword } from '../../../src/modules/auth/lib/password.js';
 import { cerez, kullaniciYaz } from '../../helpers/e2e.js';
 import { E2eUygulama } from '../../helpers/e2e-app.js';
 
-const ADMIN = 'e2e-iso-admin@ozbag.local';
-const HEDEF = 'e2e-iso-target@ozbag.local';
-const B_ADMIN = 'e2e-iso-b-admin@ozbag.local';
+// Paralel çalışan auth/tenant-isolation ile hesap paylaşmak diğer oturumu kapatır.
+const ADMIN = 'e2e-manager-iso-admin@ozbag.local';
+const HEDEF = 'e2e-manager-iso-target@ozbag.local';
+const B_ADMIN = 'e2e-manager-iso-b-admin@ozbag.local';
 const PAROLA = 'E2eParola123';
 
 let app: NestExpressApplication;
@@ -91,8 +92,8 @@ async function veriKur(): Promise<void> {
       );
     }
 
-    aId = await kurum(c, 'E2E İzolasyon A', 'e2e-iso-a');
-    bId = await kurum(c, 'E2E İzolasyon B', 'e2e-iso-b');
+    aId = await kurum(c, 'E2E Yönetici İzolasyon A', 'e2e-manager-iso-a');
+    bId = await kurum(c, 'E2E Yönetici İzolasyon B', 'e2e-manager-iso-b');
     adminId = await kullaniciYaz(c, aId, ozet, ADMIN, 'E2E A Admini', true);
     hedefId = await kullaniciYaz(c, aId, ozet, HEDEF, 'E2E A Hedef', false);
     await kullaniciYaz(c, bId, ozet, B_ADMIN, 'E2E B Admini', true);

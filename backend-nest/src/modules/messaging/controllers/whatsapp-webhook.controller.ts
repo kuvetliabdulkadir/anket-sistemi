@@ -21,6 +21,7 @@ import {
   type RateLimitAyar,
 } from '../../../common/http/rate-limit.guard.js';
 import { WhatsappWebhookService } from '../services/whatsapp-webhook.service.js';
+import { runAsSystem } from '../../../db/tenant-context.js';
 
 /** Meta yoğun gönderimde sık bildirir: IP başına dakikada 600. */
 @Injectable()
@@ -39,14 +40,14 @@ export class WhatsappWebhookController {
   @Get()
   @Header('Content-Type', 'text/plain; charset=utf-8')
   dogrula(@Query() q: Record<string, unknown>) {
-    return this.service.dogrula(q['hub.mode'], q['hub.verify_token'], q['hub.challenge']);
+    return runAsSystem(() => this.service.dogrula(q['hub.mode'], q['hub.verify_token'], q['hub.challenge']));
   }
 
   @Post()
   @HttpCode(HttpStatus.OK)
   async al(@Req() req: RawBodyRequest<Request>) {
     const imza = req.headers['x-hub-signature-256'];
-    await this.service.al(req.rawBody, typeof imza === 'string' ? imza : undefined);
+    await runAsSystem(() => this.service.al(req.rawBody, typeof imza === 'string' ? imza : undefined));
     return { ok: true };
   }
 }

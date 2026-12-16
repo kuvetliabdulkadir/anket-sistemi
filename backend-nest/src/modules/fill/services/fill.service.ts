@@ -11,6 +11,7 @@
 // GET taze linkte anketi gösterir ama linki harcamaz, çerez vermez, "açıldı" saymaz; bağ
 // karşılama ekranındaki "Başla" ile kurulur.
 import { Injectable } from '@nestjs/common';
+import { bindLinkTenant } from '../../../db/tenant-context.js';
 import { randomBytes } from 'node:crypto';
 import { tokenHash } from '../../messaging/lib/invite-link.js';
 import { InviteTokenService } from '../../messaging/services/invite-token.service.js';
@@ -75,11 +76,9 @@ export class FillService {
   ): Promise<CozumSonucu> {
     if (!TOKEN_BICIMI.test(token)) return { body: { status: 'invalid' } };
     const ozet = tokenHash(token);
-    const harcanmis = await this.repo.sessionByToken(ozet);
-    const davet = harcanmis
-      ? await this.repo.byInvitation(harcanmis.invitationId)
-      : await this.repo.byFreshToken(ozet);
+    const { harcanmis, davet } = await this.repo.linkBul(ozet);
     if (!davet) return { body: { status: 'invalid' } };
+    bindLinkTenant(davet.tenant_id);
     // Kurum belli: yanıtın her dalına logo konumu ve destek iletişimi eklenir (üst bar, Yardım).
     const sonuc = await this.davetCoz(
       davet,

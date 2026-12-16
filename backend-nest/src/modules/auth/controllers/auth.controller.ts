@@ -21,6 +21,7 @@ import type { SessionUser } from '../repositories/auth.repository.js';
 import { ChangePasswordDto } from '../dto/change-password.dto.js';
 import { LoginDto } from '../dto/login.dto.js';
 import { ApiTags } from '@nestjs/swagger';
+import { runAsSystem } from '../../../db/tenant-context.js';
 
 @Controller('auth')
 @ApiTags('Kimlik')
@@ -43,7 +44,8 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<{ mustChangePassword: boolean; needsTotp: boolean }> {
-    const sonuc = await this.auth.login(dto.email, dto.password, istekIp(req), istekUA(req));
+    // Kullanıcı kurum bilinmeden e-postadan bulunur.
+    const sonuc = await runAsSystem(() => this.auth.login(dto.email, dto.password, istekIp(req), istekUA(req)));
 
     res.cookie(SESSION_COOKIE, sonuc.sessionId, this.cerezAyarlari());
 

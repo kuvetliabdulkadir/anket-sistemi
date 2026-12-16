@@ -12,6 +12,7 @@ import { hashPassword } from '../../../src/modules/auth/lib/password.js';
 import { sistemOturumu } from '../../../src/modules/reports/lib/report-access.js';
 import { ReportBreakdownService } from '../../../src/modules/reports/services/report-breakdown.service.js';
 import { DATABASE } from '../../../src/db/db.module.js';
+import { runAsSystem } from '../../../src/db/tenant-context.js';
 import type { Database } from '../../../src/db/kysely.js';
 import { ActionsRepository } from '../../../src/modules/actions/repositories/actions.repository.js';
 import { ManagerTransferRepository } from '../../../src/modules/managers/repositories/manager-transfer.repository.js';
@@ -384,7 +385,8 @@ describe('Erişim yönetimi uçları (sahip ve süper yönetici)', () => {
     const db = app.get(DATABASE, { strict: false }) as Database;
     const devir = app.get(ManagerTransferRepository, { strict: false });
     try {
-      await db.transaction().execute((trx) => devir.move(trx, tenantId, sahipId, genisId));
+      // İşlem testten doğrudan açılıyor: bağlantı sistem kapsamında alınsın (RLS test rolü).
+      await runAsSystem(() => db.transaction().execute((trx) => devir.move(trx, tenantId, sahipId, genisId)));
       const { rows } = await pool.query(`SELECT user_id::text FROM survey.report_viewers WHERE survey_id=$1`, [anketId]);
       expect(rows.map((r) => r.user_id)).toEqual([String(listedekiId)]);
       await rapor(GENIS, 200);

@@ -169,29 +169,27 @@ export class AuthRepository {
    * Süresi geçmiş, kapatılmış oturum ve pasif kullanıcı null döner.
    */
   async touchSession(sessionId: string): Promise<SessionUser | null> {
-    const satir = await this.db
-      .updateTable('iam.sessions as s')
-      .set({ last_seen_at: new Date() })
-      .where('s.id', '=', sessionId)
-      .where('s.revoked_at', 'is', null)
-      .where('s.expires_at', '>', new Date())
-      .returning([
+    const now = new Date();
+    const kullanici = await this.db
+      .with('touched', (db) =>
+        db.updateTable('iam.sessions')
+          .set({ last_seen_at: now })
+          .where('id', '=', sessionId)
+          .where('revoked_at', 'is', null)
+          .where('expires_at', '>', now)
+          .returning(['id', 'user_id', 'stepup_at', 'code_stepup_at', 'totp_pending']),
+      )
+      .selectFrom('touched as s')
+      .innerJoin('iam.users as u', 'u.id', 's.user_id')
+      .leftJoin('iam.user_totp as t', (j) =>
+        j.onRef('t.user_id', '=', 'u.id').on('t.confirmed_at', 'is not', null),
+      )
+      .select([
         's.id as sessionId',
         's.user_id as userId',
         's.stepup_at as stepupAt',
         's.code_stepup_at as codeStepupAt',
         's.totp_pending as totpPending',
-      ])
-      .executeTakeFirst();
-
-    if (!satir) return null;
-
-    const kullanici = await this.db
-      .selectFrom('iam.users as u')
-      .leftJoin('iam.user_totp as t', (j) =>
-        j.onRef('t.user_id', '=', 'u.id').on('t.confirmed_at', 'is not', null),
-      )
-      .select([
         'u.tenant_id as tenantId',
         'u.name as name',
         'u.email as email',
@@ -199,26 +197,14 @@ export class AuthRepository {
         'u.must_change_password as mustChangePassword',
         't.user_id as totpUserId',
       ])
-      .where('u.id', '=', satir.userId)
       .where('u.status', '=', 'active')
       .where('u.purged_at', 'is', null)
       .executeTakeFirst();
 
     if (!kullanici) return null;
 
-    return {
-      sessionId: satir.sessionId,
-      userId: satir.userId,
-      tenantId: kullanici.tenantId,
-      name: kullanici.name,
-      email: kullanici.email,
-      isSuperAdmin: kullanici.isSuperAdmin,
-      mustChangePassword: kullanici.mustChangePassword,
-      stepupAt: satir.stepupAt,
-      codeStepupAt: satir.codeStepupAt,
-      totpConfirmed: kullanici.totpUserId != null,
-      totpPending: satir.totpPending,
-    };
+    const { totpUserId, ...session } = kullanici;
+    return { ...session, totpConfirmed: totpUserId != null };
   }
 
   /** Bu oturumda son 8 saatte yanlış mevcut parolayla reddedilen parola değiştirme sayısı (O8). */

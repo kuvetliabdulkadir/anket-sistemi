@@ -25,6 +25,7 @@ import { DeliveryReportService } from '../../messaging/services/delivery-report.
 import { MessageWorkerService } from '../../messaging/services/message-worker.service.js';
 import { ReleaseService } from '../../reports/services/release.service.js';
 import { SchedulerRepository } from '../repositories/scheduler.repository.js';
+import { runAsSystem } from '../../../db/tenant-context.js';
 
 /** Tur aralığı. */
 const ARALIK_MS = 60_000;
@@ -167,6 +168,11 @@ export class SchedulerService
     simdi = new Date(),
     kiraci: string | null = null,
   ): Promise<TurOzeti> {
+    // Tur kurumlar arası çalışır; istekten tetiklense bile sistem kapsamında.
+    return runAsSystem(() => this.tur(simdi, kiraci));
+  }
+
+  private async tur(simdi: Date, kiraci: string | null): Promise<TurOzeti> {
     // Önce dış adımlar: tekrarlamanın açtığı dönem gönderimi aynı turda başlasın
     let periods = 0;
     for (const adim of this.onAdimlar) periods += await adim(simdi, kiraci);

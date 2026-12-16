@@ -3,6 +3,7 @@
 // Uç, @Scope('…') ile gereken kapsamı bildirir; eksikse 403. Geçersiz/iptal/süresi dolmuş: 401.
 import { CanActivate, HttpStatus, Injectable, SetMetadata, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { bindTenant, runAsSystem } from '../../db/tenant-context.js';
 import type { Request } from 'express';
 import { ApiError } from '../../common/http/api-error.js';
 import { RateLimitGuard, type RateLimitAyar } from '../../common/http/rate-limit.guard.js';
@@ -30,10 +31,11 @@ export class ApiKeyGuard implements CanActivate {
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const req = ctx.switchToHttp().getRequest<DisIstek>();
     const m = /^Bearer\s+(ank_[A-Za-z0-9_-]{20,80})$/.exec(req.headers.authorization ?? '');
-    const kimlik = m ? await this.repo.bul(ozetle(m[1])) : null;
+    const kimlik = m ? await runAsSystem(() => this.repo.bul(ozetle(m[1]))) : null;
     if (!kimlik) throw new ApiError(HttpStatus.UNAUTHORIZED, 'UNAUTHORIZED');
     const gereken = this.reflector.get<string | undefined>(KAPSAM, ctx.getHandler());
     if (gereken && !kimlik.scopes.includes(gereken)) throw new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN');
+    bindTenant(kimlik.tenantId);
     req.apiKeyId = kimlik.id;
     req.apiUser = {
       sessionId: '0', userId: kimlik.createdBy, tenantId: kimlik.tenantId, name: 'API', email: null, isSuperAdmin: true,
