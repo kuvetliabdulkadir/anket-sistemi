@@ -32,6 +32,8 @@ export interface BelgeSorusu {
   maxItems?: number;
   min?: number;
   max?: number;
+  points?: number;
+  valueLabels?: string[];
   decimals?: boolean;
   minDate?: string;
   maxDate?: string;
@@ -180,16 +182,19 @@ function tipDogrula(
     case 'scale5':
     case 'star':
     case 'nps':
-    case 'semantic_diff':
-      return isNum(v) ? null : 'INVALID';
+    case 'semantic_diff': {
+      const max = q.type === 'nps' ? 10 : q.type === 'semantic_diff' ? q.points ?? 5 : 5;
+      return isNum(v) && Number.isInteger(v) && v >= (q.type === 'nps' ? 0 : 1) && v <= max ? null : 'INVALID';
+    }
     case 'matrix': {
       if (!isObj(v)) return 'INVALID';
       const satirlari = q.rows ?? [];
       if (q.required && !satirlari.every((r) => isNum(v[r.id]))) {
         return 'REQUIRED';
       }
-      for (const val of Object.values(v)) {
-        if (val !== null && val !== undefined && !isNum(val)) return 'INVALID';
+      for (const [key, val] of Object.entries(v)) {
+        if (!satirlari.some((row) => row.id === key)) return 'INVALID';
+        if (val != null && (!isNum(val) || !Number.isInteger(val) || val < 1 || val > (q.valueLabels?.length ?? 5))) return 'INVALID';
       }
       return null;
     }
@@ -199,7 +204,7 @@ function tipDogrula(
         && v.every(id => typeof id === 'string' && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id))
         ? null : 'INVALID';
     case 'ranking': {
-      if (!Array.isArray(v)) return 'INVALID';
+      if (!Array.isArray(v) || new Set(v).size !== v.length) return 'INVALID';
       if (q.options && q.options.length > 0) {
         const izinli = new Set(q.options.map((o) => o.id));
         if (v.some((x) => typeof x !== 'string' || !izinli.has(x))) {
@@ -222,12 +227,15 @@ function tipDogrula(
       return null;
     }
     case 'multi_text':
-      return isObj(v) ? null : 'INVALID';
+      if (!isObj(v)) return 'INVALID';
+      if (Object.entries(v).some(([key, value]) => typeof value !== 'string' || !q.fields?.some((field) => field.id === key))) return 'INVALID';
+      if (Object.values(v).some(isStr) && q.fields?.some((field) => field.required && !isStr(v[field.id]))) return 'REQUIRED';
+      return null;
     case 'number': {
       if (v === null || v === undefined || v === '') return null;
       const n =
         typeof v === 'number' ? v : Number(String(v).replace(',', '.'));
-      if (!Number.isFinite(n)) return 'INVALID';
+      if ((!isNum(v) && !isStr(v)) || !/^-?\d+(?:[.,]\d{0,2})?$/.test(String(v).trim()) || !Number.isFinite(n) || Math.abs(n) >= 10000) return 'INVALID';
       if (!q.decimals && !Number.isInteger(n)) return 'INVALID';
       if (q.min != null && n < q.min) return 'INVALID';
       if (q.max != null && n > q.max) return 'INVALID';
@@ -303,6 +311,7 @@ export function gonderimiDogrula(
 
     const hata = tipDogrula(q, v, digerMetin);
     if (hata) hatalar[q.id] = hata;
+    else if (q.type === 'number') gorunurCevaplar[q.id] = Number(String(v).replace(',', '.'));
   }
 
   return { hatalar, gorunurCevaplar };

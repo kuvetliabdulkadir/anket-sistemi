@@ -662,7 +662,7 @@ describe('gönder (3.9d) ve yorumda isim gizleme (3.9e)', () => {
           [tenantId, kullaniciId],
         )
       ).id;
-    const v = await q(`SELECT id FROM survey.versions WHERE survey_id=$1`, [
+    const v = await q(`SELECT id FROM survey.versions WHERE survey_id=$1 AND no=1`, [
       anket2,
     ]);
     if (v) {
@@ -735,6 +735,25 @@ describe('gönder (3.9d) ve yorumda isim gizleme (3.9e)', () => {
       .set('Idempotency-Key', anahtar);
     return (cerez ? r.set('Cookie', cerez) : r).send(govde);
   };
+  it('Türkçe ondalık sayı kaydedilir, sınır dışı sayı gönderimi tamamlamaz', async () => {
+    let version = await q('SELECT id FROM survey.versions WHERE survey_id=$1 AND no=3', [anket2]);
+    if (!version) {
+      version = await q('INSERT INTO survey.versions(survey_id,no) VALUES ($1,3) RETURNING id', [anket2]);
+      await q(
+        'INSERT INTO survey.questions(version_id,key,type,text,settings,sort) VALUES ($1,$2,$3,$4,$5,1)',
+        [version.id, 'Q1', 'number', 'Miktar', JSON.stringify({ id: 'amount' })],
+      );
+      const definition = { sections: [{ id: 's', questions: [{ id: 'amount', type: 'number', decimals: true, required: true }] }] };
+      await q("UPDATE survey.versions SET state='published',published_at=now(),definition=$2 WHERE id=$1", [version.id, JSON.stringify(definition)]);
+    }
+    const question = await q('SELECT id FROM survey.questions WHERE version_id=$1', [version.id]);
+    const d = await davet({ anket: anket2, surum: version.id });
+    const cookie = cihazCerezi(await ac(d.token).expect(200))!;
+    await gonder(d.token,cookie,{answers:{amount:'10000'},other:{}}).expect(400);
+    await gonder(d.token,cookie,{answers:{amount:'3,5'},other:{}}).expect(204);
+    expect(await q('SELECT value_num::float AS amount FROM resp.answers WHERE question_id=$1',[question.id])).toEqual({amount:3.5});
+  });
+
   it('fotoğraf davete bağlanır, başka davette kullanılamaz ve cevapla silinir',async()=>{
     let version = await q('SELECT id FROM survey.versions WHERE survey_id=$1 AND no=2',[anket2]);
     if (!version) {
@@ -752,6 +771,12 @@ describe('gönder (3.9d) ve yorumda isim gizleme (3.9e)', () => {
     const png = await sharp({create:{width:20,height:20,channels:3,background:'blue'}}).png().toBuffer();
     const upload = (data:Buffer)=>sunucu.post(`/api/f/${a.token}/photos/pic`).set('Cookie',cookie).attach('photo',data,'p.png');
     await upload(Buffer.from('bad')).expect(400);
+    const temporary = await upload(png).expect(201).expect('Cache-Control','no-store');
+    const path = '/api/f/' + a.token + '/photos/pic/' + temporary.body.id;
+    await sunucu.get(path).set('Cookie',cookie).expect(200);
+    await sunucu.get(path.replace(a.token,b.token)).set('Cookie',other).expect(404);
+    await sunucu.delete(path).set('Cookie',cookie).expect(204);
+    await sunucu.get(path).set('Cookie',cookie).expect(404);
     const {body} = await upload(png).expect(201);
     const payload = {answers:{pic:[body.id]},other:{}};
     await gonder(b.token,other,payload).expect(400);
@@ -760,9 +785,11 @@ describe('gönder (3.9d) ve yorumda isim gizleme (3.9e)', () => {
     expect(photo.invitation_id).toBeNull();
     expect(photo.response_id).toBeTruthy();
     const scheduler = app.get(SchedulerRepository);
-    const keys = ['photo.quota_mib','retention.photo_days'];
+    const prevLimit = process.env.PHOTO_SINIR_GB;
+    const keys = ['retention.photo_days'];
     try {
-      await q(`INSERT INTO sys.settings(tenant_id,key,value) VALUES ($1,'photo.quota_mib','1'),($1,'retention.photo_days','30')`,[tenantId]);
+      process.env.PHOTO_SINIR_GB = String(1 / 1024);
+      await q(`INSERT INTO sys.settings(tenant_id,key,value) VALUES ($1,'retention.photo_days','30')`,[tenantId]);
       const pending = await q(
         'INSERT INTO resp.photos(invitation_id,question_id,image,thumb) VALUES ($1,$2,$3,$4) RETURNING id, expires_at',
         [b.id, photo.question_id, Buffer.alloc(1048576), photo.thumb],
@@ -780,6 +807,8 @@ describe('gönder (3.9d) ve yorumda isim gizleme (3.9e)', () => {
       await scheduler.purgePendingPhotos(new Date(end.closes_at.getTime() + 31 * 86400000), tenantId);
       expect(await q('SELECT id FROM resp.photos WHERE id=$1', [body.id])).toBeDefined();
     } finally {
+      if (prevLimit === undefined) delete process.env.PHOTO_SINIR_GB;
+      else process.env.PHOTO_SINIR_GB = prevLimit;
       await q('DELETE FROM sys.settings WHERE tenant_id=$1 AND key=ANY($2::text[])',[tenantId,keys]);
     }
     await q('DELETE FROM resp.responses WHERE id=$1',[photo.response_id]);

@@ -58,9 +58,11 @@ function numeric(q: Question, xs: number[], threshold: number): QuestionData {
   const width = Math.max(1, Math.ceil((hi - lo + 1) / 6));
   const n = Math.ceil((hi - lo + 1) / width);
   // İlk ve son aralık açık uçludur ("≤ 20", "≥ 57"): uç değerler ayrı görünmez ama toplam cevap sayısını tutar
+  const r2 = (value: number) => Math.round(value * 100) / 100;
+  const step = s.some((x) => !Number.isInteger(x)) ? 0.01 : 1;
   const bins = Array.from({ length: n }, (_, i) => {
-    const from = lo + i * width;
-    const to = from + width - 1;
+    const from = r2(lo + i * width);
+    const to = r2(from + width - step);
     const count = s.filter((x) => (i === 0 || x >= from) && (i === n - 1 || x <= to)).length;
     return { from, to, count };
   });

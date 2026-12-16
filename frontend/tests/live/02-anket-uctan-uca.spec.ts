@@ -205,7 +205,16 @@ test((photo ? 'Fotoğraf' : 'Puan') + ' anket uçtan uca: oluştur, yayımla, g�
       name: 'test.png', mimeType: 'image/png', buffer: image,
     });
     expect((await uploaded).status()).toBe(201);
-    await expect(doldur.getByRole('button', {name: '1. fotoğrafı kaldır'})).toBeVisible();
+    const remove = doldur.getByRole('button', {name: '1. fotoğrafı kaldır'});
+    await expect(remove).toBeVisible();
+    const discarded = doldur.waitForResponse(res => res.request().method() === 'DELETE' && res.url().includes('/photos/q1/'));
+    await remove.click();
+    expect((await discarded).status()).toBe(204);
+    await expect(remove).toHaveCount(0);
+    await doldur.getByLabel('Fotoğraf ekle').setInputFiles({
+      name: 'again.png', mimeType: 'image/png', buffer: image,
+    });
+    await expect(remove).toBeVisible();
   } else {
     await doldur.getByRole('radio', { name: '4', exact: true }).click();
   }

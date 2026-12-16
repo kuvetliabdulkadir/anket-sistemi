@@ -3,7 +3,7 @@
 
 /* ---------- Soru tipleri ---------- */
 
-/** 16 soru tipi (K5). Yeni tip eklenince buraya ve survey-renderer kaydına eklenir. */
+/** 17 soru tipi (K5). Yeni tip eklenince buraya ve survey-renderer kaydına eklenir. */
 export type QuestionType =
   | 'single' // tek seçim
   | 'multi' // çoklu seçim

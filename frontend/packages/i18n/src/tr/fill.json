@@ -1,4 +1,15 @@
 {
+  "photo": {
+    "quota": "Kurumun fotoğraf kotası doldu. Anket yöneticisine başvurun.",
+    "failed": "Yükleme başarısız. Daha küçük bir fotoğraf seçin veya tekrar deneyin.",
+    "info": "JPEG, PNG veya WebP · En fazla {max} fotoğraf",
+    "privacy": "Kimliğinizi belli edebilecek yüz ve plaka gibi ayrıntılara dikkat edin.",
+    "remove": "{index}. fotoğrafı kaldır",
+    "removeError": "Fotoğraf kaldırılamadı. Tekrar deneyin.",
+    "add": "Fotoğraf ekle",
+    "camera": "Kamerayla çek",
+    "busy": "Fotoğraf işleniyor…"
+  },
   "loading": "Anket yükleniyor…",
   "theme": {
     "system": "Tema: sistem",
@@ -64,7 +75,9 @@
     "rankingConfirm": "Bu sıralamayı onaylıyorum",
     "matrixProgress": "{done}/{total} satır cevaplandı",
     "numberRange": "{min} ile {max} arasında bir sayı girin.",
-    "numberInvalid": "Geçerli bir sayı girin.",
+    "textTooLong": "En fazla {max} karakter girin.",
+    "invalidAnswer": "Yanıtınızı kontrol edin.",
+    "numberInvalid": "−9999,99 ile 9999,99 arasında, en fazla iki ondalık basamaklı bir sayı girin.",
     "dateRange": "Geçerli bir tarih seçin.",
     "datePlaceholder": "Tarih seçin",
     "datePick": "Takvim",

@@ -89,13 +89,12 @@ export class ReportsController {
     return this.sorular.questions(user, id, q.wave ?? null);
   }
 
-  /** Sorudaki "Diğer" seçeneğine yazılan serbest metin yanıtlarını döner. */
   /** Fotoğraf dışa aktarımını kaydeder. */
   @Post(':id/questions/:qid/photos/export')
   @RequirePermission('report.export')
   async downloadPhotos(@CurrentUser() user:SessionUser, @Param('id') id:string, @Param('qid') key:string,
-    @Query() q:ReportWaveQueryDto, @Req() req:Request) {
-    return this.sorular.download(user,id,key,q.wave ?? null,istekIp(req));
+    @Query() q:ReportWaveQueryDto, @Req() req:Request, @Body('photoId') photoId?: string) {
+    return this.sorular.download(user,id,key,q.wave ?? null,istekIp(req),photoId);
   }
 
   /** Görülebilir fotoğrafları listeler. */
@@ -114,11 +113,13 @@ export class ReportsController {
   @Header('X-Content-Type-Options','nosniff')
   async photo(@CurrentUser() user:SessionUser, @Param('id') id:string, @Param('qid') key:string,
     @Param('photo') photo:string, @Param('size') size:string, @Query() q:ReportWaveQueryDto) {
+    if (size !== 'thumb' && size !== 'full') throw new NotFoundException();
     const [row] = await this.sorular.photos(user,id,key,q.wave ?? null,photo,size === 'thumb');
     if (!row) throw new NotFoundException();
     return new StreamableFile(row.data,{type:'image/webp'});
   }
 
+  /** Sorudaki "Diğer" yanıtlarını döner. */
   @Get(':id/questions/:qid/other')
   @RequirePermission('report.view')
   other(

@@ -7,21 +7,23 @@ import {
   IsNumber,
   IsOptional,
   IsString,
-  Matches,
+  ValidateBy,
   Max,
   MaxLength,
   Min,
   ValidateIf,
 } from 'class-validator';
-import { LOGO_DESENI } from '../lib/logo-image.js';
+import { logoCoz, LOGO_EN_UZUN } from '../lib/logo-image.js';
 import { LOGO_KONUMLARI, type LogoKonumu } from '../settings.types.js';
 import {
   ESIK_EN_AZ,
   ESIK_TAVANI,
 } from '../../../common/security/privacy-limits.js';
 
-/** 2 MB dosyanın data: URL hâli (base64 ~%33 büyütür) + önek payı. Panel sınırı: GeneralTab MAX_LOGO. */
-export const LOGO_EN_UZUN = 2_800_000;
+const IsLogo = () => ValidateBy({
+  name: 'isLogo',
+  validator: { validate: (value: unknown) => logoCoz(value) !== null },
+});
 
 export class GeneralDto {
   @IsString()
@@ -32,14 +34,14 @@ export class GeneralDto {
   @IsOptional()
   @IsString()
   @MaxLength(LOGO_EN_UZUN)
-  @Matches(LOGO_DESENI) // yalnız PNG/SVG base64; tarayıcı denetimi atlanırsa da geçmez
+  @IsLogo()
   logo!: string | null;
 
   /** Koyu tema logosu (isteğe bağlı); yoksa koyu temada da açık logo gösterilir. Verilmezse eski değer kalır. */
   @IsOptional()
   @IsString()
   @MaxLength(LOGO_EN_UZUN)
-  @Matches(LOGO_DESENI)
+  @IsLogo()
   logoDark?: string | null;
 
   @IsIn(['tr']) // yalnız Türkçe
@@ -63,10 +65,6 @@ export class GeneralDto {
   @IsOptional()
   @IsBoolean()
   actionsEnabled?: boolean;
-}
-
-export class PhotoSettingsDto {
-  @IsInt() @Min(1) @Max(1048576) quotaMiB!: number;
 }
 
 /** Saklama süreleri GÜN olarak (0 = süresiz); en az 30, en çok 3650.

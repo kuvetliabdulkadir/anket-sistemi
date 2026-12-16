@@ -1,3 +1,4 @@
+import { cevapSatirlari } from './answer-rows.js';
 // Sunucu tarafı doldurma doğrulaması birim testleri: zorunluluk, koşullu görünürlük, tip kuralları.
 import { describe, expect, it } from 'vitest';
 import { gonderimiDogrula } from './submit-validate.js';
@@ -209,3 +210,33 @@ describe('gonderimiDogrula', () => {
   });
 });
 
+
+describe('Formdan yazılacak satıra', () => {
+  const check = (type: string, value: unknown, extra = {}) =>
+    gonderimiDogrula({ sections: [{ questions: [{ id: 'q', type, ...extra }] }] }, { q: value }, {});
+  it.each([['42',42], ['3,5',3.5], ['-0.05',-0.05], ['0',0], ['9999,99',9999.99]] as const)('sayı %s kaybolmaz', (raw, expected) => {
+    const result = check('number', raw, {decimals:true});
+    expect(result.hatalar).toEqual({});
+    const map = new Map([['q', {id:'1',type:'number',options:new Map(),rows:new Map()}]]);
+    expect(cevapSatirlari(result.gorunurCevaplar, {}, map)).toEqual([{questionId:'1', valueNum:expected}]);
+  });
+  it('saklanamayan değerleri ve sınır dışı puanları reddeder', () => {
+    for (const value of [10000, '-10000', '1,234', true, ['5'], ' ']) {
+      expect(check('number',value,{decimals:true}).hatalar.q).toBe('INVALID');
+    }
+    for (const type of ['star','scale5','semantic_diff']) {
+      for (const value of [0, 2.5, 6]) expect(check(type,value).hatalar.q).toBe('INVALID');
+    }
+    expect(check('semantic_diff',7,{points:7}).hatalar).toEqual({});
+    expect(check('nps',0).hatalar).toEqual({});
+    expect(check('nps',11).hatalar.q).toBe('INVALID');
+    for (const value of [{bad:1},{a:6},{a:2.5}]) expect(check('matrix',value,{rows:[{id:'a'}]}).hatalar.q).toBe('INVALID');
+    expect(check('ranking',['a','a']).hatalar.q).toBe('INVALID');
+  });
+  it('isteğe bağlı çoklu metinde kısmi yanıtı kontrol eder', () => {
+    const fields = [{id:'a',required:true},{id:'b'}];
+    expect(check('multi_text',{b:'x'},{fields}).hatalar.q).toBe('REQUIRED');
+    expect(check('multi_text',{b:' '},{fields}).hatalar).toEqual({});
+    expect(check('multi_text',{c:'x'},{fields}).hatalar.q).toBe('INVALID');
+  });
+});

@@ -52,7 +52,7 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
         },
         {
           heading: 'Yaklaşanlar, Otomatik Gönderimler ve Sistem Kartları',
-          text: 'Sağ sütunda ileri tarihe planlanmış gönderimleri, aktif otomatik gönderim kurallarının özetini ve (admin iseniz) sistemin genel sağlık/bekleyen iş durumunu görebilirsiniz.',
+          text: 'Sağ sütunda ileri tarihe planlanmış gönderimleri, aktif otomatik gönderim kurallarının özetini ve (admin iseniz) zamanlayıcı sağlığı, bekleyen kuyruk ile başarısız aksiyon tetikleyicilerini yeniden deneme kontrollerini görebilirsiniz.',
         },
       ],
     },
@@ -66,12 +66,12 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
       summary: 'Anketin sorularını, soru tiplerini, mantık (dallanma) kurallarını ve genel ayarlarını görsel olarak tasarlamanızı sağlar.',
       sections: [
         {
-          heading: 'Üst Araç Çubuğu',
-          text: 'Anket adını düzenleyebilir, otomatik kayıt durumunu izleyebilir, Önizleme ile katılımcı ekranını test edebilir, şablon olarak kaydedebilir ve anketi yayına/gönderime hazırlayabilirsiniz.',
+          heading: 'Üst Araç Çubuğu ve Çakışma Koruması',
+          text: 'Anket adını düzenleyebilir, otomatik kayıt durumunu izleyebilir, Önizleme ile gerçek doldurma ekranını birebir test edebilir, şablon olarak kaydedebilir ve anketi yayına/gönderime hazırlayabilirsiniz. Aynı anketi başka bir yönetici sizden sonra kaydettiyse (409 çakışması) otomatik kayıt durur; pencere "Son hali yükle" veya "Benimkini yine de kaydet" seçeneğini sunar.',
         },
         {
-          heading: 'Soru Paleti (Sol Panel)',
-          text: 'Tek seçim, çoklu seçim, açılır liste, Evet/Hayır, 1–5 ölçek, yıldız, NPS (0–10), matris, sıralama, kısa/uzun metin, sayı ve tarih gibi tüm soru tiplerini buradan tuvale ekleyebilirsiniz.',
+          heading: 'Soru Paleti ve Soru Bankası (Sol Panel)',
+          text: '17 soru tipini (tek seçim, çoklu seçim, açılır liste, Evet/Hayır, 1–5 ölçek, yıldız, NPS 0–10, semantik fark, matris, sıralama, kısa/uzun metin, çoklu metin, tekrarlanan liste, fotoğraf [en fazla 3 görsel, otomatik WebP sıkıştırmalı], sayı ve tarih) veya Soru Bankası’ndaki hazır soruları buradan tuvale ekleyebilirsiniz.',
         },
         {
           heading: 'Soru Tuvali (Orta Alan)',
@@ -117,8 +117,8 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
           text: 'Anketin durumunu (Taslak, Planlı, Aktif, Bitti, Arşiv), gizlilik rozetini ve hızlı işlem düğmelerini (Düzenle, Gönder, Rapor, Kopyala, Şablon Yap, Arşivle) barındırır.',
         },
         {
-          heading: 'Genel Sekmesi',
-          text: 'Anketin açıklamasını, kategorisini, soru sayısını, tahmini doldurma süresini, gizlilik eşiğini ve oluşturulma/güncellenme bilgilerini gösterir.',
+          heading: 'Genel Sekmesi, Sürümler ve Rapor Erişimi',
+          text: 'Anketin açıklamasını, kategorisini, soru sayısını, gizlilik eşiğini, tarihlerini ve yayınlanmış/taslak sürümler listesini gösterir. Anket sahibi veya süper yönetici iseniz Rapor Erişimi kartından raporu tüm yetkili yöneticilere açık bırakabilir ya da özel (kısıtlı) yapıp yalnız seçtiğiniz izleyici yöneticilere açabilirsiniz.',
         },
         {
           heading: 'Gönderimler Sekmesi',
@@ -191,7 +191,7 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
         },
         {
           heading: '3. Adım — Kanal ve Mesaj',
-          text: 'SMS, WhatsApp ve/veya e-posta kanallarını seçer, hazır mesaj şablonunu uyarlar ve değişkenlerin (anket linki, ad vb.) önizlemesini kontrol edersiniz.',
+          text: 'SMS, WhatsApp ve/veya e-posta kanallarını sıralı (önce biri, ulaşmazsa yedek kanal) ya da paralel modda seçersiniz. Hazır mesaj şablonunu veya e-posta konu/gövdesini uyarlayabilir, dinamik değişkenleri önizleyebilir ve kendi numaranıza/e-postanıza test gönderimi yapabilirsiniz.',
         },
         {
           heading: '4. Adım — Zamanlama ve Hatırlatma',
@@ -202,7 +202,7 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
           text: 'Sağdaki özet paneli ve son kontrol ekranında toplam alıcı sayısını, iletişim bilgisi eksik olduğu için ulaşılamayacak kişileri görüp gönderimi onaylarsınız.',
         },
       ],
-      tip: 'İsimli anket gönderimi için ayrıca "İsimli gönderim" yetkisi gerekir; her kanalın kendi kullanım izni ayrı kontrol edilir.',
+      tip: 'İlerleme sırasında başka sayfaya geçerseniz gönderim otomatik olarak taslak kaydedilir. İsimli anket gönderimi için ayrıca "İsimli gönderim" yetkisi gerekir; her kanalın kendi kullanım izni ayrı kontrol edilir.',
     },
   },
   {
@@ -247,19 +247,19 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
     pattern: '/gonderimler/otomatik/yeni',
     info: {
       title: 'Yeni Otomatik Gönderim Kuralı',
-      summary: 'Belirli bir kurum olayı gerçekleştiğinde (ör. satış, servis kapanışı) ilgili kişiye otomatik anket gönderen kuralı oluşturur.',
+      summary: 'Belirli bir kurum olayı gerçekleştiğinde (ör. satış, servis kapanışı) ilgili kişiye otomatik anket gönderen kuralı 6 adımda oluşturur.',
       sections: [
         {
-          heading: 'Tetikleyici ve Kapsam',
-          text: 'Hangi olay türünde kuralın devreye gireceğini, hangi birim/kapsamda geçerli olacağını ve gönderilecek anketi seçersiniz.',
+          heading: '1. ve 2. Adım — Anket ve Tetikleyici',
+          text: 'Gönderilecek isimli anketi seçip kurala ad verirsiniz; ardından hangi olay türünde ve hangi birim/rol kapsamında devreye gireceğini belirlersiniz.',
         },
         {
-          heading: 'Zamanlama ve Soğuma Süresi',
-          text: 'Olaydan ne kadar süre sonra davet gideceğini, çalışma saatlerini ve aynı kişiye belirli bir gün içinde tekrar anket gitmemesi için soğuma (tekrar) sınırını ayarlarsınız.',
+          heading: '3. ve 4. Adım — Zamanlama ve Kurallar',
+          text: 'Olaydan kaç saat/gün sonra davet gideceğini, aynı kişiye tekrar anket gönderilmemesi için sıklık/soğuma sınırını, link geçerlilik gününü ve otomatik hatırlatmayı ayarlarsınız.',
         },
         {
-          heading: 'Kanal, Mesaj ve Müşteri Takibi',
-          text: 'Gönderim kanalını, mesaj içeriğini ve düşük puan gelmesi hâlinde müşteri takip listesine düşme koşullarını belirlersiniz.',
+          heading: '5. ve 6. Adım — Kanal, Mesaj ve Özet',
+          text: 'SMS, WhatsApp ve e-posta kanallarını (sıralı veya paralel) ve mesaj şablonunu/metnini seçip son özette kuralı taslak olarak kaydedebilir veya hemen etkinleştirebilirsiniz.',
         },
       ],
     },
@@ -268,11 +268,11 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
     pattern: '/gonderimler/otomatik/:id/duzenle',
     info: {
       title: 'Otomatik Gönderim Kuralını Düzenle',
-      summary: 'Mevcut bir otomatik gönderim kuralının tetikleyici, zamanlama, soğuma süresi ve mesaj ayarlarını güncellemenizi sağlar.',
+      summary: 'Mevcut bir otomatik gönderim kuralının 6 adımlı (Anket, Tetikleyici, Zamanlama, Kurallar, Kanal ve Mesaj, Özet) ayarlarını güncellemenizi sağlar.',
       sections: [
         {
           heading: 'Kural Adımları',
-          text: 'Tetikleyici, zamanlama ve mesaj adımları arasında gezerek gerekli değişiklikleri yapabilirsiniz.',
+          text: 'Anket, tetikleyici, gecikme, soğuma/hatırlatma kuralları ve kanal/mesaj adımları arasında gezerek gerekli değişiklikleri yapabilirsiniz.',
         },
         {
           heading: 'Geçerlilik',
@@ -389,7 +389,11 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
       sections: [
         {
           heading: 'Soru Kartları ve Grafikler',
-          text: 'Soru tipine uygun grafikler (yatay çubuk, sütun, yığılmış çubuk, NPS göstergesi) ve yüzdelik/adet dağılım tabloları otomatik oluşturulur.',
+          text: 'Soru tipine uygun grafikler (yatay çubuk, sütun, yığılmış çubuk, NPS göstergesi), "Diğer" metin yanıtları ve yüzdelik/adet dağılım tabloları bölüm başlıkları altında otomatik oluşturulur. Düşük performanslı bir sorudan doğrudan aksiyon başlatabilirsiniz.',
+        },
+        {
+          heading: 'Fotoğraf Galerisi ve Tekil WebP İndirme',
+          text: 'Fotoğraf sorularında katılımcıların yüklediği görseller küçük önizleme (thumbnail) olarak listelenir; tıklayarak sayfa içinde tam boy inceleyebilirsiniz. "Rapor dışa aktar" yetkiniz varsa her fotoğrafı yetki kontrollü tekil WebP dosyası olarak indirebilirsiniz.',
         },
         {
           heading: 'Metin Sorularından Yorumlara Geçiş',
@@ -397,11 +401,11 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
         },
         {
           heading: 'Cevaplayanlar Dökümü (Yetkiye Bağlı)',
-          text: 'İsimli anketlerde ve "Soru bazlı döküm" yetkiniz varsa belirli bir seçeneği kimlerin işaretlediğini gerekçe girerek görüntüleyebilirsiniz.',
+          text: 'İsimli anketlerde ve "Soru bazlı döküm" yetkiniz varsa belirli bir seçeneği kimlerin işaretlediğini gerekçe ve ek doğrulama ile görüntüleyebilirsiniz.',
         },
         {
-          heading: 'Üst Çubuk (Dalga Filtresi ve Dışa Aktarma)',
-          text: 'Raporu tüm dalgalar veya tek bir gönderim dalgası için filtreleyebilir, yetkiniz varsa Excel veya yazdırılabilir PDF çıktısı alabilirsiniz.',
+          heading: 'Üst Çubuk (Dalga Filtresi, Erişim ve Dışa Aktarma)',
+          text: 'Raporu tüm dalgalar veya tek bir gönderim dalgası için filtreleyebilir, anket sahibi/süper yöneticiyseniz erişim ayarlarına gidebilir, yetkiniz varsa Excel (XLSX) veya yazdırılabilir PDF çıktısı alabilirsiniz.',
         },
       ],
     },
@@ -418,8 +422,8 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
           text: 'Sonuçları organizasyon birimlerine, bayi/şubelere veya kişi rollerine göre kırarak hangi grupların yüksek veya düşük puan verdiğini görebilirsiniz.',
         },
         {
-          heading: 'Gizlilik Eşiği Koruması',
-          text: 'Anonim anketlerde yanıt sayısı belirlenen gizlilik eşiğinin altında kalan birimler katılımcı kimliğini korumak için otomatik gizlenir.',
+          heading: 'Gizlilik Eşiği ve Tamamlayıcı Gizleme Koruması',
+          text: 'Anonim anketlerde yanıt sayısı gizlilik eşiğinin altında kalan birimler otomatik gizlenir; tek satırın gizlenmesiyle toplam farkından çıkarım yapılamaması için iki yönlü tamamlayıcı gizleme uygulanır.',
         },
         {
           heading: 'Aksiyon Başlatma',
@@ -433,19 +437,19 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
     query: { key: 'sekme', value: 'yorumlar' },
     info: {
       title: 'Rapor Detayı · Yorumlar Sekmesi',
-      summary: 'Açık uçlu sorulara verilen metin yanıtlarını okumanızı, filtrelemenizi ve rapor etiketleriyle sınıflandırmanızı sağlar.',
+      summary: 'Açık uçlu sorulara verilen metin yanıtlarını maskeli veya yetkiye bağlı olarak ham hâliyle okumanızı, aramanızı ve incelemenizi sağlar.',
       sections: [
         {
-          heading: 'Soru, Birim ve Etiket Filtreleri',
-          text: 'Yorumları belirli bir soruya, birime, arama kelimesine veya atanan rapor etiketlerine göre daraltabilirsiniz.',
+          heading: 'Soru Seçici, Arama ve Sıralama',
+          text: 'Yorumları açık uçlu soru bazında seçebilir ve metin içinde arayabilirsiniz. İsimli anketlerde sıralama seçenekleri açılır; anonim anketlerde zaman üzerinden kimlik çıkarımını önlemek için yalnız karışık sıra kullanılır.',
         },
         {
-          heading: 'Etiketleme ve İnceleme',
-          text: 'Yorumlara "Öneri", "Şikayet", "Teşekkür" gibi kurum etiketleri ekleyerek metin geri bildirimlerini raporlanabilir hâle getirebilirsiniz.',
+          heading: 'Otomatik Kişisel Veri Maskeleme',
+          text: 'Yorumların içinde geçen ad, telefon veya e-posta gibi kişisel veriler varsayılan görünümde otomatik maskelenerek ([isim gizlendi], [telefon gizlendi] vb.) vurgulu gösterilir.',
         },
         {
-          heading: 'Ham Yorum Erişimi (Hassas Yetki)',
-          text: 'Varsayılan görünümde kişisel veriler maskelenebilir; "Ham yorumları görme" yetkisi olan kullanıcılar ek doğrulama (step-up) ve gerekçe ile ham metni açabilir.',
+          heading: 'Tekil ve Toplu Ham Yorum Erişimi (Hassas Yetki)',
+          text: '"Ham yorumları görme" yetkisi olan kullanıcılar ek doğrulama (2FA step-up) ve gerekçe girerek tek bir yorumun ya da "Hepsinin ham hâlini göster" ile sayfadaki tüm yorumların ham metnini tek denetim kaydıyla açabilir ve dilediğinde yeniden maskeleyebilir.',
         },
       ],
     },
@@ -459,14 +463,14 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
       sections: [
         {
           heading: 'Katılımcı Listesi ve Arama',
-          text: 'Anketi tamamlayan kişileri ada, birime veya gönderim dalgasına göre arayabilirsiniz.',
+          text: 'Anketi tamamlayan kişileri ada, birime veya gönderim dalgasına göre sayfalı listede arayabilirsiniz.',
         },
         {
-          heading: 'Kişi Yanıt Dökümü',
-          text: 'Seçilen kişinin tüm sorulara verdiği cevapları tek görünümde inceleyebilirsiniz.',
+          heading: 'Kişi Yanıt Çekmecesi',
+          text: 'Bir kişiye tıkladığınızda sağdan açılan çekmecede o kişinin bölüm başlıkları altında tüm sorulara verdiği cevapları (boş bırakılan veya mantık gereği gösterilmeyen sorular dahil) inceleyebilirsiniz.',
         },
       ],
-      tip: 'Bu sekme yalnızca isimli anketlerde ve "Kişi bazlı döküm" hassas yetkisine sahip kullanıcılara görünür; erişimler işlem loglarına kaydedilir.',
+      tip: 'Bu sekme yalnızca isimli anketlerde ve "Kişi bazlı döküm" hassas yetkisine sahip kullanıcılara gerekçe + 2FA doğrulamasıyla açılır; her açılış işlem loglarına kaydedilir.',
     },
   },
   {
@@ -476,8 +480,8 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
       summary: 'Anketin genel katılım performansını, temel skorlarını, günlük yanıt grafiğini ve dönem karşılaştırmalarını tek ekranda sunar.',
       sections: [
         {
-          heading: 'Rapor Başlığı, Dalga Seçici ve Dışa Aktarma',
-          text: 'Üst çubuktan tek bir gönderim dalgasını veya tüm dalgaları seçebilir; yetkiniz varsa raporu Excel (XLSX) veya yazdırılabilir PDF olarak dışa aktarabilirsiniz.',
+          heading: 'Rapor Başlığı, Dalga Seçici, Erişim ve Dışa Aktarma',
+          text: 'Üst çubuktan tek bir gönderim dalgasını veya tüm dalgaları seçebilir; yetkiniz varsa raporu Excel (XLSX) veya yazdırılabilir PDF olarak dışa aktarabilirsiniz (fotoğraflar Excel’de dosya bağlantısı olmadan özetlenir, rapordaki galeriden tekil WebP olarak indirilir). Anket sahibi veya süper yönetici buradaki erişim düğmesiyle anketin rapor erişim ayarlarına ulaşabilir.',
         },
         {
           heading: 'Özet KPI Kutuları',
@@ -489,7 +493,7 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
         },
         {
           heading: 'Diğer Rapor Sekmeleri',
-          text: 'Sekme çubuğundan Sorular (soru bazlı grafikler), Kırılımlar (birim/rol karşılaştırması), Yorumlar (açık uçlu yanıtlar) ve yetkiniz varsa Kişiler sekmesine geçebilirsiniz.',
+          text: 'Sekme çubuğundan Sorular (grafikler ve fotoğraf galerisi), Kırılımlar (birim/rol karşılaştırması), Yorumlar (açık uçlu yanıtlar) ve yetkiniz varsa Kişiler sekmesine geçebilirsiniz.',
         },
       ],
       tip: 'Anonim anketlerde toplam yanıt sayısı gizlilik eşiğine ulaşmadan sonuç sekmeleri açılmaz; yalnızca gönderim ve teslim sayıları görünür.',
@@ -499,15 +503,15 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
     pattern: '/raporlar',
     info: {
       title: 'Raporlar',
-      summary: 'Sonuçları açılmış veya yanıt toplamaya devam eden tüm anketlerin rapor listesine ulaşmanızı sağlar.',
+      summary: 'Yetkiniz ve erişim izniniz dahilindeki tüm anketlerin rapor listesine ulaşmanızı sağlar.',
       sections: [
         {
           heading: 'Arama ve Filtreler',
           text: 'Anket adına, kategoriye, gizlilik türüne ve tarihe göre raporları filtreleyebilirsiniz.',
         },
         {
-          heading: 'Rapor Listesi ve Kilit Durumu',
-          text: 'Her anketin katılım sayısını, oranını ve gizlilik eşiğine ulaşıp ulaşmadığını (kilit simgesi) görebilir; satıra tıklayarak rapor detayına veya doğrudan Excel çıktısına geçebilirsiniz.',
+          heading: 'Rapor Listesi, Erişim ve Kilit Durumu',
+          text: 'Her anketin katılım sayısını, oranını ve gizlilik eşiğine ulaşıp ulaşmadığını (kilit simgesi) görebilir; satıra tıklayarak rapor detayına veya doğrudan Excel çıktısına geçebilirsiniz. Özel erişime alınan anketler yalnız yetkili izleyicilere ve süper yöneticilere görünür.',
         },
       ],
     },
@@ -518,15 +522,19 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
     pattern: '/aksiyonlar/:id',
     info: {
       title: 'Aksiyon Detayı',
-      summary: 'Anket geri bildirimlerine dayalı olarak açılmış bir iyileştirme aksiyonunun tüm bilgilerini ve kapanış sürecini yönetmenizi sağlar.',
+      summary: 'Anket geri bildirimlerine dayalı olarak açılmış bir iyileştirme aksiyonunun tüm bilgilerini, puan etkisini ve kapanış sürecini yönetmenizi sağlar.',
       sections: [
         {
-          heading: 'Aksiyon Bilgileri',
-          text: 'Başlık, açıklama, öncelik, sorumlu yönetici, ilgili birim, hedef tarih ve bağlı olduğu anket/soru kaydını gösterir.',
+          heading: 'Aksiyon Bilgileri ve Tekil Cevap Özeti',
+          text: 'Başlık, açıklama, öncelik, sorumlu yönetici, takipçiler, ilgili birim, hedef tarih ve bağlı anket/soru kaydını gösterir. Otomatik açılan aksiyonlarda tetikleyici tekil cevabın özeti ve katılımcı iletişim izni verdiyse iletişim bilgileri görüntülenir.',
         },
         {
-          heading: 'Durum ve İlerleme Güncellemesi',
-          text: 'Aksiyonun durumunu (Açık, Devam Ediyor, Tamamlandı, İptal) güncelleyebilir ve yapılan çalışmalarla ilgili açıklama notu ekleyebilirsiniz.',
+          heading: 'Önce / Sonra Puanı',
+          text: 'Aksiyon belirli bir soruya bağlıysa açıldığı dönemdeki baz puanı, sonraki dalgadaki güncel/nihai puanı ve aradaki değişimi (delta) karşılaştırmalı sunar.',
+        },
+        {
+          heading: 'Durum Geçişleri, Gelişme Kaydı ve Paylaşım',
+          text: 'Durumu Planlandı, Sürüyor, Engellendi, Tamamlandı veya gerekçeli İptal olarak güncelleyebilir, gelişme kaydına not ekleyebilirsiniz. Girişsiz cihaz-kilitli aksiyon paylaşım bağlantısı (/a/:token) ile e-posta/OTP doğrulamalı takip de desteklenir.',
         },
       ],
     },
@@ -539,15 +547,15 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
       sections: [
         {
           heading: 'Filtreler ve Durum Görünümü',
-          text: 'Durum, sorumlu kişi, birim, öncelik ve gecikme durumuna göre aksiyonları filtreleyebilirsiniz.',
+          text: 'Durum (Tümü, Planlandı, Sürüyor, Engellendi, Tamamlandı, İptal), sorumlu kişi, birim, öncelik ve gecikme durumuna göre aksiyonları filtreleyebilirsiniz.',
         },
         {
           heading: 'Aksiyon Tablosu ve Detay Çekmecesi',
-          text: 'Satıra tıklayarak sağdan açılan çekmecede aksiyonun detaylarını görüntüleyebilir, durumunu güncelleyebilir veya düzenleyebilirsiniz.',
+          text: 'Satıra tıklayarak sağdan açılan çekmecede aksiyonun detaylarını, tekil cevap özetini, önce/sonra puanlarını ve gelişme kaydını görüntüleyebilir, durumunu güncelleyebilir veya düzenleyebilirsiniz.',
         },
         {
-          heading: 'Elle ve Otomatik Aksiyon Oluşturma',
-          text: '"Aksiyon yönet" yetkiniz varsa yeni aksiyon açabilirsiniz. Ayrıca Ayarlar → Olay Kaynağı → Aksiyon Kuralları bölümünde tanımlanan aktif kurallar, isimli anketlerde koşul sağlandığında (düşük puan veya iletişim onayı) aksiyonu otomatik olarak açıp ilgili sorumluya atar.',
+          heading: 'Elle, Otomatik ve Portal Bağlantılı Aksiyonlar',
+          text: '"Aksiyon yönet" yetkiniz varsa yeni aksiyon açabilirsiniz. Ayarlar → Olay Kaynağı bölümündeki kurallar, isimli anketlerde düşük puan veya iletişim onayı geldiğinde (ikisi aynı cevapta birleşirse tek aksiyon olarak) otomatik aksiyon açar; kurum portalı bağlıysa portalda talep oluşturup kapanışını izleyebilir.',
         },
       ],
       tip: 'Hedef tarihi geçmiş açık aksiyonlar sol menüde uyarı sayısıyla vurgulanır ve sorumlusuna bildirim gider.',
@@ -927,15 +935,19 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
     pattern: '/ayarlar/mesaj-sablonlari',
     info: {
       title: 'Ayarlar · Mesaj Şablonları',
-      summary: 'SMS, WhatsApp ve e-posta gönderimlerinde kullanılacak davet ve hatırlatma metinlerini standartlaştırmanızı sağlar.',
+      summary: 'SMS, WhatsApp ve e-posta gönderimlerinde kullanılacak davet, hatırlatma ve devralma kodu metinlerini standartlaştırmanızı sağlar.',
       sections: [
         {
           heading: 'Kanal Bazlı Şablon Listesi',
-          text: 'Her kanal için davet ve hatırlatma şablonlarını oluşturabilir, düzenleyebilir ve bir şablonu varsayılan olarak işaretleyebilirsiniz.',
+          text: 'SMS, WhatsApp (Meta onay durumuyla birlikte) ve e-posta için davet, hatırlatma ve cihaz devralma kodu şablonları oluşturabilir, düzenleyebilir ve her tür için bir şablonu varsayılan olarak işaretleyebilirsiniz.',
         },
         {
           heading: 'Dinamik Değişkenler ve Karakter Sayacı',
-          text: 'Anket adı, katılımcı adı ve anket linki gibi değişkenleri metne ekleyebilir; SMS’te kaç parçalık (kontör) mesaj oluşacağını canlı görebilirsiniz.',
+          text: 'Anket adı, katılımcı adı, olay alanları ve anket linki gibi değişkenleri metne ekleyebilir; SMS’te kaç parçalık (kontör) mesaj oluşacağını canlı görebilirsiniz.',
+        },
+        {
+          heading: 'Yerleşik Sistem Metinleri',
+          text: 'Kurumun varsayılan şablonu tanımlı olmadığında sistemin kullandığı yerleşik SMS ve e-posta metinlerini alt karttan özelleştirebilir veya tek tıkla varsayılana döndürebilirsiniz.',
         },
       ],
     },
@@ -944,15 +956,15 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
     pattern: '/ayarlar/doldurma',
     info: {
       title: 'Ayarlar · Doldurma Ekranı',
-      summary: 'Katılımcıların anket linkine tıkladığında gördüğü doldurma uygulamasının metin ve görünüm ayarlarını yönetir.',
+      summary: 'Katılımcıların anket linkine tıkladığında gördüğü doldurma uygulamasının varsayılan karşılama/teşekkür metinlerini ve logo konumunu yönetir.',
       sections: [
         {
-          heading: 'Karşılama, Gizlilik ve Teşekkür Metinleri',
-          text: 'Katılımcıya gösterilen başlangıç notunu, anonimlik güvence metnini ve anket bitimindeki teşekkür mesajını özelleştirebilirsiniz.',
+          heading: 'Karşılama, Teşekkür ve Logo Konumu',
+          text: 'Katılımcıya gösterilen varsayılan başlangıç notunu, anket bitimindeki teşekkür mesajını (anket bazında ayrıca özelleştirilebilir) ve kurum logosunun konumunu (sol, orta veya gizli) belirleyebilirsiniz.',
         },
         {
-          heading: 'Görünüm Tercihleri',
-          text: 'Kurum logosu ve marka renginin doldurma ekranındaki kullanımını belirleyebilirsiniz.',
+          heading: 'Sabit Gizlilik Güvencesi ve Canlı Önizleme',
+          text: 'Anonimlik ve isimli anket gizlilik güvence metinleri veri koruma standardı gereği sistem tarafından sabit tutulur. Alt karttaki canlı önizlemede anonim ve isimli ekranların katılımcıya nasıl görüneceğini test edebilirsiniz.',
         },
       ],
     },
@@ -1019,35 +1031,56 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
           text: 'Her olaya ek bilgi (ör. Ürün Grubu, Satış Temsilcisi E-postası, Şehir, Tutar) eklemenizi sağlar. Metin, Sayı, Tarih veya Seçim türünde en fazla 30 alan tanımlanabilir. Bu alanlar hem Excel yüklerken sütun olarak eşlenir hem de Aksiyon Kuralları yönlendirme tablosunda "kime atansın?" kararında kullanılır.',
         },
         {
-          heading: '4. Aksiyon Kuralları (Otomatik Aksiyon & Yönlendirme)',
-          text: 'Bir ankete (yalnız isimli gönderimlerde) cevap geldiğinde otomatik aksiyon açılmasını sağlar. Koşul olarak "Puan eşiğin altında kalınca" (0–10 arası; 5’li ölçek/yıldız otomatik ×2 ile 10’luk puana çevrilir) veya "Müşteri iletişime geçelim deyince" seçilir. Yönlendirme tablosundaki satırlar yukarıdan aşağıya denenir; ilk eşleşen satırın hedefi (sabit kişi, birim yöneticisi, cevaplayanın birim yöneticisi veya olay alanındaki e-posta) aksiyonun sorumlusu olur. Hiçbiri eşleşmezse ya da hedef yönetici bulunamazsa en alttaki Varsayılan satır devreye girer.',
+          heading: '4. Otomatik Aksiyon Ayarları',
+          text: 'Kurum genelinde kural beklemeden otomatik aksiyon açılmasını tek anahtarla etkinleştirir; devreye girme puan eşiğini (0–10) ve minimum yanıt sayısını belirlersiniz.',
+        },
+        {
+          heading: '5. Aksiyon Kuralları (Otomatik Aksiyon & Yönlendirme)',
+          text: 'Bir ankete (yalnız isimli gönderimlerde) cevap geldiğinde otomatik aksiyon açılmasını sağlar. Koşul olarak "Puan eşiğin altında kalınca" (0–10 arası; 5’li ölçek/yıldız otomatik ×2 ile 10’luk puana çevrilir) veya "Müşteri iletişime geçelim deyince" seçilir (ikisi aynı cevapta gerçekleşirse tek birleşik aksiyon açılır). Yönlendirme tablosundaki satırlar yukarıdan aşağıya denenir; ilk eşleşen satırın hedefi (sabit kişi, birim yöneticisi, cevaplayanın birim yöneticisi veya olay alanındaki e-posta) aksiyonun sorumlusu olur. Hiçbiri eşleşmezse ya da hedef yönetici bulunamazsa en alttaki Varsayılan satır devreye girer.',
+        },
+        {
+          heading: '6. Kurum Portalı Bağlantısı',
+          text: 'Açılan aksiyonlar için kurumun kendi destek/iş takip portalında otomatik talep oluşturur ve portalda talep kapandığında aksiyonu kapatır. Canlı sistem için Genel HTTP (URL, yol, Bearer/özel başlık kimlik doğrulama, kapalı durum listesi, webhook imza anahtarı ve isteğe bağlı durum yoklama), test için Sahte Portal (sandbox) sürücüsü kullanılabilir.',
+        },
+        {
+          heading: '7. Dış Sistem API Anahtarları',
+          text: 'ÇİP, ERP veya CRM gibi dış sistemler için kapsam bazlı (olay gönderme, aksiyon okuma, aksiyon yazma) ve isteğe bağlı son kullanma tarihli API anahtarları üretir ve iptal etmenizi sağlar. Anahtar güvenlik gereği yalnız oluşturulduğu anda bir kez gösterilir.',
         },
       ],
-      tip: 'Adım adım kullanım: (1) Gerekirse Olay Alanları ekleyin → (2) Olay Türü ve Otomatik Gönderim kuralı tanımlayın → (3) Aksiyon Kuralı ekleyip en alta mutlaka Varsayılan sorumlu seçin → (4) Excel ile olay yüklediğinizde giden isimli ankete düşük puan gelirse aksiyon otomatik açılır ve sorumluya bildirim gider.',
+      tip: 'Adım adım kullanım: (1) Gerekirse Olay Alanları ekleyin → (2) Olay Türü ve Otomatik Gönderim kuralı tanımlayın → (3) Aksiyon Kuralı ekleyip en alta mutlaka Varsayılan sorumlu seçin → (4) Dış API anahtarı veya Excel ile olay gönderdiğinizde giden isimli ankete düşük puan gelirse aksiyon otomatik açılır, sorumluya bildirim ve bağlıysa kurum portalına talep gider.',
     },
   },
   {
     pattern: '/ayarlar/saklama',
     info: {
       title: 'Ayarlar · Veri Saklama (KVKK)',
-      summary: 'Anket yanıtlarının, kişisel verilerin ve işlem kayıtlarının ne kadar süre saklanacağını belirler.',
+      summary: 'Anketler, yanıtlar, pasif kişiler, pasif kullanıcılar ve işlem logları için veri saklama sürelerini ve yaklaşan temizlik kayıtlarını yönetir.',
       sections: [
         {
-          heading: 'Saklama Süreleri ve Temizleme',
-          text: 'Süresi dolan kişisel verilerin otomatik anonimleştirilmesi veya silinmesi için kurum politikasına uygun süreleri tanımlarsınız.',
+          heading: 'Saklama Süreleri (Ay / Yıl / Süresiz)',
+          text: 'Her kayıt türü için ay, yıl veya Süresiz (0) seçeneğini belirleyebilirsiniz (anketler ve yanıtlar en az 1 ay; kişiler, kullanıcılar ve işlem logları en az 1 yıl; en çok 10 yıl). Pasif kişi ve kullanıcılar silinmez, kişisel bilgileri temizlenerek kimliksizleştirilir. Anket fotoğrafları yanıtla birlikte silinir; gönderilmemiş geçici yüklemeler 24 saat sonra otomatik temizlenir.',
+        },
+        {
+          heading: '30 Gün İçinde Temizlenecek Kayıtlar',
+          text: 'Saklama süresi önümüzdeki 30 gün içinde dolacak pasif kayıtları listeler. Satıra tıklayarak ilgili pasif listeye gidebilir, kaydı yeniden etkinleştirerek temizlikten koruyabilirsiniz.',
         },
       ],
+      tip: 'Süre kısaltıldığında daha önce süresi dolmuş pasif kayıtlar gece temizlik işinde sıraya girebilir; kaydetmeden önce uyarıyı kontrol edin.',
     },
   },
   {
     pattern: '/ayarlar/rapor-etiketleri',
     info: {
       title: 'Ayarlar · Rapor Etiketleri',
-      summary: 'Raporlardaki açık uçlu yorumları sınıflandırmak için kullanılan etiket listesini yönetir.',
+      summary: 'Anket düzenleyicide sorulara atanan boyut ve tema etiketlerini (ör. Bağlılık, Yönetici, Ücret) yönetmenizi sağlar.',
       sections: [
         {
-          heading: 'Etiket Yönetimi',
-          text: 'Yeni etiket ekleyebilir, renk/ad düzenleyebilir ve artık kullanılmayan etiketleri kaldırabilirsiniz.',
+          heading: 'Soru Boyutu / Etiket Yönetimi',
+          text: 'Yeni rapor etiketi ekleyebilir, mevcut etiketleri yeniden adlandırabilir, kaç soruda kullanıldığını görebilir veya kullanım dışı etiketleri pasife alabilirsiniz.',
+        },
+        {
+          heading: 'Pasif Etiket Kuralı',
+          text: 'Pasife alınan bir etiket yeni eklenen sorularda seçilemez; ancak geçmiş sorularda ve önceki raporlarda veri kaybı olmaması için korunur.',
         },
       ],
     },
@@ -1056,11 +1089,40 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
     pattern: '/ayarlar/kategoriler',
     info: {
       title: 'Ayarlar · Kategoriler',
-      summary: 'Anketleri ve şablonları konularına göre gruplamak için kullanılan kategori ağacını yönetir.',
+      summary: 'Anketleri ve şablonları konularına göre gruplamak için kullanılan kategori listesini ve renklerini yönetir.',
       sections: [
         {
-          heading: 'Kategori Listesi',
-          text: 'Yeni kategori oluşturabilir, mevcut kategorileri yeniden adlandırabilir veya pasife alabilirsiniz.',
+          heading: 'Kategori Ekleme ve Düzenleme',
+          text: 'Satır içi formla yeni kategori oluşturabilir, mevcut kategorilerin adını ve rengini düzenleyebilir, kullanan anket ve şablon sayılarını görebilirsiniz.',
+        },
+        {
+          heading: 'Birleştirme ve Pasife Alma',
+          text: 'Tekrarlanan veya eski bir kategoriyi başka bir aktif kategoriyle birleştirerek tüm anket ve şablonları tek seferde taşıyabilirsiniz. Hazır şablon kategorileri pasife alınamaz ve birleştirilemez.',
+        },
+      ],
+    },
+  },
+  {
+    pattern: '/ayarlar/genel',
+    info: {
+      title: 'Ayarlar · Genel',
+      summary: 'Kurumun adını, açık/koyu tema logolarını, anonim sonuç eşiği alt sınırını, destek iletişim bilgisini ve aksiyon modülünü yapılandırır.',
+      sections: [
+        {
+          heading: 'Kurum Kimliği ve Açık / Koyu Tema Logoları',
+          text: 'Üst barda, sekme başlığında ve doldurma ekranında görünecek kurum adını; açık ve isteğe bağlı koyu tema logolarını (PNG/SVG, en çok 2 MB) yüklersiniz. PNG’lerin şeffaf kenarları otomatik kırpılır, SVG’ler statik güvenlik denetiminden geçer.',
+        },
+        {
+          heading: 'Sonuç Eşiği Alt Sınırı',
+          text: 'Anonim anketlerde sonuçların açılması için kurum genelinde zorunlu olan minimum katılımcı sayısını (en az 5) belirlersiniz.',
+        },
+        {
+          heading: 'Destek İletişimi ve Aksiyon Takibi Modülü',
+          text: 'Kullanıcılara gösterilecek kurum destek iletişim bilgisini tanımlayabilir ve Aksiyonlar modülünü kurum genelinde açıp kapatabilirsiniz (kapatıldığında menü ve rapordaki "aksiyon aç" düğmeleri gizlenir).',
+        },
+        {
+          heading: 'Diğer Ayar Sekmeleri',
+          text: 'Sol menüden SMS, WhatsApp, E-posta, Mesaj Şablonları, Doldurma Ekranı, Kişi Rolleri, Kişi Kaynağı, Olay Kaynağı, Veri Saklama, Rapor Etiketleri ve Kategoriler sekmelerine geçebilirsiniz.',
         },
       ],
     },
@@ -1069,11 +1131,11 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
     pattern: '/ayarlar/:sekme',
     info: {
       title: 'Ayarlar',
-      summary: 'Kurum kimliği, iletişim kanalları, mesaj şablonları, veri saklama süreleri ve sistem tanımlarını yapılandırır.',
+      summary: 'Kurum kimliği, iletişim kanalları, mesaj şablonları, entegrasyonlar, veri saklama süreleri ve sistem tanımlarını yapılandırır.',
       sections: [
         {
           heading: 'Sol Ayar Menüsü',
-          text: 'Genel, SMS, WhatsApp, E-posta, Mesaj Şablonları, Doldurma Ekranı, Kişi Rolleri, Olay Kaynağı, Veri Saklama, Rapor Etiketleri ve Kategoriler sekmeleri arasında geçiş yapabilirsiniz.',
+          text: 'Genel, SMS, WhatsApp, E-posta, Mesaj Şablonları, Doldurma Ekranı, Kişi Rolleri, Kişi Kaynağı, Olay Kaynağı, Veri Saklama, Rapor Etiketleri ve Kategoriler sekmeleri arasında geçiş yapabilirsiniz.',
         },
       ],
     },
@@ -1082,19 +1144,23 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
     pattern: '/ayarlar',
     info: {
       title: 'Ayarlar · Genel',
-      summary: 'Kurumun adını, logosunu, marka kimliğini, varsayılan gizlilik eşiğini ve isteğe bağlı modülleri yapılandırır.',
+      summary: 'Kurumun adını, açık/koyu tema logolarını, anonim sonuç eşiği alt sınırını, destek iletişim bilgisini ve aksiyon modülünü yapılandırır.',
       sections: [
         {
-          heading: 'Kurum Kimliği ve Logo',
-          text: 'Üst barda, sekme başlığında ve anket doldurma ekranında görünecek kurum adını ve logosunu buradan yüklersiniz.',
+          heading: 'Kurum Kimliği ve Açık / Koyu Tema Logoları',
+          text: 'Üst barda, sekme başlığında ve doldurma ekranında görünecek kurum adını; açık ve isteğe bağlı koyu tema logolarını (PNG/SVG, en çok 2 MB) yüklersiniz. PNG’lerin şeffaf kenarları otomatik kırpılır, SVG’ler statik güvenlik denetiminden geçer.',
         },
         {
-          heading: 'Varsayılan Anket ve Gizlilik Ayarları',
-          text: 'Anonim anketlerde sonuçların açılması için gereken minimum katılımcı eşiğini ve aksiyon modülü gibi genel sistem tercihlerini belirlersiniz.',
+          heading: 'Sonuç Eşiği Alt Sınırı',
+          text: 'Anonim anketlerde sonuçların açılması için kurum genelinde zorunlu olan minimum katılımcı sayısını (en az 5) belirlersiniz.',
+        },
+        {
+          heading: 'Destek İletişimi ve Aksiyon Takibi Modülü',
+          text: 'Kullanıcılara gösterilecek kurum destek iletişim bilgisini tanımlayabilir ve Aksiyonlar modülünü kurum genelinde açıp kapatabilirsiniz (kapatıldığında menü ve rapordaki "aksiyon aç" düğmeleri gizlenir).',
         },
         {
           heading: 'Diğer Ayar Sekmeleri',
-          text: 'Sol menüden SMS, WhatsApp, E-posta, Mesaj Şablonları, Doldurma, Kişi Rolleri, Olay Kaynağı, Veri Saklama, Rapor Etiketleri ve Kategoriler sekmelerine geçebilirsiniz.',
+          text: 'Sol menüden SMS, WhatsApp, E-posta, Mesaj Şablonları, Doldurma Ekranı, Kişi Rolleri, Kişi Kaynağı, Olay Kaynağı, Veri Saklama, Rapor Etiketleri ve Kategoriler sekmelerine geçebilirsiniz.',
         },
       ],
     },
@@ -1109,7 +1175,7 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
       sections: [
         {
           heading: 'Filtre Çubuğu',
-          text: 'Tarih aralığı, işlemi yapan kullanıcı, işlem kategorisi/türü ve arama metnine göre kayıtları daraltabilirsiniz.',
+          text: 'Tarih aralığı, işlemi yapan kullanıcı, işlem kategorisi/türü ve arama metnine (anket başlığı dahil) göre kayıtları daraltabilirsiniz.',
         },
         {
           heading: 'Kayıt Tablosu ve Detay Çekmecesi',

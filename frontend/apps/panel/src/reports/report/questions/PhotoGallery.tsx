@@ -1,10 +1,11 @@
+import { useTranslation } from '@anket/i18n';
 import { reportsApi } from '@anket/api';
 import { Modal } from '@anket/ui';
 import { downloadBlob } from '../../../lib/xlsx';
 import { useEffect, useState } from 'react';
 
 async function readPhoto(url: string) {
-  const response = await fetch(url, { redirect: 'error' });
+  const response = await fetch(url, { redirect: 'error', credentials: 'include' });
   if (!response.ok || response.headers.get('content-type')?.split(';')[0] !== 'image/webp') {
     throw new Error('Geçersiz fotoğraf yanıtı');
   }
@@ -32,6 +33,7 @@ export function PhotoGallery({
   question: string;
   wave: string | null;
 }) {
+  const { t } = useTranslation('panel');
   const base = `/api/reports/${encodeURIComponent(survey)}/questions/${encodeURIComponent(question)}/photos`;
   const query = wave ? '?wave=' + encodeURIComponent(wave) : '';
   const [items, setItems] = useState<string[]>([]);
@@ -44,7 +46,7 @@ export function PhotoGallery({
     setBusy(id);
     setFailed(false);
     try {
-      const ids = await reportsApi.photos(survey, question, wave, true);
+      const ids = await reportsApi.photos(survey, question, wave, true, id);
       if (!ids.includes(id) || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id)) {
         throw new Error('Fotoğraf indirilemiyor');
       }
@@ -57,21 +59,25 @@ export function PhotoGallery({
     }
   }
   useEffect(() => {
+    setItems([]);
+    setSelected(null);
+    setError(false);
     const controller = new AbortController();
-    fetch(base + query, { signal: controller.signal })
+    fetch(base + query, { signal: controller.signal, credentials: 'include' })
       .then(async (response) => {
         if (!response.ok) throw Error();
-        setItems(await response.json());
+        const data = await response.json();
+        if (!controller.signal.aborted) setItems(data);
       })
       .catch(() => {
         if (!controller.signal.aborted) setError(true);
       });
     return () => controller.abort();
   }, [base, query]);
-  if (error) return <p role="alert">Fotoğraflar yüklenemedi.</p>;
+  if (error) return <p role="alert">{t('gallery.loadError')}</p>;
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-      {failed && <p role="alert">İndirme tamamlanamadı.</p>}
+      {failed && <p role="alert">{t('gallery.downloadError')}</p>}
       {items.map((id, i) => (
         <div key={id} style={{ display: 'grid', gap: 4 }}>
           <button
@@ -85,27 +91,27 @@ export function PhotoGallery({
               height={108}
               style={{ objectFit: 'cover', borderRadius: 6 }}
               src={base + '/' + id + '/thumb' + query}
-              alt={String(i + 1) + '. fotoğrafı büyüt'}
+              alt={t('gallery.zoom',{index:i+1})}
             />
           </button>
           {canExport && (
             <button
               type="button"
-              aria-label={String(i + 1) + '. fotoğrafı indir'}
+              aria-label={t('gallery.save',{index:i+1})}
               disabled={busy !== null}
               onClick={() => download(id, i)}
             >
-              {busy === id ? 'Hazırlanıyor…' : 'İndir'}
+              {busy === id ? t('gallery.preparing') : t('gallery.download')}
             </button>
           )}
         </div>
       ))}
       {selected !== null && items[selected] && (
-        <Modal open title={`Fotoğraf ${selected + 1} / ${items.length}`} closeLabel="Kapat"
+        <Modal open title={t('gallery.title',{index:selected+1,total:items.length})} closeLabel={t('gallery.close')}
           width={960} onClose={() => setSelected(null)}>
-          {imageError ? <p role="alert">Fotoğraf yüklenemedi.</p> : (
+          {imageError ? <p role="alert">{t('gallery.error')}</p> : (
             <img src={base + '/' + items[selected] + '/full' + query}
-              alt="Büyütülmüş fotoğraf" onError={() => setImageError(true)}
+              alt={t('gallery.alt')} onError={() => setImageError(true)}
               style={{ display: 'block', width: '100%', maxHeight: '70vh', objectFit: 'contain' }} />
           )}
         </Modal>

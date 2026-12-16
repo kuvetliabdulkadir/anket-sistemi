@@ -2,7 +2,14 @@
 import { apiFetch } from './client';
 import type { Answers, FillResolveResponse, OtherTexts } from './types';
 
-/** Link token'ı biçim kontrolü: sunucuya gitmeden önce (güvenlik 11.1) */
+export function pendingPhotoUrl(token: string, key: string, id: string) {
+  return '/f/' + encodeURIComponent(token) + '/photos/' + encodeURIComponent(key) + '/' + encodeURIComponent(id);
+}
+
+export function discardPhoto(token: string, key: string, id: string) {
+  return apiFetch<void>(pendingPhotoUrl(token, key, id), { method: 'DELETE' });
+}
+
 export function uploadPhoto(token:string, key:string, photo:Blob) {
   const body = new FormData();
   body.append('photo',photo,'photo.webp');

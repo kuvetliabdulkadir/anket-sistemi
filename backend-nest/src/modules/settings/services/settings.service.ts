@@ -1,4 +1,3 @@
-import { lockPhotoPolicy, photoPolicy, PHOTO_QUOTA } from '../photo-policy.js';
 // Ayarların iş kuralları. Sözleşme: frontend/packages/api/src/settings.ts
 //
 // Yetki: Ayarlar yalnız SÜPER ADMİNDE (tasarım 7.9). "Mesaj şablonlarını yönet" izni
@@ -23,10 +22,10 @@ import {
 import type {
   FillScreenDto,
   GeneralDto,
-  PhotoSettingsDto,
   RetentionDto,
 } from '../dto/settings.dto.js';
 import { SettingsRepository } from '../repositories/settings.repository.js';
+import { logoCoz } from '../lib/logo-image.js';
 import {
   DOLDURMA_ANAHTAR,
   DOLDURMA_METNI_EN_UZUN,
@@ -183,27 +182,6 @@ export class SettingsService {
 
   // --- Saklama ---
 
-  photos(user: SessionUser) {
-    return this.repo.photos(user.tenantId);
-  }
-
-  async savePhotos(user: SessionUser, dto: PhotoSettingsDto, ip: string | null) {
-    const tenant = user.tenantId;
-    return this.repo.transaction(async trx => {
-      await lockPhotoPolicy(trx, tenant);
-      const previous = await photoPolicy(trx, tenant);
-      await this.repo.set(trx, tenant, {
-        [PHOTO_QUOTA]: dto.quotaMiB,
-      });
-      const saved = { ...previous, quotaMiB: dto.quotaMiB };
-      await this.audit.append(trx, {
-        tenantId: tenant, actorId: user.userId, action: 'setting.retention',
-        subjectType: 'setting', subjectId: 'photos', meta: { diff: this.fark(previous, saved) }, ip,
-      });
-      return saved;
-    });
-  }
-
   async retention(user: SessionUser): Promise<RetentionSettings> {
     return this.saklamaOku(user.tenantId);
   }
@@ -287,8 +265,8 @@ export class SettingsService {
     return {
       companyName: al('companyName'),
       // Logo hiç kaydedilmemişse null; boş metin de null sayılır.
-      logo: al('logo') || null,
-      logoDark: al('logoDark') || null,
+      logo: logoCoz(al('logo')) ? al('logo') : null,
+      logoDark: logoCoz(al('logoDark')) ? al('logoDark') : null,
       language: 'tr', // yalnız Türkçe
       timezone: al('timezone'),
       thresholdFloor:

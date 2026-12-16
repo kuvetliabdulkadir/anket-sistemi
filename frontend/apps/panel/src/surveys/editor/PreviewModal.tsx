@@ -6,7 +6,7 @@ import './preview.css';
 import { Eye, EyeOff, ListTree, Monitor, RotateCcw, Smartphone, X } from 'lucide-react';
 import { isPreviewMessage, type Answers, type DraftContent, type PreviewMessage } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
-import { isVisible } from '@anket/survey-renderer';
+import { isVisible, logicAnswers } from '@anket/survey-renderer';
 import { Button } from '@anket/ui';
 import { FILL_ORIGIN, FILL_URL } from '../../config';
 import { allQuestions } from './ops';
@@ -84,6 +84,7 @@ export function PreviewModal({ open, content, onClose }: { open: boolean; conten
   }, [open, size.w, size.h, showList]);
 
   const questions = allQuestions(content.sections);
+  const values = logicAnswers(questions, answers);
 
   return (
     <dialog
@@ -136,7 +137,7 @@ export function PreviewModal({ open, content, onClose }: { open: boolean; conten
                 <p className="muted small">{t('preview.visibilityHint')}</p>
                 <ul className="vis-list">
                   {questions.map((q, i) => {
-                    const shown = isVisible(q, answers);
+                    const shown = isVisible(q, values);
                     return (
                       <li key={q.id} className={shown ? '' : 'is-hidden'}>
                         {shown ? <Eye size={14} aria-label={t('preview.shown')} /> : <EyeOff size={14} aria-label={t('preview.hidden')} />}

@@ -1,3 +1,4 @@
+import { isVisible, logicAnswers } from './logic';
 import { describe, expect, it } from 'vitest';
 import type { Question } from '@anket/api';
 import { getTypeDef, validateQuestion } from './registry';
@@ -75,4 +76,22 @@ describe('survey-renderer · validateQuestion & registry', () => {
     expect(validateQuestion(mx, { r1: '5' }, '')).toEqual({ key: 'question.requiredError' });
     expect(validateQuestion(mx, { r1: '5', r2: '4' }, '')).toBeNull();
   });
+});
+
+it('metin sınırı, alt alanlar, tekrarlı sıralama ve sayı hassasiyetini denetler', () => {
+  for (const type of ['short_text','long_text'] as const) {
+    expect(validateQuestion(q({type,maxLength:2}), 'abc','')?.key).toBe('question.textTooLong');
+  }
+  const multi = q({type:'multi_text',required:false,fields:[{id:'a',label:'A',required:true},{id:'b',label:'B',required:false}]});
+  expect(validateQuestion(multi,{b:'x'},'')?.key).toBe('question.requiredError');
+  expect(validateQuestion(multi,{c:'x'},'')?.key).toBe('question.invalidAnswer');
+  expect(validateQuestion(q({type:'ranking'}),['x','x'],'')?.key).toBe('question.invalidAnswer');
+  for (const raw of ['10000','1,234']) expect(validateQuestion(q({type:'number',decimals:true}),raw,'')?.key).toBe('question.numberInvalid');
+});
+
+it('ondalıklı sayı metni koşullu soruyu açar', () => {
+  const target = q({type:'short_text', logic:{match:'all',rules:[{questionId:'n',op:'gt',values:[3]}]}});
+  const source = q({id:'n',type:'number',decimals:true});
+  expect(isVisible(target,logicAnswers([source],{n:'3,5'}))).toBe(true);
+  expect(isVisible(target,logicAnswers([source],{n:'2,5'}))).toBe(false);
 });

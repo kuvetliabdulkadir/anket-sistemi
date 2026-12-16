@@ -38,16 +38,13 @@ export class ReportQuestionsService {
     };
   }
 
-  /**
-   * "Diğer" metinleri, maskeli ve alfabetik. Soru eşik altındaysa (kartta sonuç yok) metin de
-   * verilmez; bilinmeyen soru boş liste (sahte API ile aynı).
-   */
-  async download(user:SessionUser, survey:string,key:string,wave:string|null,ip:string|null){
+  async download(user:SessionUser, survey:string,key:string,wave:string|null,ip:string|null, photoId?:string){
     const context = await this.ctx.acikBaglam(user,survey,wave);
     if (!context.izin('report.view')) throw new ForbiddenException();
     const rows = await this.repo.photos(context.secili.flatMap(x=>x.dalgalar),context.k,key,context.gosterimEsigi);
-    await this.repo.recordDownload(user.tenantId,user.userId,context.anket.id,key,rows.length,ip);
-    return rows.map(row=>row.id);
+    if (photoId !== undefined && !rows.some(row=>row.id===photoId)) throw new ForbiddenException();
+    await this.repo.recordDownload(user.tenantId,user.userId,context.anket.id,key,photoId ? 1 : rows.length,ip,photoId);
+    return photoId ? [photoId] : rows.map(row=>row.id);
   }
 
   async photos(user:SessionUser, survey:string, key:string, wave:string|null, id?:string, small=false) {
@@ -55,6 +52,7 @@ export class ReportQuestionsService {
     return this.repo.photos(context.secili.flatMap(x=>x.dalgalar),context.k,key,context.gosterimEsigi,id,small);
   }
 
+  /** Maskeli ve alfabetik sıralanan “Diğer” metinleri. */
   async other(
     user: SessionUser,
     anketId: string,

@@ -1,5 +1,6 @@
 import { createContext, useContext, useState } from 'react';
-import { uploadPhoto } from '@anket/api';
+import { useTranslation } from '@anket/i18n';
+import { discardPhoto, pendingPhotoUrl, uploadPhoto } from '@anket/api';
 import type { QuestionInputProps } from '../types';
 
 export const PhotoToken = createContext<{
@@ -39,11 +40,27 @@ export function Photo({
   onChange,
   privacy,
 }: QuestionInputProps) {
+  const { t } = useTranslation('fill');
   const { token, pending } = useContext(PhotoToken);
   const ids = Array.isArray(value) ? value : [];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [previews, setPreviews] = useState<Record<string, string>>({});
+  async function remove(id: string) {
+    pending(1);
+    setBusy(true);
+    setError('');
+    try {
+      if (token) await discardPhoto(token, question.id, id);
+      setPreviews(({ [id]: removed, ...rest }) => rest);
+      onChange(ids.filter((x) => x !== id));
+    } catch {
+      setError(t('photo.removeError'));
+    } finally {
+      pending(-1);
+      setBusy(false);
+    }
+  }
   async function add(file?: File) {
     if (!file || busy) return;
     pending(1);
@@ -61,8 +78,8 @@ export function Photo({
       onChange([...ids, id]);
     } catch (cause) {
       setError(cause instanceof Error && 'status' in cause && cause.status === 507
-        ? 'Kurumun fotoğraf kotası doldu. Anket yöneticisine başvurun.'
-        : 'Yükleme başarısız. Daha küçük bir fotoğraf seçin veya tekrar deneyin.');
+        ? t('photo.quota')
+        : t('photo.failed'));
     } finally {
       pending(-1);
       setBusy(false);
@@ -71,28 +88,27 @@ export function Photo({
   return (
     <fieldset disabled={busy} style={{ border: 0, padding: 0, minWidth: 0 }}>
       <legend>
-        JPEG, PNG veya WebP · En fazla {question.maxItems ?? 3} fotoğraf
+        {t('photo.info',{max:question.maxItems ?? 3})}
       </legend>
       {privacy !== 'named' && (
         <p>
-          Kimliğinizi belli edebilecek yüz ve plaka gibi ayrıntılara dikkat
-          edin.
+          {t('photo.privacy')}
         </p>
       )}
       {ids.map((id, index) => (
         <div key={id}>
-          {previews[id] && <img src={previews[id]} width={112} alt="" />}
+          {(previews[id] || token) && <img referrerPolicy="no-referrer" src={previews[id] ?? '/api' + pendingPhotoUrl(token!, question.id, id)} width={112} alt="" />}
           <button
             type="button"
-            onClick={() => onChange(ids.filter((x) => x !== id))}
+            onClick={() => void remove(id)}
           >
-            {index + 1}. fotoğrafı kaldır
+            {t('photo.remove',{index:index+1})}
           </button>
         </div>
       ))}
       {ids.length < (question.maxItems ?? 3) && (
         <input
-          aria-label="Fotoğraf ekle"
+          aria-label={t('photo.add')}
           type="file"
           accept="image/jpeg,image/png,image/webp"
           style={{ maxWidth: '100%' }}
@@ -104,11 +120,11 @@ export function Photo({
       )}
       {ids.length < (question.maxItems ?? 3) && (
         <label style={{ display: 'block' }}>
-          Kamerayla çek
+          {t('photo.camera')}
           <input
             type="file"
             capture="environment"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp"
             style={{ maxWidth: '100%' }}
             onChange={(e) => {
               void add(e.target.files?.[0]);
@@ -117,7 +133,7 @@ export function Photo({
           />
         </label>
       )}
-      {busy && <p role="status">Fotoğraf hazırlanıyor ve yükleniyor…</p>}
+      {busy && <p role="status">{t('photo.busy')}</p>}
       {error && (
         <p role="alert">
           {error}

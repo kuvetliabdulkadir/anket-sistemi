@@ -282,3 +282,8 @@ describe('sayiDagilimi', () => {
     });
   });
 });
+
+it('ondalıklı değerler dilimler arasında kaybolmaz', () => {
+  const xs = [1,1,1,1,1,1,2.5,10,10,10,10,10,10];
+  expect(sayiDagilimi(xs,5,'').bins.reduce((n,b) => n+b.count,0)).toBe(xs.length);
+});

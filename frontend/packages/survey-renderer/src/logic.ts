@@ -18,6 +18,18 @@ function ruleMatches(rule: LogicRule, answer: AnswerValue): boolean {
   }
 }
 
+/** Sayı alanı yazım sırasında metin tutar. Yalnız sayı sorularını karşılaştırma için dönüştür. */
+export function logicAnswers(questions: Question[], answers: Answers): Answers {
+  const result = { ...answers };
+  for (const q of questions) {
+    const raw = answers[q.id];
+    if (q.type !== 'number' || typeof raw !== 'string' || !raw.trim()) continue;
+    const value = Number(raw.replace(',', '.'));
+    if (Number.isFinite(value)) result[q.id] = value;
+  }
+  return result;
+}
+
 /** Soru şu anki cevaplara göre görünür mü */
 export function isVisible(q: Question, answers: Answers): boolean {
   if (!q.logic || q.logic.rules.length === 0) return true;

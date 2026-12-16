@@ -52,31 +52,6 @@ function SureGirisi({ kind, gun, hata, onChange }: { kind: RetentionKind; gun: n
   );
 }
 
-function PhotoCard() {
-  const form = useSettingForm({
-    queryKey: ['settings', 'photos'], load: settingsApi.photos, save: settingsApi.savePhotos,
-    fields: ['quotaMiB'],
-  });
-  const d = form.draft;
-  const invalid = !!d && (!Number.isInteger(d.quotaMiB) || d.quotaMiB < 1 || d.quotaMiB > 1048576);
-  return (
-    <SettingsCard title="Anket fotoğrafları" desc="Kota, geçici yüklemeleri ve küçük resimleri de kapsar."
-      form={{...form, dirty: form.dirty && !invalid}} loading={!d}>
-      {d && <>
-        <p>Kullanılan alan {(d.usedBytes / 1048576).toLocaleString('tr-TR', {maximumFractionDigits: 2})} MiB</p>
-        <ul className="setret">
-          <li><label htmlFor="photo-quota">Kurum kotası (MiB)</label>
-            <input id="photo-quota" className="ui-input" type="number" min={1} max={1048576}
-              value={d.quotaMiB} onChange={e=>form.set({quotaMiB:Number(e.target.value)})}/></li>
-        </ul>
-        {invalid && <Note tone="warn">Kota 1–1.048.576 MiB aralığında tam sayı olmalı.</Note>}
-        {d.usedBytes >= d.quotaMiB * 1048576 && <Note tone="warn">Kota dolu. Yeni yüklemeler durur, mevcut fotoğraflar korunur.</Note>}
-        <Note>Fotoğraflar yanıtla birlikte silinir. Gönderilmeyen yüklemeler 24 saat sonra temizlenir.</Note>
-      </>}
-    </SettingsCard>
-  );
-}
-
 function DurationsCard() {
   const { t } = useTranslation('admin');
   const qc = useQueryClient();
@@ -142,7 +117,6 @@ function UpcomingCard() {
 export function RetentionTab() {
   return (
     <>
-      <PhotoCard />
       <DurationsCard />
       <UpcomingCard />
     </>

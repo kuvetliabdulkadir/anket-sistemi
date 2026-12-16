@@ -203,7 +203,7 @@ export const surveysApi = {
   /** Listeye eklenebilecek kişiler: rapor görme izni olan etkin kullanıcılar (en çok 50) */
   reportAccessCandidates: (id: string, q: string) =>
     apiFetch<{ items: ReportViewer[] }>(`/surveys/${id}/report-access/candidates?q=${encodeURIComponent(q)}`),
-  /** Excel/CSV dosyasını yükler; sunucu okur, önizleme ve hatalı satırları döner */
+  /** Yalnız MSW denemesi. Gerçek API soru aktarımını desteklemiyor. */
   importQuestions: (file: File) => {
     const form = new FormData();
     form.append('file', file);
@@ -244,5 +244,5 @@ export const metaApi = {
   survey: () => apiFetch<SurveyMeta>('/meta/survey'),
 };
 
-/** Excel soru şablonu dosyasının adresi (sunucu verir) */
+/** Yalnız MSW denemesinde sunulan Excel soru şablonu */
 export const QUESTION_IMPORT_SAMPLE_URL = '/api/surveys/import-questions/sample';

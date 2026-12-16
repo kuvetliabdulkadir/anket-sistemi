@@ -327,6 +327,8 @@ describe('GET /reports/:id/questions (4.4)', () => {
       await sunucu.post('/api/auth/totp/confirm').set('Cookie',oturum)
         .send({code:generateSync({secret:setup.body.secret})}).expect(200);
       expect((await archive().expect(201)).body).toEqual(ids);
+      expect((await archive().send({photoId:ids[0]}).expect(201)).body).toEqual([ids[0]]);
+      await al('/questions/pic/photos/'+ids[0]+'/bad',404);
     } finally {
       const owner = 'SELECT id FROM iam.users WHERE tenant_id=$1 AND lower(email)=lower($2)';
       await pool.query('DELETE FROM iam.totp_recovery_codes WHERE user_id IN ('+owner+')',[tenantId,SAHIP]);

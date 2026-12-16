@@ -1,22 +1,29 @@
 import { sql, type Kysely } from 'kysely';
 import type { DB } from '../../db/types.generated.js';
 
-export const DEFAULT_QUOTA_MIB = 1024;
-export const PHOTO_QUOTA = 'photo.quota_mib';
+const BYTES_PER_GB = 1024 * 1024 * 1024;
+
+/** PHOTO_SINIR_GB tanımlı ve > 0 ise bayt sınırı döner; boş veya geçersizse sınırsız (null). */
+export function photoLimitBytes(): number | null {
+  const raw = process.env.PHOTO_SINIR_GB?.trim();
+  if (!raw) return null;
+  const gb = Number(raw);
+  if (!Number.isFinite(gb) || gb <= 0) return null;
+  return Math.floor(gb * BYTES_PER_GB);
+}
 
 export async function lockPhotoPolicy(trx: Kysely<DB>, tenant: string) {
   await sql`SELECT pg_advisory_xact_lock(hashtextextended('photos:' || ${tenant}::text, 0))`.execute(trx);
 }
 
-export async function photoPolicy(db: Kysely<DB>, tenant: string) {
-  const { rows } = await sql<{quotaMiB:number; usedBytes:number}>`
-    SELECT COALESCE((SELECT value::int FROM sys.settings WHERE tenant_id=${tenant} AND key=${PHOTO_QUOTA}), ${DEFAULT_QUOTA_MIB}::int) AS "quotaMiB",
-      COALESCE(sum(octet_length(p.image)+octet_length(p.thumb)),0)::float8 AS "usedBytes"
+export async function photoUsedBytes(db: Kysely<DB>, tenant: string): Promise<number> {
+  const { rows } = await sql<{ usedBytes: number }>`
+    SELECT COALESCE(sum(octet_length(p.image)+octet_length(p.thumb)),0)::float8 AS "usedBytes"
     FROM resp.photos p
     JOIN survey.questions q ON q.id=p.question_id
     JOIN survey.versions v ON v.id=q.version_id
     JOIN survey.surveys s ON s.id=v.survey_id
     WHERE s.tenant_id=${tenant}
   `.execute(db);
-  return rows[0]!;
+  return rows[0]?.usedBytes ?? 0;
 }

@@ -45,7 +45,7 @@ export class ReportRespondentsRepository {
     if (!cevaplar.length) return [];
     const { rows } = await sql<DokumParcasi & { commentId: string | null }>`
       SELECT q.lineage_id::text AS lineage, a.response_id::text AS "responseId", o.value AS option,
-             m.row_key AS row, a.value_num::float AS num, a.value_date::text AS date,
+             m.row_key AS row, COALESCE(a.value_num, a.photo_count)::float AS num, a.value_date::text AS date,
              c.text_masked AS text, c.masked_entities->>'field' AS field, c.id::text AS "commentId"
         FROM resp.answers a
         JOIN survey.questions q ON q.id = a.question_id

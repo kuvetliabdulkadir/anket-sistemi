@@ -239,7 +239,7 @@ export class ReportRespondentsService {
       ip,
     );
     const soru = (await x.sorular()).find((s) => s.id === soruId);
-    if (!soru || METIN.includes(soru.type)) throw reportErrors.notFound();
+    if (!soru || soru.type === 'photo' || METIN.includes(soru.type)) throw reportErrors.notFound();
     const ps = await this.parcalar(x.kisiler.map((k) => k.id));
     const harita = new Map(
       x.kisiler.map((k) => [k.id, ps(k.id, soru.lineage)]),

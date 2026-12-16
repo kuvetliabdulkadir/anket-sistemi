@@ -399,12 +399,18 @@ describe('ayarlar — genel', () => {
     for (const logo of [
       'data:text/html;base64,PGI+',
       'data:image/svg+xml,<svg onload=alert(1)>',
+      'data:image/svg+xml;base64,' + Buffer.from('<svg><script/></svg>').toString('base64'),
       'https://x.com/a.png',
     ]) {
       await sunucu
         .put('/api/settings/general')
         .set('Cookie', oturum)
         .send(genel({ logo }))
+        .expect(400);
+      await sunucu
+        .put('/api/settings/general')
+        .set('Cookie', oturum)
+        .send(genel({ logoDark: logo }))
         .expect(400);
     }
   });
@@ -556,17 +562,6 @@ describe('ayarlar — genel', () => {
 });
 
 describe('ayarlar — saklama', () => {
-  it('fotoğraf kotasını doğrular, kurum ayarını saklar', async () => {
-    const cookie = await giris(ADMIN);
-    const url = '/api/settings/photos';
-    const get = () => sunucu.get(url).set('Cookie', cookie).expect(200);
-    const save = (quotaMiB: number) =>
-      sunucu.put(url).set('Cookie', cookie).send({ quotaMiB });
-    expect((await get()).body).toEqual({ quotaMiB: 1024, usedBytes: 0 });
-    await save(0).expect(400);
-    await save(25).expect(200);
-    expect((await get()).body).toEqual({ quotaMiB: 25, usedBytes: 0 });
-  });
   it('varsayılanlar gün olarak gelir (loglar 2 yıl)', async () => {
     const oturum = await giris(ADMIN);
     const res = await sunucu

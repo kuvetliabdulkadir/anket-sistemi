@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { BadRequestException } from '@nestjs/common';
+import { ApiError } from '../../../common/http/api-error.js';
 
 export const PHOTO_LIMIT = 2 * 1024 * 1024;
 
@@ -14,7 +14,7 @@ export async function cleanPhoto(input: Buffer) {
         input.toString('ascii', 8, 12) === 'WEBP')
     )
   ) {
-    throw new BadRequestException();
+    throw new ApiError(400, 'PHOTO_INVALID');
   }
   try {
     const decoder = sharp(input, {
@@ -23,7 +23,7 @@ export async function cleanPhoto(input: Buffer) {
     });
     const meta = await decoder.metadata();
     if (!['jpeg', 'png', 'webp'].includes(meta.format) || (meta.pages ?? 1) > 1)
-      throw new BadRequestException();
+      throw new ApiError(400, 'PHOTO_INVALID');
     const { data, info } = await decoder
       .rotate()
       .resize(1920, 1920, { fit: 'inside', withoutEnlargement: true })
@@ -36,9 +36,9 @@ export async function cleanPhoto(input: Buffer) {
         .webp({ quality: 80 })
         .toBuffer();
     const image = await encode(1920);
-    if (image.length > PHOTO_LIMIT) throw new BadRequestException();
+    if (image.length > PHOTO_LIMIT) throw new ApiError(400, 'PHOTO_INVALID');
     return { image, thumb: await encode(240) };
   } catch {
-    throw new BadRequestException();
+    throw new ApiError(400, 'PHOTO_INVALID');
   }
 }

@@ -1,8 +1,9 @@
+import { ApiError } from '../../../common/http/api-error.js';
 // Doldurma uçlarının SQL'i (Faz 3 / 3.9). Panel oturumu YOK: kimlik linkteki token + cihaz çerezi.
 // Token ve çerez yalnız sha256 özetleriyle aranır.
-import { BadRequestException, HttpException, Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { sql, type Kysely } from 'kysely';
-import { lockPhotoPolicy, photoPolicy } from '../../settings/photo-policy.js';
+import { lockPhotoPolicy, photoLimitBytes, photoUsedBytes } from '../../settings/photo-policy.js';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import type { DB } from '../../../db/types.generated.js';
@@ -267,13 +268,32 @@ export class FillRepository {
 
   /* ---------- gönder (3.9d) ---------- */
 
-  /** Yayındaki sürümün soruları: editör kimliği, tip, seçenek ve satır kimlikleri. */
+  async pendingThumb(invitation: string, question: string, id: string) {
+    const { rows } = await sql<{thumb: Buffer}>`
+      SELECT thumb FROM resp.photos WHERE invitation_id = ${invitation} AND question_id = ${question}
+      AND id = ${id}::uuid AND expires_at > now() AND octet_length(thumb) > 0
+    `.execute(this.db);
+    return rows[0]?.thumb;
+  }
+
+  async discardPhoto(invitation: string, question: string, id: string) {
+    // İçeriği hemen sil. Boş satır süre dolana kadar yükleme limitine dahil kalır.
+    await sql`
+      UPDATE resp.photos SET image = ''::bytea, thumb = ''::bytea
+      WHERE invitation_id = ${invitation} AND question_id = ${question}
+        AND id = ${id}::uuid AND expires_at > now()
+    `.execute(this.db);
+  }
+
   async savePhoto(tenant: string, invitation: string, question: string, photo: {image: Buffer; thumb: Buffer}) {
+    const limitBytes = photoLimitBytes();
     return this.db.transaction().execute(async trx => {
-      await lockPhotoPolicy(trx, tenant);
-      const policy = await photoPolicy(trx, tenant);
-      if (policy.usedBytes + photo.image.length + photo.thumb.length > policy.quotaMiB * 1024 * 1024) {
-        throw new HttpException('Photo storage quota exceeded', 507);
+      if (limitBytes !== null) {
+        await lockPhotoPolicy(trx, tenant);
+        const usedBytes = await photoUsedBytes(trx, tenant);
+        if (usedBytes + photo.image.length + photo.thumb.length > limitBytes) {
+          throw new ApiError(507, 'PHOTO_QUOTA_EXCEEDED');
+        }
       }
       await sql`SELECT id FROM dist.invitations WHERE id = ${invitation} FOR UPDATE`.execute(trx);
       const {rows} = await sql<{id:string}>`
@@ -283,7 +303,7 @@ export class FillRepository {
         HAVING count(*) < 40 AND count(*) FILTER (WHERE expires_at > now()+interval '1439 minutes') < 10
         RETURNING id
       `.execute(trx);
-      if (!rows[0]) throw new HttpException('Upload limit',429);
+      if (!rows[0]) throw new ApiError(429, 'PHOTO_UPLOAD_LIMIT');
       return rows[0];
     });
   }
@@ -398,7 +418,7 @@ export class FillRepository {
           const bound = await sql`
             UPDATE resp.photos SET response_id = ${cevapId}::uuid, invitation_id = NULL, expires_at = NULL
             WHERE invitation_id = ${v.d.invitation_id} AND question_id = ${s.questionId}
-              AND expires_at > now() AND id = ANY(${s.photos}::uuid[])
+              AND expires_at > now() AND octet_length(image) > 0 AND id = ANY(${s.photos}::uuid[])
             RETURNING id
           `.execute(trx);
           if (bound.rows.length !== s.photos.length) throw new BadRequestException();

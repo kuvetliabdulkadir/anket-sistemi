@@ -167,3 +167,7 @@ describe('cevapGruplari', () => {
     ).toEqual(['Ücret: 2', 'Ücret: 4']);
   });
 });
+
+it('fotoğraf yanıtını adet olarak gösterir', () => {
+  expect(satirlar(meta({type:'photo'}),[p({num:2})])).toEqual(['2 fotoğraf']);
+});

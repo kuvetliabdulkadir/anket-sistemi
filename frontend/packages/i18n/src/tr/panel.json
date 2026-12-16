@@ -1,4 +1,19 @@
 {
+  "gallery": {
+    "loadError": "Fotoğraflar yüklenemedi.",
+    "downloadError": "İndirme tamamlanamadı.",
+    "zoom": "{index}. fotoğrafı büyüt",
+    "save": "{index}. fotoğrafı indir",
+    "preparing": "Hazırlanıyor…",
+    "download": "İndir",
+    "title": "Fotoğraf {index} / {total}",
+    "close": "Kapat",
+    "error": "Fotoğraf yüklenemedi.",
+    "alt": "Büyütülmüş fotoğraf",
+    "max": "En fazla fotoğraf",
+    "privacy": "Anonim anketlerde yüz, plaka veya konum ayrıntıları katılımcıyı tanıtabilir.",
+    "print": "Fotoğrafları rapor ekranındaki galeriden görüntüleyebilirsiniz."
+  },
   "select": {
     "noMatch": "Eşleşen seçenek yok."
   },

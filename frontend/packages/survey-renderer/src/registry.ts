@@ -55,15 +55,15 @@ export const REGISTRY: Record<QuestionType, QuestionTypeDef> = {
     autoAdvance: (q, v) => isObj(v) && (q.rows ?? []).every((r) => v[r.id] != null),
     seconds: 15,
   },
-  ranking: { Component: Ranking, isAnswered: (_q, v) => Array.isArray(v) && v.length > 0, autoAdvance: () => false, seconds: 20 },
+  ranking: { Component: Ranking, validate: (_, v) => Array.isArray(v) && new Set(v).size !== v.length ? { key: 'question.invalidAnswer' } : null, isAnswered: (_q, v) => Array.isArray(v) && v.length > 0, autoAdvance: () => false, seconds: 20 },
   short_text: {
     Component: ShortText,
     isAnswered: (_q, v) => isStr(v),
-    validate: (q, v) => (q.maxLength && typeof v === 'string' && v.length > q.maxLength ? { key: 'question.requiredError' } : null),
+    validate: (q, v) => (q.maxLength && typeof v === 'string' && v.length > q.maxLength ? { key: 'question.textTooLong', values: { max: q.maxLength } } : null),
     autoAdvance: () => false,
     seconds: 15,
   },
-  long_text: { Component: LongText, isAnswered: (_q, v) => isStr(v), autoAdvance: () => false, seconds: 45 },
+  long_text: { Component: LongText, validate: (q,v) => q.maxLength && typeof v === 'string' && v.length > q.maxLength ? { key: 'question.textTooLong', values: { max: q.maxLength } } : null, isAnswered: (_q, v) => isStr(v), autoAdvance: () => false, seconds: 45 },
   repeat_list: {
     Component: RepeatList,
     // Cevap = dolu maddeler dizisi; en az bir madde varsa cevaplanmış sayılır
@@ -87,7 +87,11 @@ export const REGISTRY: Record<QuestionType, QuestionTypeDef> = {
   },
   multi_text: {
     Component: MultiText,
-    isAnswered: (q, v) => isObj(v) && (q.fields ?? []).filter((f) => f.required).every((f) => isStr(v[f.id] as string)) && Object.keys(v).length > 0,
+    isAnswered: (q, v) => isObj(v) && (q.fields ?? []).filter((f) => f.required).every((f) => isStr(v[f.id] as string)) && Object.values(v).some(isStr),
+    validate: (q, v) => {
+      if (!isObj(v) || Object.entries(v).some(([key, value]) => typeof value !== 'string' || !q.fields?.some((field) => field.id === key))) return { key: 'question.invalidAnswer' };
+      return Object.values(v).some(isStr) && q.fields?.some((field) => field.required && !isStr(v[field.id])) ? { key: 'question.requiredError' } : null;
+    },
     autoAdvance: () => false,
     seconds: 30,
   },
@@ -97,7 +101,7 @@ export const REGISTRY: Record<QuestionType, QuestionTypeDef> = {
     validate: (q, v) => {
       if (v == null || v === '') return null;
       const n = Number(String(v).replace(',', '.'));
-      if (Number.isNaN(n) || (!q.decimals && !Number.isInteger(n))) return { key: 'question.numberInvalid' };
+      if (!/^-?\d+(?:[.,]\d{0,2})?$/.test(String(v).trim()) || !Number.isFinite(n) || Math.abs(n) >= 10000 || (!q.decimals && !Number.isInteger(n))) return { key: 'question.numberInvalid' };
       if ((q.min != null && n < q.min) || (q.max != null && n > q.max)) return { key: 'question.numberRange', values: { min: q.min ?? '', max: q.max ?? '' } };
       return null;
     },

@@ -28,10 +28,10 @@ const SORU_KIMLIGI = sql`COALESCE(q.settings->>'id', q.lineage_id::text)`;
 export class ReportQuestionsRepository {
   constructor(@Inject(DATABASE) private readonly db: Database, private readonly audit:AuditService) {}
 
-  async recordDownload(tenantId:string, actorId:string, subjectId:string, question:string, count:number, ip:string|null) {
+  async recordDownload(tenantId:string, actorId:string, subjectId:string, question:string, count:number, ip:string|null, photoId?:string) {
     await this.db.transaction().execute(trx=>this.audit.append(trx,{
       tenantId, actorId, subjectId, subjectType:'survey',action:'report.exported',ip,
-      meta:{format:'zip',question,count},
+      meta:photoId ? {format:'webp',photoId,question,count} : {format:'zip',question,count},
     }));
   }
 

@@ -63,9 +63,11 @@ export function sayiDagilimi(degerler: number[], esik: number, unit: string) {
   const hi = s[s.length - 1 - k]!;
   const gen = Math.max(1, Math.ceil((hi - lo + 1) / 6));
   const adet = Math.ceil((hi - lo + 1) / gen);
+  const r2 = (value: number) => Math.round(value * 100) / 100;
+  const step = s.some((x) => !Number.isInteger(x)) ? 0.01 : 1;
   const bins = Array.from({ length: adet }, (_, i) => {
-    const from = lo + i * gen;
-    const to = from + gen - 1;
+    const from = r2(lo + i * gen);
+    const to = r2(from + gen - step);
     const count = s.filter(
       (x) => (i === 0 || x >= from) && (i === adet - 1 || x <= to),
     ).length;

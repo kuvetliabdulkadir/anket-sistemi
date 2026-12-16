@@ -2,7 +2,7 @@
 // Cihaz çerezi: httpOnly, SameSite=Strict, yalnız /api/f yolunda; panel çerezinden ayrı.
 // Yanıtlar önbelleğe alınmaz ve başka siteye adres sızdırmaz (Referrer-Policy).
 import {
-  Body, UploadedFile,
+  Body, UploadedFile, Delete, ParseUUIDPipe, StreamableFile,
   Controller,
   Get,
   Headers,
@@ -93,15 +93,34 @@ export class FillController {
     private readonly takeover: FillTakeoverService,
   ) {}
 
-  /** Linkin durumu ve anketi. Taze linkte cihaz BAĞLANMAZ (bkz. open); bağlı cihazda devam eder. */
   /** Davet için geçici bir fotoğraf yükler. */
   @Post(':token/photos/:qid')
   @UseInterceptors(FileInterceptor('photo', {limits:{fileSize:PHOTO_LIMIT + 1, files:1, fields:0, parts:2}}))
   upload(@Param('token') token:string, @Param('qid') qid:string, @Req() req:Request,
+    @Res({ passthrough: true }) res: Response,
     @UploadedFile() file?: {buffer:Buffer}) {
+    guvenliBasliklar(res);
     return this.photos.upload(token,cerezi(req),qid,file?.buffer);
   }
 
+  /** Davetin geçici fotoğraf önizlemesini getirir. */
+  @Get(':token/photos/:qid/:id')
+  async previewPhoto(@Param('token') token: string, @Param('qid') key: string,
+    @Param('id', ParseUUIDPipe) id: string, @Req() req: Request, @Res({passthrough:true}) res: Response) {
+    guvenliBasliklar(res);
+    return new StreamableFile(await this.photos.thumb(token, cerezi(req), key, id), {type:'image/webp'});
+  }
+
+  /** Davetin geçici fotoğrafını kaldırır. */
+  @Delete(':token/photos/:qid/:id')
+  @HttpCode(204)
+  discardPhoto(@Param('token') token: string, @Param('qid') key: string,
+    @Param('id', ParseUUIDPipe) id: string, @Req() req: Request, @Res({passthrough:true}) res: Response) {
+    guvenliBasliklar(res);
+    return this.photos.discard(token, cerezi(req), key, id);
+  }
+
+  /** Linkin durumunu döner, cihazı bağlamaz. */
   @Get(':token')
   async resolve(
     @Param('token') token: string,

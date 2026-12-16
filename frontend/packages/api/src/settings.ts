@@ -138,11 +138,6 @@ export interface FillScreenSettings {
 }
 
 /* ---------- Saklama ---------- */
-export interface PhotoSettings {
-  quotaMiB: number;
-  usedBytes: number;
-}
-
 export type RetentionKind = 'people' | 'users' | 'surveys' | 'responses' | 'audit';
 export type RetentionSettings = Record<RetentionKind, number>; // 0 = süresiz; diğer değerler gün cinsinden.
 export interface UpcomingPurge {
@@ -254,9 +249,6 @@ export const settingsApi = {
   fill: () => apiFetch<FillScreenSettings>('/settings/fill'),
   saveFill: (body: FillScreenSettings) => apiFetch<FillScreenSettings>('/settings/fill', { method: 'PUT', body }),
 
-  photos: () => apiFetch<PhotoSettings>('/settings/photos'),
-  savePhotos: ({quotaMiB}: PhotoSettings) =>
-    apiFetch<PhotoSettings>('/settings/photos', {method:'PUT', body:{quotaMiB}}),
   retention: () => apiFetch<RetentionSettings>('/settings/retention'),
   saveRetention: (body: RetentionSettings) => apiFetch<RetentionSettings>('/settings/retention', { method: 'PUT', body }),
   upcomingPurges: () => apiFetch<UpcomingPurge[]>('/settings/retention/upcoming'),

@@ -2,7 +2,7 @@
 // "Her soru ayrı ekran": her görünür soru bir sayfa. "Her bölüm ayrı ekran": her bölüm bir sayfa.
 // Koşullu sorular cevaplara göre gizlenir; gizli soru sayfalara girmez.
 import type { Answers, FillSurvey, OtherTexts, Question } from '@anket/api';
-import { isVisible } from '@anket/survey-renderer';
+import { isVisible, logicAnswers } from '@anket/survey-renderer';
 
 export interface Item {
   q: Question;
@@ -29,9 +29,10 @@ export function buildItems(survey: FillSurvey, consent: Question | null): Item[]
 
 /** Görünür sorular (numaralar görünür sıraya göre verilir; izin sorusu numarasız) */
 export function visibleItems(items: Item[], answers: Answers, showNumbers: boolean): Item[] {
+  const values = logicAnswers(items.map((item) => item.q), answers);
   let n = 0;
   return items
-    .filter((it) => isVisible(it.q, answers))
+    .filter((it) => isVisible(it.q, values))
     .map((it) => ({ ...it, number: showNumbers && it.q.id !== CONSENT_ID ? ++n : undefined }));
 }
 

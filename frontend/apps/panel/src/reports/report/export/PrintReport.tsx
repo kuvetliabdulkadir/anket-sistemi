@@ -113,6 +113,7 @@ export function PrintReport() {
               <p className="muted small">{t(`qtype.${q.type}`)} · {t('reports.q.answered', { count: q.answered })}</p>
               {q.insufficient ? <p className="qcard__note">{t('reports.q.insufficient')}</p>
                 : !q.data ? <p className="qcard__note">{t('reports.q.noAnswer')}</p>
+                : q.type === 'photo' ? <p>{t('gallery.print')}</p>
                 : <QuestionChart q={q} surveyId={id} waveId={w} onComments={() => {}} />}
             </article>
           ))}
