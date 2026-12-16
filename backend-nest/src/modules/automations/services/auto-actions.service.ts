@@ -3,7 +3,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
 import { ApiError } from '../../../common/http/api-error.js';
-import { superTotpZorunluMu } from '../../../common/security/totp-enforce.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { ActionRulesRepository, otomatikTemizle, type OtomatikAyar } from '../repositories/action-rules.repository.js';
 
@@ -11,19 +10,11 @@ import { ActionRulesRepository, otomatikTemizle, type OtomatikAyar } from '../re
 export class AutoActionsService {
   constructor(private readonly repo: ActionRulesRepository, private readonly audit: AuditService) {}
 
-  private ensureSuper(user: SessionUser) {
-    if (!user.isSuperAdmin) throw new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN');
-    // 2FA kurmamış süper yönetici bu ayarları değiştiremez (permission.guard ile aynı kural).
-    if (!user.totpConfirmed && superTotpZorunluMu()) throw new ApiError(HttpStatus.FORBIDDEN, 'TOTP_REQUIRED');
-  }
-
   get(user: SessionUser) {
-    this.ensureSuper(user);
     return this.repo.otomatikAyar(user.tenantId);
   }
 
   async save(user: SessionUser, b: Partial<OtomatikAyar>, ip: string | null) {
-    this.ensureSuper(user);
     const f: Record<string, string> = {};
     const t = Number(b.threshold);
     const n = Number(b.minN);

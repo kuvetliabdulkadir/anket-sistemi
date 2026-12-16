@@ -4,7 +4,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
 import { ApiError } from '../../../common/http/api-error.js';
-import { superTotpZorunluMu } from '../../../common/security/totp-enforce.js';
 import { fold, squash } from '../../../common/text/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import {
@@ -22,7 +21,6 @@ import {
 } from '../repositories/event-fields.repository.js';
 
 const hata = {
-  forbidden: () => new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN'),
   notFound: () => new ApiError(HttpStatus.NOT_FOUND, 'NOT_FOUND'),
   conflict: () => new ApiError(HttpStatus.CONFLICT, 'CONFLICT'),
   validation: (f: Record<string, string>) =>
@@ -44,19 +42,12 @@ export class EventFieldsService {
     private readonly audit: AuditService,
   ) {}
 
-  private ensureSuper(user: SessionUser) {
-    if (!user.isSuperAdmin) throw hata.forbidden();
-    // 2FA kurmamış süper yönetici bu ayarları değiştiremez (permission.guard ile aynı kural).
-    if (!user.totpConfirmed && superTotpZorunluMu()) throw new ApiError(HttpStatus.FORBIDDEN, 'TOTP_REQUIRED');
-  }
-
   /** Kurumun alanları (içe aktarma ve ekranlar için; yetki denetimi çağıranda). */
   tanimlar(tenantId: string): Promise<AlanSatiri[]> {
     return this.repo.list(tenantId);
   }
 
   async list(user: SessionUser) {
-    this.ensureSuper(user);
     const [alanlar, kullanim] = await Promise.all([
       this.repo.list(user.tenantId),
       this.repo.usage(user.tenantId),
@@ -107,7 +98,6 @@ export class EventFieldsService {
   }
 
   async create(user: SessionUser, b: AlanGirdisi, ip: string | null) {
-    this.ensureSuper(user);
     const ad = this.temizAd(b.label);
     const inMessages = this.temizBayrak(b.inMessages, false);
     const kind = b.kind as AlanTuru;
@@ -152,7 +142,6 @@ export class EventFieldsService {
 
   /** Ad (ve seçimli alanda seçenekler) değişir; tür ve kod sabit. */
   async update(user: SessionUser, id: string, b: AlanGirdisi, ip: string | null) {
-    this.ensureSuper(user);
     if (!/^\d{1,18}$/.test(id)) throw hata.notFound();
     const a = await this.repo.one(user.tenantId, id);
     if (!a) throw hata.notFound();
@@ -187,7 +176,6 @@ export class EventFieldsService {
   }
 
   async remove(user: SessionUser, id: string, ip: string | null) {
-    this.ensureSuper(user);
     if (!/^\d{1,18}$/.test(id)) throw hata.notFound();
     const a = await this.repo.one(user.tenantId, id);
     if (!a) throw hata.notFound();

@@ -1,3 +1,4 @@
+import { PortalSettingsDto } from './portal.dto.js';
 // Ayarlar → Portal bağlantısı (süper yönetici) ve portaldan gelen oturumsuz webhook.
 //   GET/PUT /settings/portal                 bağlantı ayarı (gizli değerler maskeli)
 //   POST    /settings/portal/sandbox/:actionId/close   sahte portalda talebi kapat (benzetim)
@@ -11,7 +12,7 @@ import { CurrentUser } from '../auth/guards/current-user.decorator.js';
 import { PermissionGuard, RequireSuperAdmin } from '../auth/guards/permission.guard.js';
 import { SessionGuard } from '../auth/guards/session.guard.js';
 import type { SessionUser } from '../auth/repositories/auth.repository.js';
-import { PortalService, type PortalGirdisi } from './portal.service.js';
+import { PortalService } from './portal.service.js';
 
 @Injectable()
 export class PortalWebhookRateLimitGuard extends RateLimitGuard {
@@ -35,7 +36,7 @@ export class PortalSettingsController {
 
   /** Portal bağlantı ayarlarını kaydeder. */
   @Put()
-  save(@CurrentUser() user: SessionUser, @Body() b: PortalGirdisi, @Req() req: Request) {
+  save(@CurrentUser() user: SessionUser, @Body() b: PortalSettingsDto, @Req() req: Request) {
     return this.service.save(user, b ?? {}, istekIp(req));
   }
 

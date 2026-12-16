@@ -106,6 +106,7 @@ describe('süper yönetici ve kod adımı (28 Kasım güvenlik)', () => {
     ).toBe('TOTP_REQUIRED');
     // Entegrasyon ve otomasyon ayarları da aynı kurala bağlı (11 Aralık)
     for (const yol of [
+      '/api/permissions/catalog',
       '/api/settings/api-keys',
       '/api/settings/event-source',
       '/api/settings/portal',
@@ -115,6 +116,9 @@ describe('süper yönetici ve kod adımı (28 Kasım güvenlik)', () => {
     ]) {
       expect((await sunucu.get(yol).set('Cookie', c).expect(403)).body.code, yol).toBe('TOTP_REQUIRED');
     }
+    const aktar = (cookie: string) =>
+      sunucu.post('/api/settings/events/import').set('Cookie', cookie).send({ rows: [] });
+    expect((await aktar(c).expect(403)).body.code).toBe('TOTP_REQUIRED');
     // Kurulum uçları açık kalır (yoksa kimse 2FA kuramazdı)
     await sunucu.post('/api/auth/totp/setup').set('Cookie', c).expect(200);
 
@@ -123,6 +127,17 @@ describe('süper yönetici ve kod adımı (28 Kasım güvenlik)', () => {
     expect(g.needsTotp).toBe(true);
     await sunucu.post('/api/auth/totp').set('Cookie', g.c).send({ code: generateSync({ secret }) }).expect(200);
     await sunucu.get('/api/settings/general').set('Cookie', g.c).expect(200);
+    await sunucu.get('/api/permissions/catalog').set('Cookie', g.c).expect(200);
+    await aktar(g.c).expect(200);
+  });
+
+  it('API anahtarı oluştururken DTO dışındaki alanları reddeder', async () => {
+    const secret = await totpKur();
+    const { c } = await giris();
+    await sunucu.post('/api/auth/totp').set('Cookie', c).send({ code: generateSync({ secret }) }).expect(200);
+    const res = await sunucu.post('/api/settings/api-keys').set('Cookie', c)
+      .send({ name: 'Test', scopes: ['events:write'], extra: true }).expect(400);
+    expect(res.body.code).toBe('VALIDATION_FAILED');
   });
 
   it("hesap kilitliyken doğru kod da kabul edilmez (girişini hiç tamamlamadığı IP'den)", async () => {

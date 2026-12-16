@@ -1,4 +1,4 @@
-// Ayarlar → Olay içe aktarma ucu. Yalnız süper yönetici (serviste denetlenir).
+// Panel oturumunun 2FA kontrolü burada yapılır. Dış API de aynı servisi kullanır.
 import {
   Body,
   Controller,
@@ -21,6 +21,7 @@ import {
 import type { Request } from 'express';
 import { istekIp } from '../../../common/http/request-ip.js';
 import { CurrentUser } from '../../auth/guards/current-user.decorator.js';
+import { PermissionGuard, RequireSuperAdmin } from '../../auth/guards/permission.guard.js';
 import { SessionGuard } from '../../auth/guards/session.guard.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import {
@@ -49,7 +50,8 @@ class EventImportDto {
 }
 
 @Controller('settings/events')
-@UseGuards(SessionGuard)
+@UseGuards(SessionGuard, PermissionGuard)
+@RequireSuperAdmin()
 @ApiTags('Otomatik gönderim')
 export class EventImportController {
   constructor(private readonly service: EventImportService) {}

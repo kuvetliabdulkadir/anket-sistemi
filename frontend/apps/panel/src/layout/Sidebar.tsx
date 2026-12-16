@@ -21,7 +21,7 @@ export function Sidebar({ me, collapsed, onToggle, onNavigate }: Props) {
   const gecikmis = useQuery({
     queryKey: aqk.badge,
     queryFn: () => actionsApi.list({ owner: 'me', overdue: true }),
-    enabled: can(me, ['action.view', 'action.manage']),
+    enabled: can(me, ['action.view']),
     refetchInterval: 300_000,
     staleTime: 60_000,
   }).data?.total ?? 0;

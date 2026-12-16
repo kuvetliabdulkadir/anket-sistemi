@@ -4,14 +4,12 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../../../audit/audit.service.js';
 import { ApiError } from '../../../common/http/api-error.js';
-import { superTotpZorunluMu } from '../../../common/security/totp-enforce.js';
 import { squash } from '../../../common/text/text.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { HEDEF_TURLERI, kosulTemizle, yolHatasi, type Eslesme, type YolSatiri } from '../lib/action-routing.js';
 import { ActionRulesRepository, type KuralYazimi } from '../repositories/action-rules.repository.js';
 
 const hata = {
-  forbidden: () => new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN'),
   notFound: () => new ApiError(HttpStatus.NOT_FOUND, 'NOT_FOUND'),
   conflict: () => new ApiError(HttpStatus.CONFLICT, 'CONFLICT'),
   validation: (f: Record<string, string>) => new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', f),
@@ -28,14 +26,7 @@ export interface KuralGirdisi {
 export class ActionRulesService {
   constructor(private readonly repo: ActionRulesRepository, private readonly audit: AuditService) {}
 
-  private ensureSuper(user: SessionUser) {
-    if (!user.isSuperAdmin) throw hata.forbidden();
-    // 2FA kurmamış süper yönetici bu ayarları değiştiremez (permission.guard ile aynı kural).
-    if (!user.totpConfirmed && superTotpZorunluMu()) throw new ApiError(HttpStatus.FORBIDDEN, 'TOTP_REQUIRED');
-  }
-
   list(user: SessionUser) {
-    this.ensureSuper(user);
     return this.repo.list(user.tenantId);
   }
 
@@ -80,7 +71,6 @@ export class ActionRulesService {
   }
 
   async create(user: SessionUser, b: KuralGirdisi, ip: string | null) {
-    this.ensureSuper(user);
     const v = await this.temizle(user, b);
     if (await this.repo.nameTaken(user.tenantId, v.name, null)) throw hata.conflict();
     const id = await this.repo.transaction(async (trx) => {
@@ -92,7 +82,6 @@ export class ActionRulesService {
   }
 
   async update(user: SessionUser, id: string, b: KuralGirdisi, ip: string | null) {
-    this.ensureSuper(user);
     if (!idMi(id) || !(await this.repo.list(user.tenantId, id)).length) throw hata.notFound();
     const v = await this.temizle(user, b);
     if (await this.repo.nameTaken(user.tenantId, v.name, id)) throw hata.conflict();
@@ -104,7 +93,6 @@ export class ActionRulesService {
   }
 
   async remove(user: SessionUser, id: string, ip: string | null) {
-    this.ensureSuper(user);
     const k = idMi(id) ? (await this.repo.list(user.tenantId, id))[0] : undefined;
     if (!k) throw hata.notFound();
     await this.repo.transaction(async (trx) => {

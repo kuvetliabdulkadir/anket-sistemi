@@ -29,6 +29,8 @@ export interface RateLimitAyar {
   pencereMs: number;
   /** Pencerede kabul edilen en fazla istek. */
   enFazla: number;
+  /** Guard örneği başına eşzamanlı IP sayısı. */
+  kapasite?: number;
 }
 
 /**
@@ -45,13 +47,25 @@ export abstract class RateLimitGuard implements CanActivate {
   canActivate(ctx: ExecutionContext): boolean {
     const req = ctx.switchToHttp().getRequest<Request>();
     const anahtar = req.ip ?? 'bilinmeyen';
-    const { pencereMs, enFazla } = this.ayar();
+    const { pencereMs, enFazla, kapasite = 50_000 } = this.ayar();
     const simdi = Date.now();
 
     this.temizle(simdi);
 
     const mevcut = this.pencereler.get(anahtar);
     if (!mevcut || mevcut.bitis <= simdi) {
+      // Sabit süreli pencereleri bitiş sırasıyla tut. Doluysa etkin sayaçları
+      // silmeden yalnız en eski kaydı kontrol et (tam tarama gerekmez).
+      if (mevcut) this.pencereler.delete(anahtar);
+      if (this.pencereler.size >= kapasite) {
+        const ilk = this.pencereler.entries().next().value;
+        if (!ilk || ilk[1].bitis > simdi) {
+          throw new ApiError(HttpStatus.TOO_MANY_REQUESTS, 'RATE_LIMITED', {
+            retryAfter: String(Math.ceil(((ilk?.[1].bitis ?? simdi + pencereMs) - simdi) / 1000)),
+          });
+        }
+        this.pencereler.delete(ilk[0]);
+      }
       this.pencereler.set(anahtar, { sayi: 1, bitis: simdi + pencereMs });
       return true;
     }

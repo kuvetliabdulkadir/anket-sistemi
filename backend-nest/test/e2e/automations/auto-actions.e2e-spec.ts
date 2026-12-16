@@ -154,6 +154,11 @@ beforeEach(async () => {
 });
 
 describe('GET / PUT /api/settings/auto-actions', () => {
+  it('tanımsız ayar alanını reddeder', async () => {
+    await u.sunucu.put('/api/settings/auto-actions').set('Cookie', adminCerez)
+      .send({enabled:true, threshold:6, minN:5, unexpected:true}).expect(400);
+  });
+
   it('süper yönetici olmayan kullanıcıya 403 döner', async () => {
     await u.sunucu.get('/api/settings/auto-actions').set('Cookie', normalCerez).expect(403);
     await u.sunucu.put('/api/settings/auto-actions').set('Cookie', normalCerez).send({ enabled: true, threshold: 6, minN: 5 }).expect(403);

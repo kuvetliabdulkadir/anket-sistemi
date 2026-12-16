@@ -1,4 +1,6 @@
-// Ayarlar → Olay alanları uçları. Yalnız süper yönetici (serviste denetlenir).
+import { EventFieldDto } from './event-fields.dto.js';
+import { PermissionGuard, RequireSuperAdmin } from '../../auth/guards/permission.guard.js';
+// Ayarlar → Olay alanları uçları. Yalnız süper yönetici (PermissionGuard ile denetlenir).
 //   GET    /settings/event-fields        liste + kullanan olay sayısı
 //   POST   /settings/event-fields        { label, kind, choices? } yeni alan
 //   PATCH  /settings/event-fields/:id    { label?, choices? } (tür ve kod değişmez)
@@ -24,11 +26,11 @@ import { SessionGuard } from '../../auth/guards/session.guard.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import {
   EventFieldsService,
-  type AlanGirdisi,
 } from '../services/event-fields.service.js';
 
 @Controller('settings/event-fields')
-@UseGuards(SessionGuard)
+@UseGuards(SessionGuard, PermissionGuard)
+@RequireSuperAdmin()
 @ApiTags('Otomatik gönderim')
 export class EventFieldsController {
   constructor(private readonly service: EventFieldsService) {}
@@ -43,7 +45,7 @@ export class EventFieldsController {
   @Post()
   create(
     @CurrentUser() user: SessionUser,
-    @Body() b: AlanGirdisi,
+    @Body() b: EventFieldDto,
     @Req() req: Request,
   ) {
     return this.service.create(user, b ?? {}, istekIp(req));
@@ -54,7 +56,7 @@ export class EventFieldsController {
   update(
     @CurrentUser() user: SessionUser,
     @Param('id') id: string,
-    @Body() b: AlanGirdisi,
+    @Body() b: EventFieldDto,
     @Req() req: Request,
   ) {
     return this.service.update(user, id, b ?? {}, istekIp(req));

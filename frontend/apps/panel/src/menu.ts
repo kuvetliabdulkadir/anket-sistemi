@@ -22,7 +22,7 @@ export const MENU: MenuItem[] = [
   { key: 'dispatches', to: '/gonderimler', icon: Send, group: 'groupWork', visible: (m) => can(m, ['dispatch.send', 'automation.manage']) },
   { key: 'reports', to: '/raporlar', icon: BarChart3, group: 'groupWork', visible: (m) => can(m, 'report.view') },
   // Faz 6: aksiyon takibi (görme ya da yönetme izni)
-  { key: 'actions', to: '/aksiyonlar', icon: ListChecks, group: 'groupWork', visible: (m) => can(m, ['action.view', 'action.manage']) },
+  { key: 'actions', to: '/aksiyonlar', icon: ListChecks, group: 'groupWork', visible: (m) => can(m, ['action.view']) },
   // Yalnız grup yetkisi olan yönetici de rehbere girer; /kisiler onu Gruplar sekmesine yönlendirir
   { key: 'people', to: '/kisiler', icon: Users, group: 'groupDirectory', visible: (m) => can(m, ['people.manage', 'groups.manage']) },
   { key: 'units', to: '/birimler', icon: Building2, group: 'groupDirectory', visible: (m) => can(m, ['units.manage', 'people.manage']) },

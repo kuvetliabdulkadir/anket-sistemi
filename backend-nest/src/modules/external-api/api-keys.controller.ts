@@ -1,3 +1,4 @@
+import { ApiKeyDto } from './api-keys.dto.js';
 // Ayarlar → API anahtarları (süper yönetici; serviste denetlenir).
 //   GET /settings/api-keys · POST /settings/api-keys {name, scopes[], expiresAt?} (anahtar yalnız burada döner) · DELETE /settings/api-keys/:id
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Req, UseGuards } from '@nestjs/common';
@@ -8,7 +9,7 @@ import { CurrentUser } from '../auth/guards/current-user.decorator.js';
 import { PermissionGuard, RequireSuperAdmin } from '../auth/guards/permission.guard.js';
 import { SessionGuard } from '../auth/guards/session.guard.js';
 import type { SessionUser } from '../auth/repositories/auth.repository.js';
-import { ApiKeysService, type AnahtarGirdisi } from './api-keys.service.js';
+import { ApiKeysService } from './api-keys.service.js';
 
 @Controller('settings/api-keys')
 @UseGuards(SessionGuard, PermissionGuard)
@@ -25,7 +26,7 @@ export class ApiKeysController {
 
   /** Yeni dış API anahtarı oluşturur (gizli anahtar yalnız bu yanıtta döner). */
   @Post()
-  create(@CurrentUser() user: SessionUser, @Body() b: AnahtarGirdisi, @Req() req: Request) {
+  create(@CurrentUser() user: SessionUser, @Body() b: ApiKeyDto, @Req() req: Request) {
     return this.service.create(user, b ?? {}, istekIp(req));
   }
 
