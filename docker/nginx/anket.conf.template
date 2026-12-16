@@ -38,7 +38,7 @@ log_format anket '$istemci - [$time_local] "$request_method $kayit_uri $server_p
                  '$status $body_bytes_sent "$http_user_agent" $request_time';
 
 server {
-    listen 80;
+    listen 8080;
     server_name ${SERVER_NAME};
 
     # API adresi Docker DNS'inden 10 sn'de bir yeniden çözülür: api yeniden başlayıp yeni IP
