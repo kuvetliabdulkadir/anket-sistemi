@@ -8,7 +8,7 @@ import { squash } from '../../common/text/text.js';
 import type { SessionUser } from '../auth/repositories/auth.repository.js';
 import { ApiKeysRepository } from './api-keys.repository.js';
 
-export const API_KAPSAMLARI = ['events:write', 'actions:read', 'actions:write'] as const;
+export const API_KAPSAMLARI = ['events:write', 'actions:read', 'actions:write', 'units:write'] as const;
 export const ozetle = (anahtar: string) => createHash('sha256').update(anahtar).digest('hex');
 
 const hata = {

@@ -9,7 +9,7 @@ import { Button, Field } from '@anket/ui';
 import { Note } from '../../components/formBits';
 
 const KEY = ['settings', 'api-keys'] as const;
-const SCOPES: ApiKeyScope[] = ['events:write', 'actions:read', 'actions:write'];
+const SCOPES: ApiKeyScope[] = ['events:write', 'units:write', 'actions:read', 'actions:write'];
 
 export function ApiKeys() {
   const { t } = useTranslation('admin');

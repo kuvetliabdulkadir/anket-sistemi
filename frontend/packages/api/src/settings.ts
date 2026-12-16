@@ -363,7 +363,7 @@ export const autoActionsApi = {
 };
 
 /** Dış API anahtarı (göç 066). Anahtarın kendisi yalnız oluşturulduğu yanıtta bir kez döner. */
-export type ApiKeyScope = 'events:write' | 'actions:read' | 'actions:write';
+export type ApiKeyScope = 'events:write' | 'actions:read' | 'actions:write' | 'units:write';
 export interface ApiKeyItem {
   id: string; name: string; prefix: string; scopes: ApiKeyScope[]; createdAt: string;
   expiresAt: string | null; revokedAt: string | null; lastUsedAt: string | null;

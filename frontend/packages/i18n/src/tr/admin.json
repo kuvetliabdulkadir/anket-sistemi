@@ -1366,13 +1366,14 @@
     },
     "apk": {
       "title": "Dış sistem anahtarları (API)",
-      "desc": "ÇİP gibi bir dış sistem, anahtarla olay gönderebilir, aksiyon durumunu çekebilir ve aksiyon açabilir.",
+      "desc": "ÇİP gibi bir dış sistem, anahtarla olay gönderebilir, birim/bayi aktarabilir, aksiyon durumunu çekebilir ve aksiyon açabilir.",
       "empty": "Henüz anahtar yok.",
       "name": "Anahtar adı",
       "namePh": "Örn. ÇİP bağlantısı",
       "scopes": "Yetkiler",
       "scope": {
         "events_write": "Olay gönder",
+        "units_write": "Birim / bayi aktar",
         "actions_read": "Aksiyon durumunu oku",
         "actions_write": "Aksiyon aç"
       },
