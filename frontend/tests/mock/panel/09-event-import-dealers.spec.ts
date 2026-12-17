@@ -127,3 +127,25 @@ test("Yeni işlemden anket bağlanır, eski işlem ayrı görünür", async ({ p
     expect(await page.locator(".ev-grid").evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   }
 });
+
+test("Entegrasyonlarda uzun yetkiler adı sıkıştırmaz, açıklamalar durumun altında kalır", async ({ page }) => {
+  await setMockSession(page, { role: "admin" });
+  await page.goto(`${PANEL_URL}/ayarlar/entegrasyonlar`);
+  await page.locator("#apk-name").fill("Canlı Deneme");
+  for (const checkbox of await page.locator(".api-scopes input").all()) await checkbox.check();
+  await page.getByRole("button", { name: "Anahtar oluştur", exact: true }).click();
+  const row = page.locator(".api-keys li").filter({ hasText: "Canlı Deneme" }).first();
+  await expect(row).toBeVisible();
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 850 });
+    const box = await row.locator("strong").boundingBox();
+    expect(box!.height).toBeLessThan(28);
+    expect((await row.locator(".apikey-details").boundingBox())!.y).toBeGreaterThan(box!.y + box!.height);
+    const result = page.locator(".ev-result").filter({ hasText: "İmza tutmadı" });
+    const badge = await result.locator(":scope > :first-child").boundingBox();
+    expect((await result.locator(".table__sub").boundingBox())!.y).toBeGreaterThan(badge!.y + badge!.height);
+    for (const section of [row, page.locator(".ev-requests")]) {
+      expect(await section.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    }
+  }
+});

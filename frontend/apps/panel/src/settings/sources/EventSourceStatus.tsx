@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, KeyRound } from 'lucide-react';
 import { eventSourceApi, type EventRequestStatus, type EventSourceStats } from '@anket/api';
-import { formatDateTime, useTranslation } from '@anket/i18n';
+import { formatDate, formatDateTime, useTranslation } from '@anket/i18n';
 import { Badge, Button } from '@anket/ui';
 import { Note } from '../../components/formBits';
 import { ConfirmDialog } from '../../surveys/list/ActionDialogs';
@@ -52,6 +52,7 @@ export function EventSourceStatus() {
   });
 
   const s = q.data;
+  const hasLegacyRows = s?.recent.some(r => r.skipped > 0 && !r.skipDetails?.length && !r.error);
   const stats = week ? s?.stats7d : s?.stats24h;
   const reasons = Object.entries(stats?.reasons ?? {}).sort((a, b) => b[1] - a[1]);
   const missing = (stats?.skipped ?? 0) - reasons.reduce((sum, [, count]) => sum + count, 0);
@@ -84,22 +85,26 @@ export function EventSourceStatus() {
           )}
           <h3 className="setcard__title">{t('set.src.es.recent')} ({s.recent.length})</h3>
           {!s.recent.length ? <p className="muted small">{t('set.src.es.recentEmpty')}</p> : (
-            <div className="table-wrap">
+            <div className="ev-requests table-wrap">
               <table className="table table--compact">
                 <thead>
                   <tr>
-                    <th>{t('set.src.es.at')}</th><th>{t('set.src.es.key')}</th><th>{t('set.src.es.type')}</th>
+                    <th>{t('set.src.es.at')}</th><th>{t('set.src.es.key')} / {t('set.src.es.type')}</th>
                     <th className="num">{t('set.src.es.rows')}</th><th className="num">{t('set.src.es.ok')}</th><th className="num">{t('set.src.es.skip')}</th><th>{t('set.src.es.state')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {s.recent.map((r) => (
                     <tr key={r.id}>
-                      <td>{formatDateTime(r.at)}</td>
-                      <td>{r.keyName ?? '—'}</td>
-                      <td>{r.eventType ?? '—'}</td>
-                      <td className="num">{r.rows}</td><td className="num">{r.accepted}</td><td className="num">{r.skipped}</td>
-                      <td>
+                      <td><time dateTime={r.at}>
+                        {formatDate(r.at, { day: 'numeric', month: 'short', year: 'numeric' })}
+                        <span>{formatDate(r.at, { hour: '2-digit', minute: '2-digit' })}</span>
+                      </time></td>
+                      <td>{r.keyName ?? '—'}{r.eventType && <span className="ev-type">{r.eventType}</span>}</td>
+                      <td className="num" data-label={t('set.src.es.rows')}>{r.rows}</td>
+                      <td className="num" data-label={t('set.src.es.ok')}>{r.accepted}</td>
+                      <td className="num" data-label={t('set.src.es.skip')}>{r.skipped}</td>
+                      <td><div className="ev-result">
                         <Badge tone={TONE[r.status]}>{t(`set.src.es.st.${r.status}`)}</Badge>
                         {!!r.skipDetails?.length && (
                           <div className="ev-skip-list">
@@ -110,13 +115,13 @@ export function EventSourceStatus() {
                             ))}
                           </div>
                         )}
-                        {r.skipped > 0 && !r.skipDetails?.length && !r.error && <div className="table__sub">{t('set.src.es.unrecorded')}</div>}
                         {r.error && <div className="table__sub">{r.error}</div>}
-                      </td>
+                      </div></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              {hasLegacyRows && <p className="ev-legacy">{t('set.src.es.legacy')}</p>}
             </div>
           )}
             {err && <Note tone="error">{err}</Note>}

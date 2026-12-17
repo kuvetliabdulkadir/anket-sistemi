@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ban } from 'lucide-react';
 import { apiKeysApi, type ApiKeyScope } from '@anket/api';
-import { useTranslation } from '@anket/i18n';
+import { formatDateTime, useTranslation } from '@anket/i18n';
 import { Button, Field } from '@anket/ui';
 import { Note } from '../../components/formBits';
 
@@ -34,7 +34,6 @@ export function ApiKeys() {
   });
   const toggle = (s: ApiKeyScope) => setScopes((x) => (x.includes(s) ? x.filter((y) => y !== s) : [...x, s]));
   const items = q.data?.items ?? [];
-  const fmt = (iso: string) => new Date(iso).toLocaleString('tr-TR');
 
   return (
     <div className="pform">
@@ -50,13 +49,19 @@ export function ApiKeys() {
         </>
       )}
       {!items.length && !q.isLoading && <p className="muted small">{t('set.apk.empty')}</p>}
-      <ul className="evtypes">
+      <ul className="setlist api-keys">
         {items.map((k) => (
-          <li key={k.id} className="evtypes__row">
-            <span className="evtypes__name">{k.name} <code>{k.prefix}…</code></span>
-            <span className="muted small">
-              {k.scopes.map((s) => t(`set.apk.scope.${s.replace(':', '_')}`)).join(', ')} · {k.revokedAt ? t('set.apk.revoked') : t('set.apk.lastUsed', { when: k.lastUsedAt ? fmt(k.lastUsedAt) : t('set.apk.never') })}
-            </span>
+          <li key={k.id} className={k.revokedAt ? 'setlist__row is-dim' : 'setlist__row'}>
+            <div className="setlist__main">
+              <div className="apikey-title">
+                <strong>{k.name}</strong>
+                <code className="muted">{k.prefix}…</code>
+              </div>
+              <div className="apikey-details muted">
+                <span>{k.scopes.map((s) => t(`set.apk.scope.${s.replace(':', '_')}`)).join(' · ')}</span>
+                <span>{k.revokedAt ? t('set.apk.revoked') : t('set.apk.lastUsed', { when: k.lastUsedAt ? formatDateTime(k.lastUsedAt) : t('set.apk.never') })}</span>
+              </div>
+            </div>
             {!k.revokedAt && <Button variant="ghost" icon={Ban} aria-label={t('set.apk.revoke')} title={t('set.apk.revoke')} loading={revoke.isPending && revoke.variables === k.id} onClick={() => revoke.mutate(k.id)} />}
           </li>
         ))}
@@ -64,7 +69,7 @@ export function ApiKeys() {
       <Field label={t('set.apk.name')} htmlFor="apk-name">
         <input id="apk-name" className="ui-input" maxLength={80} placeholder={t('set.apk.namePh')} value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
-      <fieldset>
+      <fieldset className="api-scopes">
         <legend className="small">{t('set.apk.scopes')}</legend>
         {SCOPES.map((s) => (
           <label key={s} className="check"><input type="checkbox" checked={scopes.includes(s)} onChange={() => toggle(s)} /> {t(`set.apk.scope.${s.replace(':', '_')}`)}</label>
