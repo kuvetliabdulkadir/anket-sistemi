@@ -12,6 +12,9 @@
 //   COUNT=5  DUP=1 (aynı kayıt tekrar)  BAD=1 (hatalı satırlar ekle)  EVENT_TYPE=...  DEALER=<kayıtlı bayi adı>
 //   SIGN_SECRET=whsec_...  → olaylar X-Signature ile imzalanır (Ayarlar → Olay kaynağı → imza anahtarı)
 //   EVERY=300              → send-events durmaz, her 300 sn'de bir gönderir (tanıtım için canlı akış)
+//   SENARYO=kuvetli        → Kuvetli Ticaret ağacındaki mağaza/alım noktası/tüccar/online mağazalara olay
+//   MY_PHONE=05xx...       → ilk satırın (ve serve'de ilk çalışanın) telefonu; gerçek SMS yalnız buna gitsin
+//   CANLI=1                → API_BASE https canlı adres olabilir (bilerek canlıya gönderim)
 //   CIP_KEY=...  DATA_FILE=/yol/cip.json   (serve: kişi/birim uçlarının anahtarı ve kalıcı veri dosyası)
 //   PORT=4010  WEBHOOK_URL=http://localhost:3000/api/webhook/portal/<bağlantı id>  WEBHOOK_SECRET=...
 //   DROP_ONCE=1   → portal talebi kaydeder ama ilk yanıtı düşürür (zaman aşımı senaryosu)
@@ -25,8 +28,11 @@ const map = JSON.parse(readFileSync(new URL('./mapping.json', import.meta.url), 
 const env = process.env;
 
 // Yalnız bu makineye istek atılır: yanlışlıkla canlı adres verilirse gerçek sisteme veri gitmesin.
+// CANLI=1: bilerek canlı adrese gönderim (yalnız https)
 function yerel(adres, ad) {
-  const h = new URL(adres).hostname;
+  const u = new URL(adres);
+  if (env.CANLI === '1' && u.protocol === 'https:') return adres;
+  const h = u.hostname;
   if (!['localhost', '127.0.0.1', '[::1]'].includes(h)) throw new Error(`${ad} yalnız localhost olabilir (verilen: ${h})`);
   return adres;
 }
@@ -46,15 +52,42 @@ async function sendEvents() {
   });
   // Aralıklı gönderimde her turda farklı numaralar: aynı olay "tekrar" sayılmasın
   const tur = env.EVERY ? Math.floor(Date.now() / 1000) % 100000 : 0;
-  const rows = Array.from({ length: n }, (_, i) => satir(tur * 10 + i + 1));
+  const rows = env.SENARYO === 'kuvetli'
+    ? kuvetliSatirlari(n, tur, bugun)
+    : Array.from({ length: n }, (_, i) => satir(tur * 10 + i + 1));
   if (env.DUP) rows.push(rows[0]); // yinelenen kayıt
   if (env.BAD) rows.push({ [map.event.phone]: 'abc', [map.event.date]: 'dün' }, { [map.event.name]: 'telefonsuz' });
-  const body = JSON.stringify({ eventType: env.EVENT_TYPE, rows });
+  // Kuvetli senaryosunda türler satırda; yeni tür adları (Fındık alımı…) onaysız açılsın
+  const body = JSON.stringify(env.SENARYO === 'kuvetli' ? { rows, confirmNewTypes: true } : { eventType: env.EVENT_TYPE, rows });
   const headers = { 'content-type': 'application/json', authorization: `Bearer ${env.API_KEY}` };
   // İmza: ham gövdenin HMAC-SHA256'sı (anket sistemi aynı baytlar üzerinden doğrular)
   if (env.SIGN_SECRET) headers['x-signature'] = 'sha256=' + createHmac('sha256', env.SIGN_SECRET).update(body).digest('hex');
   const r = await fetch(`${base}/external/events`, { method: 'POST', headers, body });
   console.log(new Date().toLocaleTimeString('tr-TR'), r.status, await r.text());
+}
+
+// Kuvetli Ticaret: mağaza → satış, alım noktası/tüccar → fındık alımı, online mağaza → online sipariş
+const AGAC = JSON.parse(readFileSync(new URL('./kuvetli-birimler.json', import.meta.url), 'utf8'));
+const NOKTALAR = AGAC.rows.filter((r) => ['Bayi', 'Mağaza', 'Alım-Satış Noktası', 'Tüccar'].includes(r.type));
+const MUSTERI = ['Ayşe', 'Mehmet', 'Fatma', 'Ahmet', 'Zeynep', 'Mustafa', 'Elif', 'Ali', 'Hatice', 'Osman', 'Gül', 'Recep'];
+const SOY = ['Yılmaz', 'Kaya', 'Demir', 'Şahin', 'Çelik', 'Aydın', 'Karadeniz', 'Fındıkçı', 'Öztürk', 'Arslan'];
+function olayTuru(r) {
+  if (r.code.startsWith('KT-ETC')) return 'Online sipariş teslim edildi';
+  if (r.type === 'Alım-Satış Noktası' || r.type === 'Tüccar') return 'Fındık alımı';
+  return 'Satış tamamlandı';
+}
+function kuvetliSatirlari(n, tur, bugun) {
+  return Array.from({ length: n }, (_, i) => {
+    const k = tur * 10 + i + 1;
+    const nokta = NOKTALAR[(k * 7) % NOKTALAR.length];
+    return {
+      [map.event.phone]: i === 0 && env.MY_PHONE ? env.MY_PHONE : `0555901${String(k).padStart(4, '0').slice(-4)}`,
+      [map.event.name]: `${MUSTERI[k % MUSTERI.length]} ${SOY[(k * 3) % SOY.length]}`,
+      [map.event.dealer]: nokta.name,
+      [map.event.date]: bugun,
+      [map.event.type]: olayTuru(nokta),
+    };
+  });
 }
 
 async function sendEventsLoop() {
