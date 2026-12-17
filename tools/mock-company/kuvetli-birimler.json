@@ -1,0 +1,388 @@
+{
+  "defaultType": "Departman",
+  "deactivateMissing": false,
+  "rows": [
+    {
+      "code": "KT-SAT",
+      "name": "Satış Departmanı",
+      "type": "Departman"
+    },
+    {
+      "code": "KT-FND",
+      "name": "Fındık Alım ve Satış Departmanı",
+      "type": "Departman"
+    },
+    {
+      "code": "KT-ETC",
+      "name": "E-Ticaret Departmanı",
+      "type": "Departman"
+    },
+    {
+      "code": "KT-LOJ",
+      "name": "Lojistik ve Depo",
+      "type": "Departman"
+    },
+    {
+      "code": "KT-MUH",
+      "name": "Muhasebe ve Finans",
+      "type": "Departman"
+    },
+    {
+      "code": "KT-IK",
+      "name": "İnsan Kaynakları",
+      "type": "Departman"
+    },
+    {
+      "code": "KT-MH",
+      "name": "Müşteri Hizmetleri",
+      "type": "Departman"
+    },
+    {
+      "code": "KT-BLG-KRD",
+      "name": "Karadeniz Bölge",
+      "type": "Bölge",
+      "parentCode": "KT-SAT"
+    },
+    {
+      "code": "KT-BAY-GRS",
+      "name": "Giresun Bayi",
+      "type": "Bayi",
+      "parentCode": "KT-BLG-KRD",
+      "city": "Giresun"
+    },
+    {
+      "code": "KT-MGZ-GRS-01",
+      "name": "Giresun Merkez Mağaza",
+      "type": "Mağaza",
+      "parentCode": "KT-BAY-GRS",
+      "city": "Giresun"
+    },
+    {
+      "code": "KT-MGZ-GRS-02",
+      "name": "Bulancak Mağaza",
+      "type": "Mağaza",
+      "parentCode": "KT-BAY-GRS",
+      "city": "Giresun"
+    },
+    {
+      "code": "KT-MGZ-GRS-03",
+      "name": "Tirebolu Mağaza",
+      "type": "Mağaza",
+      "parentCode": "KT-BAY-GRS",
+      "city": "Giresun"
+    },
+    {
+      "code": "KT-BAY-ORD",
+      "name": "Ordu Bayi",
+      "type": "Bayi",
+      "parentCode": "KT-BLG-KRD",
+      "city": "Ordu"
+    },
+    {
+      "code": "KT-MGZ-ORD-01",
+      "name": "Ordu Merkez Mağaza",
+      "type": "Mağaza",
+      "parentCode": "KT-BAY-ORD",
+      "city": "Ordu"
+    },
+    {
+      "code": "KT-MGZ-ORD-02",
+      "name": "Ünye Mağaza",
+      "type": "Mağaza",
+      "parentCode": "KT-BAY-ORD",
+      "city": "Ordu"
+    },
+    {
+      "code": "KT-MGZ-ORD-03",
+      "name": "Fatsa Mağaza",
+      "type": "Mağaza",
+      "parentCode": "KT-BAY-ORD",
+      "city": "Ordu"
+    },
+    {
+      "code": "KT-BAY-TRB",
+      "name": "Trabzon Bayi",
+      "type": "Bayi",
+      "parentCode": "KT-BLG-KRD",
+      "city": "Trabzon"
+    },
+    {
+      "code": "KT-MGZ-TRB-01",
+      "name": "Trabzon Merkez Mağaza",
+      "type": "Mağaza",
+      "parentCode": "KT-BAY-TRB",
+      "city": "Trabzon"
+    },
+    {
+      "code": "KT-MGZ-TRB-02",
+      "name": "Akçaabat Mağaza",
+      "type": "Mağaza",
+      "parentCode": "KT-BAY-TRB",
+      "city": "Trabzon"
+    },
+    {
+      "code": "KT-BAY-SMS",
+      "name": "Samsun Bayi",
+      "type": "Bayi",
+      "parentCode": "KT-BLG-KRD",
+      "city": "Samsun"
+    },
+    {
+      "code": "KT-MGZ-SMS-01",
+      "name": "Samsun Merkez Mağaza",
+      "type": "Mağaza",
+      "parentCode": "KT-BAY-SMS",
+      "city": "Samsun"
+    },
+    {
+      "code": "KT-MGZ-SMS-02",
+      "name": "Çarşamba Mağaza",
+      "type": "Mağaza",
+      "parentCode": "KT-BAY-SMS",
+      "city": "Samsun"
+    },
+    {
+      "code": "KT-BLG-MRM",
+      "name": "Marmara Bölge",
+      "type": "Bölge",
+      "parentCode": "KT-SAT"
+    },
+    {
+      "code": "KT-BAY-IST",
+      "name": "İstanbul Bayi",
+      "type": "Bayi",
+      "parentCode": "KT-BLG-MRM",
+      "city": "İstanbul"
+    },
+    {
+      "code": "KT-MGZ-IST-01",
+      "name": "Kadıköy Mağaza",
+      "type": "Mağaza",
+      "parentCode": "KT-BAY-IST",
+      "city": "İstanbul"
+    },
+    {
+      "code": "KT-MGZ-IST-02",
+      "name": "Bakırköy Mağaza",
+      "type": "Mağaza",
+      "parentCode": "KT-BAY-IST",
+      "city": "İstanbul"
+    },
+    {
+      "code": "KT-MGZ-IST-03",
+      "name": "Ümraniye Mağaza",
+      "type": "Mağaza",
+      "parentCode": "KT-BAY-IST",
+      "city": "İstanbul"
+    },
+    {
+      "code": "KT-BAY-BRS",
+      "name": "Bursa Bayi",
+      "type": "Bayi",
+      "parentCode": "KT-BLG-MRM",
+      "city": "Bursa"
+    },
+    {
+      "code": "KT-MGZ-BRS-01",
+      "name": "Nilüfer Mağaza",
+      "type": "Mağaza",
+      "parentCode": "KT-BAY-BRS",
+      "city": "Bursa"
+    },
+    {
+      "code": "KT-MGZ-BRS-02",
+      "name": "Osmangazi Mağaza",
+      "type": "Mağaza",
+      "parentCode": "KT-BAY-BRS",
+      "city": "Bursa"
+    },
+    {
+      "code": "KT-BLG-IA",
+      "name": "İç Anadolu Bölge",
+      "type": "Bölge",
+      "parentCode": "KT-SAT"
+    },
+    {
+      "code": "KT-BAY-ANK",
+      "name": "Ankara Bayi",
+      "type": "Bayi",
+      "parentCode": "KT-BLG-IA",
+      "city": "Ankara"
+    },
+    {
+      "code": "KT-MGZ-ANK-01",
+      "name": "Çankaya Mağaza",
+      "type": "Mağaza",
+      "parentCode": "KT-BAY-ANK",
+      "city": "Ankara"
+    },
+    {
+      "code": "KT-MGZ-ANK-02",
+      "name": "Keçiören Mağaza",
+      "type": "Mağaza",
+      "parentCode": "KT-BAY-ANK",
+      "city": "Ankara"
+    },
+    {
+      "code": "KT-FND-NOK",
+      "name": "Alım-Satış Noktaları",
+      "type": "Departman",
+      "parentCode": "KT-FND"
+    },
+    {
+      "code": "KT-NOK-01",
+      "name": "Giresun Merkez Alım Noktası",
+      "type": "Alım-Satış Noktası",
+      "parentCode": "KT-FND-NOK",
+      "city": "Giresun"
+    },
+    {
+      "code": "KT-NOK-02",
+      "name": "Görele Alım Noktası",
+      "type": "Alım-Satış Noktası",
+      "parentCode": "KT-FND-NOK",
+      "city": "Giresun"
+    },
+    {
+      "code": "KT-NOK-03",
+      "name": "Ordu Merkez Alım Noktası",
+      "type": "Alım-Satış Noktası",
+      "parentCode": "KT-FND-NOK",
+      "city": "Ordu"
+    },
+    {
+      "code": "KT-NOK-04",
+      "name": "Perşembe Alım Noktası",
+      "type": "Alım-Satış Noktası",
+      "parentCode": "KT-FND-NOK",
+      "city": "Ordu"
+    },
+    {
+      "code": "KT-NOK-05",
+      "name": "Vakfıkebir Alım Noktası",
+      "type": "Alım-Satış Noktası",
+      "parentCode": "KT-FND-NOK",
+      "city": "Trabzon"
+    },
+    {
+      "code": "KT-NOK-06",
+      "name": "Çarşamba Alım Noktası",
+      "type": "Alım-Satış Noktası",
+      "parentCode": "KT-FND-NOK",
+      "city": "Samsun"
+    },
+    {
+      "code": "KT-NOK-07",
+      "name": "Akçakoca Alım Noktası",
+      "type": "Alım-Satış Noktası",
+      "parentCode": "KT-FND-NOK",
+      "city": "Düzce"
+    },
+    {
+      "code": "KT-NOK-08",
+      "name": "Hendek Alım Noktası",
+      "type": "Alım-Satış Noktası",
+      "parentCode": "KT-FND-NOK",
+      "city": "Sakarya"
+    },
+    {
+      "code": "KT-FND-TCR",
+      "name": "Anlaşmalı Tüccarlar",
+      "type": "Departman",
+      "parentCode": "KT-FND"
+    },
+    {
+      "code": "KT-TCR-01",
+      "name": "Aksu Fındık Ticaret",
+      "type": "Tüccar",
+      "parentCode": "KT-FND-TCR",
+      "city": "Giresun"
+    },
+    {
+      "code": "KT-TCR-02",
+      "name": "Harşit Tarım Ürünleri",
+      "type": "Tüccar",
+      "parentCode": "KT-FND-TCR",
+      "city": "Giresun"
+    },
+    {
+      "code": "KT-TCR-03",
+      "name": "Melet Fındıkçılık",
+      "type": "Tüccar",
+      "parentCode": "KT-FND-TCR",
+      "city": "Ordu"
+    },
+    {
+      "code": "KT-TCR-04",
+      "name": "Değirmendere Ticaret",
+      "type": "Tüccar",
+      "parentCode": "KT-FND-TCR",
+      "city": "Trabzon"
+    },
+    {
+      "code": "KT-TCR-05",
+      "name": "Yeşilırmak Fındık",
+      "type": "Tüccar",
+      "parentCode": "KT-FND-TCR",
+      "city": "Samsun"
+    },
+    {
+      "code": "KT-TCR-06",
+      "name": "Kıyı Tarım Akçakoca",
+      "type": "Tüccar",
+      "parentCode": "KT-FND-TCR",
+      "city": "Düzce"
+    },
+    {
+      "code": "KT-FND-TES",
+      "name": "Fındık Kırma ve İşleme Tesisi",
+      "type": "Tesis",
+      "parentCode": "KT-FND",
+      "city": "Giresun"
+    },
+    {
+      "code": "KT-FND-IHR",
+      "name": "Toptan ve İhracat Satış",
+      "type": "Departman",
+      "parentCode": "KT-FND"
+    },
+    {
+      "code": "KT-ETC-WEB",
+      "name": "Kurumsal Online Mağaza",
+      "type": "Mağaza",
+      "parentCode": "KT-ETC"
+    },
+    {
+      "code": "KT-ETC-PZY",
+      "name": "Pazaryeri Mağazaları",
+      "type": "Mağaza",
+      "parentCode": "KT-ETC"
+    },
+    {
+      "code": "KT-ETC-SIP",
+      "name": "Sipariş ve Kargo Operasyonu",
+      "type": "Departman",
+      "parentCode": "KT-ETC"
+    },
+    {
+      "code": "KT-ETC-DST",
+      "name": "Online Müşteri Destek",
+      "type": "Departman",
+      "parentCode": "KT-ETC"
+    },
+    {
+      "code": "KT-LOJ-GRS",
+      "name": "Giresun Ana Depo",
+      "type": "Tesis",
+      "parentCode": "KT-LOJ",
+      "city": "Giresun"
+    },
+    {
+      "code": "KT-LOJ-IST",
+      "name": "İstanbul Dağıtım Deposu",
+      "type": "Tesis",
+      "parentCode": "KT-LOJ",
+      "city": "İstanbul"
+    }
+  ]
+}
