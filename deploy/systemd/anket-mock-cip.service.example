@@ -1,6 +1,9 @@
 # Sahte ÇİP (tanıtım/deneme) — systemd servis örneği. GERÇEK ŞİRKET SİSTEMİ GELİNCE KAPATIN.
 # Ne yapar: tools/mock-company/mock.mjs serve → 127.0.0.1:4010'da kişi/birim listesi (/cip/people, /cip/units)
-# ve sahte portal. Yalnız sunucunun kendi içinden erişilir; Nginx'e EKLENMEZ.
+# ve sahte portal. Nginx'e EKLENMEZ.
+# ÖNEMLİ: Canlıda (NODE_ENV=production) API güvenlik gereği 127.0.0.1'e istek atmaz. Bu yüzden servis
+# sunucunun kendi genel IP'sinde dinletilir (HOST) ve 4010 portu ufw'de AÇILMAZ (dışarıdan erişilemez,
+# sunucu kendine erişebilir). Backend .env'e: PEOPLE_SOURCE_ALLOWED_TARGETS=http://<SUNUCU_IP>:4010
 # Veri dosyası /var/lib/anket-mock/cip.json (systemd StateDirectory; servis kullanıcısı yazabilir).
 #
 # Kurulum:
@@ -10,7 +13,7 @@
 #        sudo chown root:anket /etc/anket-mock/cip.env && sudo chmod 640 /etc/anket-mock/cip.env
 #   2. sudo cp deploy/systemd/anket-mock-cip.service.example /etc/systemd/system/anket-mock-cip.service
 #   3. sudo systemctl daemon-reload && sudo systemctl enable --now anket-mock-cip
-#   4. Panel → Ayarlar → Kişi kaynağı: adres http://127.0.0.1:4010/cip, yol /people, birim yolu /units,
+#   4. Panel → Ayarlar → Kişi kaynağı: adres http://<SUNUCU_IP>:4010/cip, yol /people, birim yolu /units,
 #      API anahtarı = CIP_KEY. Alan adları: tools/mock-company/mapping.json ("people", "units").
 #
 # Tanıtım sırasında şirket tarafında değişiklik yapmak (sunucuda):
@@ -29,6 +32,8 @@ Group=anket
 WorkingDirectory=/opt/anket
 EnvironmentFile=/etc/anket-mock/cip.env
 Environment=PORT=4010
+# Sunucunun genel IP'si (ör. 157.173.110.183). Boşsa 127.0.0.1 (yalnız geliştirmede çalışır).
+Environment=HOST=<SUNUCU_IP>
 Environment=DATA_FILE=/var/lib/anket-mock/cip.json
 StateDirectory=anket-mock
 ExecStart=/usr/bin/node tools/mock-company/mock.mjs serve

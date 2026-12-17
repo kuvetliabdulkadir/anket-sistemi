@@ -137,9 +137,10 @@ function serve() {
       return json(res, 200, { talepler: Object.fromEntries(talepler), toplam: talepler.size, kayit: kayit.slice(-50) });
     }
     json(res, 404, { error: 'bilinmeyen uç' });
-  }).listen(port, '127.0.0.1', () =>
+  // HOST: canlıda API yerel adrese (127.x) istek atmaz; sunucunun kendi IP'si verilir, dışarıyı ufw keser
+  }).listen(port, env.HOST || '127.0.0.1', () =>
     console.log(
-      `Sahte portal + ÇİP :${port}  (DROP_ONCE=${env.DROP_ONCE ?? 0}, DEDUP=${env.DEDUP ?? 1}, CIP_KEY=${env.CIP_KEY ? 'var' : 'YOK — /cip uçları 401 döner'})`,
+      `Sahte portal + ÇİP ${env.HOST || '127.0.0.1'}:${port}  (DROP_ONCE=${env.DROP_ONCE ?? 0}, DEDUP=${env.DEDUP ?? 1}, CIP_KEY=${env.CIP_KEY ? 'var' : 'YOK — /cip uçları 401 döner'})`,
     ),
   );
 }
