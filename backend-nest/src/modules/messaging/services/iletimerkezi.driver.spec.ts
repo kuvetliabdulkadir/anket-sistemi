@@ -16,7 +16,13 @@ function sahteFetch(yanit: unknown, hata?: Error) {
   const fn = (async (url: string, init: RequestInit) => {
     istekler.push({ url, body: JSON.parse(String(init.body)) });
     if (hata) throw hata;
-    return { json: async () => yanit } as Response;
+    // Metin olarak verilen yanıt JSON değil (HTML hata sayfası gibi) sayılır
+    const govde = typeof yanit === 'string' ? yanit : JSON.stringify(yanit);
+    return {
+      status: 200,
+      text: async () => govde,
+      json: async () => JSON.parse(govde),
+    } as Response;
   }) as unknown as typeof fetch;
   return { fn, istekler };
 }
@@ -90,6 +96,13 @@ describe('İleti Merkezi sürücüsü', () => {
       reason: 'temporary',
       retryable: true,
     });
+  });
+
+  it('JSON olmayan yanıt (HTML hata sayfası) geçici sayılır', async () => {
+    const f = sahteFetch('<html>Forbidden</html>');
+    await expect(
+      new IletiMerkeziDriver(AYAR, f.fn).send(MESAJ),
+    ).rejects.toMatchObject({ reason: 'temporary', retryable: true });
   });
 
   it('numara biçimi', () => {

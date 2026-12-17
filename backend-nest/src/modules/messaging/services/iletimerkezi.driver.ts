@@ -87,9 +87,14 @@ export class IletiMerkeziDriver implements SmsDriver {
       this.log.warn(`Bağlantı hatası: ${(e as Error).message}`);
       throw new SmsSendError('temporary', true);
     }
+    // Gövde bir kez okunur: önce metin, sonra JSON. JSON değilse (HTML hata/IP engeli sayfası) nedeni günlüğe yaz.
+    const metin = await res.text().catch(() => '');
     try {
-      return (await res.json()) as Yanit;
+      return JSON.parse(metin) as Yanit;
     } catch {
+      this.log.warn(
+        `JSON olmayan yanıt (HTTP ${res.status}): ${metin.replace(/\s+/g, ' ').slice(0, 200) || 'boş'}`,
+      );
       throw new SmsSendError('temporary', true);
     }
   }
