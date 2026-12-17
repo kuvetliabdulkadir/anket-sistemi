@@ -9,13 +9,40 @@ export const PhotoToken = createContext<{
   pending: (change: number) => void;
 }>({ token: null, pending: () => {} });
 
+// Apple fotoğrafı (HEIC/HEIF): türü boş gelebilir, uzantıdan da tanınır
+const isHeic = (file: File) =>
+  ['image/heic', 'image/heif'].includes(file.type) ||
+  (!file.type && /\.(heic|heif)$/i.test(file.name));
+const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif';
+class HeicError extends Error {}
+
+// Önce createImageBitmap; olmazsa <img> ile çöz (bazı Safari sürümleri HEIC'i yalnız böyle açar)
+async function decode(file: File): Promise<{ source: CanvasImageSource; width: number; height: number; close: () => void }> {
+  try {
+    const bitmap = await createImageBitmap(file);
+    return { source: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
+  } catch {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    try {
+      img.src = url;
+      await img.decode();
+    } catch {
+      URL.revokeObjectURL(url);
+      throw isHeic(file) ? new HeicError() : Error();
+    }
+    return { source: img, width: img.naturalWidth, height: img.naturalHeight, close: () => URL.revokeObjectURL(url) };
+  }
+}
+
+// Tarayıcıda küçültüp WebP'ye çevirir; sunucu yine yalnız JPEG/PNG/WebP kabul eder
 async function compress(file: File) {
   if (
-    !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
+    !(['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || isHeic(file)) ||
     file.size > 25 * 1024 * 1024
   )
     throw Error();
-  const image = await createImageBitmap(file);
+  const image = await decode(file);
   const canvas = document.createElement('canvas');
   try {
     if (image.width * image.height > 40000000) throw Error();
@@ -24,7 +51,7 @@ async function compress(file: File) {
     canvas.height = Math.max(1, Math.round(image.height * scale));
     const context = canvas.getContext('2d');
     if (!context) throw Error();
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    context.drawImage(image.source, 0, 0, canvas.width, canvas.height);
   } finally {
     image.close();
   }
@@ -100,9 +127,11 @@ export function Photo({
       setHashes((old) => ({ ...old, [id]: hash }));
       onChange([...ids, id]);
     } catch (cause) {
-      setError(cause instanceof Error && 'status' in cause && cause.status === 507
-        ? t('photo.quota')
-        : t('photo.failed'));
+      setError(cause instanceof HeicError
+        ? t('photo.heic')
+        : cause instanceof Error && 'status' in cause && cause.status === 507
+          ? t('photo.quota')
+          : t('photo.failed'));
     } finally {
       pending(-1);
       setBusy(false);
@@ -117,7 +146,7 @@ export function Photo({
       <input
         className="sr-photo__file"
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept={PHOTO_ACCEPT}
         capture={camera ? 'environment' : undefined}
         onChange={(e) => {
           void add(e.target.files?.[0]);
