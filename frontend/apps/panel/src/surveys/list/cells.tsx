@@ -59,10 +59,11 @@ export function Deadline({ s }: { s: SurveySummary }) {
 export function StatusWithHint({ s }: { s: SurveySummary }) {
   const { t } = useTranslation('panel');
   const date = s.status === 'scheduled' ? s.scheduledAt : s.deadline;
-  const hint = t(`surveys.statusHint.${s.status}`, { date: date ? formatDateTime(date) : '' });
+  const hintKey = s.status === 'scheduled' && !s.scheduledAt ? 'published' : s.status;
+  const hint = t(`surveys.statusHint.${hintKey}`, { date: date ? formatDateTime(date) : '' });
   return (
     <span title={hint}>
-      <StatusBadge status={s.status} />
+      <StatusBadge status={s.status} scheduledAt={s.scheduledAt} />
       <span className="sr-only">{hint}</span>
     </span>
   );

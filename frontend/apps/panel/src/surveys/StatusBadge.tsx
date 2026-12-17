@@ -11,7 +11,9 @@ const TONE: Record<SurveyStatus, Tone> = {
   archived: 'neutral',
 };
 
-export function StatusBadge({ status }: { status: SurveyStatus }) {
+// scheduledAt verilip null ise anket yayında ama planlı gönderimi yok: "Yayında" yazılır
+export function StatusBadge({ status, scheduledAt }: { status: SurveyStatus; scheduledAt?: string | null }) {
   const { t } = useTranslation('panel');
-  return <Badge tone={TONE[status]}>{t(`surveyStatus.${status}`)}</Badge>;
+  const key = status === 'scheduled' && scheduledAt === null ? 'published' : status;
+  return <Badge tone={TONE[status]}>{t(`surveyStatus.${key}`)}</Badge>;
 }

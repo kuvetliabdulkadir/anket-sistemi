@@ -2,7 +2,7 @@
 // Önce editördeki son değişiklikler kaydedilir; şablon sunucudaki son halden oluşur.
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { templatesApi } from '@anket/api';
+import { ApiError, templatesApi } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, Field, Modal } from '@anket/ui';
 import { CategoryPicker } from '../CategoryPicker';
@@ -47,7 +47,12 @@ export function SaveTemplateModal({ open, surveyId, defaultName, defaultCategory
       qc.invalidateQueries({ queryKey: qk.templates });
       onDone();
     },
+    onError: (err) => {
+      if (err instanceof ApiError && err.code === 'TEMPLATE_EXISTS') setNameError(t('saveTemplate.exists'));
+    },
   });
+  const unsaved = create.error instanceof Error && create.error.message === 'UNSAVED';
+  const otherError = create.isError && !(create.error instanceof ApiError && create.error.code === 'TEMPLATE_EXISTS');
 
   function submit() {
     if (!name.trim()) return setNameError(t('saveTemplate.nameRequired'));
@@ -94,7 +99,7 @@ export function SaveTemplateModal({ open, surveyId, defaultName, defaultCategory
         <Field label={t('newSurvey.category')} htmlFor="tpl-cat">
           <CategoryPicker id="tpl-cat" value={categoryId} onChange={setCategoryId} />
         </Field>
-        {create.isError && <p className="form-error" role="alert">{t('saveTemplate.failed')}</p>}
+        {otherError && <p className="form-error" role="alert">{t(unsaved ? 'saveTemplate.unsaved' : 'saveTemplate.failed')}</p>}
       </form>
     </Modal>
   );

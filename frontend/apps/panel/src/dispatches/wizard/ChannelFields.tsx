@@ -8,7 +8,7 @@ import { useTranslation } from '@anket/i18n';
 import { Badge, Button } from '@anket/ui';
 import { Note } from '../../components/formBits';
 import { usePlaceholders } from '../../lib/placeholders';
-import { sampleWhatsapp } from '../../lib/sms';
+import { sampleSms, sampleWhatsapp } from '../../lib/sms';
 import { useToast } from '../../toast';
 import { MessageComposer } from './MessageComposer';
 import { SmsComposer } from './SmsComposer';
@@ -212,6 +212,15 @@ export function ChannelFields({ value: s, onChange, meta, me, errors, extra }: P
               </div>
             )}
           </MessageComposer>
+          {/* SMS'teki gibi örnek değerlerle doldurulmuş önizleme */}
+          <figure className="wz-phone" aria-label={t('wizard.ch.emailPreviewLabel')}>
+            <figcaption className="muted small">{t('wizard.ch.preview')}</figcaption>
+            <div className="wz-phone__bubble">
+              <strong>{sampleSms(mailSubject, extra.surveyTitle, extra.endAt, ph.list)}</strong>
+              {'\n\n'}
+              {sampleSms(mailBody, extra.surveyTitle, extra.endAt, ph.list) || <span className="muted">{t('wizard.ch.emptyPreview')}</span>}
+            </div>
+          </figure>
           <Note tone="info">{t('wizard.ch.emailNote')}</Note>
           <div>
             <Button variant="secondary" size="sm" icon={Send} loading={testPosta.isPending} disabled={!extra.surveyId} onClick={() => testPosta.mutate()}>

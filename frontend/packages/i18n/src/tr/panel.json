@@ -84,6 +84,7 @@
   "surveyStatus": {
     "draft": "Taslak",
     "scheduled": "Planlı",
+    "published": "Yayında",
     "active": "Aktif",
     "finished": "Bitti",
     "archived": "Arşiv"
@@ -168,6 +169,7 @@
     "statusHint": {
       "draft": "Taslak: henüz gönderilmedi.",
       "scheduled": "Planlı: {date} tarihinde gönderilecek.",
+      "published": "Yayında: henüz gönderim yapılmadı.",
       "active": "Aktif: cevaplar {date} tarihine kadar alınıyor.",
       "finished": "Bitti: yeni cevap alınmıyor.",
       "archived": "Arşiv: listede gizli, raporu açılabilir."
@@ -553,7 +555,9 @@
     "publish": {
       "title": "Anket yayınlansın mı?",
       "text": "Yayınlanan anket değiştirilemez. Değişiklik gerekirse yeni sürüm açılır. Devam edilsin mi?",
-      "ok": "Yayınla ve gönderime geç",
+      "ok": "Yayınla ve gönder",
+      "only": "Yayına al",
+      "done": "Anket yayında.",
       "invalid": "Anket yayınlanamadı: sunucu kontrolünde sorun bulundu. Kontrol et listesine bakın.",
       "failed": "Anket yayınlanamadı. Tekrar deneyin."
     },
@@ -726,7 +730,9 @@
     "description": "Açıklama",
     "descriptionHint": "İsteğe bağlı. Şablon kartında 2 satır görünür.",
     "save": "Kaydet",
-    "failed": "Şablon kaydedilemedi. Tekrar deneyin."
+    "failed": "Şablon kaydedilemedi. Tekrar deneyin.",
+    "exists": "Bu adda bir şablonunuz zaten var. Başka bir ad yazın.",
+    "unsaved": "Anketteki son değişiklikler kaydedilemedi; önce kaydedin."
   },
   "loading": "Yükleniyor",
   "reportAccess": {
@@ -1235,6 +1241,7 @@
       "nameNote": "Ad yalnız SMS'te görünür, cevaplarla ilişkilendirilmez.",
       "preview": "Önizleme (örnek değerlerle)",
       "previewLabel": "SMS önizlemesi",
+      "emailPreviewLabel": "E-posta önizlemesi",
       "emptyPreview": "Metin boş."
     },
     "sch": {
@@ -1566,6 +1573,7 @@
       "hoursRange": "1 ile 72 saat arasında olmalı.",
       "daysRange": "1 ile {max} gün arasında olmalı.",
       "delayServer": "Kural kaydedilemedi: gecikme süresi izin verilen aralıkta değil (Zamanlama adımı).",
+      "anonymous": "Bu anket anonim. Otomatik gönderim kişiye özel (isimli) olduğu için anonim ankete bağlanamaz; isimli bir anket seçin.",
       "channelRequired": "En az bir kanal seçin.",
       "noChannelAvailable": "Kullanabileceğiniz kanal yok: kanal yetkiniz bulunmuyor ya da sağlayıcı ayarları tamamlanmamış. Yöneticinizle görüşün.",
       "channelUnavailable": "Seçili kanallardan biri kullanılamıyor. Kaldırıp devam edin.",
@@ -1575,6 +1583,7 @@
     },
     "w": {
       "surveyHint": "Tipik olarak müşteri memnuniyeti anketi. Yalnız yayınlanmış kendi anketleriniz.",
+      "namedOnly": "Yalnız isimli anketler listelenir: otomatik gönderim kişiye özeldir, anonim anket seçilemez.",
       "name": "Kural adı",
       "nameHint": "Ör. Satış sonrası memnuniyet",
       "estimate": "Son 30 günde bu kurala uyan yaklaşık {count} olay olurdu.",
@@ -1654,7 +1663,8 @@
       "no_consent": "SMS izni yok",
       "filter": "Süzgece uymadı",
       "paused": "Kural duraklatılmış",
-      "recent": "Yakın zamanda anket aldı"
+      "recent": "Yakın zamanda anket aldı",
+      "anonymous_survey": "Anket anonim: kural duraklatıldı"
     },
     "log": {
       "empty": "Henüz olay gelmedi.",

@@ -1117,7 +1117,7 @@ a { text-decoration: none; }
 }
 
 /* Dış API anahtarı: bir kez gösterilen uzun değer taşmasın */
-.apikey { display: block; padding: 8px 10px; word-break: break-all; user-select: all; background: var(--surface-2, #f4f4f5); border-radius: 6px; }
+.apikey { display: block; padding: 8px 10px; word-break: break-all; user-select: all; background: var(--field); border-radius: 6px; }
 
 /* --- Seçilenler listesi (components/SelectedList) --- */
 .selist { display: flex; flex-direction: column; gap: 6px; }

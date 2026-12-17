@@ -83,14 +83,19 @@ export function Editor({ initial, onReload }: { initial: SurveyDraft; onReload: 
   // Gönderime geç: önce son değişiklikler kaydedilir, sonra yayınlanır (sürüm kilitlenir) ve gönderime geçilir
   const dispatchUrl = `/gonderimler/yeni?anket=${encodeURIComponent(initial.id)}`;
   const publish = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (_goDispatch: boolean) => {
       if (!(await save.ensureSaved())) throw new ApiError(0, 'UNSAVED');
       return surveysApi.publish(initial.id);
     },
-    onSuccess: (d) => {
+    onSuccess: (d, goDispatch) => {
       qc.invalidateQueries({ queryKey: qk.surveys });
       qc.setQueryData(qk.survey(initial.id), d);
-      navigate(dispatchUrl);
+      if (goDispatch) navigate(dispatchUrl);
+      else {
+        // Yalnız yayına alındı: editörde kal
+        setPublishOpen(false);
+        s.setToast({ text: t('editor.publish.done') });
+      }
     },
   });
   function goToDispatch() {
@@ -296,7 +301,8 @@ export function Editor({ initial, onReload }: { initial: SurveyDraft; onReload: 
         footer={
           <>
             <Button variant="secondary" onClick={() => setPublishOpen(false)}>{t('common:actions.cancel')}</Button>
-            <Button loading={publish.isPending} icon={ArrowRight} onClick={() => publish.mutate()}>{t('editor.publish.ok')}</Button>
+            <Button variant="secondary" loading={publish.isPending && publish.variables === false} disabled={publish.isPending} onClick={() => publish.mutate(false)}>{t('editor.publish.only')}</Button>
+            <Button loading={publish.isPending && publish.variables === true} disabled={publish.isPending} icon={ArrowRight} onClick={() => publish.mutate(true)}>{t('editor.publish.ok')}</Button>
           </>
         }
       >
