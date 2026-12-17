@@ -6,6 +6,8 @@
 //   3) Süper yönetici adına geçici "Birim / bayi aktar" anahtarı üretir.
 //   4) tools/mock-company/kuvetli-birimler.json dosyasını POST /api/external/units ile yollar.
 //   5) Geçici anahtarı iptal eder.
+//   6) Eski sahte ÇİP birimlerini (ESKI_CIP) pasife alır; içinde aktif kişi ya da aktif alt birim
+//      olan atlanır (panel kuralı). Kişiler yeni birimlere senkronla taşındıktan sonra tekrar çalıştırın.
 //
 // Kullanım (backend-nest klasöründe):
 //   npm run seed:kuvetli
@@ -17,6 +19,8 @@ import { resolve } from 'node:path';
 import { Pool } from 'pg';
 
 const KOK_ADI = 'Kuvetli Ticaret';
+// Sahte ÇİP'in Kuvetli ağacından önceki birim kodları
+const ESKI_CIP = ['GM', 'IK', 'SAT', 'SRV', 'BLG-IST', 'BLG-ANK', 'MGZ-01', 'MGZ-02', 'MGZ-03'];
 const DOSYA = resolve(process.cwd(), '../tools/mock-company/kuvetli-birimler.json');
 
 // Dosyada geçen türler: yoksa bu ayarlarla açılır (ad eşleşmesi büyük/küçük harf duyarsız)
@@ -122,6 +126,34 @@ async function main(): Promise<void> {
     };
     console.log(`Sonuç: ${received} satır · ${created} eklendi · ${updated} güncellendi · ${deactivated} pasife alındı`);
     if (errors?.length) console.log('Hatalı satırlar:', JSON.stringify(errors, null, 2));
+
+    // 6) Eski sahte ÇİP birimleri: derinden yüzeye (önce mağaza, sonra bölge, en son üstler)
+    const eskiler = (
+      await client.query<{ id: string; name: string; code: string; path: string }>(
+        `SELECT id, name, code, path::text AS path FROM org.units
+          WHERE tenant_id = $1 AND code = ANY($2) AND status = 'active' AND depth > 0
+          ORDER BY depth DESC`,
+        [tenant.id, ESKI_CIP],
+      )
+    ).rows;
+    for (const b of eskiler) {
+      const dolu = (
+        await client.query<{ kisi: number; alt: number }>(
+          `SELECT (SELECT count(*)::int FROM people.persons p JOIN org.units a ON a.id = p.unit_id
+                     WHERE a.tenant_id = $1 AND a.path <@ $2::ltree AND p.status = 'active') AS kisi,
+                  (SELECT count(*)::int FROM org.units c
+                     WHERE c.tenant_id = $1 AND c.parent_id = $3 AND c.status = 'active') AS alt`,
+          [tenant.id, b.path, b.id],
+        )
+      ).rows[0]!;
+      if (dolu.kisi || dolu.alt) {
+        console.log(`Atlandı: ${b.name} (${b.code}) — ${dolu.kisi} aktif kişi, ${dolu.alt} aktif alt birim`);
+        continue;
+      }
+      await client.query(`UPDATE org.units SET status = 'passive', deactivated_at = now() WHERE id = $1`, [b.id]);
+      console.log(`Pasife alındı: ${b.name} (${b.code})`);
+    }
+    if (!eskiler.length) console.log('Eski sahte ÇİP birimi kalmadı.');
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
     throw err;
