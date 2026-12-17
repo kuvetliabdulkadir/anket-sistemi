@@ -113,6 +113,18 @@ export class AutomationsRepository {
     }));
   }
 
+  /** K12: anketin yayındaki son sürümü anonim mi (gizlilik yazılmamışsa anonim). Yayında sürüm yoksa false. */
+  async surveyAnonymous(tenantId: string, surveyId: string): Promise<boolean> {
+    if (!/^\d{1,18}$/.test(surveyId)) return false;
+    const { rows } = await sql<{ anonim: boolean }>`
+      SELECT COALESCE(v.definition->'settings'->>'privacy', 'anonymous') <> 'named' AS anonim
+        FROM survey.versions v JOIN survey.surveys s ON s.id = v.survey_id
+       WHERE v.survey_id = ${surveyId}::bigint AND s.tenant_id = ${tenantId}::bigint AND v.state = 'published'
+       ORDER BY v.no DESC LIMIT 1
+    `.execute(this.db);
+    return rows[0]?.anonim ?? false;
+  }
+
   /** Kişinin gönderebileceği (yayında ya da planlı, sürümü yayınlanmış) KENDİ anketi mi? */
   async surveyPublished(
     tenantId: string,

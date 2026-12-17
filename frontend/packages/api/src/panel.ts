@@ -40,7 +40,7 @@ export interface Notification {
   // export_ready / sms_low / pending_user yalnız sahte API'de kaldı.
   kind:
     | 'dispatch_done' | 'results_open' | 'action_assigned' | 'action_overdue'
-    | 'recurrence_skipped' | 'recurrence_paused'
+    | 'recurrence_skipped' | 'recurrence_paused' | 'rule_paused'
     | 'export_ready' | 'sms_low' | 'pending_user';
   text: string;
   createdAt: string;

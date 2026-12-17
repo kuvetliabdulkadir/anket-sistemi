@@ -9,7 +9,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import { Pool } from 'pg';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../../../src/app.module.js';
 import { ApiExceptionFilter } from '../../../src/common/http/api-exception.filter.js';
 import { LoginRateLimitGuard } from '../../../src/common/http/rate-limit.guard.js';
@@ -273,7 +273,7 @@ async function veriKur(): Promise<void> {
     ).rows[0].id;
     await c.query(
       `INSERT INTO survey.versions (survey_id, no, state, definition, published_at) VALUES ($1,1,'published',$2,now())`,
-      [anketId, JSON.stringify({ sections: [] })],
+      [anketId, JSON.stringify({ settings: { privacy: 'named' }, sections: [] })],
     );
     await c.query('COMMIT');
   } catch (e) {
@@ -1164,6 +1164,190 @@ describe('kaçıncı tekrar ve geçmiş yükleme (K17)', () => {
       })
       .expect(422);
     expect(r.body.fields).toEqual({ occurrence: 'range' });
+  });
+});
+
+describe('anonim anket, anket kapanışı, ulaşmayan davet (K12 / K13 / K7)', () => {
+  const gizlilikYaz = (g: 'named' | 'anonymous') =>
+    pool.query(
+      `UPDATE survey.versions SET definition = jsonb_set(definition, '{settings}', $2::jsonb)
+        WHERE survey_id=$1 AND state='published'`,
+      [anketId, JSON.stringify({ privacy: g })],
+    );
+  const gunSonra = (n: number) =>
+    new Date(Date.parse(bugun()) + n * 86_400_000).toISOString().slice(0, 10);
+  const sebepler = async (id: string) =>
+    (
+      await pool.query(
+        `SELECT skip_reason FROM dist.automation_runs WHERE rule_id=$1 ORDER BY id`,
+        [id],
+      )
+    ).rows.map((r) => r.skip_reason as string | null);
+  const sonAcilis = async (id: string) =>
+    (
+      await q(
+        `SELECT max(opens_at) AS t FROM dist.waves WHERE automation_rule_id=$1`,
+        [id],
+      )
+    ).t as Date;
+  const anketDurumu = async () =>
+    (await q(`SELECT state::text AS s FROM survey.surveys WHERE id=$1`, [anketId]))
+      .s as string;
+
+  afterEach(async () => {
+    await gizlilikYaz('named');
+    await pool.query(`UPDATE survey.surveys SET state='live' WHERE id=$1`, [
+      anketId,
+    ]);
+    await pool.query(
+      `DELETE FROM sys.notifications WHERE tenant_id=$1 AND kind='rule_paused'`,
+      [tenantId],
+    );
+  });
+
+  it('K12: anonim ankete kural kurulamaz (taslak dahil) ve duraklatılmış kural sürdürülemez: 422 surveyId=anonymous', async () => {
+    const id = await olustur();
+    await sunucu
+      .post(`/api/automations/${id}/pause`)
+      .set('Cookie', oturum)
+      .expect(204);
+    await gizlilikYaz('anonymous');
+    for (const activate of [true, false]) {
+      const r = await sunucu
+        .post('/api/automations')
+        .set('Cookie', oturum)
+        .send({ config: kural(), activate })
+        .expect(422);
+      expect(r.body).toMatchObject({
+        code: 'VALIDATION',
+        fields: { surveyId: 'anonymous' },
+      });
+    }
+    const s = await sunucu
+      .post(`/api/automations/${id}/resume`)
+      .set('Cookie', oturum)
+      .expect(422);
+    expect(s.body.fields).toEqual({ surveyId: 'anonymous' });
+  });
+
+  it('K12: isimli kuralın anketi sonradan anonim olursa olay atlanır (anonymous_survey), kural durur, sahibe zil düşer, gönderim açılmaz', async () => {
+    const kuralId = await olustur();
+    await gizlilikYaz('anonymous');
+    await iceAktar([
+      { phone: TEL_A, name: 'Ayla', dealer: 'KDK', date: bugun() },
+    ]).expect(200);
+    expect(await sebepler(kuralId)).toEqual(['anonymous_survey']);
+    expect(
+      (
+        await q(`SELECT status::text AS s FROM dist.automation_rules WHERE id=$1`, [
+          kuralId,
+        ])
+      ).s,
+    ).toBe('paused');
+    const zil = await q(
+      `SELECT n.kind, n.dedupe_key, u.email FROM sys.notifications n JOIN iam.users u ON u.id = n.user_id
+        WHERE n.tenant_id=$1 AND n.kind='rule_paused'`,
+      [tenantId],
+    );
+    expect(zil).toMatchObject({
+      kind: 'rule_paused',
+      dedupe_key: `rule_paused:${kuralId}:anonymous`,
+    });
+    expect(String(zil.email).toLowerCase()).toBe(ADMIN);
+    expect(
+      (
+        await q(
+          `SELECT count(*)::int AS n FROM dist.waves WHERE automation_rule_id=$1`,
+          [kuralId],
+        )
+      ).n,
+    ).toBe(0);
+  });
+
+  it('K13: etkin kuralı olan anket gönderimler bitse de canlı kalır; kural durunca aynı durumda kapanır', async () => {
+    const kuralId = await olustur({ frequencyDays: null, recentDays: null });
+    const bitir = (id: string) =>
+      pool.query(
+        `UPDATE dist.invitations SET progress_state='completed'
+          WHERE wave_id IN (SELECT id FROM dist.waves WHERE automation_rule_id=$1)`,
+        [id],
+      );
+    await iceAktar([
+      { phone: TEL_A, name: 'Ayla', dealer: 'KDK', date: bugun() },
+    ]).expect(200);
+    let simdi = new Date((await sonAcilis(kuralId)).getTime() + 1000);
+    await zaman.tick(simdi, tenantId);
+    await bitir(kuralId);
+    await zaman.tick(simdi, tenantId);
+    expect(
+      (
+        await q(
+          `SELECT state::text AS s FROM dist.waves WHERE automation_rule_id=$1`,
+          [kuralId],
+        )
+      ).s,
+    ).toBe('completed');
+    expect(await anketDurumu()).toBe('live');
+
+    // Karşı durum: kural durdurulunca yeni gönderim bitince anket kapanır
+    await iceAktar([
+      { phone: TEL_A, name: 'Ayla', dealer: 'KDK', date: gunSonra(1) },
+    ]).expect(200);
+    simdi = new Date((await sonAcilis(kuralId)).getTime() + 1000);
+    await zaman.tick(simdi, tenantId);
+    await sunucu
+      .post(`/api/automations/${kuralId}/pause`)
+      .set('Cookie', oturum)
+      .expect(204);
+    await bitir(kuralId);
+    await zaman.tick(simdi, tenantId);
+    expect(await anketDurumu()).toBe('closed');
+  });
+
+  /** Olay 1 gider; sonra davet mesajının durumu `durum` yapılır; olay 2 kural süzgecine girer. */
+  async function ulasmaDeneyi(
+    ek: Record<string, unknown>,
+    durum: 'failed' | 'sent',
+  ) {
+    const kuralId = await olustur(ek);
+    await iceAktar([
+      { phone: TEL_A, name: 'Ayla', dealer: 'KDK', date: bugun() },
+    ]).expect(200);
+    await zaman.tick(new Date((await sonAcilis(kuralId)).getTime() + 1000), tenantId);
+    const mesaj = await pool.query(
+      `UPDATE dist.messages SET state=$2::dist.delivery_state
+        WHERE kind='invite' AND invitation_id IN
+          (SELECT i.id FROM dist.invitations i JOIN dist.waves w ON w.id = i.wave_id
+            WHERE w.automation_rule_id=$1)`,
+      [kuralId, durum],
+    );
+    expect(mesaj.rowCount).toBeGreaterThan(0);
+    await iceAktar([
+      { phone: TEL_A, name: 'Ayla', dealer: 'KDK', date: gunSonra(1) },
+    ]).expect(200);
+    return sebepler(kuralId);
+  }
+
+  it('K7: davet mesajı başarısızsa "yakın zamanda anket aldı" (recent) sayılmaz, gönderim planlanır', async () => {
+    expect(
+      await ulasmaDeneyi({ frequencyDays: null, recentDays: 7 }, 'failed'),
+    ).toEqual([null, null]);
+  });
+
+  it('K7: davet mesajı gittiyse recent ile atlanır', async () => {
+    expect(
+      await ulasmaDeneyi({ frequencyDays: null, recentDays: 7 }, 'sent'),
+    ).toEqual([null, 'recent']);
+  });
+
+  it('K7: aynı kuraldan ulaşmayan davet frequency sayılmaz; ulaşan sayılır', async () => {
+    expect(
+      await ulasmaDeneyi({ frequencyDays: 30, recentDays: null }, 'failed'),
+    ).toEqual([null, null]);
+    await temizle();
+    expect(
+      await ulasmaDeneyi({ frequencyDays: 30, recentDays: null }, 'sent'),
+    ).toEqual([null, 'frequency']);
   });
 });
 

@@ -180,6 +180,9 @@ export class AutomationsService {
       !c.name.trim() || c.name.trim().length > 80 ? { name: 'required' } : null;
     if (ad) throw ruleErrors.validation(ad);
     await this.kurumDenetle(user, c);
+    // K12: otomatik gönderim isimlidir; anonim anket taslakta da seçilemez
+    if (c.surveyId && (await this.repo.surveyAnonymous(user.tenantId, c.surveyId)))
+      throw ruleErrors.validation({ surveyId: 'anonymous' });
     if (etkin && !user.isSuperAdmin) {
       const y = await this.perms.forUser(user.userId, false);
       if (!y.permissions.includes('dispatch.named')) throw ruleErrors.named();

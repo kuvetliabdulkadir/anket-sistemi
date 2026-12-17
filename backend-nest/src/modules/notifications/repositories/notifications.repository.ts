@@ -10,7 +10,8 @@ export type BildirimTuru =
   | 'action_assigned'
   | 'action_overdue'
   | 'recurrence_skipped'
-  | 'recurrence_paused';
+  | 'recurrence_paused'
+  | 'rule_paused';
 
 export interface YeniBildirim {
   tenantId: string;

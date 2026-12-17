@@ -20,7 +20,8 @@ interface StepProps {
 export function StepRuleSurvey({ c, errors, onChange, surveys }: StepProps & { surveys: WizardSurvey[] }) {
   const { t } = useTranslation('panel');
   const err = (k: string) => (errors[k] ? t(`auto.err.${errors[k]}`) : undefined);
-  const published = surveys.filter((s) => s.status === 'active' || s.status === 'scheduled');
+  // K12: otomatik gönderim isimlidir; anonim anket listede yok (sunucu da reddeder)
+  const published = surveys.filter((s) => (s.status === 'active' || s.status === 'scheduled') && s.privacy === 'named');
   return (
     <section className="st-card" aria-labelledby="rw-h1">
       <h2 id="rw-h1" className="st-card__title">{t('auto.step.survey')}</h2>
@@ -30,6 +31,7 @@ export function StepRuleSurvey({ c, errors, onChange, surveys }: StepProps & { s
           {published.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
         </Select>
       </Field>
+      <p className="muted small">{t('auto.w.namedOnly')}</p>
       <Field label={t('auto.w.name')} htmlFor="rw-name" hint={t('auto.w.nameHint')} error={err('name')}>
         <input id="rw-name" className="ui-input" maxLength={80} value={c.name} onChange={(e) => onChange({ name: e.target.value })} />
       </Field>

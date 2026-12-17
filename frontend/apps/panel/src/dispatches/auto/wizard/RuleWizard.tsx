@@ -158,7 +158,7 @@ export function RuleWizard({ me }: { me: Me }) {
       <div className="wz-main rw-main">
         {body}
         {save.isError && (
-          <Note tone="error">{apiErr?.code === 'VALIDATION' && apiErr.fields?.delay ? t('auto.err.delayServer') : apiErr?.code === 'VALIDATION' ? t('auto.err.server') : apiErr?.code === 'CHANNEL_NOT_ALLOWED' ? t('auto.err.channelNotAllowed') : t('wizard.apiErr.other')}</Note>
+          <Note tone="error">{apiErr?.code === 'VALIDATION' && apiErr.fields?.surveyId === 'anonymous' ? t('auto.err.anonymous') : apiErr?.code === 'VALIDATION' && apiErr.fields?.delay ? t('auto.err.delayServer') : apiErr?.code === 'VALIDATION' ? t('auto.err.server') : apiErr?.code === 'CHANNEL_NOT_ALLOWED' ? t('auto.err.channelNotAllowed') : t('wizard.apiErr.other')}</Note>
         )}
       </div>
       <footer className="wz-foot">

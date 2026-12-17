@@ -8,6 +8,15 @@ import { siraSec } from '../../messaging/lib/channel-choice.js';
 import { epostaMetni } from '../../messaging/lib/email-override.js';
 import { kuralNormalle, type RuleConfig } from '../lib/rule-rules.js';
 
+/**
+ * K7: davet (i) kişiye hiç ulaşmadı mı — en az bir davet mesajı var ve hepsi başarısız.
+ * Mesajı henüz oluşmamış (planlı) davet ulaşmamış sayılmaz: yakında gidecektir.
+ */
+const HIC_ULASMADI = sql`(
+  EXISTS (SELECT 1 FROM dist.messages m WHERE m.invitation_id = i.id AND m.kind = 'invite')
+  AND NOT EXISTS (SELECT 1 FROM dist.messages m
+                   WHERE m.invitation_id = i.id AND m.kind = 'invite' AND m.state <> 'failed'))`;
+
 export interface OlayKaydi {
   id: string;
   tenant_id: string;
@@ -36,6 +45,8 @@ export interface IslenecekKural {
    */
   owner_ok: boolean;
   owner_super: boolean;
+  /** Yayındaki sürüm anonim (ya da gizlilik yazılmamış): otomatik gönderim isimli olduğu için kural çalışmaz (K12). */
+  anonim: boolean;
 }
 
 export interface Kisi {
@@ -141,7 +152,12 @@ export class EventsRepository {
                           CASE WHEN jsonb_typeof(k.config->'units') = 'array' THEN k.config->'units' ELSE '[]'::jsonb END) x(id)
                   WHERE NOT EXISTS (SELECT 1 FROM org.units ou WHERE ou.tenant_id = k.tenant_id AND ou.id::text = x.id)),
                false) AS owner_ok,
-             u.is_super_admin AS owner_super
+             u.is_super_admin AS owner_super,
+             -- Gizlilik yayındaki son sürümden; yazılmamışsa anonim sayılır (anket listesiyle aynı varsayılan).
+             -- Yayında sürüm yoksa burada anonim sayılmaz (o durum ayrıca ele alınır).
+             COALESCE((SELECT COALESCE(v.definition->'settings'->>'privacy', 'anonymous') FROM survey.versions v
+                        WHERE v.survey_id = k.survey_id AND v.state = 'published'
+                        ORDER BY v.no DESC LIMIT 1), 'named') <> 'named' AS anonim
         FROM dist.automation_rules k
         JOIN iam.users u ON u.id = k.owner_id
         LEFT JOIN survey.surveys s ON s.id = k.survey_id AND s.deleted_at IS NULL
@@ -240,13 +256,19 @@ export class EventsRepository {
     gun: number,
   ): Promise<boolean> {
     const { rows } = await sql`
-      SELECT 1 FROM dist.automation_runs WHERE rule_id = ${ruleId}::bigint AND person_id = ${personId}::bigint
-         AND skip_reason IS NULL AND created_at > now() - make_interval(days => ${gun}) LIMIT 1
+      SELECT 1 FROM dist.automation_runs r
+        JOIN dist.invitations i ON i.wave_id = r.wave_id AND i.person_id = r.person_id
+       WHERE r.rule_id = ${ruleId}::bigint AND r.person_id = ${personId}::bigint
+         AND r.skip_reason IS NULL AND r.created_at > now() - make_interval(days => ${gun})
+         AND NOT ${HIC_ULASMADI} LIMIT 1
     `.execute(trx);
     return rows.length > 0;
   }
 
-  /** Kişi son N günde (herhangi bir gönderimden) anket daveti aldı mı. */
+  /**
+   * Kişi son N günde (herhangi bir gönderimden) anket daveti aldı mı. K7: davet mesajlarının
+   * HEPSİ başarısız olduysa (kişiye hiç ulaşmadı) sayılmaz.
+   */
   async recentAny(
     trx: Kysely<DB>,
     personId: string,
@@ -255,7 +277,8 @@ export class EventsRepository {
     const { rows } = await sql`
       SELECT 1 FROM dist.invitations i JOIN dist.waves w ON w.id = i.wave_id
        WHERE i.person_id = ${personId}::bigint AND w.state <> 'draft'
-         AND coalesce(w.opens_at, w.created_at) > now() - make_interval(days => ${gun}) LIMIT 1
+         AND coalesce(w.opens_at, w.created_at) > now() - make_interval(days => ${gun})
+         AND NOT ${HIC_ULASMADI} LIMIT 1
     `.execute(trx);
     return rows.length > 0;
   }

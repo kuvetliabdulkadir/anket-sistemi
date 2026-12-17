@@ -314,6 +314,7 @@ async function otomatikDavetYaz(trx: Kysely<DB>, personId: string) {
     } as unknown as Parameters<typeof kuralNormalle>[0]),
     owner_ok: true,
     owner_super: true,
+    anonim: false,
   };
   const kisi = { id: personId, unit_id: birimId, unit_path: birimYolu } as Kisi;
   await olaylar.plan(trx, {

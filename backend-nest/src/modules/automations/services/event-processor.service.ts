@@ -10,10 +10,12 @@
 //   kişi yok ve "oluştur" kapalı → filter
 //   kişi kuralın kitlesinde ya da sahibin güncel kapsamında değil → filter   kişi pasif ya da seçili kanalların hiçbirine izni yok → no_consent
 //   bu kuraldan son N günde davet aldı → frequency   son N günde başka anket aldı → recent
+//   anket anonim (K12) → anonymous_survey + kural duraklatılır + sahibine zil
 import { Injectable, Logger } from '@nestjs/common';
 import { ulasilamaz } from '../../dispatch/lib/audience.js';
 import { scopeCovers, scopeCoversPerson, typesAllow, type Scope } from '../../auth/lib/scope.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
+import { NotificationsService } from '../../notifications/services/notifications.service.js';
 import {
   gecerliMi,
   gonderimAni,
@@ -38,6 +40,7 @@ export class EventProcessorService {
   constructor(
     private readonly repo: EventsRepository,
     private readonly perms: PermissionsService,
+    private readonly zil: NotificationsService,
   ) {}
 
   /**
@@ -88,12 +91,19 @@ export class EventProcessorService {
     const birimYollari = await this.repo.unitPaths(e.tenant_id, c.units ?? []);
     const kapsam = k.status === 'active' ? await this.sahipKapsami(k) : null;
     const yetkili = kapsam !== null;
-    return this.repo.transaction(async (trx) => {
+    let durduruldu = false;
+    const sonuc = await this.repo.transaction(async (trx) => {
       const atla = async (sebep: string, kisi: string | null = null) => {
         await this.repo.skip(trx, k.id, e.id, kisi, sebep);
         return false;
       };
       if (k.status === 'paused') return atla('paused');
+      // K12: otomatik gönderim isimlidir; anonim ankette kimlik açığa çıkmasın diye kural durur
+      if (k.anonim) {
+        await this.repo.pauseRule(trx, k.id);
+        durduruldu = true;
+        return atla('anonymous_survey');
+      }
       if (!yetkili) {
         await this.repo.pauseRule(trx, k.id);
         return atla('paused');
@@ -177,5 +187,16 @@ export class EventProcessorService {
       });
       return true;
     });
+    // İşlem bittikten sonra: zil yazılamazsa olay işleme bozulmaz (NotificationsService hatayı yutar)
+    if (durduruldu)
+      await this.zil.ekle({
+        tenantId: e.tenant_id,
+        userId: k.owner_id,
+        kind: 'rule_paused',
+        text: `Otomatik gönderim "${c.name}" duraklatıldı: anketi anonim. Otomatik gönderim kişiye özel (isimli) olduğu için anonim ankete bağlanamaz.`,
+        href: `/gonderimler/otomatik/${k.id}`,
+        dedupeKey: `rule_paused:${k.id}:anonymous`,
+      });
+    return sonuc;
   }
 }

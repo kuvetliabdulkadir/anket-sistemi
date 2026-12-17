@@ -166,7 +166,7 @@ async function anket(
   ).rows[0].id as string;
   await c.query(
     `INSERT INTO survey.versions (survey_id, no, state, definition, published_at) VALUES ($1,1,'published',$2,now())`,
-    [id, JSON.stringify({ sections: [] })],
+    [id, JSON.stringify({ settings: { privacy: 'named' }, sections: [] })],
   );
   return id;
 }
