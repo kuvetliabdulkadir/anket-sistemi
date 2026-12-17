@@ -55,6 +55,7 @@ export function PageInfoDrawer({ open, info, onClose }: Props) {
               <div key={i} className="page-info__card">
                 <strong className="page-info__card-title">{sec.heading}</strong>
                 <p className="page-info__card-text">{sec.text}</p>
+                {sec.code && <pre className="page-info__code"><code>{sec.code}</code></pre>}
               </div>
             ))}
           </div>

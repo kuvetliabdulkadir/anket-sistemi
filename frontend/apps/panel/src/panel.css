@@ -486,9 +486,22 @@ a { text-decoration: none; }
 }
 .page-info__card-text {
   margin: 0;
+  white-space: pre-line; /* metindeki satır sonları (adım listeleri) korunur */
   font-size: 13px;
   line-height: 1.5;
   color: var(--text-2);
+}
+/* İstek / yanıt örneği */
+.page-info__code {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  border: 1px solid var(--border);
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: var(--text);
+  overflow-x: auto;
+  white-space: pre;
 }
 .page-info__tip {
   display: flex;
