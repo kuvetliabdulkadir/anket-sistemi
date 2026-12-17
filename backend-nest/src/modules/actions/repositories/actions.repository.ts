@@ -73,6 +73,8 @@ export interface TekilCevapSatiri {
   points: number | null;
   value_num: number | null;
   comment_text: string | null;
+  /** Yorumun şifreli asıl hâli (K9: yalnız iletişim = evet iken çözülür) */
+  comment_ct?: Buffer | null;
 }
 
 export interface ListeSuzgeci {
@@ -263,7 +265,7 @@ export class ActionsRepository {
              CASE WHEN jsonb_typeof(q.settings->'points') = 'number'
                   THEN (q.settings->>'points')::numeric::int END AS points,
              a.value_num::float AS value_num,
-             c.text_masked AS comment_text
+             c.text_masked AS comment_text, c.text_ct AS comment_ct
         FROM resp.answers a
         JOIN survey.questions q ON q.id = a.question_id
         LEFT JOIN survey.sections sec ON sec.id = q.section_id

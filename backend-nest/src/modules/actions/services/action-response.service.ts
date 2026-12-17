@@ -1,6 +1,9 @@
 // Tekil aksiyon cevap özeti: yalnız aksiyonu tetikleyen tek müşterinin puanları, dolu yorumları
 // ve iletişim tercihi. İsimli ankette ad her zaman gösterilir; telefon/e-posta YALNIZ iletişim = 'yes' ise çözülür.
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { decrypt, loadKey } from '../../../common/security/crypto.js';
+import { deriveKey } from '../../../common/security/keys.js';
 import { PeopleCryptoService } from '../../people/services/people-crypto.service.js';
 import { ActionsRepository } from '../repositories/actions.repository.js';
 
@@ -46,10 +49,24 @@ function puanNormalize(type: string, raw: number, reverse: boolean, points: numb
 
 @Injectable()
 export class ActionResponseService {
+  private yorumAnahtari?: Buffer;
+
   constructor(
     private readonly repo: ActionsRepository,
     private readonly crypto: PeopleCryptoService,
+    private readonly cfg: ConfigService,
   ) {}
+
+  /** Yorumun asıl metni (doldurmadaki 'comment-text' anahtarıyla); yoksa ya da çözülemezse null. */
+  private yorumCoz(ct: Buffer | null | undefined): string | null {
+    if (!ct) return null;
+    try {
+      this.yorumAnahtari ??= deriveKey(loadKey(this.cfg.get<string>('APP_ENCRYPTION_KEY')), 'comment-text');
+      return decrypt(ct, this.yorumAnahtari);
+    } catch {
+      return null;
+    }
+  }
 
   async ozet(
     sourceInvitationId: string | null,
@@ -92,7 +109,10 @@ export class ActionResponseService {
         }
       }
       if (s.comment_text && s.comment_text.trim()) {
-        comments.push({ question: label, text: s.comment_text.trim() });
+        // K9: iletişim = evet iken ad/telefon/e-posta zaten açık; yorumdaki adı gizlemek anlamsız.
+        // Çözülemezse maskeli metin kalır.
+        const asil = consent === 'yes' ? this.yorumCoz(s.comment_ct) : null;
+        comments.push({ question: label, text: (asil ?? s.comment_text).trim() });
       }
     }
 

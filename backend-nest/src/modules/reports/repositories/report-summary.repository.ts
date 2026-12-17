@@ -121,7 +121,10 @@ export class ReportSummaryRepository {
                WHERE i.wave_id = x.id AND m.state IN ('sent', 'delivered', 'read') AND ${ki})::int AS sent,
              (SELECT count(DISTINCT i.id) FROM dist.invitations i
                 JOIN dist.messages m ON m.invitation_id = i.id AND m.kind = 'invite'
-               WHERE i.wave_id = x.id AND m.state IN ('delivered', 'read') AND ${ki})::int AS delivered,
+               -- K14: e-postada teslim bildirimi yok; sunucunun kabul ettiği (sent) e-posta iletildi sayılır
+               -- (pano "Son gönderimler" ile aynı sonuç). SMS/WhatsApp'ta yalnız teslim bildirimi sayılır.
+               WHERE i.wave_id = x.id AND (m.state IN ('delivered', 'read') OR (m.channel = 'email' AND m.state = 'sent'))
+                 AND ${ki})::int AS delivered,
              (SELECT count(*) FROM resp.responses r
                WHERE r.wave_id = x.id AND NOT r.is_test AND ${kr})::int AS n,
              (SELECT count(*) FROM resp.responses r
