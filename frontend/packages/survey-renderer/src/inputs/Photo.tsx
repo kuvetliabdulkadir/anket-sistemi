@@ -1,5 +1,6 @@
 import { createContext, useContext, useState } from 'react';
 import { useTranslation } from '@anket/i18n';
+import { Camera, ImagePlus, ShieldAlert, X } from 'lucide-react';
 import { discardPhoto, pendingPhotoUrl, uploadPhoto } from '@anket/api';
 import type { QuestionInputProps } from '../types';
 
@@ -34,6 +35,13 @@ async function compress(file: File) {
   return blob;
 }
 
+// Aynı dosyayı tanımak için içerik özeti (güvenli bağlam yoksa ad+boyut+tarih)
+async function fingerprint(file: File) {
+  if (!crypto.subtle) return `${file.name}|${file.size}|${file.lastModified}`;
+  const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 export function Photo({
   question,
   value,
@@ -46,6 +54,7 @@ export function Photo({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [previews, setPreviews] = useState<Record<string, string>>({});
+  const [hashes, setHashes] = useState<Record<string, string>>({});
   async function remove(id: string) {
     pending(1);
     setBusy(true);
@@ -53,6 +62,7 @@ export function Photo({
     try {
       if (token) await discardPhoto(token, question.id, id);
       setPreviews(({ [id]: removed, ...rest }) => rest);
+      setHashes(({ [id]: removed, ...rest }) => rest);
       onChange(ids.filter((x) => x !== id));
     } catch {
       setError(t('photo.removeError'));
@@ -67,14 +77,26 @@ export function Photo({
     setBusy(true);
     setError('');
     try {
+      // Aynı soruya aynı fotoğraf ikinci kez yüklenmez
+      const hash = await fingerprint(file);
+      if (Object.entries(hashes).some(([k, h]) => h === hash && ids.includes(k))) {
+        setError(t('photo.duplicate'));
+        return;
+      }
       const blob = await compress(file);
       const { id } = token
         ? await uploadPhoto(token, question.id, blob)
         : { id: crypto.randomUUID() };
+      // Sunucu aynı fotoğrafı tanıdı: cevapta zaten varsa uyar, yoksa (yenilemede düşmüşse) yeniden bağla
+      if (ids.includes(id)) {
+        setError(t('photo.duplicate'));
+        return;
+      }
       const reader = new FileReader();
       reader.onload = () =>
         setPreviews((old) => ({ ...old, [id]: String(reader.result) }));
       reader.readAsDataURL(blob);
+      setHashes((old) => ({ ...old, [id]: hash }));
       onChange([...ids, id]);
     } catch (cause) {
       setError(cause instanceof Error && 'status' in cause && cause.status === 507
@@ -85,60 +107,62 @@ export function Photo({
       setBusy(false);
     }
   }
+  const max = question.maxItems ?? 3;
+  // Gizli dosya girişi; görünen kısım etiketin kendisi (düğme gibi)
+  const picker = (camera: boolean) => (
+    <label className="sr-option sr-option--center sr-photo__pick">
+      {camera ? <Camera size={18} aria-hidden="true" /> : <ImagePlus size={18} aria-hidden="true" />}
+      {t(camera ? 'photo.camera' : 'photo.add')}
+      <input
+        className="sr-photo__file"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        capture={camera ? 'environment' : undefined}
+        onChange={(e) => {
+          void add(e.target.files?.[0]);
+          e.target.value = '';
+        }}
+      />
+    </label>
+  );
   return (
-    <fieldset disabled={busy} style={{ border: 0, padding: 0, minWidth: 0 }}>
-      <legend>
-        {t('photo.info',{max:question.maxItems ?? 3})}
-      </legend>
+    <fieldset className="sr-photo" disabled={busy}>
+      <p className="sr-hint">{t('photo.info', { max })}</p>
       {privacy !== 'named' && (
-        <p>
-          {t('photo.privacy')}
+        <p className="sr-photo__note">
+          <ShieldAlert size={16} aria-hidden="true" />
+          <span>{t('photo.privacy')}</span>
         </p>
       )}
-      {ids.map((id, index) => (
-        <div key={id}>
-          {(previews[id] || token) && <img referrerPolicy="no-referrer" src={previews[id] ?? '/api' + pendingPhotoUrl(token!, question.id, id)} width={112} alt="" />}
-          <button
-            type="button"
-            onClick={() => void remove(id)}
-          >
-            {t('photo.remove',{index:index+1})}
-          </button>
+      {ids.length > 0 && (
+        <ul className="sr-photo__grid">
+          {ids.map((id, index) => (
+            <li key={id} className="sr-photo__item">
+              {(previews[id] || token) && (
+                <img referrerPolicy="no-referrer" src={previews[id] ?? '/api' + pendingPhotoUrl(token!, question.id, id)} alt="" />
+              )}
+              <button
+                type="button"
+                className="sr-photo__remove"
+                aria-label={t('photo.remove', { index: index + 1 })}
+                title={t('photo.remove', { index: index + 1 })}
+                onClick={() => void remove(id)}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {ids.length < max && (
+        <div className="sr-photo__picks">
+          {picker(false)}
+          {picker(true)}
         </div>
-      ))}
-      {ids.length < (question.maxItems ?? 3) && (
-        <input
-          aria-label={t('photo.add')}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          style={{ maxWidth: '100%' }}
-          onChange={(e) => {
-            void add(e.target.files?.[0]);
-            e.target.value = '';
-          }}
-        />
       )}
-      {ids.length < (question.maxItems ?? 3) && (
-        <label style={{ display: 'block' }}>
-          {t('photo.camera')}
-          <input
-            type="file"
-            capture="environment"
-            accept="image/jpeg,image/png,image/webp"
-            style={{ maxWidth: '100%' }}
-            onChange={(e) => {
-              void add(e.target.files?.[0]);
-              e.target.value = '';
-            }}
-          />
-        </label>
-      )}
-      {busy && <p role="status">{t('photo.busy')}</p>}
-      {error && (
-        <p role="alert">
-          {error}
-        </p>
-      )}
+      <p className="sr-count">{ids.length} / {max}</p>
+      {busy && <p className="sr-hint" role="status">{t('photo.busy')}</p>}
+      {error && <p className="sr-error" role="alert">{error}</p>}
     </fieldset>
   );
 }

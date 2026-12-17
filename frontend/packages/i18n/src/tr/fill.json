@@ -8,7 +8,8 @@
     "removeError": "Fotoğraf kaldırılamadı. Tekrar deneyin.",
     "add": "Fotoğraf ekle",
     "camera": "Kamerayla çek",
-    "busy": "Fotoğraf işleniyor…"
+    "busy": "Fotoğraf işleniyor…",
+    "duplicate": "Bu fotoğrafı zaten eklediniz. Farklı bir fotoğraf seçin."
   },
   "loading": "Anket yükleniyor…",
   "theme": {

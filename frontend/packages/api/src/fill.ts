@@ -13,7 +13,8 @@ export function discardPhoto(token: string, key: string, id: string) {
 export function uploadPhoto(token:string, key:string, photo:Blob) {
   const body = new FormData();
   body.append('photo',photo,'photo.webp');
-  return apiFetch<{id:string}>(`/f/${encodeURIComponent(token)}/photos/${encodeURIComponent(key)}`,{method:'POST',body});
+  // duplicate: aynı soruda aynı fotoğraf zaten vardı, var olanın kimliği döndü
+  return apiFetch<{id:string; duplicate?:boolean}>(`/f/${encodeURIComponent(token)}/photos/${encodeURIComponent(key)}`,{method:'POST',body});
 }
 
 export function isValidTokenFormat(token: string): boolean {

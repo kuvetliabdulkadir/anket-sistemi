@@ -289,6 +289,15 @@ export class FillRepository {
     return rows[0]?.thumb;
   }
 
+  /** Davetin hâlâ duran (süresi dolmamış, silinmemiş) bekleyen fotoğrafları */
+  async livePhotoIds(invitation: string): Promise<Set<string>> {
+    const { rows } = await sql<{id: string}>`
+      SELECT id::text AS id FROM resp.photos
+      WHERE invitation_id = ${invitation} AND expires_at > now() AND octet_length(image) > 0
+    `.execute(this.db);
+    return new Set(rows.map((r) => r.id));
+  }
+
   async discardPhoto(invitation: string, question: string, id: string) {
     // İçeriği hemen sil. Boş satır süre dolana kadar yükleme limitine dahil kalır.
     await sql`
@@ -301,6 +310,15 @@ export class FillRepository {
   async savePhoto(tenant: string, invitation: string, question: string, photo: {image: Buffer; thumb: Buffer}) {
     const limitBytes = photoLimitBytes();
     return this.db.transaction().execute(async trx => {
+      // Aynı soruda aynı fotoğraf varsa yeni satır açılmaz; var olanın kimliği döner.
+      // Yenilemede cevaptan düşen fotoğraf böylece yeniden bağlanabilir.
+      const {rows: same} = await sql<{id:string}>`
+        SELECT id FROM resp.photos
+        WHERE invitation_id = ${invitation} AND question_id = ${question}
+          AND expires_at > now() AND octet_length(image) > 0 AND image = ${photo.image}
+        LIMIT 1
+      `.execute(trx);
+      if (same[0]) return {id: same[0].id, duplicate: true};
       if (limitBytes !== null) {
         await lockPhotoPolicy(trx, tenant);
         const usedBytes = await photoUsedBytes(trx, tenant);
@@ -317,7 +335,7 @@ export class FillRepository {
         RETURNING id
       `.execute(trx);
       if (!rows[0]) throw new ApiError(429, 'PHOTO_UPLOAD_LIMIT');
-      return rows[0];
+      return {id: rows[0].id, duplicate: false};
     });
   }
 
@@ -480,6 +498,8 @@ export class FillRepository {
       await sql`DELETE FROM resp.drafts WHERE invitation_id = ${v.d.invitation_id}::bigint`.execute(
         trx,
       );
+      // Yüklenip cevaba girmeyen fotoğraflar beklemeden silinir (bağlananların invitation_id'si boş)
+      await sql`DELETE FROM resp.photos WHERE invitation_id = ${v.d.invitation_id}::bigint`.execute(trx);
       if (v.idemKey) {
         await sql`
           INSERT INTO sys.idempotency_keys (tenant_id, key, request_hash, response)

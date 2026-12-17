@@ -188,9 +188,24 @@ export class FillService {
     return this.resolve(token, hamCerez, ip, 0, true);
   }
 
+  /**
+   * Bekleyen fotoğraflar 24 saatte temizlenir; taslakta kalan kimlikleri gönderimi 400'e düşürmesin
+   * diye çıkarılır. Fotoğraf cevabı tam UUID dizisidir (seçenek kimlikleri "o-xxxxxxxx" biçiminde).
+   */
+  private async eskiFotograflariAyikla(davet: string, draft: Taslak) {
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const fotoCevaplari = Object.entries(draft.answers).filter(
+      ([, v]) => Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === 'string' && uuid.test(x)),
+    ) as [string, string[]][];
+    if (!fotoCevaplari.length) return;
+    const duran = await this.repo.livePhotoIds(davet);
+    for (const [k, ids] of fotoCevaplari) draft.answers[k] = ids.filter((id) => duran.has(id));
+  }
+
   /** Açık anket + varsa yarım cevap (kaldığı yerden devam). */
   private async acik(d: DavetSatiri): Promise<CozumSonucu['body']> {
     const draft = await this.drafts.read(d.invitation_id, d.version_id);
+    if (draft) await this.eskiFotograflariAyikla(d.invitation_id, draft);
     return {
       status: 'ok',
       survey: anketGorunumu(d.survey_title, d.definition ?? {}, {

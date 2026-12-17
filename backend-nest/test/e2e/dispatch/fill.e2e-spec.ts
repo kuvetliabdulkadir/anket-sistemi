@@ -778,9 +778,24 @@ describe('gönder (3.9d) ve yorumda isim gizleme (3.9e)', () => {
     await sunucu.delete(path).set('Cookie',cookie).expect(204);
     await sunucu.get(path).set('Cookie',cookie).expect(404);
     const {body} = await upload(png).expect(201);
+    // Aynı fotoğraf aynı soruya ikinci kez yeni satır açmaz, var olanın kimliği döner
+    const again = await upload(png).expect(201);
+    expect(again.body).toEqual({id: body.id, duplicate: true});
+    expect(body.duplicate).toBe(false);
+    // Taslakta süresi dolmuş fotoğraf kalırsa yeniden açılışta cevaptan çıkarılır
+    const renkli = (background:string)=>sharp({create:{width:20,height:20,channels:3,background}}).png().toBuffer();
+    const unused = (await upload(await renkli('red')).expect(201)).body.id;
+    const expired = (await upload(await renkli('green')).expect(201)).body.id;
+    await q(`UPDATE resp.photos SET expires_at=now()-interval '1 second' WHERE id=$1`,[expired]);
+    await sunucu.put(`/api/f/${a.token}/draft`).set('Cookie',cookie)
+      .send({answers:{pic:[body.id,expired]},other:{},position:0}).expect(204);
+    const reopened = await ac(a.token,cookie).expect(200);
+    expect(reopened.body.draft.answers.pic).toEqual([body.id]);
     const payload = {answers:{pic:[body.id]},other:{}};
     await gonder(b.token,other,payload).expect(400);
     await gonder(a.token,cookie,payload).expect(204);
+    // Cevaba girmeyen fotoğraflar gönderimle hemen silinir
+    expect(await q('SELECT id FROM resp.photos WHERE id = ANY($1::uuid[])',[[unused,expired,temporary.body.id]])).toBeUndefined();
     const photo = await q('SELECT * FROM resp.photos WHERE id=$1',[body.id]);
     expect(photo.invitation_id).toBeNull();
     expect(photo.response_id).toBeTruthy();
