@@ -18,9 +18,8 @@
 /* İletişim izinleri: SMS / WhatsApp / E-posta anahtarları alt alta */
 .pform__consent { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; border: none; }
 .pform__consent legend { margin-bottom: 6px; color: var(--text-2); font-size: 13px; font-weight: 600; }
-.pform__groups label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
-/* Açma/kapama satırında başlık üstte, açıklama altında kalsın (yukarıdaki label kuralı yan yana diziyordu) */
-.pform__groups .ui-switch-row__text { flex-direction: column; align-items: flex-start; gap: 2px; }
+.pform__groups label:not(.ui-switch-row__text) { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.pform__groups .ui-switch-row__text { align-items: stretch; text-align: start; gap: 2px; }
 .pform__groups .ui-switch-row { margin-bottom: 0; }
 .ui-drawer .stabs { margin-bottom: 16px; }
 .ui-drawer .ed-note { margin-bottom: 12px; }
