@@ -210,3 +210,14 @@ test.describe('04 · Gönderim Sihirbazı, Tekrarlayan ve Otomatik Kurallar — 
     errs.assertClean('tekrarlayan ve otomatik kurallar');
   });
 });
+
+test('E-posta hatasında telefon ve operatör yerine SMTP nedeni gösterilir', async ({ page }) => {
+  await setMockSession(page, { role: 'admin' });
+  await page.goto(`${PANEL_URL}/gonderimler/wave-srv-12`);
+  const card = page.locator('#basarisiz');
+  await expect(card.getByRole('columnheader', { name: 'E-posta' })).toBeVisible();
+  await expect(card.getByText('SMTP kimlik doğrulaması başarısız oldu')).toHaveCount(2);
+  await expect(card.getByRole('link', { name: 'E-posta ayarları' }).first()).toHaveAttribute('href', '/ayarlar/e-posta');
+  await expect(card).not.toContainText('Operatör reddetti');
+  await expect(card).not.toContainText('••');
+});

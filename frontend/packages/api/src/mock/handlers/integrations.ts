@@ -106,14 +106,14 @@ const ev: Omit<EventSourceView, 'signatureSet' | 'signatureLast4'> = {
     { id: 'k2', name: 'ÇİP deneme', prefix: 'ank_c3d4', lastUsedAt: null },
   ],
   lastEventAt: ago(12),
-  stats24h: { requests: 48, accepted: 212, skipped: 9, failed: 2 },
-  stats7d: { requests: 301, accepted: 1488, skipped: 41, failed: 7 },
+  stats24h: { reasons: { duplicate: 7, no_phone: 1, bad_date: 1 }, requests: 48, accepted: 212, skipped: 9, failed: 2 },
+  stats7d: { reasons: { duplicate: 39, no_phone: 1, bad_date: 1 }, requests: 301, accepted: 1488, skipped: 41, failed: 7 },
   recent: [
     { id: 'e1', at: ago(12), keyName: 'ÇİP üretim', eventType: 'sale', rows: 5, accepted: 5, skipped: 0, status: 'ok', error: null },
-    { id: 'e2', at: ago(95), keyName: 'ÇİP üretim', eventType: 'service', rows: 4, accepted: 3, skipped: 1, status: 'partial', error: '1 satırda telefon yok' },
+    { id: 'e2', at: ago(95), keyName: 'ÇİP üretim', eventType: 'service', rows: 4, accepted: 3, skipped: 1, status: 'partial', error: null, skipDetails: [{ row: 3, reason: 'no_phone' }] },
     { id: 'e3', at: ago(240), keyName: null, eventType: null, rows: 0, accepted: 0, skipped: 0, status: 'bad_signature', error: 'İmza tutmadı' },
     { id: 'e4', at: ago(600), keyName: 'ÇİP üretim', eventType: 'sale', rows: 2, accepted: 0, skipped: 0, status: 'needs_confirm', error: 'Yeni işlem türü: kampanya' },
-    { id: 'e5', at: ago(900), keyName: 'ÇİP deneme', eventType: 'sale', rows: 1, accepted: 0, skipped: 1, status: 'rejected', error: 'Tarih biçimi geçersiz' },
+    { id: 'e5', at: ago(900), keyName: 'ÇİP deneme', eventType: 'sale', rows: 1, accepted: 0, skipped: 1, status: 'rejected', error: null, skipDetails: [{ row: 2, reason: 'bad_date' }] },
   ],
 };
 const evView = (): EventSourceView => ({ ...ev, signatureSet: !!signature, signatureLast4: signature ? signature.slice(-4) : null });

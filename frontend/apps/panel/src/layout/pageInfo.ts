@@ -1073,16 +1073,27 @@ Eşleme: Birim kodu = kod · Birim adı = ad · Üst birim kodu = ust · Birim t
   {
     pattern: '/ayarlar/olay-kaynagi',
     info: {
-      title: 'Ayarlar · Olay Kaynağı',
+      title: 'İşlemler ve anketler',
+      summary: 'İşlem türleri ve alanları şirket sisteminden veya dosyadan otomatik alınır.',
+      sections: [
+        { heading: 'Anket bağlama', text: 'İşlemin yanındaki Anket bağla düğmesiyle yayınlanmış bir anket seçin. Etkinleştirdikten sonra yeni işlemler otomatik gönderim kuralına girer.' },
+        { heading: 'Eski işlemler', text: 'Etkin anketi olmayan ve 30 gündür veri gelmeyen türler eski işlemlere taşınır. Yeni işlem geldiğinde tekrar görünürler.' },
+      ],
+    },
+  },
+  {
+    pattern: '/ayarlar/entegrasyonlar',
+    info: {
+      title: 'Ayarlar · Entegrasyonlar',
       summary: 'Otomatik anket gönderimlerini tetikleyen olayları, olaya eklenecek ek veri alanlarını ve cevap geldiğinde otomatik aksiyon açacak kuralları tek yerden yönetir.',
       sections: [
         {
           heading: '1. API bağlantısı nasıl kurulur (adım adım)',
-          text: 'Bu yönde şirket sistemi anket sistemini çağırır (gönderme): bir satış, servis teslimi vb. olduğunda olayı bize yollar, eşleşen otomatik kural anketi gönderir.\n1) Olay Türleri bölümünde türleri tanımlayın (ör. "Satış Tamamlandı"). Olaya ek bilgi gelecekse Olay Alanları\'nı ekleyin.\n2) Otomatik gönderimler ekranında bu tür için kural oluşturun ve etkinleştirin.\n3) Bu sayfanın altındaki "Dış sistem anahtarları (API)" bölümünde anahtar oluşturun: ad (ör. "ÇİP bağlantısı"), yetki "Olay gönder", isteğe bağlı son kullanım tarihi.\n4) Anahtar (ank_ ile başlar) yalnız o anda bir kez görünür. Kopyalayıp şirket sistemine girin. Kaybolursa iptal edip yenisini oluşturun.\n5) İsteğe bağlı ama önerilir: İmza anahtarı oluşturun ve onu da şirket sistemine girin (3. madde).\n6) Şirket sistemi 2. maddedeki isteği gönderir. Sonucu üstteki Bağlantı durumu kartındaki "Son istekler" listesinden izleyin.',
+          text: 'API ve portal bağlantıları altında Olay gönder yetkili bir anahtar oluşturun. Şirket sistemine tanımlayın. İlk olay geldiğinde İşlemler ve anketler ekranında ilgili işleme anket bağlayabilirsiniz.',
         },
         {
           heading: '2. İstek biçimi',
-          text: 'Adres: POST https://<anket alan adınız>/api/external/events\nZorunlu alanlar: phone (Türkiye cep numarası) ve date (YYYY-AA-GG).\nİsteğe bağlı alanlar: name (ad soyad), dealer (bayi adı ya da kodu), type (satır bazında tür; boşsa gövdedeki eventType), attributes (Olay Alanları kodu → değer).\nKurallar:\n• Tek istekte en çok 1000 satır.\n• Bulunamayan bayi ya da geçersiz telefon/tarih içeren satır atlanır, diğerleri işlenir.\n• Aynı gün aynı kişi aynı türde ikinci kez gelirse yinelenen sayılıp atlanır.\n• Tanımlı olmayan bir tür adı gelirse hiçbir şey yazılmaz ve yanıtta onay istenir; yeni türü kendiliğinden açmak için gövdeye "confirmNewTypes": true eklenir.\n• "historyOnly": true ile gönderilen olaylar yalnız geçmişe yazılır, anket gönderilmez (eski işlemleri sıklık kontrolü için yüklemekte kullanılır).',
+          text: 'Adres: POST https://<anket alan adınız>/api/external/events\nZorunlu alanlar: phone (Türkiye cep numarası) ve date (YYYY-AA-GG).\nİsteğe bağlı alanlar: name (ad soyad), dealer (bayi adı ya da kodu), type (satır bazında tür; boşsa gövdedeki eventType), attributes (Olay Alanları kodu → değer).\nKurallar:\n• Tek istekte en çok 1000 satır.\n• Bulunamayan bayi ya da geçersiz telefon/tarih içeren satır atlanır, diğerleri işlenir.\n• Aynı gün aynı kişi aynı türde ikinci kez gelirse yinelenen sayılıp atlanır.\n• Yeni türler otomatik oluşturulur. Onay beklemek için confirmNewTypes değerini false gönderin.\n• "historyOnly": true ile gönderilen olaylar yalnız geçmişe yazılır, anket gönderilmez (eski işlemleri sıklık kontrolü için yüklemekte kullanılır).',
           code: `POST https://anket.kurum.com/api/external/events
 Authorization: Bearer ank_xxxxxxxxxxxxxxxxxxxx
 Content-Type: application/json

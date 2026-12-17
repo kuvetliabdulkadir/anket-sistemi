@@ -15,13 +15,17 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { IsString, MaxLength } from 'class-validator';
+import { IsBoolean, IsString, MaxLength } from 'class-validator';
 import type { Request } from 'express';
 import { istekIp } from '../../../common/http/request-ip.js';
 import { CurrentUser } from '../../auth/guards/current-user.decorator.js';
 import { SessionGuard } from '../../auth/guards/session.guard.js';
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { EventTypesService } from '../services/event-types.service.js';
+
+class ArchiveDto {
+  @IsBoolean() archived!: boolean;
+}
 
 class RenameDto {
   /** Boşluk/uzunluk denetimi serviste (422 {label}); burada yalnız metin olması ve makul üst sınır. */
@@ -33,6 +37,17 @@ class RenameDto {
 @ApiTags('Otomatik gönderim')
 export class EventTypesController {
   constructor(private readonly service: EventTypesService) {}
+
+  @Patch(':code/archive')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async archive(@CurrentUser() user: SessionUser, @Param('code') code: string, @Body() b: ArchiveDto) {
+    await this.service.setArchive(user, code, b.archived);
+  }
+
+  @Get('overview')
+  overview(@CurrentUser() user: SessionUser) {
+    return this.service.overview(user);
+  }
 
   /** Özel olay türlerini kural ve olay sayılarıyla listeler. */
   @Get()

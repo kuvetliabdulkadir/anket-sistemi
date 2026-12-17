@@ -67,7 +67,7 @@ export const peopleSourceApi = {
 
 /* ---------- Olay kaynağı ---------- */
 export type EventRequestStatus = 'ok' | 'partial' | 'rejected' | 'bad_signature' | 'needs_confirm';
-export interface EventSourceStats { requests: number; accepted: number; skipped: number; failed: number }
+export interface EventSourceStats { reasons?: Record<string, number>; requests: number; accepted: number; skipped: number; failed: number }
 export interface EventSourceView {
   signatureSet: boolean;
   signatureLast4: string | null;
@@ -77,6 +77,7 @@ export interface EventSourceView {
   stats7d: EventSourceStats;
   recent: {
     id: string; at: string; keyName: string | null; eventType: string | null;
+    skipDetails?: { row: number; reason: string }[] | null;
     rows: number; accepted: number; skipped: number; status: EventRequestStatus; error: string | null;
   }[];
 }

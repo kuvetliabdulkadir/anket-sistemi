@@ -118,7 +118,7 @@ export class EventSourceService {
     satir: number,
     sonuc: {
       accepted?: number;
-      skipped?: unknown[];
+      skipped?: { row: number; reason: string }[];
       needsConfirm?: boolean;
     } | null,
     hataKodu: string | null,
@@ -141,6 +141,7 @@ export class EventSourceService {
       rows: satir,
       accepted: kabul,
       skipped: atlanan,
+      skipDetails: sonuc?.skipped?.map(({ row, reason }) => ({ row, reason })),
       status: durum,
       error:
         hataKodu ??

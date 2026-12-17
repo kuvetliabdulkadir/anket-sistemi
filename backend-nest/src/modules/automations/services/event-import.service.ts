@@ -79,14 +79,14 @@ export class EventImportService {
       throw new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN');
     const adlar = await this.types.labels(user.tenantId);
     // Gövdedeki tür verilmişse hazır ya da kurumun özel türü olmalı
-    if (eventType && !adlar.has(eventType))
+    if (!yeniTurOnayi && eventType && !adlar.has(eventType))
       throw new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', {
         eventType: 'required',
       });
     // Özel türler: eşleştirme anahtarı → kod
     const ozel = await this.types.anahtarlar(user.tenantId);
 
-    const alanlar = await this.fields.tanimlar(user.tenantId);
+
     const fieldIssues: { row: number; field: string }[] = [];
     const bayiler = await this.repo.dealers(user.tenantId);
     const adla = new Map(bayiler.map((b) => [fold(b.name), b.id]));
@@ -113,7 +113,7 @@ export class EventImportService {
       bayi: SatirBayi;
       ad: string;
       tur: SatirTuru;
-      attributes: Record<string, string | number>;
+      attributes: Record<string, unknown>;
     }[] = [];
     for (const [i, s] of satirlar.entries()) {
       const row = i + 2;
@@ -148,10 +148,10 @@ export class EventImportService {
         continue;
       }
       let tur: SatirTuru;
-      const turAdi = squash(String(s.type ?? ''));
+      const turAdi = squash(String(s.type ?? '')) || eventType?.trim() || '';
       if (turAdi) {
         const key = turAnahtari(turAdi);
-        const bilinen = hazirTurKodu(turAdi) ?? ozel.get(key);
+        const bilinen = adlar.has(turAdi) ? turAdi : hazirTurKodu(turAdi) ?? ozel.get(key);
         if (bilinen) tur = { kod: bilinen };
         else if (turAdi.length > TUR_ADI_EN_FAZLA) {
           skipped.push({ row, reason: 'bad_type' });
@@ -160,8 +160,7 @@ export class EventImportService {
           tur = { yeni: key };
           if (!yeniler.has(key)) yeniler.set(key, turAdi);
         }
-      } else if (eventType) tur = { kod: eventType };
-      else {
+      } else {
         skipped.push({ row, reason: 'no_type' });
         continue;
       }
@@ -172,8 +171,6 @@ export class EventImportService {
         continue;
       }
       gorulen.add(anahtar);
-      const ek = this.fields.dogrula(alanlar, s.attributes);
-      for (const field of ek.bad) fieldIssues.push({ row, field });
       gecerli.push({
         row,
         tel,
@@ -184,7 +181,7 @@ export class EventImportService {
             .trim()
             .slice(0, 120) || '—',
         tur,
-        attributes: ek.attributes,
+        attributes: s.attributes ?? {},
       });
     }
 
@@ -255,6 +252,7 @@ export class EventImportService {
       }
     }
 
+    const alanlar = await this.fields.discover(user, gecerli.map(r => r.attributes), ip, yeniTurOnayi);
     // 2. geçiş: olayları yaz
     const yeniOlaylar: string[] = [];
     const kullanilan = new Set<string>();
@@ -270,6 +268,8 @@ export class EventImportService {
       }
       const tur = kodu(r.tur);
       kullanilan.add(tur);
+      const ek = this.fields.dogrula(alanlar, r.attributes);
+      for (const field of ek.bad) fieldIssues.push({ row: r.row, field });
       const id = await this.repo.insert({
         tenantId: user.tenantId,
         eventType: tur,
@@ -280,7 +280,7 @@ export class EventImportService {
         name: r.ad,
         dealerId: bayiId,
         category: null,
-        attributes: r.attributes,
+        attributes: ek.attributes,
         // Geçmiş yükleme (K17): olay sayılır ama hiçbir kurala uygulanmaz, SMS gitmez
         source: yalnizGecmis ? 'history' : 'import',
         userId: user.userId,

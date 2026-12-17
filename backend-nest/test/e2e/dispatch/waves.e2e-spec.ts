@@ -239,6 +239,7 @@ async function veriKur(): Promise<void> {
       'dispatch.send',
       'channel.sms',
       'dispatch.named',
+      'people.manage',
     ]);
     for (const u of [sahip, baskasi]) {
       await c.query('DELETE FROM iam.role_assignments WHERE user_id=$1', [u]);
@@ -509,6 +510,21 @@ describe('eylemler', () => {
     expect(
       det.reminders.filter((r: { status: string }) => r.status === 'sent'),
     ).toHaveLength(3);
+  });
+
+  it('başarısız e-postada adres ve SMTP nedeni döner, telefon dönmez', async () => {
+    const id = await ac();
+    await zaman.tick(new Date(), tenantId);
+    const email = 'wave-test@example.org';
+    await pool.query('UPDATE people.persons SET email_enc=$2 WHERE id=$1', [kisiler[0], crypto.emailWrite(email)!.enc]);
+    await pool.query(
+      `UPDATE dist.messages m SET channel='email', state='failed', error_reason='smtp_auth_failed'
+       FROM dist.invitations i WHERE m.invitation_id=i.id AND i.wave_id=$1 AND i.person_id=$2`,
+      [id, kisiler[0]],
+    );
+    await pool.query("UPDATE dist.invitations SET delivery_state='failed' WHERE wave_id=$1 AND person_id=$2", [id, kisiler[0]]);
+    const result = (await al(`/${id}/failed`).expect(200)).body;
+    expect(result[0]).toMatchObject({ channel: 'email', email, phoneLast4: null, reason: 'smtp_auth_failed' });
   });
 
   it('tekrar dene: yalnız operatör reddi; başarısızlar listesinde "tekrar denendi"', async () => {

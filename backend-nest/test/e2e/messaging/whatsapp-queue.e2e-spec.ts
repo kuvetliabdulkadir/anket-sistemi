@@ -660,6 +660,23 @@ describe('e-posta kanalı (çok kanallı 3. adım)', () => {
     });
   });
 
+  it.each([
+    ['AUTH_FAILED', 'smtp_auth_failed'],
+    ['CONNECTION_FAILED', 'smtp_connection_failed'],
+    ['SEND_FAILED', 'smtp_rejected'],
+  ] as const)('son denemede %s hatası kendi koduyla kaydedilir', async (code, reason) => {
+    posta.hata = new MailSendError(code);
+    const { mesaj } = await kur({
+      politika: 'email',
+      eposta: 'smtp-test@example.org',
+      telefon: '+905551110099',
+    });
+    await pool.query('UPDATE dist.messages SET attempts=2 WHERE id=$1', [mesaj]);
+    await worker.processBatch(50, tenantId);
+    expect(await mesajOku(mesaj)).toMatchObject({ channel: 'email', state: 'failed', error_reason: reason });
+    expect(sms.giden).toHaveLength(0);
+  });
+
   it('geçersiz adres: engel listesine girer, sıradaki kanal (SMS) denenir', async () => {
     posta.hata = new MailSendError('INVALID_ADDRESS');
     const { mesaj, davet } = await kur({

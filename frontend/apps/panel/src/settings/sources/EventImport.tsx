@@ -1,10 +1,10 @@
 // "Excel ile işlem listesi yükle" (tasarım 7.9-7b): şirket sistemi bağlanana kadar olay kaynağı.
-// Adımlar: olay türü (ya da dosyadaki tür sütunu) → dosya (kişi içe aktarmadaki esnek okuyucu) → sütun eşleme (başlıktan tahmin) → yükle → sonuç.
+// Önce dosya okunur, tür sütunu yoksa kullanıcıdan tür istenir.
 // Yüklenen satırlar olay olarak işlenir ve o olay türünü dinleyen aktif kuralların olay günlüğüne düşer.
 import { Select } from '../../components/Select';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, FileUp, RotateCcw } from 'lucide-react';
 import { ApiError, automationsApi, eventFieldsApi, settingsApi, unitsApi, type DealerChoices, type EventImportResult, type EventImportRow } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
@@ -17,9 +17,13 @@ import { downloadXlsx } from '../../lib/xlsx';
 type Col = Exclude<keyof EventImportRow, 'attributes'>;
 const COLS: Col[] = ['phone', 'name', 'dealer', 'date', 'type'];
 /** Başlıktan sütun tahmini (Türkçe harf duyarsız) */
-const GUESS: Record<Col, RegExp> = { phone: /telefon|gsm|cep/, name: /ad|müşteri|musteri|isim/, dealer: /bayi|şube|sube|mağaza|magaza/, date: /tarih/, type: /işlem|islem|tür|tur|tip/ };
-/** Tür sütunu tahmini diğer sütunların başlığını (ör. "İşlem tarihi") çalmasın */
-const TYPE_NOT = /tarih|telefon|gsm|cep|bayi|şube|sube|mağaza|magaza|müşteri|musteri|isim/;
+const GUESS: Record<Col, RegExp> = {
+  phone: /telefon|gsm|cep|phone|mobile/,
+  name: /^(?:(?:müşteri|musteri|kişi|kisi) ?)?(?:adi?|isim|ad soyad|adsoyad|adi soyadi|name)$|^(müşteri|musteri)$/,
+  dealer: /bayi|dealer/,
+  date: /tarih|^date$/,
+  type: /^(?:(?:işlem|islem|olay|event) ?)?(?:türü?|turu?|tipi?|type)$|^(?:işlem|islem|olay)$/,
+};
 
 /** "24.10.2026", "2026-10-24" veya Excel gün sayısı → YYYY-AA-GG (anlaşılmazsa olduğu gibi; sunucu reddeder) */
 function toIso(v: string): string {
@@ -32,6 +36,8 @@ function toIso(v: string): string {
 
 export function EventImport() {
   const { t } = useTranslation('admin');
+  const qc = useQueryClient();
+  const [reading, setReading] = useState(false);
   const meta = useQuery({ queryKey: ['automations', 'meta'], queryFn: automationsApi.meta });
   const fields = useQuery({ queryKey: ['settings', 'event-fields'], queryFn: eventFieldsApi.list });
   const input = useRef<HTMLInputElement>(null);
@@ -47,16 +53,28 @@ export function EventImport() {
   const [dealerParent, setDealerParent] = useState('');
   const [dealerType, setDealerType] = useState('');
   const send = useMutation({
-    mutationFn: ({ confirm, dealers }: { confirm: boolean; dealers?: DealerChoices }) => settingsApi.importEvents(eventType, file!.rows.map((r) => ({
+    mutationFn: ({ dealers }: { dealers?: DealerChoices }) => settingsApi.importEvents(needsType ? eventType : undefined, file!.rows.map((r) => ({
       phone: r[map.phone] ?? '', name: map.name >= 0 ? r[map.name] ?? '' : '', dealer: map.dealer >= 0 ? r[map.dealer] ?? '' : '', date: toIso(r[map.date] ?? ''),
       ...(map.type >= 0 ? { type: r[map.type] ?? '' } : {}),
       ...ekAlanlar(r),
-    })), history, confirm, dealers),
+    })), history, true, dealers),
+    onSuccess: (result) => {
+      if ('needsConfirm' in result) return;
+      for (const queryKey of [['settings', 'event-types'], ['settings', 'event-overview'], ['settings', 'event-fields'], ['automations'], ['units', 'tree']]) {
+        void qc.invalidateQueries({ queryKey });
+      }
+    },
   });
 
   /** Eşlenen ek sütunlar → { alanKodu: değer }; hiç eşleme yoksa alan eklenmez */
+  const [excluded, setExcluded] = useState<number[]>([]);
+  const unmatched = (file?.header ?? []).map((label, i) => ({ label: label.trim(), i }))
+    .filter(({ label, i }) => label && !Object.values(map).includes(i) && !Object.values(extra).includes(i));
   const ekAlanlar = (r: string[]) => {
-    const a = Object.fromEntries(Object.entries(extra).filter(([, i]) => i >= 0).map(([k, i]) => [k, r[i] ?? '']));
+    const a = Object.fromEntries([
+      ...unmatched.filter(x => !excluded.includes(x.i)).map(x => [x.label, r[x.i] ?? '']),
+      ...Object.entries(extra).filter(([, i]) => i >= 0).map(([k, i]) => [k, r[i] ?? '']),
+    ]);
     return Object.keys(a).length ? { attributes: a } : {};
   };
 
@@ -64,29 +82,41 @@ export function EventImport() {
     setReadErr(null);
     send.reset();
     if (!f) return;
+    setExcluded([]);
+    setReading(true);
+    setFile(null);
+    setEventType('');
+    setDealerDec({});
     try {
       const { sheets } = await readSheetFile(f);
       const rows = sheets[0]?.rows ?? [];
       const h = guessHeaderRow(rows);
       const header = rows[h] ?? [];
       const body = rows.slice(h + 1).filter((r) => r.some((c) => c.trim()));
-      const low = header.map((x) => x.toLocaleLowerCase('tr'));
+      const normalize = (x: string) => x.trim().toLocaleLowerCase('tr').replaceAll('ı', 'i').replace(/[_ -]+/g, ' ');
+      const low = header.map(normalize);
       // Önce başlığı ek alan adıyla birebir aynı sütunlar (ör. "Mağaza" alanı varsa bayi tahmini onu almasın)
-      const extra = Object.fromEntries((fields.data ?? []).map((fl) => [fl.code, low.findIndex((x) => x.trim() === fl.label.toLocaleLowerCase('tr'))]));
-      const alinan = (i: number) => Object.values(extra).includes(i);
-      const guess = Object.fromEntries(COLS.filter((c) => c !== 'type').map((c) => [c, low.findIndex((x, i) => GUESS[c].test(x) && !alinan(i))])) as Record<Col, number>;
-      guess.type = low.findIndex((x, i) => GUESS.type.test(x) && !TYPE_NOT.test(x) && !alinan(i) && !Object.values(guess).includes(i));
+      const extra = Object.fromEntries((fields.data ?? []).map((fl) => [fl.code, low.findIndex((x) => x === normalize(fl.label) || x === normalize(fl.code))]));
+      const used = new Set(Object.values(extra));
+      const guess = {} as Record<Col, number>;
+      for (const col of COLS) {
+        guess[col] = low.findIndex((x, i) => GUESS[col].test(x) && !used.has(i));
+        used.add(guess[col]);
+      }
       setMap(guess);
       setExtra(extra);
       setFile({ name: f.name, header, rows: body });
     } catch (e) {
       setReadErr(t(`set.ev.read.${e instanceof SheetError ? e.code : 'unreadable'}`));
+    } finally {
+      setReading(false);
     }
   }
   const reset = () => { setFile(null); send.reset(); setDealerDec({}); };
   // Bayi sütunu isteğe bağlı: internet satışında bayi olmayabilir.
   // Tür sütunu eşlendiyse üstteki tür seçimi yalnız türü boş satırlar için varsayılandır.
-  const ready = (!!eventType || map.type >= 0) && !!file && map.phone >= 0 && map.date >= 0 && file.rows.length > 0;
+  const needsType = map.type < 0 || file?.rows.some((row) => !row[map.type]?.trim());
+  const ready = !!file && map.phone >= 0 && map.date >= 0 && file.rows.length > 0 && (!!eventType || map.type >= 0);
   const confirm = send.data && 'needsConfirm' in send.data ? send.data : null;
   const r: EventImportResult | undefined = send.data && !('needsConfirm' in send.data) ? send.data : undefined;
   const limitErr = send.error instanceof ApiError && send.error.fields?.types === 'limit';
@@ -134,7 +164,6 @@ export function EventImport() {
     const blocked = wantsNew && (!dealerParent || !typeId);
     const go = () =>
       send.mutate({
-        confirm: true,
         dealers: unknown.length
           ? { decisions: Object.fromEntries(unknown.map((d) => [d.name, choice(d)])), ...(wantsNew ? { parentId: dealerParent, typeId } : {}) }
           : undefined,
@@ -196,58 +225,79 @@ export function EventImport() {
 
   return (
     <div className="pform">
-      <Field label={map.type >= 0 ? t('set.ev.typeDefault') : t('set.ev.type')} hint={map.type >= 0 ? t('set.ev.typeDefaultHint') : undefined} htmlFor="ev-type">
-        <Select id="ev-type" className="ui-input" value={eventType} onChange={(e) => setEventType(e.target.value)}>
-          <option value="">{t(map.type >= 0 ? 'set.ev.noDefault' : 'set.ev.pickType')}</option>
-          {meta.data?.events.map((e) => <option key={e.type} value={e.type}>{e.label}</option>)}
-        </Select>
-      </Field>
       <Field label={t('set.ev.file')} hint={t('set.ev.fileHint')} error={readErr ?? undefined}>
         <div className="setadd">
           <input ref={input} type="file" hidden accept=".xlsx,.csv,text/csv" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
-          <Button variant="secondary" icon={FileUp} onClick={() => input.current?.click()}>{t(file ? 'set.ev.change' : 'set.ev.choose')}</Button>
+          <Button variant="secondary" loading={reading || fields.isPending} disabled={send.isPending} icon={FileUp} onClick={() => input.current?.click()}>{t(file ? 'set.ev.change' : 'set.ev.choose')}</Button>
           {file && <span className="muted small">{t('set.ev.fileInfo', { name: file.name, count: file.rows.length })}</span>}
         </div>
       </Field>
       {file && (
-        <fieldset className="pform__groups">
-          <legend>{t('set.ev.mapping')}</legend>
-          <div className="evmap">
-            {COLS.map((c) => (
-              <Field key={c} label={t(`set.ev.col.${c}`) + (c === 'name' || c === 'type' ? ` (${t('set.ev.optional')})` : '')} htmlFor={`ev-${c}`}>
-                <Select id={`ev-${c}`} className="ui-input" value={map[c]} onChange={(e) => setMap({ ...map, [c]: Number(e.target.value) })}>
-                  <option value={-1}>{t('set.ev.noCol')}</option>
-                  {file.header.map((h, i) => <option key={i} value={i}>{h || t('set.ev.colN', { n: i + 1 })}</option>)}
-                </Select>
-              </Field>
-            ))}
-          </div>
-          {!!fields.data?.length && (
+        <>
+          {!file.rows.length ? <Note tone="warn">{t('set.ev.emptyRows')}</Note> : (
             <>
-              <p className="muted small">{t('set.ev.extraCols')}</p>
-              <div className="evmap">
-                {fields.data.map((fl) => (
-                  <Field key={fl.code} label={fl.label} htmlFor={`ev-x-${fl.code}`}>
-                    <Select id={`ev-x-${fl.code}`} className="ui-input" value={extra[fl.code] ?? -1} onChange={(e) => setExtra({ ...extra, [fl.code]: Number(e.target.value) })}>
-                      <option value={-1}>{t('set.ev.noCol')}</option>
-                      {file.header.map((h, i) => <option key={i} value={i}>{h || t('set.ev.colN', { n: i + 1 })}</option>)}
-                    </Select>
-                  </Field>
-                ))}
+              {map.phone < 0 || map.date < 0 ? <Note tone="warn">{t('set.ev.missing')}</Note>
+                : map.type < 0 && !eventType && <Note tone="info">{t('set.ev.missingType')}</Note>}
+              {needsType && (
+                <Field label={map.type >= 0 ? t('set.ev.typeDefault') : t('set.ev.type')} hint={map.type >= 0 ? t('set.ev.typeDefaultHint') : undefined} htmlFor="ev-default-type">
+                  <Select id="ev-default-type" className="ui-input" value={eventType} onChange={(e) => setEventType(e.target.value)}>
+                    <option value="">{t(map.type >= 0 ? 'set.ev.noDefault' : 'set.ev.pickType')}</option>
+                    {meta.data?.events.map((e) => <option key={e.type} value={e.type}>{e.label}</option>)}
+                  </Select>
+                </Field>
+              )}
+              <details key={file.name} open={map.phone < 0 || map.date < 0 || undefined}>
+                <summary>{t('set.ev.mapping')} · {COLS.filter((c) => map[c] >= 0).map((c) => t(`set.ev.col.${c}`) + ' → ' + file.header[map[c]]).join(' · ')}</summary>
+                <fieldset className="pform__groups">
+                  <legend>{t('set.ev.mapping')}</legend>
+                  <div className="evmap">
+                    {COLS.map((c) => (
+                      <Field key={c} label={t(`set.ev.col.${c}`) + (c === 'name' || c === 'type' ? ` (${t('set.ev.optional')})` : '')} htmlFor={`ev-${c}`}>
+                        <Select id={`ev-${c}`} className="ui-input" value={map[c]} onChange={(e) => setMap({ ...map, [c]: Number(e.target.value) })}>
+                          <option value={-1}>{t('set.ev.noCol')}</option>
+                          {file.header.map((h, i) => <option key={i} value={i}>{h || t('set.ev.colN', { n: i + 1 })}</option>)}
+                        </Select>
+                      </Field>
+                    ))}
+                  </div>
+                  {!!fields.data?.length && (
+                    <>
+                      <p className="muted small">{t('set.ev.extraCols')}</p>
+                      <div className="evmap">
+                        {fields.data.map((fl) => (
+                          <Field key={fl.code} label={fl.label} htmlFor={`ev-x-${fl.code}`}>
+                            <Select id={`ev-x-${fl.code}`} className="ui-input" value={extra[fl.code] ?? -1} onChange={(e) => setExtra({ ...extra, [fl.code]: Number(e.target.value) })}>
+                              <option value={-1}>{t('set.ev.noCol')}</option>
+                              {file.header.map((h, i) => <option key={i} value={i}>{h || t('set.ev.colN', { n: i + 1 })}</option>)}
+                            </Select>
+                          </Field>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </fieldset>
+              </details>
+              {unmatched.length > 0 && <fieldset className="pform__groups">
+                <legend>Otomatik algılanan ek alanlar</legend>
+                <p className="muted small">Seçili sütunlar kaydedilir. Hassas bilgi içerenleri kaldırın.</p>
+                {unmatched.map(({ label, i }) => <label className="wz-check" key={i}>
+                  <input type="checkbox" checked={!excluded.includes(i)} onChange={e => setExcluded(e.target.checked ? excluded.filter(x => x !== i) : [...excluded, i])} />
+                  {label}
+                </label>)}
+              </fieldset>}
+              <label className="wz-check">
+                <input type="checkbox" checked={history} onChange={(e) => setHistory(e.target.checked)} />
+                <span>{t('set.ev.history')}</span>
+              </label>
+              <p className="muted small">{t(history ? 'set.ev.historyHint' : 'set.ev.live')}</p>
+              {send.isError && <Note tone="error">{t(limitErr ? 'set.ev.limit' : dealerErr ? 'set.ev.dlMissing' : 'set.err.save')}</Note>}
+              <div className="setbtns">
+                <Button disabled={!ready} loading={send.isPending} onClick={() => { setDealerDec({}); send.mutate({}); }}>{t('set.ev.send', { count: file.rows.length })}</Button>
               </div>
             </>
           )}
-        </fieldset>
+        </>
       )}
-      <label className="wz-check">
-        <input type="checkbox" checked={history} onChange={(e) => setHistory(e.target.checked)} />
-        <span>{t('set.ev.history')}</span>
-      </label>
-      <p className="muted small">{t('set.ev.historyHint')}</p>
-      {send.isError && <Note tone="error">{t(limitErr ? 'set.ev.limit' : dealerErr ? 'set.ev.dlMissing' : 'set.err.save')}</Note>}
-      <div className="setbtns">
-        <Button disabled={!ready} loading={send.isPending} onClick={() => { setDealerDec({}); send.mutate({ confirm: false }); }}>{file ? t('set.ev.send', { count: file.rows.length }) : t('set.ev.sendEmpty')}</Button>
-      </div>
     </div>
   );
 }

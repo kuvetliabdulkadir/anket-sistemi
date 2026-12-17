@@ -203,7 +203,10 @@ export class MessageWorkerService {
         return 'retried';
       }
       const sebep =
-        kod === 'INVALID_ADDRESS' ? 'invalid_email' : 'smtp_rejected';
+        kod === 'INVALID_ADDRESS' ? 'invalid_email'
+          : kod === 'AUTH_FAILED' ? 'smtp_auth_failed'
+          : kod === 'CONNECTION_FAILED' ? 'smtp_connection_failed'
+          : 'smtp_rejected';
       await this.repo.markFailed(m, sebep);
       await this.sonrakineGec(m, sebep);
       return 'failed';

@@ -99,7 +99,7 @@ export function gecisGerekir(kanal: Kanal, sebep: string): boolean {
       // teslim raporu: telefon kapalı / çekmiyor → sıradaki kanala (WhatsApp / E-posta) geç
       sebep === 'undelivered'
     );
-  return sebep === 'invalid_email' || sebep === 'smtp_rejected';
+  return ['invalid_email', 'smtp_rejected', 'smtp_auth_failed', 'smtp_connection_failed'].includes(sebep);
 }
 
 /** Sihirbazdan gelen kanallar → sıra: tekrarsız, bilinen kanallar, verilen sırada. */

@@ -69,7 +69,7 @@ function make({ survey: s, failed, status, channels, recipients, completed, id, 
   const done = completed ?? s.completed;
   const r = createRandom(n * 7 + failed);
   // slice(-0) tüm diziyi döndürür; başarısız yoksa boş liste
-  const failures = (failed ? ids.slice(-failed) : []).map((personId) => ({ personId, reason: r.pick(REASONS), retried: false }));
+  const failures = (failed ? ids.slice(-failed) : []).map((personId) => ({ personId, reason: channels?.[0] === 'email' ? 'smtp_auth_failed' as const : r.pick(REASONS), retried: false }));
   return {
     id: id ?? `wave-${s.id}`,
     ownerId: s.ownerId,
@@ -108,7 +108,7 @@ export function seedWaves(surveys: StoredSurvey[]): StoredWave[] {
     make({ survey: s('srv-8'), failed: 1, channels: ['sms'] }),
     make({ survey: s('srv-9'), failed: 2 }),
     make({ survey: s('srv-10'), failed: 5 }),
-    make({ survey: s('srv-12'), failed: 2, channels: ['sms'] }),
+    make({ survey: s('srv-12'), failed: 2, channels: ['email'] }),
     // eNPS'in pilot dalgası yarıda durduruldu
     make({ survey: s('srv-7'), failed: 0, status: 'stopped', recipients: 30, completed: 9, id: 'wave-srv-7-pilot', name: 'eNPS — Pilot (Kalite)' }),
   ];

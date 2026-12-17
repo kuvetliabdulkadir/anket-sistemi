@@ -45,6 +45,44 @@ export class EventTypesRepository {
     return new Map(rows.map((r) => [r.code, r]));
   }
 
+  async setArchive(tenant: string, owner: string, code: string, archived: boolean) {
+    const { rows } = await sql`
+      UPDATE iam.users u SET event_archive = jsonb_set(u.event_archive, ARRAY[${code}::text],
+        jsonb_build_object('archived', ${archived}::boolean, 'at', now()))
+      WHERE u.tenant_id=${tenant}::bigint AND u.id=${owner}::bigint
+        AND EXISTS (SELECT 1 FROM dist.automation_events e
+          WHERE e.tenant_id=u.tenant_id AND e.event_type=${code})
+      RETURNING u.id
+    `.execute(this.db);
+    return rows.length > 0;
+  }
+
+  async overview(tenant: string, owner: string) {
+    const { rows } = await sql<{
+      code: string; count: number; archived: boolean; lastAt: string; fields: string[];
+      rules: { id: string; own: boolean; name: string; title: string | null; status: string }[];
+    }>`
+      WITH activity AS (
+        SELECT event_type, count(*)::int AS count, max(created_at) AS last_at
+        FROM dist.automation_events WHERE tenant_id = ${tenant}::bigint GROUP BY event_type
+      )
+      SELECT a.event_type AS code, a.count, a.last_at AS "lastAt",
+        CASE WHEN (u.event_archive->a.event_type->>'at')::timestamptz >= a.last_at
+          THEN (u.event_archive->a.event_type->>'archived')::boolean
+          ELSE a.last_at < now() - interval '30 days' END AS archived,
+        ARRAY(SELECT DISTINCT f.label FROM dist.automation_events e
+          CROSS JOIN LATERAL jsonb_object_keys(e.attributes) k(code)
+          JOIN dist.event_fields f ON f.tenant_id=e.tenant_id AND f.code=k.code
+          WHERE e.tenant_id=${tenant}::bigint AND e.event_type=a.event_type ORDER BY f.label) AS fields,
+        COALESCE((SELECT jsonb_agg(jsonb_build_object(
+          'id', r.id::text, 'own', r.owner_id=${owner}::bigint, 'name', r.name, 'title', s.title, 'status', r.status))
+          FROM dist.automation_rules r LEFT JOIN survey.surveys s ON s.id=r.survey_id AND s.tenant_id=r.tenant_id
+          WHERE r.tenant_id=${tenant}::bigint AND r.event_type=a.event_type), '[]'::jsonb) AS rules
+      FROM activity a JOIN iam.users u ON u.id=${owner}::bigint AND u.tenant_id=${tenant}::bigint ORDER BY a.last_at DESC
+    `.execute(this.db);
+    return rows;
+  }
+
   async one(tenantId: string, id: string): Promise<TurSatiri | null> {
     const { rows } = await sql<TurSatiri>`
       SELECT id::text AS id, code, label, name_key, created_at FROM dist.event_types

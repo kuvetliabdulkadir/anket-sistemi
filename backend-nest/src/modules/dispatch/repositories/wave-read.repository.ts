@@ -1,3 +1,5 @@
+import type { Scope } from '../../auth/lib/scope.js';
+import { kisiKapsamSql } from '../../auth/lib/scope-sql.js';
 // Gönderimler ekranının okuma SQL'i (Faz 3 / Adım 3.6): liste, detay, başarısızlar, alıcılar, teslimler.
 // Erişim: yalnız kişinin KENDİ gönderimleri (created_by), sahte API ile aynı (K2).
 // Teslim sayıları davetlerin delivery_state'inden; "okundu" iletildi sayılır, ayrıca da sayılır
@@ -144,12 +146,14 @@ export class WaveReadRepository {
   }
 
   /** Her davetin SON mesajı başarısızsa listede; "tekrar denendi" = ondan açılmış mesaj var. */
-  async failed(id: string): Promise<
+  async failed(id: string, scope: Scope | null): Promise<
     {
       person_id: string;
       name: string;
       phone_last4: string | null;
+      email_enc: Buffer | null;
       error_reason: string | null;
+      channel: string;
       retried: boolean;
     }[]
   > {
@@ -157,13 +161,18 @@ export class WaveReadRepository {
       person_id: string;
       name: string;
       phone_last4: string | null;
+      email_enc: Buffer | null;
       error_reason: string | null;
+      channel: string;
       retried: boolean;
     }>`
       SELECT p.id::text AS person_id, p.first_name || ' ' || p.last_name AS name, p.phone_last4,
-             m.error_reason, EXISTS (SELECT 1 FROM dist.messages r WHERE r.retry_of = m.id) AS retried
+             CASE WHEN m.channel = 'email' AND ${scope ? kisiKapsamSql(scope) : sql`FALSE`}
+                  THEN p.email_enc END AS email_enc,
+             m.error_reason, m.channel, EXISTS (SELECT 1 FROM dist.messages r WHERE r.retry_of = m.id) AS retried
         FROM dist.invitations i
         JOIN people.persons p ON p.id = i.person_id
+        LEFT JOIN org.units cu ON cu.id = p.unit_id
         JOIN LATERAL (SELECT * FROM dist.messages
                        WHERE invitation_id = i.id AND state = 'failed'
                        ORDER BY id DESC LIMIT 1) m ON true

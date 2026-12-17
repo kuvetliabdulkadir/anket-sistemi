@@ -9,6 +9,8 @@ import type { DB } from '../../db/types.generated.js';
 export type IstekDurumu =
   'ok' | 'partial' | 'rejected' | 'bad_signature' | 'needs_confirm';
 
+type SkipDetail = { row: number; reason: string };
+
 export interface GunlukSatiri {
   id: string;
   at: string;
@@ -17,6 +19,7 @@ export interface GunlukSatiri {
   rows: number;
   accepted: number;
   skipped: number;
+  skipDetails: SkipDetail[] | null;
   status: IstekDurumu;
   error: string | null;
 }
@@ -26,6 +29,7 @@ export interface Sayaclar {
   accepted: number;
   skipped: number;
   failed: number;
+  reasons: Record<string, number>;
 }
 
 @Injectable()
@@ -68,20 +72,21 @@ export class EventSourceRepository {
     rows: number;
     accepted: number;
     skipped: number;
+    skipDetails?: SkipDetail[];
     status: IstekDurumu;
     error: string | null;
   }): Promise<void> {
     await sql`
-      INSERT INTO dist.event_intake_log (tenant_id, api_key_id, event_type, row_ct, accepted_ct, skipped_ct, status, error)
+      INSERT INTO dist.event_intake_log (tenant_id, api_key_id, event_type, row_ct, accepted_ct, skipped_ct, status, error, skip_details)
       VALUES (${v.tenantId}::bigint, ${v.apiKeyId}::bigint, ${v.eventType}, ${v.rows}, ${v.accepted},
-              ${v.skipped}, ${v.status}, ${v.error})
+              ${v.skipped}, ${v.status}, ${v.error}, ${JSON.stringify(v.skipDetails ?? [])}::jsonb)
     `.execute(this.db);
   }
 
   async recent(tenantId: string, limit: number): Promise<GunlukSatiri[]> {
     const { rows } = await sql<GunlukSatiri>`
       SELECT l.id::text AS id, l.received_at::text AS at, k.name AS "keyName", l.event_type AS "eventType",
-             l.row_ct AS rows, l.accepted_ct AS accepted, l.skipped_ct AS skipped, l.status, l.error
+             l.row_ct AS rows, l.accepted_ct AS accepted, l.skipped_ct AS skipped, l.skip_details AS "skipDetails", l.status, l.error
         FROM dist.event_intake_log l
         LEFT JOIN sys.api_keys k ON k.id = l.api_key_id
        WHERE l.tenant_id = ${tenantId}::bigint
@@ -93,12 +98,22 @@ export class EventSourceRepository {
   /** Son `saat` saatin sayaçları. failed = reddedilen + imzası tutmayan istek. */
   async stats(tenantId: string, saat: number): Promise<Sayaclar> {
     const { rows } = await sql<Sayaclar>`
-      SELECT count(*)::int AS requests,
+      WITH period AS (
+        SELECT accepted_ct, skipped_ct, status, skip_details
+          FROM dist.event_intake_log
+         WHERE tenant_id = ${tenantId}::bigint AND received_at > now() - make_interval(hours => ${saat})
+      ), counts AS (
+        SELECT item->>'reason' AS reason, count(*)::int AS n
+          FROM period CROSS JOIN LATERAL jsonb_array_elements(skip_details) item
+         WHERE skipped_ct > 0
+         GROUP BY 1
+      )
+      SELECT coalesce((SELECT jsonb_object_agg(reason, n) FROM counts), '{}'::jsonb) AS reasons,
+             count(*)::int AS requests,
              coalesce(sum(accepted_ct), 0)::int AS accepted,
              coalesce(sum(skipped_ct), 0)::int AS skipped,
              count(*) FILTER (WHERE status IN ('rejected', 'bad_signature'))::int AS failed
-        FROM dist.event_intake_log
-       WHERE tenant_id = ${tenantId}::bigint AND received_at > now() - make_interval(hours => ${saat})
+        FROM period
     `.execute(this.db);
     return rows[0];
   }

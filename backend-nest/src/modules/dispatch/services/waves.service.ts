@@ -1,3 +1,5 @@
+import { PermissionsService } from '../../auth/services/permissions.service.js';
+import { PeopleCryptoService } from '../../people/services/people-crypto.service.js';
 // Gönderimler ekranının iş kuralları (Faz 3 / Adım 3.6). Sözleşme: frontend/packages/api/src/waves.ts
 // Hatalar: 404 WAVE_NOT_FOUND (yok ya da kişinin değil), 409 WAVE_STATE (durum uygun değil),
 // 403 FORBIDDEN (anonimde alıcı listesi), 422 VALIDATION (uzatma tarihi).
@@ -55,6 +57,8 @@ const teslim = (d: string) =>
 @Injectable()
 export class WavesService {
   constructor(
+    private readonly perms: PermissionsService,
+    private readonly crypto: PeopleCryptoService,
     private readonly read: WaveReadRepository,
     private readonly actions: WaveActionsRepository,
     private readonly waves: WavesRepository,
@@ -141,11 +145,15 @@ export class WavesService {
 
   async failed(user: SessionUser, id: string) {
     const d = await this.dalga(user, id);
-    return (await this.read.failed(d.id)).map((r) => ({
+    const access = await this.perms.forUser(user.userId, user.isSuperAdmin);
+    const scope = access.permissions.includes('people.manage') ? access.scope : null;
+    return (await this.read.failed(d.id, scope)).map((r) => ({
       personId: r.person_id,
       name: r.name,
-      phoneLast4: r.phone_last4,
-      reason: basarisizlikSebebi(r.error_reason),
+      phoneLast4: r.channel === 'email' ? null : r.phone_last4,
+      email: this.crypto.decryptEmail(r.email_enc),
+      channel: r.channel,
+      reason: basarisizlikSebebi(r.error_reason, r.channel),
       retried: r.retried,
     }));
   }

@@ -106,6 +106,10 @@ export function seedSurveys(): StoredSurvey[] {
 
     /* ---------- Admin ---------- */
     make({
+      id: 'srv-event', ownerId: 'u-admin', title: 'İşlem Memnuniyeti', categoryId: 'cat-12', status: 'active', settings: named,
+      tpl: 'tpl-dealer', createdAt: at(-14), publishedAt: at(-10), updatedAt: at(-10),
+    }),
+    make({
       id: 'srv-3', ownerId: 'u-admin', title: 'Bayi Memnuniyeti 2026', categoryId: 'cat-11', status: 'draft', settings: named,
       tpl: 'tpl-dealer', createdAt: at(-5), updatedAt: at(-3),
     }),

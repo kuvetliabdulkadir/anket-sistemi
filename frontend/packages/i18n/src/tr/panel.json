@@ -1412,10 +1412,13 @@
     "failed": {
       "title": "Başarısız mesajlar ({count})",
       "person": "Kişi",
-      "phone": "Telefon",
+      "phone": "Kanal",
       "reason": "Neden",
       "actions": "İşlemler",
       "fix": "Numarayı düzelt",
+      "fixEmail": "E-postayı düzelt",
+      "viewPerson": "Kişiyi aç",
+      "emailSettings": "E-posta ayarları",
       "retry": "Tekrar dene",
       "retryAll": "Tümünü tekrar dene",
       "queued": "{count, plural, one {# mesaj} other {# mesaj}} yeniden kuyruğa alındı."
@@ -1431,6 +1434,12 @@
       "no_email": "E-postası yok",
       "invalid_email": "Geçersiz e-posta",
       "smtp_rejected": "E-posta sunucusu reddetti",
+      "smtp_auth_failed": "SMTP kimlik doğrulaması başarısız oldu",
+      "smtp_connection_failed": "E-posta sunucusuna bağlanılamadı",
+      "undelivered": "Mesaj teslim edilemedi",
+      "wa_failed": "WhatsApp gönderimi başarısız oldu",
+      "temporary": "Geçici gönderim hatası",
+      "unknown": "Gönderim başarısız oldu, neden belirlenemedi",
       "channel_off": "Kanal kapalı ya da ayarlı değil"
     },
     "people": {

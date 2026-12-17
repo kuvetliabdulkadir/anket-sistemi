@@ -59,12 +59,18 @@ export interface DeliveryStats {
   failed: number;
 }
 
-export type FailReason = 'invalid_number' | 'operator_rejected' | 'no_consent' | 'no_phone';
+export type FailReason =
+  | 'invalid_number' | 'operator_rejected' | 'no_consent' | 'no_phone'
+  | 'not_on_whatsapp' | 'wa_blocked' | 'template_rejected'
+  | 'no_email' | 'invalid_email' | 'smtp_rejected' | 'channel_off'
+  | 'smtp_auth_failed' | 'smtp_connection_failed' | 'undelivered' | 'temporary' | 'wa_failed' | 'unknown';
 
 export interface FailedMessage {
   personId: string;
   name: string;
   phoneLast4: string | null; // tam numara gelmez
+  email: string | null;
+  channel: Channel; // başarısız son mesajın kanalı
   reason: FailReason;
   retried: boolean; // "Tekrar dene" kuyruğa alındı
 }

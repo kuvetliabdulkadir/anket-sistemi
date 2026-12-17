@@ -43,7 +43,7 @@ class DisBirimDto {
 }
 
 class DisOlayDto {
-  @IsOptional() @IsString() @MaxLength(40) eventType?: string;
+  @IsOptional() @IsString() @MaxLength(60) eventType?: string;
   /** Dış uçta tek istekte en çok 1000 satır (toplu aktarım için Excel yolu var) */
   // Her satır nesne olmalı: [null] 500 yerine 400 alır (D14 ile aynı)
   @IsArray() @ArrayMaxSize(1000) @IsObject({ each: true }) rows!: OlaySatirGirdisi[];
@@ -71,7 +71,7 @@ export class ExternalController {
     await this.kaynak.verify(t, req.apiKeyId, req.rawBody, typeof imza === 'string' ? imza : undefined);
     try {
       const sonuc = await this.olaylar.import(
-        req.apiUser, b.eventType, b.rows, istekIp(req), b.historyOnly === true, b.confirmNewTypes === true,
+        req.apiUser, b.eventType, b.rows, istekIp(req), b.historyOnly === true, b.confirmNewTypes !== false,
         { skipUnknown: true }, // bilinmeyen bayi sorulmaz, atlanır
       );
       await this.kaynak.record(t, req.apiKeyId, b.eventType, b.rows.length, sonuc, null);

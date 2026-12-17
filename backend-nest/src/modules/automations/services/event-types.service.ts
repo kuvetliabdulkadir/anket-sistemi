@@ -70,6 +70,20 @@ export class EventTypesService {
     return [...OLAYLAR.map((o) => ({ ...o, custom: false })), ...ozel];
   }
 
+  async setArchive(user: SessionUser, code: string, archived: boolean) {
+    this.ensureSuper(user);
+    if (!await this.repo.setArchive(user.tenantId, user.userId, code, archived))
+      throw new ApiError(HttpStatus.NOT_FOUND, 'NOT_FOUND');
+  }
+
+  async overview(user: SessionUser) {
+    this.ensureSuper(user);
+    const [labels, rows] = await Promise.all([
+      this.labels(user.tenantId), this.repo.overview(user.tenantId, user.userId),
+    ]);
+    return rows.map(row => ({ ...row, label: labels.get(row.code) ?? row.code }));
+  }
+
   async list(user: SessionUser) {
     this.ensureSuper(user);
     const [turler, kullanim] = await Promise.all([

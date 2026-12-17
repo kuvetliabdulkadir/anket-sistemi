@@ -267,7 +267,19 @@ export const settingsApi = {
 };
 
 /** Özel işlem türleri: ad değişir, kullanımdaki tür silinmez (409) */
+export interface EventOverview {
+  code: string;
+  label: string;
+  count: number;
+  lastAt: string;
+  fields: string[];
+  archived: boolean;
+  rules: { id: string; own: boolean; name: string; title: string | null; status: 'active' | 'paused' | 'draft' }[];
+}
+
 export const eventTypesApi = {
+  archive: (code: string, archived: boolean) => apiFetch<void>(`/settings/event-types/${encodeURIComponent(code)}/archive`, { method: 'PATCH', body: { archived } }),
+  overview: () => apiFetch<EventOverview[]>('/settings/event-types/overview'),
   list: () => apiFetch<CustomEventType[]>('/settings/event-types'),
   rename: (id: string, label: string) => apiFetch<CustomEventType>(`/settings/event-types/${id}`, { method: 'PATCH', body: { label } }),
   remove: (id: string) => apiFetch<void>(`/settings/event-types/${id}`, { method: 'DELETE' }),

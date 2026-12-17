@@ -121,10 +121,16 @@ export function gunluk(
   return out;
 }
 
-/** Eski hata adı → sözleşmedeki ad (şema yorumu operator_reject diyordu). */
-export const basarisizlikSebebi = (
-  r: string | null,
-): 'invalid_number' | 'operator_rejected' | 'no_consent' | 'no_phone' =>
-  r === 'invalid_number' || r === 'no_consent' || r === 'no_phone'
-    ? r
-    : 'operator_rejected';
+const BILINEN_SEBEPLER = new Set([
+  'invalid_number', 'operator_rejected', 'no_consent', 'no_phone', 'not_on_whatsapp', 'wa_blocked',
+  'template_rejected', 'no_email', 'invalid_email', 'smtp_rejected', 'channel_off',
+  'smtp_auth_failed', 'smtp_connection_failed', 'undelivered', 'temporary',
+]);
+
+export function basarisizlikSebebi(reason: string | null, channel = 'sms'): string {
+  const code = reason === 'operator_reject' ? 'operator_rejected' : reason;
+  if (code === 'operator_rejected' && channel !== 'sms') {
+    return channel === 'whatsapp' ? 'wa_failed' : 'unknown';
+  }
+  return code && BILINEN_SEBEPLER.has(code) ? code : 'unknown';
+}

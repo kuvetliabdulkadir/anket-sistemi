@@ -486,6 +486,45 @@ describe('olay kaynağı (/api/settings/event-source)', () => {
     expect(v.lastEventAt).not.toBeNull();
   });
 
+  it('atlanan satırların nedenlerini istekte ve dönem toplamında gösterir', async () => {
+    const body = JSON.parse(govde());
+    body.rows.push(body.rows[0], { ...body.rows[0], phone: '123' });
+    const result = (await gonder(JSON.stringify(body)).expect(200)).body;
+    const session = await giris(ADMIN);
+    const view = (await sunucu.get('/api/settings/event-source').set('Cookie', session).expect(200)).body;
+    expect(view.recent[0]).toMatchObject({ status: 'partial', accepted: 1, skipped: 2, skipDetails: result.skipped });
+    for (const period of [view.stats24h, view.stats7d]) {
+      expect(period.reasons).toMatchObject({ duplicate: 1, no_phone: 1 });
+    }
+  });
+
+  it('API yeni işlem ve alanları keşfeder, tekrar gelen veriyi aynı türde birleştirir', async () => {
+    const eventType = 'Teslim ' + Date.now();
+    for (let i = 0; i < 2; i++) {
+      const body = JSON.parse(govde());
+      body.eventType = eventType;
+      body.rows[0].attributes = { Ürün: 'Elma', Tutar: 42 };
+      const result = (await gonder(JSON.stringify(body)).expect(200)).body;
+      expect(result.accepted).toBe(1);
+    }
+    const session = await giris(ADMIN);
+    const list = (await sunucu.get('/api/settings/event-types/overview').set('Cookie', session).expect(200)).body;
+    const item = list.find((r: { label: string }) => r.label === eventType);
+    expect(item).toMatchObject({ count: 2, rules: [] });
+    const overview = async () => (await sunucu.get('/api/settings/event-types/overview').set('Cookie', session).expect(200)).body.find((x: {code: string}) => x.code === item.code);
+    const archive = (archived: boolean) => sunucu.patch('/api/settings/event-types/' + item.code + '/archive').set('Cookie', session).send({ archived }).expect(204);
+    await archive(true);
+    expect((await overview()).archived).toBe(true);
+    await archive(false);
+    expect((await overview()).archived).toBe(false);
+    await archive(true);
+    await gonder(JSON.stringify({ ...JSON.parse(govde()), eventType })).expect(200);
+    expect((await overview()).archived).toBe(false);
+    expect(item.fields.sort()).toEqual(['Tutar', 'Ürün']);
+    const fields = (await sunucu.get('/api/settings/event-fields').set('Cookie', session).expect(200)).body;
+    expect(fields).toContainEqual(expect.objectContaining({ label: 'Tutar', kind: 'number', inMessages: false }));
+  });
+
   it('imza anahtarı varken imzasız ve yanlış imzalı istek 401, doğru imza 200', async () => {
     const oturum = await giris(ADMIN);
     const { secret } = (

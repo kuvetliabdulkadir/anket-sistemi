@@ -99,8 +99,12 @@ export const waveHandlers = [
     const w = ownWave(String(params.id));
     if (!w) return waveNotFound();
     if (deliveryOf(w).failed === 0) return HttpResponse.json([]);
+    const channel = w.channels[0] ?? 'sms';
     const rows: FailedMessage[] = w.failures.map((f) => ({
-      personId: f.personId, name: fullName(f.personId), phoneLast4: person(f.personId).phone?.slice(-4) ?? null, reason: f.reason, retried: f.retried,
+      personId: f.personId, name: fullName(f.personId), channel,
+      phoneLast4: channel === 'email' ? null : person(f.personId).phone?.slice(-4) ?? null,
+      email: channel === 'email' ? person(f.personId).email : null,
+      reason: f.reason, retried: f.retried,
     }));
     return HttpResponse.json(rows);
   }),

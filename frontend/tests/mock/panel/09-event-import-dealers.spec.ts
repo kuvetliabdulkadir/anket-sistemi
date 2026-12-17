@@ -20,6 +20,10 @@ test("09 · bulunamayan bayi: öneriyle bağlanır, yeni bayi üst birim seçili
   await setMockSession(page, { role: "admin" });
   await page.goto(`${PANEL_URL}/ayarlar/olay-kaynagi`);
 
+  await expect(page.getByRole("heading", { name: "İşlemler ve anketler" })).toBeVisible();
+  await expect(page.getByText("Bağlantı durumu")).toHaveCount(0);
+  await expect(page.getByText("Dosya seç")).toBeHidden();
+  await page.getByText("Excel ile işlem listesi yükle", { exact: true }).click();
   await page
     .locator('input[type=file][accept*=".xlsx"]')
     .setInputFiles({
@@ -27,6 +31,8 @@ test("09 · bulunamayan bayi: öneriyle bağlanır, yeni bayi üst birim seçili
       mimeType: "text/csv",
       buffer: Buffer.from(CSV, "utf8"),
     });
+  await expect(page.getByText("Sütun eşleme", { exact: false }).first()).toBeVisible();
+  await expect(page.locator("#ev-default-type")).toHaveCount(0);
   await page.getByRole("button", { name: "3 satırı yükle" }).click();
 
   // Onay ekranı: iki bayi listelenir, Kadıköy için öneri seçili gelir
@@ -59,4 +65,54 @@ test("09 · bulunamayan bayi: öneriyle bağlanır, yeni bayi üst birim seçili
   await page.getByRole("button", { name: "Atlanan satırları indir" }).click();
   expect((await indir).suggestedFilename()).toBe("atlanan-satirlar.xlsx");
   errs.assertClean("olay yükleme bayi akışı");
+});
+
+test("İşlem tutarı tür olarak seçilmez, eksik tür kullanıcıya sorulur", async ({ page }) => {
+  await setMockSession(page, { role: "admin" });
+  await page.goto(`${PANEL_URL}/ayarlar/olay-kaynagi`);
+  await page.goto(`${PANEL_URL}/ayarlar/entegrasyonlar`);
+  const duplicate = page.locator("li").filter({ hasText: "Aynı kişiye ait işlem" });
+  await expect(duplicate).toContainText("7");
+  await page.getByRole("button", { name: "Son 7 gün" }).click();
+  await expect(duplicate).toContainText("39");
+  await expect(page.getByRole("heading", { name: /Son istekler/ })).toBeVisible();
+  await page.locator("summary").filter({ hasText: "Atlama nedenleri" }).first().click();
+  await expect(page.getByText("Satır 3 · Telefon geçersiz")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Son 7 gün" })).toHaveAttribute("aria-pressed", "true");
+  await page.goto(`${PANEL_URL}/ayarlar/olay-kaynagi`);
+  await page.getByText("Excel ile işlem listesi yükle", { exact: true }).click();
+  await page.locator('input[type=file][accept*=".xlsx"]').setInputFiles({
+    name: "eksik.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("Müşteri Telefonu,İşlem Tarihi,İşlem Tutarı\n05551112233,10.12.2026,50"),
+  });
+  await expect(page.locator("#ev-default-type")).toBeVisible();
+  await expect(page.getByRole("button", { name: /satırı yükle/ })).toBeDisabled();
+});
+
+test("Yeni işlemden anket bağlanır, eski işlem ayrı görünür", async ({ page }) => {
+  await setMockSession(page, { role: "admin" });
+  await page.goto(`${PANEL_URL}/ayarlar/olay-kaynagi`);
+  await page.getByRole("button", { name: /Eski işlemler/ }).click();
+  await expect(page.getByRole("button", { name: "Satış tamamlandı" })).toBeVisible();
+  await page.getByRole("button", { name: /Güncel/ }).click();
+  await page.getByText("Excel ile işlem listesi yükle", { exact: true }).click();
+  await page.locator('input[type=file][accept*=".xlsx"]').setInputFiles({
+    name: "yeni.csv", mimeType: "text/csv",
+    buffer: Buffer.from("Telefon,Tarih,İşlem,Ürün,Tutar\n05551112233,10.12.2026,Fındık alımı,Tombul,100"),
+  });
+  await page.getByRole("button", { name: /satırı yükle/ }).click();
+  await page.getByRole("button", { name: "Anket bağla" }).click();
+  await expect(page.getByText("Ek alanlar · Ürün, Tutar")).toBeVisible();
+  await page.getByRole("button", { name: "Eski işlemlere taşı" }).click();
+  await expect(page.getByRole("row", { name: /Fındık alımı/ })).toHaveCount(0);
+  await page.getByRole("button", { name: /Eski işlemler/ }).click();
+  await page.getByRole("button", { name: "Fındık alımı" }).click();
+  await page.getByRole("button", { name: "Güncel listeye al" }).click();
+  await page.getByRole("button", { name: /Güncel \(/ }).click();
+  await page.getByRole("button", { name: "Anket bağla" }).click();
+  await page.getByLabel("Anket", { exact: true }).selectOption({ label: "İşlem Memnuniyeti" });
+  await page.getByRole("button", { name: "Bağla ve etkinleştir" }).click();
+  await expect(page.getByRole("link", { name: "İşlem Memnuniyeti" })).toBeVisible();
+  await expect(page.getByRole("row", { name: /Fındık alımı/ })).toContainText("Aktif");
 });

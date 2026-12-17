@@ -1,3 +1,4 @@
+import { surveys as eventSurveys } from './surveyStore';
 // Ayarlar sahte API'si (tasarım 7.9): genel, SMS, WhatsApp, doldurma ekranı, saklama, olay kaynağı (Excel).
 // Yalnız admin. Gizli değerler geri okunmaz. Her kaydetme denetim kaydına önce/sonra farkıyla yazılır.
 import { delay, http, HttpResponse } from 'msw';
@@ -282,7 +283,14 @@ export const eventImportHandlers = [
       else if (bayiYazili && !dealer) res.skipped.push({ row: i + 2, reason: 'unknown_dealer' });
       else if (!date) res.skipped.push({ row: i + 2, reason: 'bad_date' });
       else if (seen.has(phone + date)) res.skipped.push({ row: i + 2, reason: 'duplicate' });
-      else { seen.add(phone + date); accepted.push({ ev, phone, name: r.name.trim() || '—', dealer: dealer?.name ?? '—', dealerId: dealer?.id ?? '', date }); }
+      else {
+        const item = imports.get(ev.type) ?? { count: 0, lastAt: '', fields: new Set<string>() };
+        item.lastAt = new Date().toISOString();
+        item.count++;
+        Object.keys(r.attributes ?? {}).forEach(field => item.fields.add(field));
+        archive.delete(ev.type);
+        imports.set(ev.type, item);
+        seen.add(phone + date); accepted.push({ ev, phone, name: r.name.trim() || '—', dealer: dealer?.name ?? '—', dealerId: dealer?.id ?? '', date }); }
     });
     res.accepted = accepted.length;
     res.newDealers = opened.size; // sahte API'de birim ağacına eklenmez; yalnız sayılır
@@ -303,10 +311,25 @@ export const eventImportHandlers = [
 ];
 
 /** Özel işlem türleri: listele, yeniden adlandır, sil (kullanımdaysa 409) */
+const archive = new Map<string, boolean>();
+const imports = new Map<string, { count: number; lastAt: string; fields: Set<string> }>();
+imports.set('sale_completed', { count: 2, lastAt: new Date(Date.now() - 45 * 86400000).toISOString(), fields: new Set() });
 const typeView = (c: (typeof CUSTOM_TYPES)[number]): CustomEventType => ({
   id: c.id, code: c.code, label: c.label, eventCount: c.eventCount, ruleCount: rules.filter((x) => x.config.eventType === c.code).length,
 });
 export const eventTypeHandlers = [
+  http.patch('/api/settings/event-types/:code/archive', async ({ params, request }) => {
+    if (!isAdmin()) return forbidden();
+    archive.set(String(params.code), (await request.json() as { archived: boolean }).archived);
+    return new HttpResponse(null, { status: 204 });
+  }),
+  http.get('/api/settings/event-types/overview', () => isAdmin() ? HttpResponse.json(
+    allEventTypes().filter(c => imports.has(c.type)).map(c => ({
+      archived: archive.get(c.type) ?? Date.parse(imports.get(c.type)!.lastAt) < Date.now() - 30 * 86400000,
+      code: c.type, label: c.label, ...imports.get(c.type), fields: [...imports.get(c.type)!.fields],
+      rules: rules.filter(r => r.ownerId === 'u-admin' && r.config.eventType === c.type).map(r => ({ id: r.id, own: true, name: r.config.name, title: eventSurveys.find(s => s.id === r.config.surveyId)?.title, status: r.status })),
+    })),
+  ) : forbidden()),
   http.get('/api/settings/event-types', async () => {
     await delay(200);
     return isAdmin() ? HttpResponse.json(CUSTOM_TYPES.map(typeView)) : forbidden();

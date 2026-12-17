@@ -47,6 +47,34 @@ export class EventFieldsService {
     return this.repo.list(tenantId);
   }
 
+  async discover(user: SessionUser, rows: Record<string, unknown>[], ip: string | null, enabled: boolean) {
+    let fields = await this.tanimlar(user.tenantId);
+    if (!enabled) return fields;
+    const candidates = new Map<string, { label: string; numeric: boolean }>();
+    for (const row of rows) {
+      if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
+      for (const [raw, value] of Object.entries(row)) {
+        const label = squash(raw);
+        if (!label || label.length > ALAN_ADI_EN_FAZLA || /^f_[a-f0-9]{10}$/.test(label)
+          || !['string', 'number', 'boolean'].includes(typeof value) || !String(value).trim()) continue;
+        const key = fold(label);
+        if (fields.some(f => f.code === raw || f.name_key === key)) continue;
+        const prev = candidates.get(key);
+        candidates.set(key, { label: prev?.label ?? label, numeric: (prev?.numeric ?? true) && typeof value === 'number' });
+      }
+    }
+    for (const { label, numeric } of candidates.values()) {
+      if (fields.length >= ALAN_SINIRI) break;
+      try {
+        await this.create(user, { label, kind: numeric ? 'number' : 'text', inMessages: false }, ip);
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.getStatus() !== 409) throw error;
+      }
+      fields = await this.tanimlar(user.tenantId);
+    }
+    return fields;
+  }
+
   async list(user: SessionUser) {
     const [alanlar, kullanim] = await Promise.all([
       this.repo.list(user.tenantId),
@@ -204,14 +232,14 @@ export class EventFieldsService {
     const attributes: Record<string, string | number> = {};
     const bad: string[] = [];
     for (const [kod, deger] of Object.entries(ham ?? {})) {
-      const a = alanlar.find((x) => x.code === kod);
+      const a = alanlar.find((x) => x.code === kod) ?? alanlar.find(x => x.name_key === fold(squash(kod)));
       if (!a) {
         bad.push(kod);
         continue;
       }
       const v = alanDegeri(a.kind, a.choices, deger);
       if (v === undefined) bad.push(kod);
-      else if (v !== null) attributes[kod] = v;
+      else if (v !== null) attributes[a.code] = v;
     }
     return { attributes, bad };
   }

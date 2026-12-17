@@ -1,7 +1,7 @@
 // Ayarlar sekmeleri (tasarım 7.9): adres, ikon, kim görür, bileşen. Sıra menüdeki sıradır.
 import type { ComponentType } from 'react';
 import {
-  Archive, Building2, FolderTree, Mail, MessageSquareText, MessagesSquare, MonitorSmartphone, Settings2, Smartphone, Tags, UsersRound, Zap,
+  Archive, Building2, FolderTree, Mail, Plug, MessageSquareText, MessagesSquare, MonitorSmartphone, Settings2, Smartphone, Tags, UsersRound, Zap,
 } from 'lucide-react';
 import type { Me } from '@anket/api';
 import { can } from '../auth';
@@ -13,7 +13,7 @@ import { RetentionTab } from './retention/RetentionTab';
 import { RolesTab } from './roles/RolesTab';
 import { SmsTab } from './sms/SmsTab';
 import { WhatsappTab } from './sms/WhatsappTab';
-import { EventSourceTab, PeopleSourceTab } from './sources/SourceTabs';
+import { EventSourceTab, IntegrationsTab, PeopleSourceTab } from './sources/SourceTabs';
 import { TagsTab } from './tags/TagsTab';
 import { TemplatesTab } from './templates/TemplatesTab';
 
@@ -36,6 +36,7 @@ export const settingTabs: SettingTab[] = [
   { slug: 'doldurma', icon: MonitorSmartphone, visible: admin, component: FillTab },
   { slug: 'kisi-rolleri', icon: UsersRound, visible: admin, component: RolesTab },
   { slug: 'kisi-kaynagi', icon: Building2, visible: admin, component: PeopleSourceTab },
+  { slug: 'entegrasyonlar', icon: Plug, visible: admin, component: IntegrationsTab },
   { slug: 'olay-kaynagi', icon: Zap, visible: admin, component: EventSourceTab },
   { slug: 'saklama', icon: Archive, visible: admin, component: RetentionTab },
   { slug: 'rapor-etiketleri', icon: Tags, visible: admin, component: TagsTab },

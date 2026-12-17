@@ -312,6 +312,7 @@ export interface DistEventIntakeLog {
   id: Generated<Int8>;
   received_at: Generated<Timestamp>;
   row_ct: Generated<number>;
+  skip_details: Json | null;
   skipped_ct: Generated<number>;
   status: string;
   tenant_id: Int8;
@@ -678,6 +679,7 @@ export interface IamUsers {
    * kiracıda benzersiz (lower); zorunlu (yalnız temizlenmiş kayıtta NULL)
    */
   email: string | null;
+  event_archive: Generated<Json>;
   failed_login_count: Generated<number>;
   id: Generated<Int8>;
   is_super_admin: Generated<boolean>;
