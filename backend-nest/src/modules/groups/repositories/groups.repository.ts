@@ -263,19 +263,24 @@ export class GroupsRepository {
       );
 
       const { rows } = await sql<{ sira: number; ic: number; dis: number }>`
-        WITH kisi AS MATERIALIZED (
+        WITH kisi AS (
           SELECT p.unit_id, p.source::text AS source,
-                 coalesce(array_agg(r.code ORDER BY r.code) FILTER (WHERE r.code IS NOT NULL),
-                          '{}'::text[]) AS roller
+                 ARRAY(SELECT pr.role_id FROM people.person_roles pr
+                        WHERE pr.person_id = p.id ORDER BY pr.role_id) AS rol_idleri
             FROM people.persons p
-            LEFT JOIN people.person_roles pr ON pr.person_id = p.id
-            LEFT JOIN people.roles r ON r.id = pr.role_id
            WHERE p.tenant_id = ${tenantId}::bigint
              AND p.status = 'active'
-           GROUP BY p.id
+        ),
+        sayilar AS MATERIALIZED (
+          SELECT unit_id, source, rol_idleri, count(*)::int AS n FROM kisi GROUP BY 1, 2, 3
         ),
         ozet AS MATERIALIZED (
-          SELECT unit_id, source, roller, count(*)::int AS n FROM kisi GROUP BY 1, 2, 3
+          -- Aynı rol kümesindeki kişiler için katalog ve RLS kontrolünü bir kez yap.
+          SELECT s.unit_id, s.source, s.n,
+                 ARRAY(SELECT r.code FROM people.roles r
+                        WHERE r.tenant_id = ${tenantId}::bigint AND r.id = ANY(s.rol_idleri)
+                        ORDER BY r.code) AS roller
+            FROM sayilar s
         ),
         k AS MATERIALIZED (
           -- Birim yolu ve kapsam kişi başına değil, özet satırı başına çözülür.
