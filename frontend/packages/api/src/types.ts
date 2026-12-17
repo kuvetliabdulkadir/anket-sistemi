@@ -63,6 +63,8 @@ export interface Question {
   maxLength?: number;
   minDate?: string;
   maxDate?: string;
+  /** Hareketli sınır: past = bugünden sonrası seçilemez (doğum tarihi), future = bugünden öncesi seçilemez (randevu) */
+  dateLimit?: 'past' | 'future';
   shuffle?: boolean; // seçenekleri / matris satırlarını karıştır
   reverse?: boolean; // ters puanlama (raporda olumsuz ifade için)
   format?: 'free' | 'email' | 'phone'; // kısa metin biçimi

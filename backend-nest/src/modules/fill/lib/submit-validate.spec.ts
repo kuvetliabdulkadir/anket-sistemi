@@ -151,6 +151,21 @@ describe('gonderimiDogrula', () => {
     expect(gecerli.hatalar).toEqual({});
   });
 
+  it('tarih sınırı: past gelecek tarihi, future geçmiş tarihi reddeder (1 gün pay)', () => {
+    const def = {
+      sections: [{ id: 's', questions: [
+        { id: 'dogum', type: 'date', dateLimit: 'past' },
+        { id: 'randevu', type: 'date', dateLimit: 'future' },
+      ] }],
+    };
+    const gun = (fark: number) => new Date(Date.now() + fark * 86_400_000).toISOString().slice(0, 10);
+    expect(gonderimiDogrula(def, { dogum: gun(5), randevu: gun(-5) }, {}).hatalar).toEqual({
+      dogum: 'INVALID',
+      randevu: 'INVALID',
+    });
+    expect(gonderimiDogrula(def, { dogum: '1990-05-01', randevu: gun(3) }, {}).hatalar).toEqual({});
+  });
+
   it('geçersiz seçenek, tekrarlı liste ve çoklu metin zorunlu alanlarını yakalar', () => {
     const def = {
       sections: [

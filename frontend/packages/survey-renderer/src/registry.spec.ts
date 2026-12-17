@@ -2,6 +2,7 @@ import { isVisible, logicAnswers } from './logic';
 import { describe, expect, it } from 'vitest';
 import type { Question } from '@anket/api';
 import { getTypeDef, validateQuestion } from './registry';
+import { dateBounds } from './inputs/DateField';
 import { OTHER } from './types';
 
 const q = (patch: Partial<Question> & Pick<Question, 'type'>): Question => ({
@@ -55,6 +56,18 @@ describe('survey-renderer · validateQuestion & registry', () => {
     const dDef = q({ type: 'date', required: false });
     expect(validateQuestion(dDef, null, '')).toBeNull();
     expect(validateQuestion(dDef, '1850-01-01', '')).toEqual({ key: 'question.dateRange' });
+  });
+
+  it('date: hareketli sınır (past = en geç bugün, future = en erken bugün)', () => {
+    const bugun = '2026-12-17';
+    expect(dateBounds({ dateLimit: 'past' }, bugun)).toEqual({ min: '1900-01-01', max: bugun });
+    expect(dateBounds({ dateLimit: 'future' }, bugun)).toEqual({ min: bugun, max: '2100-12-31' });
+    // Sabit sınır daha darsa o geçerli kalır
+    expect(dateBounds({ dateLimit: 'past', maxDate: '2000-01-01' }, bugun).max).toBe('2000-01-01');
+    // Gerçek bugünle: yarın doğum tarihi olamaz
+    const yarin = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+    expect(validateQuestion(q({ type: 'date', dateLimit: 'past' }), yarin, '')).toEqual({ key: 'question.dateRange' });
+    expect(validateQuestion(q({ type: 'date', dateLimit: 'future' }), '2000-01-01', '')).toEqual({ key: 'question.dateRange' });
   });
 
   it('repeat_list: isteğe bağlı boş kabul edilir, doluysa minItems/maxItems denetlenir', () => {

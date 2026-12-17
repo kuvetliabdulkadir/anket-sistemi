@@ -23,6 +23,15 @@ const todayISO = () => {
 };
 const clamp = (iso: string, min: string, max: string) => (iso < min ? min : iso > max ? max : iso);
 
+/** Sorunun geçerli aralığı: sabit min/max + hareketli sınır (past: en geç bugün, future: en erken bugün). */
+export function dateBounds(q: { minDate?: string; maxDate?: string; dateLimit?: 'past' | 'future' }, today = todayISO()) {
+  let min = q.minDate ?? DATE_MIN;
+  let max = q.maxDate ?? DATE_MAX;
+  if (q.dateLimit === 'past' && today < max) max = today;
+  if (q.dateLimit === 'future' && today > min) min = today;
+  return { min, max };
+}
+
 // Ay × hafta ızgarası: baştaki boşluklar null, sonra 1..gün sayısı (Pazartesi başlangıçlı)
 function buildGrid(y: number, m: number): (number | null)[] {
   const startDow = (new Date(y, m - 1, 1).getDay() + 6) % 7; // Pazartesi = 0
@@ -44,8 +53,7 @@ const WEEKDAYS = (() => {
 
 export function DateField({ question, value, onChange }: QuestionInputProps) {
   const { t } = useTranslation('fill');
-  const min = question.minDate ?? DATE_MIN;
-  const max = question.maxDate ?? DATE_MAX;
+  const { min, max } = dateBounds(question);
   const selected = typeof value === 'string' && value ? value : null;
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);

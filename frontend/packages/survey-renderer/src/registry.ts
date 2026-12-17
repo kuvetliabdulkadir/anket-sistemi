@@ -7,7 +7,7 @@ import { Matrix } from './inputs/Matrix';
 import { Ranking } from './inputs/Ranking';
 import { Nps, Scale5, SemanticDiff, Stars } from './inputs/Scale';
 import { RepeatList } from './inputs/RepeatList';
-import { DATE_MAX, DATE_MIN, DateField } from './inputs/DateField';
+import { DateField, dateBounds } from './inputs/DateField';
 import { LongText, MultiText, NumberField, ShortText } from './inputs/Text';
 import { OTHER, type QuestionTypeDef, type ValidationError } from './types';
 
@@ -113,8 +113,9 @@ export const REGISTRY: Record<QuestionType, QuestionTypeDef> = {
     isAnswered: (_q, v) => isStr(v),
     validate: (q, v) => {
       if (typeof v !== 'string' || !v) return null;
-      // Soru kendi sınırını vermezse 1900–2100 varsayılanıyla saçma yıllar elenir.
-      if (v < (q.minDate ?? DATE_MIN) || v > (q.maxDate ?? DATE_MAX)) return { key: 'question.dateRange' };
+      // Soru kendi sınırını vermezse 1900–2100 varsayılanı; "Tarih sınırı" seçiliyse bugün de sınırdır.
+      const { min, max } = dateBounds(q);
+      if (v < min || v > max) return { key: 'question.dateRange' };
       return null;
     },
     autoAdvance: () => false,

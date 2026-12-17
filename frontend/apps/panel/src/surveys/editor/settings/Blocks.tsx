@@ -182,6 +182,13 @@ export function Block({ block, q, privacy, onChange, readOnly }: { block: Settin
       );
     case 'dateRange':
       return (
+        <>
+        <Field label={t('editor.s.dateLimit')} htmlFor="s-datelimit">
+          <Select id="s-datelimit" className="ui-input" value={q.dateLimit ?? 'free'} disabled={readOnly}
+            onChange={(e) => onChange({ dateLimit: e.target.value === 'free' ? undefined : (e.target.value as Question['dateLimit']) })}>
+            {(['free', 'past', 'future'] as const).map((o) => <option key={o} value={o}>{t(`editor.s.dateLimitOpt.${o}`)}</option>)}
+          </Select>
+        </Field>
         <div className="ed-pair">
           <Field label={t('editor.s.minDate')}>
             <DateInput allowHistorical value={q.minDate ?? ''} onChange={(e) => onChange({ minDate: e.target.value || undefined })} />
@@ -190,6 +197,7 @@ export function Block({ block, q, privacy, onChange, readOnly }: { block: Settin
             <DateInput allowHistorical value={q.maxDate ?? ''} onChange={(e) => onChange({ maxDate: e.target.value || undefined })} />
           </Field>
         </div>
+        </>
       );
   }
 }

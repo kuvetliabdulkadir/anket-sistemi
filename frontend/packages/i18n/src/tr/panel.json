@@ -461,6 +461,12 @@
       "unitPlaceholder": "Örneğin: yıl, dk",
       "minDate": "En erken tarih",
       "maxDate": "En geç tarih",
+      "dateLimit": "Tarih sınırı",
+      "dateLimitOpt": {
+        "free": "Serbest",
+        "past": "Bugün ve öncesi (doğum tarihi gibi)",
+        "future": "Bugün ve sonrası (randevu gibi)"
+      },
       "optionN": "{n}. seçenek",
       "rowN": "{n}. satır",
       "addRow": "Satır ekle",

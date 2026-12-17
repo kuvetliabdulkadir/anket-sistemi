@@ -11,6 +11,10 @@ const TARIH_EN_AZ = '1900-01-01';
 const TARIH_EN_COK = '2100-12-31';
 const TARIH_BICIMI = /^\d{4}-\d{2}-\d{2}$/;
 
+/** İstanbul'a göre bugün ± gün ('YYYY-AA-GG'). Hareketli sınırda 1 gün pay: katılımcının saat dilimi farklı olabilir. */
+const istanbulGunu = (fark: number) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date(Date.now() + fark * 86_400_000));
+
 export interface MantikKurali {
   questionId: string;
   op: 'answered' | 'in' | 'not_in' | 'gt' | 'lt' | string;
@@ -37,6 +41,7 @@ export interface BelgeSorusu {
   decimals?: boolean;
   minDate?: string;
   maxDate?: string;
+  dateLimit?: 'past' | 'future' | string;
   logic?: { match?: 'all' | 'any' | string; rules?: MantikKurali[] };
 }
 
@@ -247,6 +252,9 @@ function tipDogrula(
       const min = q.minDate ?? TARIH_EN_AZ;
       const max = q.maxDate ?? TARIH_EN_COK;
       if (v < min || v > max) return 'INVALID';
+      // Hareketli sınır: past = gelecek tarih olmaz (doğum tarihi), future = geçmiş tarih olmaz (randevu)
+      if (q.dateLimit === 'past' && v > istanbulGunu(1)) return 'INVALID';
+      if (q.dateLimit === 'future' && v < istanbulGunu(-1)) return 'INVALID';
       return null;
     }
     default:
