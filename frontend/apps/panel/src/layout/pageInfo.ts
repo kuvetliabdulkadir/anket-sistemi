@@ -1077,11 +1077,11 @@ Eşleme: Birim kodu = kod · Birim adı = ad · Üst birim kodu = ust · Birim t
       summary: 'Otomatik anket gönderimlerini tetikleyen olayları, olaya eklenecek ek veri alanlarını ve cevap geldiğinde otomatik aksiyon açacak kuralları tek yerden yönetir.',
       sections: [
         {
-          heading: 'A. API bağlantısı nasıl kurulur (adım adım)',
-          text: 'Bu yönde şirket sistemi anket sistemini çağırır (gönderme): bir satış, servis teslimi vb. olduğunda olayı bize yollar, eşleşen otomatik kural anketi gönderir.\n1) Olay Türleri bölümünde türleri tanımlayın (ör. "Satış Tamamlandı"). Olaya ek bilgi gelecekse Olay Alanları\'nı ekleyin.\n2) Otomatik gönderimler ekranında bu tür için kural oluşturun ve etkinleştirin.\n3) Bu sayfanın altındaki "Dış sistem anahtarları (API)" bölümünde anahtar oluşturun: ad (ör. "ÇİP bağlantısı"), yetki "Olay gönder", isteğe bağlı son kullanım tarihi.\n4) Anahtar (ank_ ile başlar) yalnız o anda bir kez görünür. Kopyalayıp şirket sistemine girin. Kaybolursa iptal edip yenisini oluşturun.\n5) İsteğe bağlı ama önerilir: İmza anahtarı oluşturun ve onu da şirket sistemine girin (C maddesi).\n6) Şirket sistemi B maddesindeki isteği gönderir. Sonucu üstteki Bağlantı durumu kartındaki "Son istekler" listesinden izleyin.',
+          heading: '1. API bağlantısı nasıl kurulur (adım adım)',
+          text: 'Bu yönde şirket sistemi anket sistemini çağırır (gönderme): bir satış, servis teslimi vb. olduğunda olayı bize yollar, eşleşen otomatik kural anketi gönderir.\n1) Olay Türleri bölümünde türleri tanımlayın (ör. "Satış Tamamlandı"). Olaya ek bilgi gelecekse Olay Alanları\'nı ekleyin.\n2) Otomatik gönderimler ekranında bu tür için kural oluşturun ve etkinleştirin.\n3) Bu sayfanın altındaki "Dış sistem anahtarları (API)" bölümünde anahtar oluşturun: ad (ör. "ÇİP bağlantısı"), yetki "Olay gönder", isteğe bağlı son kullanım tarihi.\n4) Anahtar (ank_ ile başlar) yalnız o anda bir kez görünür. Kopyalayıp şirket sistemine girin. Kaybolursa iptal edip yenisini oluşturun.\n5) İsteğe bağlı ama önerilir: İmza anahtarı oluşturun ve onu da şirket sistemine girin (3. madde).\n6) Şirket sistemi 2. maddedeki isteği gönderir. Sonucu üstteki Bağlantı durumu kartındaki "Son istekler" listesinden izleyin.',
         },
         {
-          heading: 'B. İstek biçimi',
+          heading: '2. İstek biçimi',
           text: 'Adres: POST https://<anket alan adınız>/api/external/events\nZorunlu alanlar: phone (Türkiye cep numarası) ve date (YYYY-AA-GG).\nİsteğe bağlı alanlar: name (ad soyad), dealer (bayi adı ya da kodu), type (satır bazında tür; boşsa gövdedeki eventType), attributes (Olay Alanları kodu → değer).\nKurallar:\n• Tek istekte en çok 1000 satır.\n• Bulunamayan bayi ya da geçersiz telefon/tarih içeren satır atlanır, diğerleri işlenir.\n• Aynı gün aynı kişi aynı türde ikinci kez gelirse yinelenen sayılıp atlanır.\n• Tanımlı olmayan bir tür adı gelirse hiçbir şey yazılmaz ve yanıtta onay istenir; yeni türü kendiliğinden açmak için gövdeye "confirmNewTypes": true eklenir.\n• "historyOnly": true ile gönderilen olaylar yalnız geçmişe yazılır, anket gönderilmez (eski işlemleri sıklık kontrolü için yüklemekte kullanılır).',
           code: `POST https://anket.kurum.com/api/external/events
 Authorization: Bearer ank_xxxxxxxxxxxxxxxxxxxx
@@ -1101,7 +1101,7 @@ X-Signature: sha256=<imza>      ← yalnız imza açıksa
 Atlanan satırlar: { "row": 2, "reason": "unknown_dealer" }`,
         },
         {
-          heading: 'C. İmza (X-Signature) nasıl hesaplanır',
+          heading: '3. İmza (X-Signature) nasıl hesaplanır',
           text: 'İmza anahtarı açıksa şirket sistemi isteğin ham gövdesini (gönderilen JSON metninin kendisi, boşluklar dahil) imza anahtarıyla HMAC-SHA256 ile imzalar ve sonucu onaltılık (hex) olarak başlığa yazar. İmzası tutmayan istek reddedilir ve "İmza hatalı" olarak görünür. Anahtarı yenilediğinizde eski anahtar hemen geçersiz olur; şirket sistemindeki anahtar aynı anda güncellenmelidir.',
           code: `imza = HMAC_SHA256(imza_anahtarı, ham_gövde)  → hex
 X-Signature: sha256=<imza>
@@ -1110,39 +1110,39 @@ X-Signature: sha256=<imza>
 const sig = crypto.createHmac('sha256', anahtar).update(govde).digest('hex');`,
         },
         {
-          heading: 'D. Sık görülen hatalar',
+          heading: '4. Sık görülen hatalar',
           text: '401: Authorization başlığı yok ya da anahtar iptal edilmiş / süresi dolmuş.\n403: anahtarda "Olay gönder" yetkisi yok.\n400 / 422: gövde biçimi yanlış (rows dizi değil, 1000 satırdan fazla).\n"İmza hatalı": imza ham gövdeden hesaplanmamış ya da eski anahtar kullanılıyor.\n429: dakikada 600 istek sınırı aşıldı; toplu işlem için satırları 1000\'lik isteklerde birleştirin.',
         },
         {
-          heading: '0. Bağlantı durumu ve imza (API)',
+          heading: '5. Bağlantı durumu ve imza (API)',
           text: 'Şirket sistemi olayları API anahtarıyla POST /api/external/events adresine gönderir. Üstteki kart anahtarları, son alınan olayı, 24 saat / 7 gün sayılarını ve son istekleri gösterir. İmza anahtarı açılırsa her istek X-Signature başlığı taşımalı; tutmayan istek reddedilir.',
         },
         {
-          heading: '1. İşlem / Olay Yükleme (Excel)',
+          heading: '6. İşlem / Olay Yükleme (Excel)',
           text: 'Dış sistemden (ERP/CRM) alınan işlem listesini Excel/CSV olarak yükleyerek ilgili otomatik gönderim kurallarını tetiklersiniz. Tanımladığınız Olay Alanları burada ek sütun olarak eşlenebilir (sütun başlığı alan adıyla aynıysa otomatik eşlenir).',
         },
         {
-          heading: '2. Olay Türleri',
+          heading: '7. Olay Türleri',
           text: 'Otomatik gönderim kurallarında tetikleyici olarak seçilebilecek olay türlerini (ör. Satış Tamamlandı, Servis Kapandı) tanımlamanızı sağlar.',
         },
         {
-          heading: '3. Olay Alanları (Serbest Alanlar)',
+          heading: '8. Olay Alanları (Serbest Alanlar)',
           text: 'Her olaya ek bilgi (ör. Ürün Grubu, Satış Temsilcisi E-postası, Şehir, Tutar) eklemenizi sağlar. Metin, Sayı, Tarih veya Seçim türünde en fazla 30 alan tanımlanabilir. Bu alanlar hem Excel yüklerken sütun olarak eşlenir hem de Aksiyon Kuralları yönlendirme tablosunda "kime atansın?" kararında kullanılır.',
         },
         {
-          heading: '4. Otomatik Aksiyon Ayarları',
+          heading: '9. Otomatik Aksiyon Ayarları',
           text: 'Kurum genelinde kural beklemeden otomatik aksiyon açılmasını tek anahtarla etkinleştirir; devreye girme puan eşiğini (0–10) ve minimum yanıt sayısını belirlersiniz.',
         },
         {
-          heading: '5. Aksiyon Kuralları (Otomatik Aksiyon & Yönlendirme)',
+          heading: '10. Aksiyon Kuralları (Otomatik Aksiyon & Yönlendirme)',
           text: 'Bir ankete (yalnız isimli gönderimlerde) cevap geldiğinde otomatik aksiyon açılmasını sağlar. Koşul olarak "Puan eşiğin altında kalınca" (0–10 arası; 5’li ölçek/yıldız otomatik ×2 ile 10’luk puana çevrilir) veya "Müşteri iletişime geçelim deyince" seçilir (ikisi aynı cevapta gerçekleşirse tek birleşik aksiyon açılır). Yönlendirme tablosundaki satırlar yukarıdan aşağıya denenir; ilk eşleşen satırın hedefi (sabit kişi, birim yöneticisi, cevaplayanın birim yöneticisi veya olay alanındaki e-posta) aksiyonun sorumlusu olur. Hiçbiri eşleşmezse ya da hedef yönetici bulunamazsa en alttaki Varsayılan satır devreye girer.',
         },
         {
-          heading: '6. Kurum Portalı Bağlantısı',
+          heading: '11. Kurum Portalı Bağlantısı',
           text: 'Açılan aksiyonlar için kurumun kendi destek/iş takip portalında otomatik talep oluşturur ve portalda talep kapandığında aksiyonu kapatır. Canlı sistem için Genel HTTP (URL, yol, Bearer/özel başlık kimlik doğrulama, kapalı durum listesi, webhook imza anahtarı ve isteğe bağlı durum yoklama), test için Sahte Portal (sandbox) sürücüsü kullanılabilir.',
         },
         {
-          heading: '7. Dış Sistem API Anahtarları',
+          heading: '12. Dış Sistem API Anahtarları',
           text: 'ÇİP, ERP veya CRM gibi dış sistemler için kapsam bazlı (olay gönderme, aksiyon okuma, aksiyon yazma) ve isteğe bağlı son kullanma tarihli API anahtarları üretir ve iptal etmenizi sağlar. Anahtar güvenlik gereği yalnız oluşturulduğu anda bir kez gösterilir.',
         },
       ],
