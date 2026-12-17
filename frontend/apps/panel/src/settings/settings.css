@@ -171,14 +171,7 @@
 .evtypes__name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
 /* Olay kaynağı */
-.ev-section { border: 1px solid var(--border); border-radius: var(--radius-sm); }
-.ev-section > summary { display: flex; align-items: center; gap: 10px; padding: 15px 18px; font-weight: 600; list-style: none; }
-.ev-section > summary:hover { background: var(--row-hover); }
-.ev-section > summary svg:last-child { margin-left: auto; }
-.ev-section[open] > summary svg:last-child { transform: rotate(180deg); }
-.ev-section > .pform { padding: 0 16px 16px; }
-.ev-section summary, .setcard summary { cursor: pointer; font-size: 14px; overflow-wrap: anywhere; }
-.ev-section details[open] > summary, .setcard details[open] > summary { margin-bottom: 12px; }
+.ev-skip-list { margin-top: 6px; max-height: 12rem; overflow: auto; }
 .ev-period { display: flex; background: var(--field); padding: 3px; border-radius: var(--radius-sm); }
 .ev-period button { border: 0; background: transparent; color: var(--text-2); padding: 6px 10px; font-size: 13px; cursor: pointer; border-radius: var(--radius-sm); }
 .ev-period button[aria-pressed=true] { background: var(--primary); color: var(--on-primary, white); }

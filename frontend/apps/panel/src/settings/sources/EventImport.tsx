@@ -246,37 +246,34 @@ export function EventImport() {
                   </Select>
                 </Field>
               )}
-              <details key={file.name} open={map.phone < 0 || map.date < 0 || undefined}>
-                <summary>{t('set.ev.mapping')} · {COLS.filter((c) => map[c] >= 0).map((c) => t(`set.ev.col.${c}`) + ' → ' + file.header[map[c]]).join(' · ')}</summary>
-                <fieldset className="pform__groups">
-                  <legend>{t('set.ev.mapping')}</legend>
-                  <div className="evmap">
-                    {COLS.map((c) => (
-                      <Field key={c} label={t(`set.ev.col.${c}`) + (c === 'name' || c === 'type' ? ` (${t('set.ev.optional')})` : '')} htmlFor={`ev-${c}`}>
-                        <Select id={`ev-${c}`} className="ui-input" value={map[c]} onChange={(e) => setMap({ ...map, [c]: Number(e.target.value) })}>
-                          <option value={-1}>{t('set.ev.noCol')}</option>
-                          {file.header.map((h, i) => <option key={i} value={i}>{h || t('set.ev.colN', { n: i + 1 })}</option>)}
-                        </Select>
-                      </Field>
-                    ))}
-                  </div>
-                  {!!fields.data?.length && (
-                    <>
-                      <p className="muted small">{t('set.ev.extraCols')}</p>
-                      <div className="evmap">
-                        {fields.data.map((fl) => (
-                          <Field key={fl.code} label={fl.label} htmlFor={`ev-x-${fl.code}`}>
-                            <Select id={`ev-x-${fl.code}`} className="ui-input" value={extra[fl.code] ?? -1} onChange={(e) => setExtra({ ...extra, [fl.code]: Number(e.target.value) })}>
-                              <option value={-1}>{t('set.ev.noCol')}</option>
-                              {file.header.map((h, i) => <option key={i} value={i}>{h || t('set.ev.colN', { n: i + 1 })}</option>)}
-                            </Select>
-                          </Field>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </fieldset>
-              </details>
+              <fieldset className="pform__groups">
+                <legend>{t('set.ev.mapping')}</legend>
+                <div className="evmap">
+                  {COLS.map((c) => (
+                    <Field key={c} label={t(`set.ev.col.${c}`) + (c === 'name' || c === 'type' ? ` (${t('set.ev.optional')})` : '')} htmlFor={`ev-${c}`}>
+                      <Select id={`ev-${c}`} className="ui-input" value={map[c]} onChange={(e) => setMap({ ...map, [c]: Number(e.target.value) })}>
+                        <option value={-1}>{t('set.ev.noCol')}</option>
+                        {file.header.map((h, i) => <option key={i} value={i}>{h || t('set.ev.colN', { n: i + 1 })}</option>)}
+                      </Select>
+                    </Field>
+                  ))}
+                </div>
+                {!!fields.data?.length && (
+                  <>
+                    <p className="muted small">{t('set.ev.extraCols')}</p>
+                    <div className="evmap">
+                      {fields.data.map((fl) => (
+                        <Field key={fl.code} label={fl.label} htmlFor={`ev-x-${fl.code}`}>
+                          <Select id={`ev-x-${fl.code}`} className="ui-input" value={extra[fl.code] ?? -1} onChange={(e) => setExtra({ ...extra, [fl.code]: Number(e.target.value) })}>
+                            <option value={-1}>{t('set.ev.noCol')}</option>
+                            {file.header.map((h, i) => <option key={i} value={i}>{h || t('set.ev.colN', { n: i + 1 })}</option>)}
+                          </Select>
+                        </Field>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </fieldset>
               {unmatched.length > 0 && <fieldset className="pform__groups">
                 <legend>Otomatik algılanan ek alanlar</legend>
                 <p className="muted small">Seçili sütunlar kaydedilir. Hassas bilgi içerenleri kaldırın.</p>

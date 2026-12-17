@@ -119,10 +119,10 @@ export function DeactivateWizard() {
   }
 
   const list = (title: string, items: string[], tone = '') => (
-    <details className={`imp-group ${tone}`} open={items.length > 0 && items.length <= 10}>
-      <summary><strong className="table__num">{items.length}</strong> {title}</summary>
+    <section className={`imp-group ${tone}`}>
+      <div className="imp-group__title"><strong className="table__num">{items.length}</strong> {title}</div>
       {items.length > 0 && <ul className="imp-msgs">{items.slice(0, 100).map((x, i) => <li key={i}>{x}</li>)}</ul>}
-    </details>
+    </section>
   );
 
   return (

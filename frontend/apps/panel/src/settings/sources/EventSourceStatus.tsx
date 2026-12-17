@@ -102,14 +102,13 @@ export function EventSourceStatus() {
                       <td>
                         <Badge tone={TONE[r.status]}>{t(`set.src.es.st.${r.status}`)}</Badge>
                         {!!r.skipDetails?.length && (
-                          <details>
-                            <summary>{t('set.src.es.skipReasons')}</summary>
+                          <div className="ev-skip-list">
                             {r.skipDetails.map(({ row, reason }) => (
                               <div key={row} className="table__sub">
                                 {t('set.src.es.rowReason', { row, reason: t(`set.ev.skip.${reason}`) })}
                               </div>
                             ))}
-                          </details>
+                          </div>
                         )}
                         {r.skipped > 0 && !r.skipDetails?.length && !r.error && <div className="table__sub">{t('set.src.es.unrecorded')}</div>}
                         {r.error && <div className="table__sub">{r.error}</div>}

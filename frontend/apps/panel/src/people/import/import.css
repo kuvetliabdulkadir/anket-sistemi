@@ -39,9 +39,9 @@
 .imp-scope { padding-left: 26px; }
 .imp-result { align-items: flex-start; }
 .imp-result__big { font-size: 18px; font-weight: 600; }
-.imp-group summary { cursor: pointer; padding: 6px 0; }
-.imp-group.is-warn summary strong { color: var(--warning); }
-.imp-group.is-err summary strong { color: var(--error); }
+.imp-group__title { padding: 6px 0; }
+.imp-group.is-warn .imp-group__title strong { color: var(--warning); }
+.imp-group.is-err .imp-group__title strong { color: var(--error); }
 
 @media (max-width: 899px) {
   .imp-counts { grid-template-columns: repeat(3, minmax(0, 1fr)); }

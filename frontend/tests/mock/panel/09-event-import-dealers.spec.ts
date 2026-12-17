@@ -22,8 +22,8 @@ test("09 · bulunamayan bayi: öneriyle bağlanır, yeni bayi üst birim seçili
 
   await expect(page.getByRole("heading", { name: "İşlemler ve anketler" })).toBeVisible();
   await expect(page.getByText("Bağlantı durumu")).toHaveCount(0);
-  await expect(page.getByText("Dosya seç")).toBeHidden();
-  await page.getByText("Excel ile işlem listesi yükle", { exact: true }).click();
+  await expect(page.getByRole("button", { name: "Dosya seç" })).toBeVisible();
+  await expect(page.locator("main details")).toHaveCount(0);
   await page
     .locator('input[type=file][accept*=".xlsx"]')
     .setInputFiles({
@@ -76,11 +76,12 @@ test("İşlem tutarı tür olarak seçilmez, eksik tür kullanıcıya sorulur", 
   await page.getByRole("button", { name: "Son 7 gün" }).click();
   await expect(duplicate).toContainText("39");
   await expect(page.getByRole("heading", { name: /Son istekler/ })).toBeVisible();
-  await page.locator("summary").filter({ hasText: "Atlama nedenleri" }).first().click();
+  await expect(page.locator("main details")).toHaveCount(0);
   await expect(page.getByText("Satır 3 · Telefon geçersiz")).toBeVisible();
   await expect(page.getByRole("button", { name: "Son 7 gün" })).toHaveAttribute("aria-pressed", "true");
   await page.goto(`${PANEL_URL}/ayarlar/olay-kaynagi`);
-  await page.getByText("Excel ile işlem listesi yükle", { exact: true }).click();
+  await expect(page.getByRole("button", { name: "Dosya seç" })).toBeVisible();
+  await expect(page.locator("main details")).toHaveCount(0);
   await page.locator('input[type=file][accept*=".xlsx"]').setInputFiles({
     name: "eksik.csv",
     mimeType: "text/csv",
@@ -96,7 +97,8 @@ test("Yeni işlemden anket bağlanır, eski işlem ayrı görünür", async ({ p
   await page.getByRole("button", { name: /Eski işlemler/ }).click();
   await expect(page.getByRole("button", { name: "Satış tamamlandı" })).toBeVisible();
   await page.getByRole("button", { name: /Güncel/ }).click();
-  await page.getByText("Excel ile işlem listesi yükle", { exact: true }).click();
+  await expect(page.getByRole("button", { name: "Dosya seç" })).toBeVisible();
+  await expect(page.locator("main details")).toHaveCount(0);
   await page.locator('input[type=file][accept*=".xlsx"]').setInputFiles({
     name: "yeni.csv", mimeType: "text/csv",
     buffer: Buffer.from("Telefon,Tarih,İşlem,Ürün,Tutar\n05551112233,10.12.2026,Fındık alımı,Tombul,100"),
