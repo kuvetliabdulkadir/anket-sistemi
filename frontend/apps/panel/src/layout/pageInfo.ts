@@ -718,7 +718,7 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
         },
         {
           heading: 'Birim ve Bayileri API ile Almak',
-          text: 'İki yol var, yalnız birini kullanın:\n1) Çekme: Ayarlar → Kişi Kaynağı\'nda "Birim listesi yolu" doldurulur; anket sistemi şirket sistemini düzenli aralıkla çağırır (ayrıntı o sayfanın bilgi bölümünde).\n2) Gönderme: şirket sistemi tüm ağacı kendisi yollar. Kurulum:\n   a) Ayarlar → Olay Kaynağı → "Dış sistem anahtarları (API)" bölümünde "Birim / bayi aktar" yetkili anahtar oluşturun ve BT\'ye iletin.\n   b) BT, aşağıdaki isteği değişiklik oldukça (ya da örneğin her gece) gönderir.\n   c) Sonuç Birimler → İçe aktarmalar geçmişinde görünür.\nAlanlar: name (ad), code (kod), parent veya parentCode (üst birimin kodu ya da adı; boşsa köke bağlanır), type (Birim türleri\'ndeki ad; boşsa gövdedeki defaultType), address, city, contact.\nEşleşme: kodu olan birim kodla, kodu olmayan "üst birim + ad" ile bulunur; aynı isteği tekrar göndermek kopya oluşturmaz. Üst birim aynı istekte daha aşağıda da olabilir.\n"deactivateMissing": true gönderilirse listede olmayan birimler pasife alınır; içinde aktif kişi ya da aktif alt birim olan birim kapatılmaz, sebebiyle raporlanır. Tek istekte en çok 10.000 satır.',
+          text: 'İki yol var, yalnız birini kullanın:\n1) Çekme: Ayarlar → Kişi Kaynağı\'nda "Birim listesi yolu" doldurulur; anket sistemi şirket sistemini düzenli aralıkla çağırır (ayrıntı o sayfanın bilgi bölümünde).\n2) Gönderme: şirket sistemi tüm ağacı kendisi yollar. Kurulum:\n   a) Ayarlar → Olay Kaynağı → "Dış sistem anahtarları (API)" bölümünde "Birim / bayi aktar" yetkili anahtar oluşturun.\n   b) Şirket sistemi aşağıdaki isteği değişiklik oldukça (ya da örneğin her gece) gönderir.\n   c) Sonuç Birimler → İçe aktarmalar geçmişinde görünür.\nAlanlar: name (ad), code (kod), parent veya parentCode (üst birimin kodu ya da adı; boşsa köke bağlanır), type (Birim türleri\'ndeki ad; boşsa gövdedeki defaultType), address, city, contact.\nEşleşme: kodu olan birim kodla, kodu olmayan "üst birim + ad" ile bulunur; aynı isteği tekrar göndermek kopya oluşturmaz. Üst birim aynı istekte daha aşağıda da olabilir.\n"deactivateMissing": true gönderilirse listede olmayan birimler pasife alınır; içinde aktif kişi ya da aktif alt birim olan birim kapatılmaz, sebebiyle raporlanır. Tek istekte en çok 10.000 satır.',
           code: `POST https://anket.kurum.com/api/external/units
 Authorization: Bearer ank_xxxxxxxxxxxxxxxxxxxx
 Content-Type: application/json
@@ -1015,7 +1015,7 @@ Content-Type: application/json
           text: 'Anket sistemi seçtiğiniz sıklıkla şirket sistemine GET isteği atar, kişi (ve isterseniz birim) listesini okur, Excel aktarmasıyla aynı kurallarla farkı uygular: yeni kişiyi ekler, değişeni günceller, aynısını atlar.\nŞirket sisteminde yalnız okuma yapan bir iki uç yeterlidir; anket sistemi oraya hiçbir şey yazmaz.',
         },
         {
-          heading: '2. Şirket BT ekibinin hazırlayacakları',
+          heading: '2. Şirket sisteminde gerekenler',
           text: '1) Kişi listesini veren bir GET ucu (ör. /personel).\n2) İsteğe bağlı: birim/bayi listesini veren bir GET ucu (ör. /birimler).\n3) Bu uçlara erişim için bir API anahtarı. Anket sistemi her istekte "Authorization: Bearer <anahtar>" başlığını gönderir.\n4) Yanıt JSON olmalı: doğrudan dizi ya da {"items": [...]} veya {"data": [...]}.\nSınırlar: en çok 10.000 kayıt, 20 MB yanıt, 20 saniye içinde cevap. Sayfalama yoktur; liste tek yanıtta gelmelidir.',
           code: `GET https://cip.sirket.com/api/personel
 Authorization: Bearer <şirketin verdiği anahtar>
@@ -1029,14 +1029,14 @@ Accept: application/json
 ] }`,
         },
         {
-          heading: '3. Sunucu izin listesi (bir kez, BT/sunucu yöneticisi)',
+          heading: '3. Sunucu izin listesi',
           text: 'Güvenlik için anket sunucusu yalnız izin verilen adreslere istek atar. Sunucudaki .env dosyasına şirket sisteminin kök adresi yazılır, sonra backend yeniden başlatılır.\nAlan adı iç ağda çözülüyorsa adresin yanına =IP eklenir. Bu yapılmazsa "Bağlantıyı dene" düğmesi "izin listesinde yok" hatası verir.',
           code: `PEOPLE_SOURCE_ALLOWED_TARGETS=https://cip.sirket.com
 # iç ağ adı için:  https://cip.sirket.local=10.20.0.15`,
         },
         {
           heading: '4. Bu ekranda adım adım kurulum',
-          text: '1) "Kişi kaynağı açık" anahtarını açın.\n2) Bağlantı adresi: şirket sisteminin kök adresi (ör. https://cip.sirket.com/api).\n3) API anahtarı: BT ekibinin verdiği anahtar. Şifreli saklanır, bir daha gösterilmez.\n4) Kişi listesi yolu: /personel. Birimler de gelecekse Birim listesi yolu: /birimler (boşsa birimler çekilmez).\n5) Kişi alanları ve birim alanları eşlemesini yapın (5. ve 6. maddeler).\n6) Kaydet → "Bağlantıyı dene" (hiçbir şey yazmaz, bulunan kişi/birim sayısını ve örnek satırları gösterir) → "Şimdi senkronla".\n7) Sonuç doğruysa Sıklık seçin (15 dk – günde bir); senkron kendiliğinden çalışır.',
+          text: '1) "Kişi kaynağı açık" anahtarını açın.\n2) Bağlantı adresi: şirket sisteminin kök adresi (ör. https://cip.sirket.com/api).\n3) API anahtarı: şirket sisteminin uçlarına erişim anahtarı. Şifreli saklanır, bir daha gösterilmez.\n4) Kişi listesi yolu: /personel. Birimler de gelecekse Birim listesi yolu: /birimler (boşsa birimler çekilmez).\n5) Kişi alanları ve birim alanları eşlemesini yapın (5. ve 6. maddeler).\n6) Kaydet → "Bağlantıyı dene" (hiçbir şey yazmaz, bulunan kişi/birim sayısını ve örnek satırları gösterir) → "Şimdi senkronla".\n7) Sonuç doğruysa Sıklık seçin (15 dk – günde bir); senkron kendiliğinden çalışır.',
         },
         {
           heading: '5. Kişi alanlarını eşleme',
@@ -1078,10 +1078,10 @@ Eşleme: Birim kodu = kod · Birim adı = ad · Üst birim kodu = ust · Birim t
       sections: [
         {
           heading: 'A. API bağlantısı nasıl kurulur (adım adım)',
-          text: 'Bu yönde şirket sistemi anket sistemini çağırır (gönderme): bir satış, servis teslimi vb. olduğunda olayı bize yollar, eşleşen otomatik kural anketi gönderir.\n1) Olay Türleri bölümünde türleri tanımlayın (ör. "Satış Tamamlandı"). Olaya ek bilgi gelecekse Olay Alanları\'nı ekleyin.\n2) Otomatik gönderimler ekranında bu tür için kural oluşturun ve etkinleştirin.\n3) Bu sayfanın altındaki "Dış sistem anahtarları (API)" bölümünde anahtar oluşturun: ad (ör. "ÇİP bağlantısı"), yetki "Olay gönder", isteğe bağlı son kullanım tarihi.\n4) Anahtar (ank_ ile başlar) yalnız o anda bir kez görünür. Kopyalayıp şirket BT ekibine güvenli bir kanaldan iletin. Kaybolursa iptal edip yenisini oluşturun.\n5) İsteğe bağlı ama önerilir: İmza anahtarı oluşturun ve onu da BT\'ye verin (C maddesi).\n6) BT ekibi B maddesindeki isteği kendi sisteminden gönderir. Sonucu üstteki Bağlantı durumu kartındaki "Son istekler" listesinden izleyin.',
+          text: 'Bu yönde şirket sistemi anket sistemini çağırır (gönderme): bir satış, servis teslimi vb. olduğunda olayı bize yollar, eşleşen otomatik kural anketi gönderir.\n1) Olay Türleri bölümünde türleri tanımlayın (ör. "Satış Tamamlandı"). Olaya ek bilgi gelecekse Olay Alanları\'nı ekleyin.\n2) Otomatik gönderimler ekranında bu tür için kural oluşturun ve etkinleştirin.\n3) Bu sayfanın altındaki "Dış sistem anahtarları (API)" bölümünde anahtar oluşturun: ad (ör. "ÇİP bağlantısı"), yetki "Olay gönder", isteğe bağlı son kullanım tarihi.\n4) Anahtar (ank_ ile başlar) yalnız o anda bir kez görünür. Kopyalayıp şirket sistemine girin. Kaybolursa iptal edip yenisini oluşturun.\n5) İsteğe bağlı ama önerilir: İmza anahtarı oluşturun ve onu da şirket sistemine girin (C maddesi).\n6) Şirket sistemi B maddesindeki isteği gönderir. Sonucu üstteki Bağlantı durumu kartındaki "Son istekler" listesinden izleyin.',
         },
         {
-          heading: 'B. İstek biçimi (BT ekibine verilecek)',
+          heading: 'B. İstek biçimi',
           text: 'Adres: POST https://<anket alan adınız>/api/external/events\nZorunlu alanlar: phone (Türkiye cep numarası) ve date (YYYY-AA-GG).\nİsteğe bağlı alanlar: name (ad soyad), dealer (bayi adı ya da kodu), type (satır bazında tür; boşsa gövdedeki eventType), attributes (Olay Alanları kodu → değer).\nKurallar:\n• Tek istekte en çok 1000 satır.\n• Bulunamayan bayi ya da geçersiz telefon/tarih içeren satır atlanır, diğerleri işlenir.\n• Aynı gün aynı kişi aynı türde ikinci kez gelirse yinelenen sayılıp atlanır.\n• Tanımlı olmayan bir tür adı gelirse hiçbir şey yazılmaz ve yanıtta onay istenir; yeni türü kendiliğinden açmak için gövdeye "confirmNewTypes": true eklenir.\n• "historyOnly": true ile gönderilen olaylar yalnız geçmişe yazılır, anket gönderilmez (eski işlemleri sıklık kontrolü için yüklemekte kullanılır).',
           code: `POST https://anket.kurum.com/api/external/events
 Authorization: Bearer ank_xxxxxxxxxxxxxxxxxxxx
@@ -1102,7 +1102,7 @@ Atlanan satırlar: { "row": 2, "reason": "unknown_dealer" }`,
         },
         {
           heading: 'C. İmza (X-Signature) nasıl hesaplanır',
-          text: 'İmza anahtarı açıksa şirket sistemi isteğin ham gövdesini (gönderilen JSON metninin kendisi, boşluklar dahil) imza anahtarıyla HMAC-SHA256 ile imzalar ve sonucu onaltılık (hex) olarak başlığa yazar. İmzası tutmayan istek reddedilir ve "İmza hatalı" olarak görünür. Anahtarı yenilediğinizde eski anahtar hemen geçersiz olur; BT aynı anda güncellemelidir.',
+          text: 'İmza anahtarı açıksa şirket sistemi isteğin ham gövdesini (gönderilen JSON metninin kendisi, boşluklar dahil) imza anahtarıyla HMAC-SHA256 ile imzalar ve sonucu onaltılık (hex) olarak başlığa yazar. İmzası tutmayan istek reddedilir ve "İmza hatalı" olarak görünür. Anahtarı yenilediğinizde eski anahtar hemen geçersiz olur; şirket sistemindeki anahtar aynı anda güncellenmelidir.',
           code: `imza = HMAC_SHA256(imza_anahtarı, ham_gövde)  → hex
 X-Signature: sha256=<imza>
 
