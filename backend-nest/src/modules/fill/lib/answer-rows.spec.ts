@@ -84,6 +84,17 @@ describe('cevap satırları', () => {
     ]);
   });
 
+  it('liste 3 madde → 3 satır, çoklu metin 2 alan → 2 satır', () => {
+    const l = cevapSatirlari({ lst: ['bir', 'iki', 'üç'] }, {}, S);
+    expect(l).toHaveLength(3);
+    expect(l.every((r) => r.questionId === '9')).toBe(true);
+    const m = cevapSatirlari({ mtx: { ad: 'A', soyad: 'B' } }, {}, S);
+    expect(m).toEqual([
+      { questionId: '8', text: 'A', field: 'ad' },
+      { questionId: '8', text: 'B', field: 'soyad' },
+    ]);
+  });
+
   it('bozuk / tanınmayan girdiler sessizce atlanır', () => {
     expect(
       cevapSatirlari(

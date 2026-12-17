@@ -754,6 +754,43 @@ describe('gönder (3.9d) ve yorumda isim gizleme (3.9e)', () => {
     expect(await q('SELECT value_num::float AS amount FROM resp.answers WHERE question_id=$1',[question.id])).toEqual({amount:3.5});
   });
 
+  it('K10: 3 maddeli liste ve 2 alanlı çoklu metin gönderimi tamamlanır, her madde / alan ayrı cevap satırı olur', async () => {
+    let version = await q('SELECT id FROM survey.versions WHERE survey_id=$1 AND no=4', [anket2]);
+    if (!version) {
+      version = await q('INSERT INTO survey.versions(survey_id,no) VALUES ($1,4) RETURNING id', [anket2]);
+      await q(
+        `INSERT INTO survey.questions(version_id,key,type,text,settings,sort) VALUES
+           ($1,'QL','repeat_list','Liste',$2,1), ($1,'QM','multi_text','Çoklu',$3,2)`,
+        [version.id, JSON.stringify({ id: 'lst' }), JSON.stringify({ id: 'mt' })],
+      );
+    }
+    // Tanım her çalıştırmada yazılır (anket test veritabanında kalıcı)
+    const definition = {
+      sections: [{ id: 's', questions: [
+        { id: 'lst', type: 'repeat_list' },
+        { id: 'mt', type: 'multi_text', fields: [{ id: 'ad', label: 'Ad' }, { id: 'soyad', label: 'Soyad' }] },
+      ] }],
+    };
+    await q("UPDATE survey.versions SET state='published',published_at=now(),definition=$2 WHERE id=$1", [version.id, JSON.stringify(definition)]);
+    const d = await davet({ anket: anket2, surum: version.id });
+    const cookie = cihazCerezi(await ac(d.token).expect(200))!;
+    await gonder(d.token, cookie, {
+      answers: { lst: ['bir', 'iki', 'üç'], mt: { ad: 'Ali', soyad: 'Veli' } },
+      other: {},
+    }).expect(204);
+    const sayilar = await pool.query(
+      `SELECT q.key, count(*)::int AS n, count(a.comment_id)::int AS yorumlu
+         FROM resp.answers a JOIN resp.responses r ON r.id=a.response_id
+         JOIN survey.questions q ON q.id=a.question_id
+        WHERE r.wave_id=$1 GROUP BY q.key ORDER BY q.key`,
+      [d.dalga],
+    );
+    expect(sayilar.rows).toEqual([
+      { key: 'QL', n: 3, yorumlu: 3 },
+      { key: 'QM', n: 2, yorumlu: 2 },
+    ]);
+  });
+
   it('fotoğraf davete bağlanır, başka davette kullanılamaz ve cevapla silinir',async()=>{
     let version = await q('SELECT id FROM survey.versions WHERE survey_id=$1 AND no=2',[anket2]);
     if (!version) {
