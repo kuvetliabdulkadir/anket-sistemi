@@ -16,6 +16,8 @@ import {
 import type { SessionUser } from '../../auth/repositories/auth.repository.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
 import { siraSec } from '../../messaging/lib/channel-choice.js';
+import { VARSAYILAN_EPOSTA, yerlesikOku } from '../../messaging/lib/builtin-messages.js';
+import { VARSAYILAN_METIN } from '../../messaging/lib/sms-text.js';
 import {
   epostaMetni,
   epostaMetniHatasi,
@@ -128,6 +130,7 @@ export class WizardService {
       waSablonlar,
       epSablonlar,
       epostaHazir,
+      yerlesikHam,
     ] = await Promise.all([
       this.repo.ownSurveys(user.tenantId, user.userId),
       this.repo.templates(user.tenantId, user.userId),
@@ -138,7 +141,9 @@ export class WizardService {
       this.repo.channelTemplates(user.tenantId, user.userId, 'whatsapp'),
       this.repo.channelTemplates(user.tenantId, user.userId, 'email'),
       this.posta.hazirMi(user.tenantId),
+      this.repo.builtinMessages(user.tenantId),
     ]);
+    const yerlesik = yerlesikOku(yerlesikHam);
     return {
       surveys: anketler.map((a) => ({
         id: a.id,
@@ -182,6 +187,11 @@ export class WizardService {
         email: epostaHazir,
         smsProvider:
           this.driver.name !== 'fake' || process.env.NODE_ENV !== 'production',
+      },
+      // Şablon seçilmezse gönderilecek davet metni (kurumun düzenlediği ya da koddaki); ekranda gösterilir
+      builtin: {
+        sms: yerlesik.sms?.invite ?? VARSAYILAN_METIN.invite,
+        email: yerlesik.email?.invite ?? VARSAYILAN_EPOSTA.invite,
       },
       canNamed: y.canNamed,
       myPhoneLast4: telefon.phone_last4,

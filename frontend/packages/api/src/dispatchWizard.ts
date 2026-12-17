@@ -46,6 +46,8 @@ export interface WizardMeta {
   emailTemplates: ChannelTemplate[];
   /** email: kurumun SMTP hesabı (ya da .env yedeği) hazır */
   features: { whatsapp: boolean; smsProvider: boolean; email: boolean };
+  /** Şablon seçilmezse giden davet metni (kurumun düzenlediği ya da yerleşik); ekranda başlangıç metni */
+  builtin?: { sms: string; email: { subject: string; body: string } };
   canNamed: boolean; // "İsimli gönderim" yetkisi
   myPhoneLast4: string | null; // test gönderimi için
 }

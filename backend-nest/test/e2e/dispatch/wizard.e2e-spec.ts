@@ -999,6 +999,12 @@ describe('e-posta kanalı ve kanal şablonları (çok kanallı 6. adım)', () =>
       }),
     );
     expect(Array.isArray(m.waTemplates)).toBe(true);
+    // Şablon yoksa ekranda gösterilecek yerleşik davet metinleri
+    expect(m.builtin.sms).toContain('{link}');
+    expect(m.builtin.email).toEqual({
+      subject: expect.stringContaining('{anket_adi}'),
+      body: expect.stringContaining('{link}'),
+    });
   });
 
   it('kanallar verilen sırayla, mod ve e-posta şablonu gönderime yazılır', async () => {

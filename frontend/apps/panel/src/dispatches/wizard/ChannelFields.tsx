@@ -65,7 +65,8 @@ export function ChannelFields({ value: s, onChange, meta, me, errors, extra }: P
 
   // Seçili şablon + (varsa) bu gönderim için elle değiştirilmiş e-posta metni
   const waTpl = meta.waTemplates.find((x) => x.id === s.waTemplateId);
-  const emailTpl = meta.emailTemplates.find((x) => x.id === s.emailTemplateId);
+  // Şablon seçilmemişse yerleşik metin gösterilir (sunucu da onu gönderir); düzenlenirse özel metin olur
+  const emailTpl = meta.emailTemplates.find((x) => x.id === s.emailTemplateId) ?? (s.emailTemplateId ? undefined : meta.builtin?.email);
   const mailEdited = s.emailSubject != null || s.emailBody != null;
   const mailSubject = s.emailSubject ?? emailTpl?.subject ?? '';
   const mailBody = s.emailBody ?? emailTpl?.body ?? '';

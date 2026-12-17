@@ -56,6 +56,13 @@ export const wizardHandlers = [
       emailTemplates: channelTemplatesFor(currentUser().id, 'email'),
       // Sahte API'de e-posta hep hazır (sunucuda kurumun SMTP hesabı gerekir)
       features: { whatsapp: whatsapp.enabled, smsProvider: true, email: true },
+      builtin: {
+        sms: 'Merhaba {ad}, "{anket_adi}" anketine katılımınızı bekliyoruz. Son gün {son_tarih}: {link}',
+        email: {
+          subject: '{kurum}: {anket_adi}',
+          body: 'Merhaba {ad},\n\n{kurum} sizi "{anket_adi}" anketine davet ediyor. Görüşleriniz bizim için önemli.\n\nSon gün: {son_tarih}.\n\n{link}\n\nBu bağlantı size özeldir; lütfen kimseyle paylaşmayın.',
+        },
+      },
       canNamed: canNamed(),
       myPhoneLast4: '0042',
     };

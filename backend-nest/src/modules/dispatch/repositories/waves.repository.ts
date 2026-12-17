@@ -170,6 +170,14 @@ export class WavesRepository {
     return rows[0] ?? { phone_enc: null, phone_last4: null };
   }
 
+  /** Kurumun düzenlediği yerleşik davet/hatırlatma metinleri (ham; yoksa undefined) */
+  async builtinMessages(tenantId: string): Promise<unknown> {
+    const r = await sql<{ value: unknown }>`
+      SELECT value FROM sys.settings WHERE tenant_id = ${tenantId}::bigint AND key = 'messages.builtin'
+    `.execute(this.db);
+    return r.rows[0]?.value;
+  }
+
   async thresholdFloor(tenantId: string): Promise<number | null> {
     const r = await sql<{ value: unknown }>`
       SELECT value FROM sys.settings WHERE tenant_id = ${tenantId}::bigint AND key = 'privacy.min_group_floor'

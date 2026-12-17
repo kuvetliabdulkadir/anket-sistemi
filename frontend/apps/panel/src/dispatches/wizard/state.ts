@@ -92,7 +92,7 @@ export function initialState(meta: WizardMeta, durum: Record<Channel, KanalDurum
   return {
     surveyId: null, name: '', audience: emptyAudience(),
     channels: durum.sms === 'ok' ? ['sms'] : [],
-    smsTemplateId: invite?.id ?? '', smsText: invite?.text ?? '',
+    smsTemplateId: invite?.id ?? '', smsText: invite?.text ?? meta.builtin?.sms ?? '',
     sendMode: 'sequential',
     waTemplateId: meta.waTemplates.find((x) => x.isDefault)?.id ?? meta.waTemplates[0]?.id ?? '',
     emailTemplateId: meta.emailTemplates.find((x) => x.isDefault)?.id ?? '',
