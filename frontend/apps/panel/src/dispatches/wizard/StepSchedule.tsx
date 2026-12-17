@@ -8,7 +8,7 @@ import { useTranslation } from '@anket/i18n';
 import { Field, Switch } from '@anket/ui';
 import { Note, RadioCard } from '../../components/formBits';
 import { repeatOf, type Repeat, type WizardState } from './state';
-import { DateInput } from '../../components/DateInput';
+import { panelToday, DateInput, DateTimeInput } from '../../components/DateInput';
 
 interface Props {
   s: WizardState;
@@ -47,11 +47,11 @@ export function StepSchedule({ s, meta, errors, onChange }: Props) {
       <div className="wz-row">
         {s.startMode === 'later' && (
           <Field label={t('wizard.sch.startAt')} htmlFor="wz-start" hint={t('wizard.sch.tz')} error={err('startAt')}>
-            <input id="wz-start" type="datetime-local" className="ui-input" value={s.startAt} onChange={(e) => onChange({ ...s, startAt: e.target.value })} />
+            <DateTimeInput id="wz-start" value={s.startAt} onChange={(e) => onChange({ ...s, startAt: e.target.value })} />
           </Field>
         )}
         <Field label={t('wizard.sch.endAt')} htmlFor="wz-end" hint={sv ? t('wizard.sch.endHint', { count: sv.defaultDays }) : undefined} error={err('endAt')}>
-          <input id="wz-end" type="datetime-local" className="ui-input" value={s.endAt} onChange={(e) => onChange({ ...s, endAt: e.target.value })} />
+          <DateTimeInput id="wz-end" min={s.startMode === 'later' ? s.startAt.slice(0, 10) : panelToday()} value={s.endAt} onChange={(e) => onChange({ ...s, endAt: e.target.value })} />
         </Field>
       </div>
 
@@ -81,7 +81,7 @@ export function StepSchedule({ s, meta, errors, onChange }: Props) {
             </Field>
             {rp.end === 'date' && (
               <Field label={t('wizard.sch.endsOn')} htmlFor="wz-endson">
-                <DateInput id="wz-endson" value={rp.endsOn} onChange={(e) => setRp({ endsOn: e.target.value })} />
+                <DateInput id="wz-endson" min={panelToday()} value={rp.endsOn} onChange={(e) => setRp({ endsOn: e.target.value })} />
               </Field>
             )}
             {rp.end === 'count' && (

@@ -1380,7 +1380,7 @@
     },
     "apk": {
       "title": "Dış sistem anahtarları (API)",
-      "desc": "ÇİP gibi bir dış sistem, anahtarla olay gönderebilir, birim/bayi aktarabilir, aksiyon durumunu çekebilir ve aksiyon açabilir.",
+      "desc": "ÇİP ve diğer sistemler için anahtar oluşturun. Her anahtara yalnızca gereken yetkileri verin.",
       "empty": "Henüz anahtar yok.",
       "name": "Anahtar adı",
       "namePh": "Örn. ÇİP bağlantısı",
@@ -1391,11 +1391,11 @@
         "actions_read": "Aksiyon durumunu oku",
         "actions_write": "Aksiyon aç"
       },
-      "expires": "Son kullanım (isteğe bağlı)",
+      "expires": "Geçerlilik bitiş tarihi (isteğe bağlı)",
       "create": "Anahtar oluştur",
       "revoke": "İptal et",
       "revoked": "İptal edildi",
-      "lastUsed": "Son kullanım: {when}",
+      "lastUsed": "Son kullanım · {when}",
       "never": "hiç kullanılmadı",
       "newTitle": "Anahtarı şimdi kopyalayın",
       "newHint": "Güvenlik için anahtar yalnız bir kez gösterilir; sonra yalnız ilk 8 karakteri görünür. Dış sistem her istekte \"Authorization: Bearer <anahtar>\" başlığı göndermelidir.",

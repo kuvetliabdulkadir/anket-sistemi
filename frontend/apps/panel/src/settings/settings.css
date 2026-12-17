@@ -164,12 +164,27 @@
 .api-keys .setlist__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; padding: 16px 0; }
 .api-keys .setlist__main { gap: 6px; }
 .apikey-title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
-.apikey-title strong { font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.apikey-title strong { font-size: 15px; line-height: 1.4; word-break: normal; overflow-wrap: break-word; max-width: 100%; }
 .apikey-title code { padding: 2px 7px; background: var(--field); border-radius: 5px; font-size: 12px; white-space: nowrap; }
 .apikey-details { display: grid; gap: 4px; font-size: 13px; line-height: 1.5; }
 .apikey-details > span:last-child { font-size: 12px; }
 .setmain label.check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; line-height: 1.5; }
-.api-scopes { display: flex; flex-wrap: wrap; gap: 10px 18px; min-width: 0; }
+.api-grants { display: flex; flex-wrap: wrap; gap: 5px 8px; margin: 3px 0; }
+.api-grants span { padding: 3px 8px; border-radius: 5px; background: var(--field); font-size: 12px; line-height: 18px; }
+.ev-options { border: 0; padding: 0; margin: 0; min-width: 0; }
+.ev-options legend { padding: 0; margin-bottom: 9px; font-size: 14px; font-weight: 600; color: var(--text); }
+.api-scope-list, .ev-surveys { display: grid; gap: 8px; }
+.api-scope-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.ev-surveys { max-height: 272px; overflow-y: auto; margin-top: 10px; }
+.ev-option { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 10px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg); font-size: 14px; cursor: pointer; }
+.ev-option small { display: block; color: var(--text-2); font-size: 12px; margin-top: 3px; }
+.ev-option:hover, .ev-option:focus-within { border-color: var(--primary); }
+.ev-option:has(input:checked) { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, var(--bg)); }
+.ev-search { position: relative; display: flex; align-items: center; }
+.ev-search svg { position: absolute; left: 12px; color: var(--text-2); pointer-events: none; }
+.ev-search .ui-input { padding-left: 38px; background: var(--bg); }
+.ev-inspect .setbtns { flex-wrap: wrap; }
+.ev-inspect > .ui-btn { align-self: flex-start; }
 
 /* İşlem türleri listesi */
 .evtypes { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }

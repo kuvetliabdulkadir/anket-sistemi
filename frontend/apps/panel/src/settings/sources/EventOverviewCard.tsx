@@ -9,7 +9,7 @@ import { EventLogTab } from '../../dispatches/auto/detail/EventLogTab';
 import { useWizardMeta } from '../../dispatches/queries';
 import { kanalDurumlari } from '../../dispatches/wizard/state';
 import { SettingsCard } from '../SettingsCard';
-import { Select } from '../../components/Select';
+import { Search } from 'lucide-react';
 import { Note } from '../../components/formBits';
 
 const key = ['settings', 'event-overview'];
@@ -22,6 +22,8 @@ function BindSurvey({ item, close }: { item: EventOverview; close: () => void })
   const meta = useQuery({ queryKey: ['automations', 'meta'], queryFn: automationsApi.meta });
   const [surveyId, select] = useState('');
   const surveys = wizard.data?.surveys.filter(s => s.status === 'active' || s.status === 'scheduled') ?? [];
+  const [query, setQuery] = useState('');
+  const filtered = surveys.filter(s => s.title.toLocaleLowerCase('tr').includes(query.trim().toLocaleLowerCase('tr')));
   const channelState = wizard.data && kanalDurumlari(wizard.data, me.data);
   const channel = channelState?.sms === 'ok' ? 'sms' : channelState?.email === 'ok' ? 'email' : channelState?.whatsapp === 'ok' ? 'whatsapp' : null;
   const save = useMutation({
@@ -50,10 +52,23 @@ function BindSurvey({ item, close }: { item: EventOverview; close: () => void })
   if (!channel) return <Note tone="warn">Kullanılabilir gönderim kanalı yok. Kanal ayarlarını ve yetkilerinizi kontrol edin.</Note>;
   return (
     <div className="pform">
-      <Select searchable aria-label="Anket" value={surveyId} disabled={save.isPending} onChange={e => select(e.target.value)}>
-        <option value="">Anket seçin</option>
-        {surveys.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
-      </Select>
+      <fieldset className="ev-options" disabled={save.isPending}>
+        <legend>Bağlanacak anket</legend>
+        <label className="ev-search">
+          <Search size={16} aria-hidden="true" />
+          <input aria-label="Anket ara" className="ui-input" placeholder="Anket adına göre ara" value={query}
+            onChange={e => { setQuery(e.target.value); select(''); }} />
+        </label>
+        <div className="ev-surveys">
+          {filtered.map(s => (
+            <label className="ev-option" key={s.id}>
+              <input type="radio" name="event-survey" value={s.id} checked={surveyId === s.id} onChange={() => select(s.id)} />
+              <span>{s.title}<small>Sürüm {s.version} · {s.questionCount} soru{s.status === 'scheduled' && ' · Planlandı'}</small></span>
+            </label>
+          ))}
+          {!filtered.length && <p className="muted small">Aramanızla eşleşen anket yok.</p>}
+        </div>
+      </fieldset>
       <p className="muted small">Yeni işlemlerde {channel === 'sms' ? 'SMS' : channel === 'email' ? 'e-posta' : 'WhatsApp'} ile ertesi gün 10.00’da davet gönderilir. Aynı kişiye 30 günde bir gönderilir. İki gün sonra bir hatırlatma yapılır.</p>
       {save.isError && <Note tone="error">Bağlantı kurulamadı. Anketin yayın durumunu ve kanal ayarlarını kontrol edin.</Note>}
       <div className="setbtns">

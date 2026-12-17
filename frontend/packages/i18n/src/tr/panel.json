@@ -20,7 +20,7 @@
   "dateInput": {
     "placeholder": "GG.AA.YYYY",
     "open": "Takvimi aç",
-    "corrected": "{typed} geçerli değil, {date} olarak düzeltildi."
+    "invalid": "{min} ile {max} arasında geçerli bir tarih girin."
   },
   "menu": {
     "dashboard": "Genel Bakış",

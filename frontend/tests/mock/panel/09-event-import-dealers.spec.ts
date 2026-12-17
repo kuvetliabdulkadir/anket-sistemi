@@ -113,10 +113,16 @@ test("Yeni işlemden anket bağlanır, eski işlem ayrı görünür", async ({ p
   await page.getByRole("button", { name: "Güncel listeye al" }).click();
   await page.getByRole("button", { name: /Güncel \(/ }).click();
   await page.getByRole("button", { name: "Anket bağla" }).click();
-  const survey = page.getByRole("combobox", { name: "Anket", exact: true });
-  await survey.fill("Memnuniyeti");
-  await page.getByRole("option", { name: "İşlem Memnuniyeti" }).click();
-  await expect(survey).toHaveValue("İşlem Memnuniyeti");
+  await page.emulateMedia({ colorScheme: "dark" });
+  const search = page.getByRole("textbox", { name: "Anket ara" });
+  await search.fill("yok-123");
+  await expect(page.getByText("Aramanızla eşleşen anket yok.")).toBeVisible();
+  await search.fill("Memnuniyeti");
+  const survey = page.getByRole("radio", { name: /İşlem Memnuniyeti/ });
+  await survey.check();
+  await expect(survey).toBeChecked();
+  await expect(survey).toHaveCSS("appearance", "none");
+  if (process.env.CAPTURE_SETTINGS) await page.locator(".ev-inspect").screenshot({ path: "../docs/anket-secimi.png" });
   await expect(page.locator("main select")).toHaveCount(0);
   await page.getByRole("button", { name: "Bağla ve etkinleştir" }).click();
   await expect(page.getByRole("link", { name: "İşlem Memnuniyeti" })).toBeVisible();
@@ -134,8 +140,44 @@ test("Yeni işlemden anket bağlanır, eski işlem ayrı görünür", async ({ p
 
 test("Entegrasyonlarda uzun yetkiler adı sıkıştırmaz, açıklamalar durumun altında kalır", async ({ page }) => {
   await setMockSession(page, { role: "admin" });
+  await page.clock.setFixedTime(new Date("2026-12-17T10:00:00Z"));
   await page.goto(`${PANEL_URL}/ayarlar/entegrasyonlar`);
+  await page.emulateMedia({ colorScheme: "dark" });
+  const date = page.locator("#apk-exp");
+  for (const invalid of ["16122026", "18122036", "31022028", "01019999", "01010001"]) {
+    await date.fill(invalid);
+    await expect(date).toHaveAttribute("aria-invalid", "true");
+  }
+  await date.fill("17122026");
+  const open = page.locator(".dinput__box").filter({ has: date }).getByRole("button", { name: "Takvimi aç" });
+  await open.click();
+  const calendar = page.getByRole("dialog", { name: "Tarih seçimi" });
+  await expect(calendar).toContainText("Aralık 2026");
+  await expect(calendar.getByRole("button", { name: "Önceki ay" })).toBeDisabled();
+  await expect(calendar.getByRole("button", { name: "16.12.2026" })).toBeDisabled();
+  if (process.env.CAPTURE_SETTINGS) await calendar.screenshot({ path: "../docs/takvim.png" });
+  await calendar.getByRole("button", { name: "Sonraki ay" }).click();
+  await calendar.getByRole("button", { name: "02.01.2027" }).click();
+  await expect(date).toHaveValue("02.01.2027");
+  await open.click();
+  await calendar.getByRole("button", { name: "Temizle" }).click();
+  await expect(date).toHaveValue("");
   await page.locator("#apk-name").fill("Canlı Deneme");
+  await page.setViewportSize({ width: 390, height: 750 });
+  await date.fill("17122036");
+  await open.click();
+  await expect(calendar.getByRole("button", { name: "Sonraki ay" })).toBeDisabled();
+  await expect(calendar.getByRole("button", { name: "18.12.2036" })).toBeDisabled();
+  await expect.poll(async () => calendar.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
+  })).toBe(true);
+  await calendar.getByRole("button", { name: "Bugün" }).click();
+  await expect(date).toHaveValue("17.12.2026");
+  await date.fill("01019999");
+  await expect(page.getByRole("button", { name: "Anahtar oluştur", exact: true })).toBeDisabled();
+  await date.clear();
+  await date.blur();
   const first = page.locator(".api-scopes input").first();
   await expect(first).toHaveCSS("appearance", "none");
   await first.focus();
@@ -145,8 +187,13 @@ test("Entegrasyonlarda uzun yetkiler adı sıkıştırmaz, açıklamalar durumun
   await page.getByRole("button", { name: "Anahtar oluştur", exact: true }).click();
   const row = page.locator(".api-keys li").filter({ hasText: "Canlı Deneme" }).first();
   await expect(row).toBeVisible();
+  await page.locator(".setcard").filter({ has: row }).getByRole("button", { name: "Kapat", exact: true }).click();
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 850 });
+    await expect(page.locator(".api-scope-list .ev-option")).toHaveCount(4);
+    const positions = await page.locator(".api-scope-list .ev-option").evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().top));
+    expect(new Set(positions).size).toBe(width === 390 ? 4 : 2);
+    if (process.env.CAPTURE_SETTINGS) await page.locator(".setcard").filter({ has: row }).screenshot({ path: "../docs/anahtar-" + width + ".png", mask: [page.locator(".apikey")] });
     const box = await row.locator("strong").boundingBox();
     expect(box!.height).toBeLessThan(28);
     expect((await row.locator(".apikey-details").boundingBox())!.y).toBeGreaterThan(box!.y + box!.height);

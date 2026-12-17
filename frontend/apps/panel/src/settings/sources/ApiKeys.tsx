@@ -1,3 +1,4 @@
+import { DateInput, panelToday } from '../../components/DateInput';
 // "Dış sistem anahtarları": ÇİP vb. için API anahtarı üretir, listeler, iptal eder (göç 066).
 // Anahtar yalnız oluşturulduğunda bir kez gösterilir; sonra yalnız ilk 8 karakteri görünür.
 import { useState } from 'react';
@@ -17,13 +18,14 @@ export function ApiKeys() {
   const q = useQuery({ queryKey: KEY, queryFn: apiKeysApi.list });
   const [name, setName] = useState('');
   const [scopes, setScopes] = useState<ApiKeyScope[]>(['events:write']);
+  const [invalidDate, setInvalidDate] = useState(false);
   const [expires, setExpires] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   const create = useMutation({
-    mutationFn: () => apiKeysApi.create({ name: name.trim(), scopes, expiresAt: expires ? new Date(`${expires}T23:59:59`).toISOString() : null }),
+    mutationFn: () => apiKeysApi.create({ name: name.trim(), scopes, expiresAt: expires ? new Date(`${expires}T23:59:59+03:00`).toISOString() : null }),
     onSuccess: (r) => { setErr(null); setFresh(r.key); setCopied(false); setName(''); setExpires(''); qc.invalidateQueries({ queryKey: KEY }); },
     onError: (e) => setErr(t((e as { status?: number }).status === 422 ? 'set.apk.bad' : 'set.err.save')),
   });
@@ -58,7 +60,7 @@ export function ApiKeys() {
                 <code className="muted">{k.prefix}…</code>
               </div>
               <div className="apikey-details muted">
-                <span>{k.scopes.map((s) => t(`set.apk.scope.${s.replace(':', '_')}`)).join(' · ')}</span>
+                <div className="api-grants">{k.scopes.map(s => <span key={s}>{t(`set.apk.scope.${s.replace(':', '_')}`)}</span>)}</div>
                 <span>{k.revokedAt ? t('set.apk.revoked') : t('set.apk.lastUsed', { when: k.lastUsedAt ? formatDateTime(k.lastUsedAt) : t('set.apk.never') })}</span>
               </div>
             </div>
@@ -69,16 +71,21 @@ export function ApiKeys() {
       <Field label={t('set.apk.name')} htmlFor="apk-name">
         <input id="apk-name" className="ui-input" maxLength={80} placeholder={t('set.apk.namePh')} value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
-      <fieldset className="api-scopes">
+      <fieldset className="ev-options api-scopes">
         <legend className="small">{t('set.apk.scopes')}</legend>
-        {SCOPES.map((s) => (
-          <label key={s} className="check"><input type="checkbox" checked={scopes.includes(s)} onChange={() => toggle(s)} /> {t(`set.apk.scope.${s.replace(':', '_')}`)}</label>
-        ))}
+        <div className="api-scope-list">
+          {SCOPES.map(s => (
+            <label key={s} className="ev-option">
+              <input type="checkbox" checked={scopes.includes(s)} onChange={() => toggle(s)} />
+              <span>{t(`set.apk.scope.${s.replace(':', '_')}`)}</span>
+            </label>
+          ))}
+        </div>
       </fieldset>
       <Field label={t('set.apk.expires')} htmlFor="apk-exp">
-        <input id="apk-exp" className="ui-input" type="date" value={expires} onChange={(e) => setExpires(e.target.value)} />
+        <DateInput id="apk-exp" min={panelToday()} onInvalidChange={setInvalidDate} value={expires} onChange={(e) => setExpires(e.target.value)} />
       </Field>
-      <Button disabled={!name.trim() || !scopes.length} loading={create.isPending} onClick={() => create.mutate()}>{t('set.apk.create')}</Button>
+      <Button disabled={invalidDate || !name.trim() || !scopes.length} loading={create.isPending} onClick={() => create.mutate()}>{t('set.apk.create')}</Button>
     </div>
   );
 }

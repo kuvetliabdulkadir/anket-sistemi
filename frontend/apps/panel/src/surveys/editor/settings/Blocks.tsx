@@ -184,10 +184,10 @@ export function Block({ block, q, privacy, onChange, readOnly }: { block: Settin
       return (
         <div className="ed-pair">
           <Field label={t('editor.s.minDate')}>
-            <DateInput value={q.minDate ?? ''} onChange={(e) => onChange({ minDate: e.target.value || undefined })} />
+            <DateInput allowHistorical value={q.minDate ?? ''} onChange={(e) => onChange({ minDate: e.target.value || undefined })} />
           </Field>
           <Field label={t('editor.s.maxDate')}>
-            <DateInput value={q.maxDate ?? ''} onChange={(e) => onChange({ maxDate: e.target.value || undefined })} />
+            <DateInput allowHistorical value={q.maxDate ?? ''} onChange={(e) => onChange({ maxDate: e.target.value || undefined })} />
           </Field>
         </div>
       );

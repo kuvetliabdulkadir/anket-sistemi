@@ -8,7 +8,7 @@ import type { AutomationMeta, RuleConfig } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Field, Switch } from '@anket/ui';
 import { Note, RadioCard } from '../../../components/formBits';
-import { DateInput } from '../../../components/DateInput';
+import { DateInput, TimeInput } from '../../../components/DateInput';
 
 interface StepProps {
   c: RuleConfig;
@@ -46,7 +46,7 @@ export function StepTiming({ c, errors, onChange, meta }: StepProps & { meta: Au
         )}
         {d.kind !== 'hours' && (
           <Field label={t('auto.w.time')} htmlFor="rw-time">
-            <input id="rw-time" type="time" className="ui-input ui-input--short" value={d.time} onChange={(e) => setD({ time: e.target.value })} />
+            <TimeInput id="rw-time" value={d.time} onChange={(e) => setD({ time: e.target.value })} />
           </Field>
         )}
       </div>
@@ -60,10 +60,10 @@ export function StepTiming({ c, errors, onChange, meta }: StepProps & { meta: Au
       {c.window && (
         <div className="wz-row">
           <Field label={t('auto.w.from')} htmlFor="rw-wfrom">
-            <input id="rw-wfrom" type="time" className="ui-input ui-input--short" value={c.window.from} onChange={(e) => onChange({ window: { ...c.window!, from: e.target.value } })} />
+            <TimeInput id="rw-wfrom" value={c.window.from} onChange={(e) => onChange({ window: { ...c.window!, from: e.target.value } })} />
           </Field>
           <Field label={t('auto.w.to')} htmlFor="rw-wto">
-            <input id="rw-wto" type="time" className="ui-input ui-input--short" value={c.window.to} onChange={(e) => onChange({ window: { ...c.window!, to: e.target.value } })} />
+            <TimeInput id="rw-wto" value={c.window.to} onChange={(e) => onChange({ window: { ...c.window!, to: e.target.value } })} />
           </Field>
         </div>
       )}
@@ -71,10 +71,10 @@ export function StepTiming({ c, errors, onChange, meta }: StepProps & { meta: Au
       <h3 className="wz-sub">{t('auto.w.validity')}</h3>
       <div className="wz-row">
         <Field label={t('auto.w.validFrom')} htmlFor="rw-vf">
-          <DateInput id="rw-vf" value={c.validFrom ?? ''} onChange={(e) => onChange({ validFrom: e.target.value || null })} />
+          <DateInput id="rw-vf" max={c.validTo || undefined} value={c.validFrom ?? ''} onChange={(e) => onChange({ validFrom: e.target.value || null })} />
         </Field>
         <Field label={t('auto.w.validTo')} htmlFor="rw-vt">
-          <DateInput id="rw-vt" value={c.validTo ?? ''} onChange={(e) => onChange({ validTo: e.target.value || null })} />
+          <DateInput id="rw-vt" min={c.validFrom || undefined} value={c.validTo ?? ''} onChange={(e) => onChange({ validTo: e.target.value || null })} />
         </Field>
       </div>
     </section>
