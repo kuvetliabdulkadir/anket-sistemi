@@ -115,4 +115,13 @@ test("Yeni işlemden anket bağlanır, eski işlem ayrı görünür", async ({ p
   await page.getByRole("button", { name: "Bağla ve etkinleştir" }).click();
   await expect(page.getByRole("link", { name: "İşlem Memnuniyeti" })).toBeVisible();
   await expect(page.getByRole("row", { name: /Fındık alımı/ })).toContainText("Aktif");
+  const rule = page.locator(".ev-rule").first();
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 850 });
+    await expect(rule).toBeVisible();
+    const title = await rule.locator("a").boundingBox();
+    const info = await rule.locator(".ev-rule__info").boundingBox();
+    expect(info!.y - title!.y - title!.height).toBeGreaterThanOrEqual(3);
+    expect(await page.locator(".ev-grid").evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  }
 });

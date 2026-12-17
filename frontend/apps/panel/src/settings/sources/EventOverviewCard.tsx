@@ -95,18 +95,18 @@ export function EventOverviewCard() {
         </div>
         {archive && <p className="muted small">30 gündür kullanılmayan veya arşivlediğiniz işlemler. Yeni veri geldiğinde güncel listeye dönerler.</p>}
         {!visible.length && <p className="muted small">Bu görünümde işlem yok.</p>}
-        {!!visible.length && <div className="table-wrap"><table className="table">
+        {!!visible.length && <div className="table-wrap ev-grid"><table className="table">
           <thead><tr><th>İşlem türü</th><th>Gelen işlem</th><th>Bağlı anket</th><th>Durum</th></tr></thead>
           <tbody>{visible.map(item => (
             <tr key={item.code}>
               <td><button className="link-btn" aria-expanded={selected === item.code} onClick={() => setSelected(selected === item.code ? '' : item.code)}>{item.label}</button></td>
               <td>{item.count.toLocaleString('tr')}</td>
-              <td>{item.rules.map(r => <div key={r.id}>
+              <td><div className="ev-links">{item.rules.map(r => <div className="ev-rule" key={r.id}>
                 {r.own ? <Link to={`/gonderimler/otomatik/${r.id}`}>{r.title || r.name}</Link> : <strong>{r.title || r.name}</strong>}
-                <div className="table__sub">{r.name}{r.status === 'paused' ? ' · Duraklatıldı' : r.status === 'draft' ? ' · Taslak' : ' · Aktif'}</div>
+                <span className="ev-rule__info">{r.name}{r.status === 'paused' ? ' · Duraklatıldı' : r.status === 'draft' ? ' · Taslak' : ' · Aktif'}</span>
               </div>)}
                 {!active(item) && <Button size="sm" variant="secondary" onClick={() => setSelected(item.code)}>Anket bağla</Button>}
-              </td>
+              </div></td>
               <td><Badge tone={active(item) ? 'success' : 'warning'}>{active(item) ? 'Aktif' : 'Bekliyor'}</Badge></td>
             </tr>
           ))}</tbody>
