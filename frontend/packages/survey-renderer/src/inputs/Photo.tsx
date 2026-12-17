@@ -37,6 +37,7 @@ async function compress(file: File) {
 
 // Aynı dosyayı tanımak için içerik özeti (güvenli bağlam yoksa ad+boyut+tarih)
 async function fingerprint(file: File) {
+  if (file.size > 25 * 1024 * 1024) throw Error(); // büyük dosyayı belleğe okumadan reddet
   if (!crypto.subtle) return `${file.name}|${file.size}|${file.lastModified}`;
   const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');

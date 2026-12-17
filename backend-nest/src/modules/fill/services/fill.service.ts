@@ -190,22 +190,26 @@ export class FillService {
 
   /**
    * Bekleyen fotoğraflar 24 saatte temizlenir; taslakta kalan kimlikleri gönderimi 400'e düşürmesin
-   * diye çıkarılır. Fotoğraf cevabı tam UUID dizisidir (seçenek kimlikleri "o-xxxxxxxx" biçiminde).
+   * diye çıkarılır. Yalnız tanımda tipi "photo" olan sorulara dokunulur.
    */
-  private async eskiFotograflariAyikla(davet: string, draft: Taslak) {
-    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    const fotoCevaplari = Object.entries(draft.answers).filter(
-      ([, v]) => Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === 'string' && uuid.test(x)),
-    ) as [string, string[]][];
-    if (!fotoCevaplari.length) return;
+  private async eskiFotograflariAyikla(davet: string, draft: Taslak, tanim: unknown) {
+    const bolumler = (tanim as { sections?: { questions?: { id?: unknown; type?: unknown }[] }[] })?.sections;
+    const fotoSorulari = (Array.isArray(bolumler) ? bolumler : [])
+      .flatMap((b) => (Array.isArray(b?.questions) ? b.questions : []))
+      .filter((q) => q?.type === 'photo' && typeof q.id === 'string')
+      .map((q) => q.id as string)
+      .filter((k) => Array.isArray(draft.answers[k]));
+    if (!fotoSorulari.length) return;
     const duran = await this.repo.livePhotoIds(davet);
-    for (const [k, ids] of fotoCevaplari) draft.answers[k] = ids.filter((id) => duran.has(id));
+    for (const k of fotoSorulari) {
+      draft.answers[k] = (draft.answers[k] as unknown[]).filter((id) => typeof id === 'string' && duran.has(id));
+    }
   }
 
   /** Açık anket + varsa yarım cevap (kaldığı yerden devam). */
   private async acik(d: DavetSatiri): Promise<CozumSonucu['body']> {
     const draft = await this.drafts.read(d.invitation_id, d.version_id);
-    if (draft) await this.eskiFotograflariAyikla(d.invitation_id, draft);
+    if (draft) await this.eskiFotograflariAyikla(d.invitation_id, draft, d.definition);
     return {
       status: 'ok',
       survey: anketGorunumu(d.survey_title, d.definition ?? {}, {
