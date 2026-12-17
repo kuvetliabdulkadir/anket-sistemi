@@ -126,6 +126,10 @@ export class PortalService implements OnModuleInit {
           : kokenDegisti ? null : undefined,
         webhook: yeniWebhook ? { enc: encrypt(yeniWebhook, this.key()), last4: yeniWebhook.slice(-4) } : null,
       });
+      // K1: portal türü ya da adresi değiştiyse eski portalda açılmış talepler yeni portala sorulmaz
+      // (orada yoklar, sonsuza dek 404 alır). Bekleyen (henüz gönderilmemiş) talepler yeni portala gider.
+      if (eski && (eski.driver !== driver || kokenDegisti))
+        await this.repo.eskiPortalTalepleri(trx, user.tenantId);
       await this.audit.append(trx, { tenantId: user.tenantId, actorId: user.userId, action: 'portal.update', subjectType: 'portal',
         subjectId: null, meta: { driver, enabled }, ip });
       return yeniWebhook;
@@ -192,7 +196,7 @@ export class PortalService implements OnModuleInit {
           try {
             kapandi = await surucu.kapandiMi(t.external_id);
           } catch (e) {
-            await this.repo.yoklamaHatasi(t.id, (e as Error).message);
+            await this.repo.yoklamaHatasi(t.id, (e as Error).message, e instanceof PortalHata && e.kalici);
             this.log.warn(`Talep ${t.id}: ${(e as Error).message}`);
             continue;
           }

@@ -203,3 +203,48 @@ describe('POST /api/settings/portal/sandbox/:actionId/close', () => {
     expect(log?.action).toBe('portal.sandbox_close');
   });
 });
+
+describe('portal değişince eski portaldaki talepler (K1)', () => {
+  const kaydet = (govde: Record<string, unknown>) =>
+    u.sunucu.put('/api/settings/portal').set('Cookie', adminCerez).send({ authKind: 'none', enabled: true, ...govde });
+  /** Aksiyon + talep; talep verilen durumda */
+  async function talepAc(state: 'sent' | 'pending', ad: string): Promise<string> {
+    const aksiyon = (
+      await u.tek<{ id: string }>(
+        `INSERT INTO act.actions (tenant_id, title, owner_id, created_by) VALUES ($1,$2,$3,$3) RETURNING id`,
+        [tenantId, ad, adminId],
+      )
+    )!.id;
+    return (
+      await u.tek<{ id: string }>(
+        `INSERT INTO act.portal_tickets (tenant_id, action_id, state, external_id) VALUES ($1,$2,$3,$4) RETURNING id`,
+        [tenantId, aksiyon, state, state === 'sent' ? `E2E-${ad}` : null],
+      )
+    )!.id;
+  }
+  const durum = async (id: string) =>
+    (await u.tek<{ state: string; last_error: string | null }>('SELECT state, last_error FROM act.portal_tickets WHERE id=$1', [id]))!;
+
+  it('tür (sandbox → http) ya da adres kökeni değişince gönderilmiş talepler failed olur; bekleyenler ve yol değişimi dokunmaz', async () => {
+    await kaydet({ driver: 'sandbox' }).expect(200);
+    const gonderilmis = await talepAc('sent', 'eski-1');
+    const bekleyen = await talepAc('pending', 'bekleyen-1');
+
+    // tür değişti
+    await kaydet({ driver: 'http', baseUrl: 'https://portal.kurum.test' }).expect(200);
+    const s1 = await durum(gonderilmis);
+    expect(s1.state).toBe('failed');
+    expect(s1.last_error).toContain('Portal bağlantısı değişti');
+    expect((await durum(bekleyen)).state).toBe('pending');
+
+    // aynı kök, yalnız yol: dokunulmaz
+    const ayniKok = await talepAc('sent', 'eski-2');
+    await kaydet({ driver: 'http', baseUrl: 'https://portal.kurum.test/v2' }).expect(200);
+    expect((await durum(ayniKok)).state).toBe('sent');
+
+    // kök değişti
+    await kaydet({ driver: 'http', baseUrl: 'https://yeni-portal.test' }).expect(200);
+    expect((await durum(ayniKok)).state).toBe('failed');
+    expect((await durum(bekleyen)).state).toBe('pending');
+  });
+});

@@ -19,6 +19,8 @@ const BAGLANTI = sql`id::text AS id, tenant_id::text AS tenant_id, driver, base_
   auth_header, secret_enc, secret_last4, webhook_secret_enc, webhook_last4, enabled, poll_enabled, closed_statuses`;
 const TALEP = sql`id::text AS id, tenant_id::text AS tenant_id, action_id::text AS action_id, state, external_id, attempts, last_error`;
 const PORTAL_AYAR_KILIDI = 847_201_002;
+/** K2: üst üste kalıcı yoklama hatası sınırı (5 dk arayla ≈ 40 dk) */
+export const YOKLAMA_SINIRI = 8;
 
 @Injectable()
 export class PortalRepository {
@@ -115,7 +117,7 @@ export class PortalRepository {
   }
   /** Gönderim sonucu: başarılıysa 'sent' (yoklama 5 dk sonra), hatada deneme+1 ve gecikmeli tekrar; kalıcı hatada 'failed' */
   async gonderildi(id: string, externalId: string): Promise<void> {
-    await sql`UPDATE act.portal_tickets SET state = 'sent', external_id = ${externalId}, attempts = attempts + 1,
+    await sql`UPDATE act.portal_tickets SET state = 'sent', external_id = ${externalId}, attempts = 0, -- yoklama hatası sayacı sıfırdan başlar (K2)
               last_error = NULL, next_try_at = now() + interval '5 minutes' WHERE id = ${id}::bigint`.execute(this.db);
   }
   /** Aksiyon portala gitmeden kapandı/iptal edildi: talep açılmaz, kuyruktan düşer */
@@ -132,13 +134,27 @@ export class PortalRepository {
   /** Yoklama yapıldı (ya da atlandı): sonraki 5 dk sonra; başarılı yoklamada (temizle) eski hata silinir */
   async yoklandi(id: string, temizle = false): Promise<void> {
     await sql`UPDATE act.portal_tickets SET next_try_at = now() + interval '5 minutes',
-              last_error = CASE WHEN ${temizle} THEN NULL ELSE last_error END
+              last_error = CASE WHEN ${temizle} THEN NULL ELSE last_error END,
+              attempts = CASE WHEN ${temizle} THEN 0 ELSE attempts END
               WHERE id = ${id}::bigint`.execute(this.db);
   }
-  /** Yoklama hata verdi: hata yazılır, sonraki deneme 5 dk sonra (her dakika aynı isteği atmasın) */
-  async yoklamaHatasi(id: string, mesaj: string): Promise<void> {
-    await sql`UPDATE act.portal_tickets SET next_try_at = now() + interval '5 minutes', last_error = ${mesaj.slice(0, 300)}
-              WHERE id = ${id}::bigint`.execute(this.db);
+  /**
+   * Yoklama hata verdi: hata yazılır, sonraki deneme 5 dk sonra (her dakika aynı isteği atmasın).
+   * K2: kalıcı hata (4xx, ör. 404 "talep yok") deneme sayar; YOKLAMA_SINIRI kez üst üste olunca
+   * talep 'failed' olur ve yoklanmaz (aksiyon açık kalır, elle kapatılır). Geçici hata saymaz.
+   */
+  async yoklamaHatasi(id: string, mesaj: string, kalici = false): Promise<void> {
+    await sql`UPDATE act.portal_tickets
+                 SET next_try_at = now() + interval '5 minutes', last_error = ${mesaj.slice(0, 300)},
+                     attempts = attempts + ${kalici ? 1 : 0},
+                     state = CASE WHEN ${kalici} AND attempts + 1 >= ${YOKLAMA_SINIRI} THEN 'failed' ELSE state END
+               WHERE id = ${id}::bigint`.execute(this.db);
+  }
+
+  /** K1: portal değişti; eski portalda açılmış (gönderilmiş, kapanmamış) talepler bırakılır. */
+  async eskiPortalTalepleri(trx: Transaction<DB>, tenantId: string): Promise<void> {
+    await sql`UPDATE act.portal_tickets SET state = 'failed', last_error = 'Portal bağlantısı değişti; talep eski portalda kaldı'
+               WHERE tenant_id = ${tenantId}::bigint AND state = 'sent'`.execute(trx);
   }
 
   /** Talep için açılacak aksiyon bilgisi (portala giden gövde) */
