@@ -104,6 +104,11 @@ export class SchedulerRepository {
            AND NOT EXISTS (
              SELECT 1 FROM dist.recurrences rc
               WHERE rc.survey_id = s.id AND rc.status = 'active')
+           -- K13: etkin otomatik kuralı olan anket de kapanmaz; tek kişilik gönderimler bitse de
+           -- sonraki olaylar gelmeye devam eder
+           AND NOT EXISTS (
+             SELECT 1 FROM dist.automation_rules ar
+              WHERE ar.survey_id = s.id AND ar.status = 'active')
         RETURNING 1)
       SELECT (SELECT count(*) FROM bitti)::int AS waves,
              (SELECT count(*) FROM kapat)::int AS surveys,
