@@ -89,6 +89,7 @@ export const maskeliAdres = (a: string) => a.replace(/^(.).*(@.*)$/, '$1••�
 
 export class SmtpMailDriver implements MailDriver {
   readonly name = 'smtp';
+  private readonly log = new Logger('SmtpEposta');
   private readonly tasiyici: ReturnType<typeof nodemailer.createTransport>;
 
   constructor(
@@ -125,6 +126,11 @@ export class SmtpMailDriver implements MailDriver {
       });
       return { messageId: String(r.messageId ?? '') };
     } catch (e) {
+      // Sunucunun asıl cevabı ekrana gitmez; sebebi bulmak için günlüğe yazılır (parola yok)
+      const h = e as { code?: string; response?: string; message?: string };
+      this.log.warn(
+        `${h.code ?? '?'} · ${maskeliAdres(this.ayar.from)} → ${maskeliAdres(m.to)} · ${h.response ?? h.message ?? ''}`,
+      );
       throw new MailSendError(hataKodu(e));
     }
   }
