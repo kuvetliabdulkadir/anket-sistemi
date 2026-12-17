@@ -492,7 +492,9 @@ describe('olay kaynağı (/api/settings/event-source)', () => {
     const result = (await gonder(JSON.stringify(body)).expect(200)).body;
     const session = await giris(ADMIN);
     const view = (await sunucu.get('/api/settings/event-source').set('Cookie', session).expect(200)).body;
-    expect(view.recent[0]).toMatchObject({ status: 'partial', accepted: 1, skipped: 2, skipDetails: result.skipped });
+    // K11: günlükte satır no = API'deki 1'den başlayan sıra (index)
+    const beklenen = (result.skipped as { index: number; reason: string }[]).map(({ index, reason }) => ({ row: index, reason }));
+    expect(view.recent[0]).toMatchObject({ status: 'partial', accepted: 1, skipped: 2, skipDetails: beklenen });
     for (const period of [view.stats24h, view.stats7d]) {
       expect(period.reasons).toMatchObject({ duplicate: 1, no_phone: 1 });
     }

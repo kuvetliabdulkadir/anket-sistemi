@@ -74,8 +74,15 @@ export class ExternalController {
         req.apiUser, b.eventType, b.rows, istekIp(req), b.historyOnly === true, b.confirmNewTypes !== false,
         { skipUnknown: true }, // bilinmeyen bayi sorulmaz, atlanır
       );
-      await this.kaynak.record(t, req.apiKeyId, b.eventType, b.rows.length, sonuc, null);
-      return sonuc;
+      // K11: içe aktarma "row"u Excel satır no (sıra + 2, başlık satırı). API'de başlık yok: yanıtta
+      // rows[] içindeki 1'den başlayan sıra ("index") da verilir; istek günlüğü de bu sırayı gösterir.
+      // "row" geriye uyum için kalır.
+      const sira = <T extends { row: number }>(x: T) => ({ ...x, index: x.row - 1 });
+      // Onay bekleyen yanıtta (needsConfirm) skipped / fieldIssues yoktur
+      const yanit = { ...sonuc, skipped: sonuc.skipped?.map(sira), fieldIssues: sonuc.fieldIssues?.map(sira) };
+      await this.kaynak.record(t, req.apiKeyId, b.eventType, b.rows.length,
+        { ...yanit, skipped: yanit.skipped?.map(({ index, reason }) => ({ row: index, reason })) }, null);
+      return yanit;
     } catch (e) {
       await this.kaynak.record(t, req.apiKeyId, b.eventType, b.rows.length, null, e instanceof ApiError ? e.code : 'INTERNAL');
       throw e;

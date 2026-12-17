@@ -116,7 +116,7 @@ describe('dış olay ucu (POST /api/external/events)', () => {
     expect((await gonder(yazan, [satir]).expect(200)).body.accepted).toBe(1);
     const ikinci = (await gonder(yazan, [satir]).expect(200)).body;
     expect(ikinci.accepted).toBe(0);
-    expect(ikinci.skipped).toEqual([{ row: 2, reason: 'duplicate' }]);
+    expect(ikinci.skipped).toEqual([{ row: 2, index: 1, reason: 'duplicate' }]);
   });
 
   it('eksik/hatalı satır ve bilinmeyen bayi sebebiyle atlanır, temiz satır yazılır', async () => {
@@ -130,9 +130,9 @@ describe('dış olay ucu (POST /api/external/events)', () => {
     ).body;
     expect(r.accepted).toBe(1);
     expect(r.skipped).toEqual([
-      { row: 2, reason: 'no_phone' },
-      { row: 3, reason: 'bad_date' },
-      { row: 4, reason: 'unknown_dealer' },
+      { row: 2, index: 1, reason: 'no_phone' },
+      { row: 3, index: 2, reason: 'bad_date' },
+      { row: 4, index: 3, reason: 'unknown_dealer' },
     ]);
   });
 
