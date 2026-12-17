@@ -151,12 +151,18 @@ export function Block({ block, q, privacy, onChange, readOnly }: { block: Settin
       );
     }
     case 'listRange':
-      if (q.type === 'photo') return <label>{t('gallery.max')}
-        <select value={q.maxItems ?? 3} onChange={e=>onChange({maxItems:Number(e.target.value)})}>
-          {[1,2,3].map(n=><option key={n}>{n}</option>)}
-        </select>
-        <small>{t('gallery.privacy')}</small>
-      </label>;
+      // Fotoğraf: en fazla 3; gizlilik uyarısı yalnız anonim ankette
+      if (q.type === 'photo')
+        return (
+          <>
+            <Field label={t('gallery.max')} htmlFor="s-photo-max">
+              <Select id="s-photo-max" className="ui-input" value={q.maxItems ?? 3} onChange={(e) => onChange({ maxItems: Number(e.target.value) })}>
+                {[1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}
+              </Select>
+            </Field>
+            {privacy === 'anonymous' && <Note warn>{t('gallery.privacy')}</Note>}
+          </>
+        );
       return (
         <div className="ed-pair">
           <NumField label={t('editor.s.minItems')} value={q.minItems} min={0} max={q.maxItems ?? 50} onChange={(minItems) => onChange({ minItems })} />

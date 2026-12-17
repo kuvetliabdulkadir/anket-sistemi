@@ -303,7 +303,7 @@
     "categoryHint": "İsteğe bağlı. Şablonlarda ve listelerde gruplamaya yarar.",
     "create": "Oluştur",
     "createError": "Anket oluşturulamadı. Tekrar deneyin.",
-    "reportAccessHint": "Özel erişimde raporu görecek kişileri anket sayfasındaki Rapor erişimi kartından seçersiniz. Kimseyi seçmezseniz raporu yalnız siz görürsünüz."
+    "reportAccessHint": "Anketi oluşturunca raporu görecek kişileri seçeceğiniz pencere açılır. Kimseyi seçmezseniz raporu yalnız siz görürsünüz."
   },
   "category": {
     "placeholder": "Kategori seçin veya yazın",

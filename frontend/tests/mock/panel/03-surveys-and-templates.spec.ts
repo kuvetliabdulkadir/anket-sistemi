@@ -137,8 +137,16 @@ test.describe('03 · Anketlerim, Editör ve Şablonlar — Derin E2E', () => {
       await modal.locator('.source-card').first().click();
       await expect(modal.getByRole('radio', { name: /Standart erişim/ })).toBeChecked();
       await modal.getByRole('radio', { name: /Özel erişim/ }).check();
-      await expect(modal.getByText(/Rapor erişimi kartından seçersiniz/)).toBeVisible();
-      await page.keyboard.press('Escape');
+      await expect(modal.getByText(/seçeceğiniz pencere açılır/)).toBeVisible();
+      // Oluşturunca kişi seçimi çekmecesi açılır; kapanınca editöre geçilir
+      await modal.getByLabel('Anket adı').fill('Özel erişim denemesi');
+      await modal.getByRole('button', { name: 'Oluştur' }).click();
+      const secim = page.getByRole('dialog', { name: 'Raporu kimler görebilir' });
+      await expect(secim.getByRole('radio', { name: /Özel erişim/ })).toBeChecked();
+      await expect(secim.locator('.ra-cands input[type="checkbox"]').first()).toBeVisible();
+      await secim.getByRole('button', { name: 'Vazgeç' }).click();
+      await expect(page).toHaveURL(/\/duzenle$/);
+      await page.goto(`${PANEL_URL}/anketler`);
     });
 
     await test.step('Detay → Rapor erişimi kartı → Özel + kişi seç → kaydet', async () => {

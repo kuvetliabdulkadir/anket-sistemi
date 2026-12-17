@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Copy, Download, FilePlus2, FileSpreadsheet, LayoutTemplate, Upload, type LucideIcon } from 'lucide-react';
 import {
   ApiError, QUESTION_IMPORT_SAMPLE_URL, surveysApi,
-  type Category, type ImportPreview, type ReportAccessMode, type SurveySource,
+  type Category, type ImportPreview, type ReportAccess, type ReportAccessMode, type SurveySource,
 } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Badge, Button, EmptyState, Field, Modal, Skeleton } from '@anket/ui';
@@ -13,6 +13,7 @@ import { parseCsv } from '../lib/sheetReader';
 import { buildXlsx, downloadBlob } from '../lib/xlsx';
 import { CategoryPicker } from './CategoryPicker';
 import { qk, useCategories, useMySurveys, useTemplates } from './queries';
+import { ReportAccessDrawer } from './reportAccess/ReportAccessDrawer';
 import { ReportAccessModeField } from './reportAccess/ReportAccessModeField';
 import { StatusBadge } from './StatusBadge';
 
@@ -29,6 +30,8 @@ export function NewSurveyModal({ open, onClose }: { open: boolean; onClose: () =
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [titleError, setTitleError] = useState('');
   const [reportAccess, setReportAccess] = useState<ReportAccessMode>('standard');
+  // Özel erişimde anket oluşunca kişi seçimi çekmecesi açılır; kapanınca editöre geçilir
+  const [accessFor, setAccessFor] = useState<string | null>(null);
 
   function reset() {
     setStep('source');
@@ -56,6 +59,10 @@ export function NewSurveyModal({ open, onClose }: { open: boolean; onClose: () =
     mutationFn: () => surveysApi.create({ title: title.trim(), categoryId, source, reportAccess }),
     onSuccess: ({ id }) => {
       qc.invalidateQueries({ queryKey: qk.surveys });
+      if (reportAccess === 'restricted') {
+        setAccessFor(id);
+        return;
+      }
       close();
       navigate(`/anketler/${id}/duzenle`);
     },
@@ -68,9 +75,18 @@ export function NewSurveyModal({ open, onClose }: { open: boolean; onClose: () =
 
   const back = () => setStep(step === 'details' && source.kind !== 'blank' ? (source.kind as Step) : 'source');
 
+  function accessDone() {
+    const id = accessFor;
+    setAccessFor(null);
+    close();
+    navigate(`/anketler/${id}/duzenle`);
+  }
+
   return (
+    <>
+    <ReportAccessDrawer surveyId={accessFor ?? ''} open={!!accessFor} current={YENI_OZEL} onClose={accessDone} />
     <Modal
-      open={open}
+      open={open && !accessFor}
       title={t('newSurvey.title')}
       onClose={close}
       closeLabel={t('common:actions.close')}
@@ -132,8 +148,11 @@ export function NewSurveyModal({ open, onClose }: { open: boolean; onClose: () =
         </form>
       )}
     </Modal>
+    </>
   );
 }
+
+const YENI_OZEL: ReportAccess = { mode: 'restricted', viewers: [] };
 
 /* ---------- 1. Kaynak seçimi ---------- */
 
