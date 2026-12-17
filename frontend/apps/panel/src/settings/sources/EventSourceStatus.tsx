@@ -60,9 +60,9 @@ export function EventSourceStatus() {
     <SettingsCard title={t('set.src.es.title')} loading={q.isPending}
       aside={<div className="ev-period">
         {['h24', 'd7'].map((period) => (
-          <button key={period} type="button" aria-pressed={week === (period === 'd7')} onClick={() => setWeek(period === 'd7')}>
+          <Button key={period} variant="ghost" size="sm" aria-pressed={week === (period === 'd7')} onClick={() => setWeek(period === 'd7')}>
             {t(`set.src.es.${period}`)}
-          </button>
+          </Button>
         ))}
       </div>}>
       {q.isError && <Note tone="error">{t('set.src.es.loadError')}</Note>}

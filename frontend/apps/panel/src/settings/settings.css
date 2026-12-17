@@ -168,6 +168,7 @@
 .apikey-title code { padding: 2px 7px; background: var(--field); border-radius: 5px; font-size: 12px; white-space: nowrap; }
 .apikey-details { display: grid; gap: 4px; font-size: 13px; line-height: 1.5; }
 .apikey-details > span:last-child { font-size: 12px; }
+.setmain label.check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; line-height: 1.5; }
 .api-scopes { display: flex; flex-wrap: wrap; gap: 10px 18px; min-width: 0; }
 
 /* İşlem türleri listesi */
@@ -203,8 +204,8 @@
 }
 .ev-skip-list { width: 100%; max-height: 12rem; overflow: auto; }
 .ev-period { display: flex; background: var(--field); padding: 3px; border-radius: var(--radius-sm); }
-.ev-period button { border: 0; background: transparent; color: var(--text-2); padding: 6px 10px; font-size: 13px; cursor: pointer; border-radius: var(--radius-sm); }
-.ev-period button[aria-pressed=true] { background: var(--primary); color: var(--on-primary, white); }
+.ev-period .ui-btn { border: 0; background: transparent; color: var(--text-2); padding: 6px 10px; font-size: 13px; cursor: pointer; border-radius: var(--radius-sm); }
+.ev-period .ui-btn[aria-pressed=true] { background: var(--primary); color: var(--on-primary, white); }
 
 .ev-inspect { padding: 16px; background: var(--field); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
 

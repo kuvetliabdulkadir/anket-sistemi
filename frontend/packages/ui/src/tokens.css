@@ -132,6 +132,69 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Tarayıcı denetimlerinin görünümü panel ve doldurma ekranında aynı kalır. */
+:where(button) {
+  appearance: none;
+  font: inherit;
+  color: var(--text);
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+:where(button:disabled) { cursor: default; }
+
+input:is([type="checkbox"], [type="radio"]) {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  vertical-align: middle;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid var(--text-3);
+  border-radius: 5px;
+  background: var(--field);
+  color: var(--on-primary);
+  cursor: pointer;
+}
+input[type="radio"] { border-radius: 50%; }
+input:is([type="checkbox"], [type="radio"]):not(:disabled):hover { border-color: var(--primary); }
+input:is([type="checkbox"], [type="radio"]):checked, input[type="checkbox"]:indeterminate {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+input[type="checkbox"]:checked::before {
+  content: "";
+  width: 6px;
+  height: 10px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+input[type="checkbox"]:indeterminate::before {
+  content: "";
+  width: 10px;
+  height: 2px;
+  background: currentColor;
+  border: none;
+  transform: none;
+}
+input[type="radio"]:checked::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+input:is([type="checkbox"], [type="radio"]):disabled { opacity: .55; cursor: not-allowed; }
+@media (forced-colors: active) {
+  input:is([type="checkbox"], [type="radio"]) { appearance: auto; }
+  input:is([type="checkbox"], [type="radio"])::before { display: none; }
+}
+
 /* İnce, koyu kaydırma çubukları (Chrome, Edge, Firefox) */
 * {
   scrollbar-width: thin;

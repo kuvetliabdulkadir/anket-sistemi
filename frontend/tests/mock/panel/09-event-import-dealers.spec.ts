@@ -113,7 +113,11 @@ test("Yeni işlemden anket bağlanır, eski işlem ayrı görünür", async ({ p
   await page.getByRole("button", { name: "Güncel listeye al" }).click();
   await page.getByRole("button", { name: /Güncel \(/ }).click();
   await page.getByRole("button", { name: "Anket bağla" }).click();
-  await page.getByLabel("Anket", { exact: true }).selectOption({ label: "İşlem Memnuniyeti" });
+  const survey = page.getByRole("combobox", { name: "Anket", exact: true });
+  await survey.fill("Memnuniyeti");
+  await page.getByRole("option", { name: "İşlem Memnuniyeti" }).click();
+  await expect(survey).toHaveValue("İşlem Memnuniyeti");
+  await expect(page.locator("main select")).toHaveCount(0);
   await page.getByRole("button", { name: "Bağla ve etkinleştir" }).click();
   await expect(page.getByRole("link", { name: "İşlem Memnuniyeti" })).toBeVisible();
   await expect(page.getByRole("row", { name: /Fındık alımı/ })).toContainText("Aktif");
@@ -132,6 +136,11 @@ test("Entegrasyonlarda uzun yetkiler adı sıkıştırmaz, açıklamalar durumun
   await setMockSession(page, { role: "admin" });
   await page.goto(`${PANEL_URL}/ayarlar/entegrasyonlar`);
   await page.locator("#apk-name").fill("Canlı Deneme");
+  const first = page.locator(".api-scopes input").first();
+  await expect(first).toHaveCSS("appearance", "none");
+  await first.focus();
+  await first.press("Space");
+  await expect(first).not.toBeChecked();
   for (const checkbox of await page.locator(".api-scopes input").all()) await checkbox.check();
   await page.getByRole("button", { name: "Anahtar oluştur", exact: true }).click();
   const row = page.locator(".api-keys li").filter({ hasText: "Canlı Deneme" }).first();

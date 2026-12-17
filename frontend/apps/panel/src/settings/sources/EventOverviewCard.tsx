@@ -9,6 +9,7 @@ import { EventLogTab } from '../../dispatches/auto/detail/EventLogTab';
 import { useWizardMeta } from '../../dispatches/queries';
 import { kanalDurumlari } from '../../dispatches/wizard/state';
 import { SettingsCard } from '../SettingsCard';
+import { Select } from '../../components/Select';
 import { Note } from '../../components/formBits';
 
 const key = ['settings', 'event-overview'];
@@ -49,10 +50,10 @@ function BindSurvey({ item, close }: { item: EventOverview; close: () => void })
   if (!channel) return <Note tone="warn">Kullanılabilir gönderim kanalı yok. Kanal ayarlarını ve yetkilerinizi kontrol edin.</Note>;
   return (
     <div className="pform">
-      <select aria-label="Anket" className="ui-input" value={surveyId} disabled={save.isPending} onChange={e => select(e.target.value)}>
+      <Select searchable aria-label="Anket" value={surveyId} disabled={save.isPending} onChange={e => select(e.target.value)}>
         <option value="">Anket seçin</option>
         {surveys.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
-      </select>
+      </Select>
       <p className="muted small">Yeni işlemlerde {channel === 'sms' ? 'SMS' : channel === 'email' ? 'e-posta' : 'WhatsApp'} ile ertesi gün 10.00’da davet gönderilir. Aynı kişiye 30 günde bir gönderilir. İki gün sonra bir hatırlatma yapılır.</p>
       {save.isError && <Note tone="error">Bağlantı kurulamadı. Anketin yayın durumunu ve kanal ayarlarını kontrol edin.</Note>}
       <div className="setbtns">
@@ -88,8 +89,8 @@ export function EventOverviewCard() {
       {!!items.length && <>
         <div className="setbtns">
           <div className="ev-period">
-            <button type="button" aria-pressed={!archive} onClick={() => setArchive(false)}>Güncel ({items.length - archived})</button>
-            <button type="button" aria-pressed={archive} onClick={() => setArchive(true)}>Eski işlemler ({archived})</button>
+            <Button variant="ghost" size="sm" aria-pressed={!archive} onClick={() => setArchive(false)}>Güncel ({items.length - archived})</Button>
+            <Button variant="ghost" size="sm" aria-pressed={archive} onClick={() => setArchive(true)}>Eski işlemler ({archived})</Button>
           </div>
           {items.length > 5 && <input className="ui-input" aria-label="İşlem ara" placeholder="İşlem ara" value={search} onChange={e => setSearch(e.target.value)} />}
         </div>
@@ -121,7 +122,7 @@ export function EventOverviewCard() {
               <EventLogTab ruleId={r.id} />
             </div>)}
             {!active(item) &&
-              <button type="button" className="link-btn" disabled={move.isPending} onClick={() => move.mutate(item)}>{archive ? 'Güncel listeye al' : 'Eski işlemlere taşı'}</button>}
+              <Button variant="secondary" size="sm" loading={move.isPending} onClick={() => move.mutate(item)}>{archive ? 'Güncel listeye al' : 'Eski işlemlere taşı'}</Button>}
             {!active(item) && <BindSurvey item={item} close={() => setSelected('')} />}
           </div>
         ))}
