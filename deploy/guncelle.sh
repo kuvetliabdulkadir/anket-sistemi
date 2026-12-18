@@ -68,7 +68,7 @@ if [[ $YEDEK -eq 1 ]]; then
   adim "1/8 Yedek"
   [[ -s "$PGPASS_DOSYA" ]] || hata "$PGPASS_DOSYA yok. Yedeksiz devam için: --yedeksiz"
   PGHOST=127.0.0.1 PGUSER=anket_migrator PGDATABASE=anket PGPASSFILE="$PGPASS_DOSYA" \
-    "$KOK/deploy/backup/backup-db.sh"
+    bash "$KOK/deploy/backup/backup-db.sh"
 else
   adim "1/8 Yedek ATLANDI (--yedeksiz)"
 fi
@@ -179,14 +179,16 @@ if [[ "$SEMA_DEGISTI" -gt 0 ]]; then
   adim "8/8 Yedek geri yükleme provası (şema değişti)"
   [[ -s "$PGPASS_DOSYA" ]] || hata "$PGPASS_DOSYA yok; prova için yedek alınamadı."
   PGHOST=127.0.0.1 PGUSER=anket_migrator PGDATABASE=anket PGPASSFILE="$PGPASS_DOSYA" \
-    "$KOK/deploy/backup/backup-db.sh"
+    bash "$KOK/deploy/backup/backup-db.sh"
   SON_YEDEK="$(ls -1t /var/backups/anket/anket_*.dump | head -1)"
   # Yedek yalnız root'a açık: postgres'in okuyacağı geçici kopya
   PROVA_DIZIN="$(mktemp -d)"
   chmod 711 "$PROVA_DIZIN"
   install -o postgres -m 600 "$SON_YEDEK" "$PROVA_DIZIN/prova.dump"
+  # Betik de kopyalanır: kod klasörü umask 077 ile postgres'e kapalı olabilir; bash ile çağrılır, çalıştırma izni gerekmez
+  install -o postgres -m 600 "$KOK/deploy/backup/restore-test.sh" "$PROVA_DIZIN/restore-test.sh"
   [[ -f "$SON_YEDEK.sha256" ]] && (cd "$(dirname "$SON_YEDEK")" && sha256sum -c "$(basename "$SON_YEDEK").sha256")
-  if (cd / && sudo -u postgres env ADMIN_DATABASE_URL="$PROVA_ADMIN_URL" "$KOK/deploy/backup/restore-test.sh" "$PROVA_DIZIN/prova.dump"); then
+  if (cd / && sudo -u postgres env ADMIN_DATABASE_URL="$PROVA_ADMIN_URL" bash "$PROVA_DIZIN/restore-test.sh" "$PROVA_DIZIN/prova.dump"); then
     rm -rf "$PROVA_DIZIN"
     echo "Prova başarılı: $SON_YEDEK"
   else
