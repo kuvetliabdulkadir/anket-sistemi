@@ -52,6 +52,8 @@ export function engelSebebi(k: Kanal, d: KanalDurumu): string | null {
     return null;
   }
   if (k === 'whatsapp') {
+    // Numara SMS'te "geçersiz" çıktıysa aynı numaraya WhatsApp da denenmez
+    if (d.smsEngel === 'invalid_number') return 'invalid_number';
     if (d.waEngel) return d.waEngel;
     if (!d.waAcik || !d.waOk || !d.waSablonHazir) return 'no_consent';
     if (!d.telefonVar) return 'no_phone';

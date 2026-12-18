@@ -2155,6 +2155,17 @@
       "whatsappHint": "Kapalıysa bu kişiye WhatsApp'tan davet gönderilmez.",
       "emailOk": "E-posta izni",
       "emailOkHint": "Kapalıysa bu kişiye e-postayla davet gönderilmez. Kişi e-postadaki bağlantıyla kendisi de kapatabilir.",
+      "block": {
+        "invalid_number": "Numara geçersiz çıktı: SMS ve WhatsApp gönderilmiyor.",
+        "not_on_whatsapp": "Numara WhatsApp'ta yok: WhatsApp gönderilmiyor, sıradaki kanal deneniyor.",
+        "invalid_email": "E-posta adresi geçersiz çıktı: e-posta gönderilmiyor.",
+        "other": "Bu kanala gönderim engelli ({reason}).",
+        "until": "Engel {date} tarihinde kendiliğinden kalkar.",
+        "permanent": "Engel kaldırılana kadar sürer.",
+        "remove": "Engeli kaldır",
+        "removed": "Engel kaldırıldı; sonraki gönderimde bu kanal yeniden denenir.",
+        "help": "İzin anahtarı engeli kaldırmaz. Numara ya da adres düzeltilince engel kendiliğinden kalkar; kişi örneğin WhatsApp'a yeni geçtiyse \"Engeli kaldır\" ile hemen açabilirsiniz."
+      },
       "groups": "Gruplar",
       "noGroups": "Henüz statik grup yok.",
       "dynamicNote": "Dinamik gruplara üyelik kuraldan gelir, buradan seçilmez.",

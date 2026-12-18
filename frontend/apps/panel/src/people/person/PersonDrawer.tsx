@@ -3,13 +3,13 @@
 //   olası tekrar → "Bu kişi zaten var mı?"; ad+telefon birlikte değişirse engel; yalnız ad değişirse gerekçe istenir.
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ApiError, peopleApi, type DuplicateCheck, type PersonBody, type PersonDetail } from '@anket/api';
+import { ApiError, peopleApi, type BlockChannel, type DuplicateCheck, type PersonBody, type PersonDetail } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, Drawer, Skeleton } from '@anket/ui';
 import { Note } from '../../components/formBits';
 import { ConfirmDialog } from '../../surveys/list/ActionDialogs';
 import { useToast } from '../../toast';
-import { refreshDirectory, useGroups, usePerson, useUnitTree } from '../queries';
+import { pqk, refreshDirectory, useGroups, usePerson, useUnitTree } from '../queries';
 import { DuplicateDialog } from './DuplicateDialog';
 import { HistoryList } from './HistoryList';
 import { PersonForm } from './PersonForm';
@@ -43,7 +43,28 @@ export function PersonDrawer({ id, open, startTab = 'form', onClose }: Props) {
   const [needReason, setNeedReason] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [unblocking, setUnblocking] = useState<BlockChannel | null>(null);
+  const [kaldirilan, setKaldirilan] = useState<BlockChannel[]>([]);
   const p = person.data;
+
+  /**
+   * Engeli kaldır. Kişi verisi yerinde değiştirilmez (form sıfırlanırdı): kaldırılan engel burada
+   * gizlenir, kart bir sonraki açılışta sunucudan yeniden okunur.
+   */
+  const unblock = async (channel: BlockChannel) => {
+    if (!id) return;
+    setUnblocking(channel);
+    try {
+      await peopleApi.unblock(id, channel);
+      setKaldirilan((x) => [...x, channel]);
+      await qc.invalidateQueries({ queryKey: pqk.person(id), refetchType: 'none' });
+      toast(t('people.form.block.removed'));
+    } catch {
+      setProblem(t('people.err.save'));
+    } finally {
+      setUnblocking(null);
+    }
+  };
   const locked = !!p?.locked;
 
   // Açılınca formu doldur; telefon düzenlemede boş başlar (maskeli; boş bırakılırsa sunucu mevcut numarayı korur)
@@ -53,6 +74,7 @@ export function PersonDrawer({ id, open, startTab = 'form', onClose }: Props) {
     setErrors({});
     setProblem(null);
     setNeedReason(false);
+    setKaldirilan([]);
     setB(id ? (p ? toBody(p) : EMPTY) : EMPTY);
   }, [open, id, p, startTab]);
 
@@ -150,7 +172,8 @@ export function PersonDrawer({ id, open, startTab = 'form', onClose }: Props) {
         <>
           {p && !p.active && <Note tone="warn">{t('people.inactiveNote')}</Note>}
           {problem && <Note tone="error">{problem}</Note>}
-          <PersonForm b={b} set={set} tree={tree.data!} groups={groups.data!} locked={locked} errors={errors} needReason={needReason} />
+          <PersonForm b={b} set={set} tree={tree.data!} groups={groups.data!} locked={locked} errors={errors} needReason={needReason}
+            blocks={p?.blocks.filter((k) => !kaldirilan.includes(k.channel))} onUnblock={id ? unblock : undefined} unblocking={unblocking} />
           {id && p?.phoneMasked && !locked && <p className="muted small">{t('people.form.phoneKeep', { phone: p.phoneMasked })}</p>}
         </>
       )}

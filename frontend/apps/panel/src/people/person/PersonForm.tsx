@@ -1,9 +1,9 @@
 // Kişi formu alanları (tasarım 7.6.1). Türe göre alanlar değişir: çalışanda sicil no,
 // müşteride cari kod + birim. Entegrasyondan gelen kayıtta kimlik alanları kilitli.
 // Ad, Türkçe kurala göre düzeltilecekse altında yeni hali gösterilir ("aHMET" → "Ahmet").
-import type { GroupSummary, PersonBody, PersonType, UnitTree } from '@anket/api';
-import { useTranslation } from '@anket/i18n';
-import { Field, Switch } from '@anket/ui';
+import type { BlockChannel, ChannelBlock, GroupSummary, PersonBody, PersonType, UnitTree } from '@anket/api';
+import { formatDate, useTranslation } from '@anket/i18n';
+import { Button, Field, Switch } from '@anket/ui';
 import { Note, RadioCard } from '../../components/formBits';
 import { UnitSelect } from '../../components/UnitSelect';
 import { usePersonRoles } from '../../hooks/usePersonRoles';
@@ -19,9 +19,13 @@ interface Props {
   locked: boolean;
   errors: Partial<Record<keyof PersonBody, string>>;
   needReason: boolean;
+  /** Kayıtlı kişide numara / adres engelleri ve kaldırma */
+  blocks?: ChannelBlock[];
+  onUnblock?: (channel: BlockChannel) => void;
+  unblocking?: BlockChannel | null;
 }
 
-export function PersonForm({ b, set, tree, groups, locked, errors, needReason }: Props) {
+export function PersonForm({ b, set, tree, groups, locked, errors, needReason, blocks = [], onUnblock, unblocking }: Props) {
   const { t } = useTranslation('panel');
   const f = (k: string) => t(`people.form.${k}`);
   const { roles } = usePersonRoles();
@@ -108,6 +112,21 @@ export function PersonForm({ b, set, tree, groups, locked, errors, needReason }:
         <Switch checked={b.smsOk} onChange={(v) => set({ smsOk: v })} label={f('sms')} hint={f('smsHint')} />
         <Switch checked={b.whatsappOk} onChange={(v) => set({ whatsappOk: v })} label={f('whatsapp')} hint={f('whatsappHint')} />
         <Switch checked={b.emailOk !== false} onChange={(v) => set({ emailOk: v })} label={f('emailOk')} hint={f('emailOkHint')} />
+        {/* Engel izinden ayrı: izin açık olsa da engelli numaraya / adrese gönderilmez */}
+        {blocks.map((k) => (
+          <div key={k.channel} className="pform__block">
+            <Note tone="warn">
+              {t(`people.form.block.${k.reason}`, { defaultValue: t('people.form.block.other', { reason: k.reason }) })}{' '}
+              {k.until ? t('people.form.block.until', { date: formatDate(k.until) }) : t('people.form.block.permanent')}
+            </Note>
+            {onUnblock && (
+              <Button size="sm" variant="secondary" loading={unblocking === k.channel} onClick={() => onUnblock(k.channel)}>
+                {t('people.form.block.remove')}
+              </Button>
+            )}
+          </div>
+        ))}
+        {blocks.length > 0 && <p className="muted small">{f('block.help')}</p>}
       </fieldset>
 
       <fieldset className="pform__groups">

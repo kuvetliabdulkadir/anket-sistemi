@@ -2,7 +2,7 @@
 // Kurallar (7.6.4): kesin çakışma → 409 PERSON_CONFLICT, olası tekrar kararsız → 409 PERSON_SIMILAR,
 // ad+telefon birlikte değişirse → 409 PERSON_IDENTITY, başkası değiştirdiyse → 409 PERSON_VERSION.
 import { delay, http, HttpResponse } from 'msw';
-import type { BulkAction, PeopleQuery, PersonBody, PersonDetail } from '../../people';
+import type { BulkAction, ChannelBlock, PeopleQuery, PersonBody, PersonDetail } from '../../people';
 import { groups, subtreeOf } from '../data/groups';
 import { maskPhone } from '../data/normalize';
 import { people, type MockPerson } from '../data/people';
@@ -33,11 +33,21 @@ function filter(sp: URLSearchParams): MockPerson[] {
     .sort((a, b) => fullName(a).localeCompare(fullName(b), 'tr'));
 }
 
+/** Kanal engelleri: listede ilk sıradaki aktif kişinin numarası WhatsApp'ta yok (10 gün kaldı) */
+const blocks = new Map<string, ChannelBlock[]>();
+const ilk = people.filter((p) => p.active).sort((a, b) => fullName(a).localeCompare(fullName(b), 'tr'))[0];
+if (ilk)
+  blocks.set(ilk.id, [{
+    channel: 'whatsapp', reason: 'not_on_whatsapp',
+    since: new Date(Date.now() - 4 * 864e5).toISOString(), until: new Date(Date.now() + 10 * 864e5).toISOString(),
+  }]);
+
 function detail(p: MockPerson): PersonDetail {
   return {
     ...listItem(p), email: p.email,
     groupIds: groups.filter((g) => g.kind === 'static' && g.memberIds.includes(p.id)).map((g) => g.id),
     version: String(p.version), locked: isLocked(p),
+    blocks: blocks.get(p.id) ?? [],
   };
 }
 
@@ -122,6 +132,14 @@ export const peopleHandlers = [
     await delay(200);
     const p = ownPerson(String(params.id));
     return p ? HttpResponse.json(detail(p)) : notFound();
+  }),
+  http.post('/api/people/:id/unblock', async ({ params, request }) => {
+    await delay(200);
+    const p = ownPerson(String(params.id));
+    if (!p) return notFound();
+    const { channel } = (await request.json()) as { channel: string };
+    blocks.set(p.id, (blocks.get(p.id) ?? []).filter((b) => b.channel !== channel));
+    return new HttpResponse(null, { status: 204 });
   }),
   http.get('/api/people/:id/history', async ({ params }) => {
     await delay(200);

@@ -563,6 +563,18 @@ describe('WhatsApp kuyruğu', () => {
     expect(wa.giden).toHaveLength(1);
   });
 
+  it('SMS’te geçersiz çıkmış numaraya WhatsApp da denenmez', async () => {
+    const ilk = await kur();
+    await pool.query(
+      `INSERT INTO dist.suppressions (tenant_id, channel, to_bidx, reason)
+       VALUES ($1,'sms',$2,'invalid_number')`,
+      [tenantId, crypto.phoneIndex(ilk.telefon)],
+    );
+    await worker.processBatch(50, tenantId);
+    expect(wa.giden).toHaveLength(0);
+    expect((await mesajOku(ilk.mesaj)).error_reason).toBe('invalid_number');
+  });
+
   it('pazarlama mesajlarını durdurdu (131050): izin KAPANMAZ, mesaj başarısız, SMS yedeği gider', async () => {
     const ilk = await kur();
     wa.hata = new WaSendError('wa_blocked', false);

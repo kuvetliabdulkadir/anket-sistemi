@@ -56,6 +56,7 @@ export const AUDIT_ACTIONS = [
   'person.deactivate',
   'person.import',
   'person.reactivate',
+  'person.unblock',
   'person.unsubscribed',
   'person.update',
   'person.waOptout',

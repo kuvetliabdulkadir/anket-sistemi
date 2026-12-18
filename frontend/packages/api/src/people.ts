@@ -59,6 +59,22 @@ export interface PersonDetail extends PersonListItem {
   version: string; // aynı anda düzenleme kontrolü
   /** Entegrasyon kaydında kimlik alanları kilitli; yalnız gruplar ve izinler düzenlenir */
   locked: boolean;
+  /** Numaraya / adrese konmuş gönderim engelleri; izin anahtarlarından ayrıdır */
+  blocks: ChannelBlock[];
+}
+
+export type BlockChannel = 'sms' | 'whatsapp' | 'email';
+
+/**
+ * Gönderim engeli: invalid_number (SMS ve WhatsApp), not_on_whatsapp (14 gün), invalid_email.
+ * Numara / adres değişince kendiliğinden kalkar; kartta "Engeli kaldır" ile de kaldırılır.
+ */
+export interface ChannelBlock {
+  channel: BlockChannel;
+  reason: string;
+  since: string;
+  /** Süreli engelde bitiş; kalıcıysa null */
+  until: string | null;
 }
 
 /** Kaydetme gövdesi. Telefon serbest biçimde gelebilir; sunucu +905xxxxxxxxx biçimine çevirir. */
@@ -139,6 +155,7 @@ export const peopleApi = {
   update: (id: string, body: PersonBody) => apiFetch<PersonDetail>(`/people/${id}`, { method: 'PUT', body }),
   deactivate: (id: string) => apiFetch<void>(`/people/${id}/deactivate`, { method: 'POST' }),
   reactivate: (id: string) => apiFetch<void>(`/people/${id}/reactivate`, { method: 'POST' }),
+  unblock: (id: string, channel: BlockChannel) => apiFetch<void>(`/people/${id}/unblock`, { method: 'POST', body: { channel } }),
   /**
    * Telefonun açık hali: "Telefonu açık görme" izni; her açılış loglanır.
    * Gerekçe ZORUNLU ve her açmaya ayrı yazılır (5 dakikalık kod penceresi boyunca

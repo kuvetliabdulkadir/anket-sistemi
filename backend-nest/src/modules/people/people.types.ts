@@ -114,4 +114,18 @@ export interface PersonDetail extends PersonListItem {
   version: string;
   /** Entegrasyondan gelen kayıtta kimlik alanları panelden değiştirilemez. */
   locked: boolean;
+  /** Numaraya / adrese konmuş gönderim engelleri; izin anahtarlarından ayrıdır. */
+  blocks: ChannelBlock[];
+}
+
+/**
+ * Gönderim engeli: invalid_number (SMS ve WhatsApp), not_on_whatsapp (14 gün), invalid_email.
+ * Numara / adres değişince kendiliğinden geçersizleşir; panelden de kaldırılabilir.
+ */
+export interface ChannelBlock {
+  channel: 'sms' | 'whatsapp' | 'email';
+  reason: string;
+  since: string;
+  /** Süreli engelde bitiş; kalıcıysa null */
+  until: string | null;
 }

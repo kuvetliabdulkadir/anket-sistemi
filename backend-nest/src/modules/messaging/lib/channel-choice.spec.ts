@@ -49,6 +49,10 @@ describe('engelSebebi', () => {
       'not_on_whatsapp',
     );
     expect(engelSebebi('whatsapp', d({ waAcik: false }))).toBe('no_consent');
+    // geçersiz numara WhatsApp'ı da kapatır (aynı numara)
+    expect(engelSebebi('whatsapp', d({ smsEngel: 'invalid_number' }))).toBe(
+      'invalid_number',
+    );
     expect(engelSebebi('whatsapp', d({ waSablonHazir: false }))).toBe(
       'no_consent',
     );

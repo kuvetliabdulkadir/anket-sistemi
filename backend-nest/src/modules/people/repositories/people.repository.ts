@@ -43,6 +43,15 @@ export interface PersonRow {
 export interface PersonDetailRow extends PersonRow {
   email_enc: Buffer | null;
   phone_bidx: Buffer | null;
+  email_bidx: Buffer | null;
+}
+
+/** Numaraya / adrese konmuş gönderim engeli (dist.suppressions). */
+export interface BlockRow {
+  channel: 'sms' | 'whatsapp' | 'email';
+  reason: string;
+  created_at: Date;
+  expires_at: Date | null;
 }
 
 /**
@@ -192,13 +201,48 @@ export class PeopleRepository {
   ): Promise<PersonDetailRow | null> {
     const kapsam = this.scopeFragment(scope);
     const { rows } = await sql<PersonDetailRow>`
-      SELECT ${PERSON_SELECT}, p.email_enc, p.phone_bidx
+      SELECT ${PERSON_SELECT}, p.email_enc, p.phone_bidx, p.email_bidx
         FROM people.persons p
         JOIN org.units cu ON cu.id = p.unit_id
        WHERE p.tenant_id = ${tenantId}::bigint AND p.id = ${id}::bigint AND ${kapsam}
     `.execute(this.db);
 
     return rows[0] ?? null;
+  }
+
+  /** Kişinin numarasına / adresine konmuş, süresi dolmamış gönderim engelleri. */
+  async channelBlocks(
+    tenantId: string,
+    phoneBidx: Buffer | null,
+    emailBidx: Buffer | null,
+  ): Promise<BlockRow[]> {
+    if (!phoneBidx && !emailBidx) return [];
+    const { rows } = await sql<BlockRow>`
+      SELECT channel::text AS channel, reason, created_at, expires_at
+        FROM dist.suppressions
+       WHERE tenant_id = ${tenantId}::bigint
+         AND (expires_at IS NULL OR expires_at > now())
+         AND ((channel IN ('sms', 'whatsapp') AND to_bidx = ${phoneBidx})
+           OR (channel = 'email' AND to_bidx = ${emailBidx}))
+       ORDER BY array_position(ARRAY['sms', 'whatsapp', 'email'], channel::text)
+    `.execute(this.db);
+    return rows;
+  }
+
+  /** Engeli kaldırır; kaldırılanın sebebini döner (engel yoksa null). */
+  async removeBlock(
+    trx: Kysely<DB>,
+    tenantId: string,
+    channel: BlockRow['channel'],
+    bidx: Buffer,
+  ): Promise<string | null> {
+    const { rows } = await sql<{ reason: string }>`
+      DELETE FROM dist.suppressions
+       WHERE tenant_id = ${tenantId}::bigint AND channel = ${channel}::dist.channel
+         AND to_bidx = ${bidx}
+      RETURNING reason
+    `.execute(trx);
+    return rows[0]?.reason ?? null;
   }
 
   /**

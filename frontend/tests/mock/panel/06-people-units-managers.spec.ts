@@ -216,4 +216,18 @@ test.describe('06 · Kişiler, Gruplar, Birimler, Yöneticiler ve Denetim Loglar
 
     errs.assertClean('denetim logları');
   });
+
+  test('Kişi kartında kanal engeli görünür ve kaldırılır; izin anahtarı ayrı kalır', async ({ page }) => {
+    const errs = watchErrors(page);
+    await page.goto(`${PANEL_URL}/kisiler`);
+    await page.locator('.people-table tbody tr').first().locator('.table__link').click();
+    const kart = page.locator('.pform__consent');
+    await expect(kart).toContainText("Numara WhatsApp'ta yok");
+    await expect(kart).toContainText('tarihinde kendiliğinden kalkar');
+    await expect(kart).toContainText('İzin anahtarı engeli kaldırmaz');
+    await kart.getByRole('button', { name: 'Engeli kaldır' }).click();
+    await expect(page.getByText('Engel kaldırıldı', { exact: false })).toBeVisible();
+    await expect(kart).not.toContainText("Numara WhatsApp'ta yok");
+    errs.assertClean('kanal engeli');
+  });
 });

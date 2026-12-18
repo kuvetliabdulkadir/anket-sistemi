@@ -40,11 +40,13 @@ import {
 import {
   PeopleRepository,
   type PeopleFilter,
+  type BlockRow,
   type PersonDetailRow,
   type PersonRefRow,
   type PersonRow,
 } from '../repositories/people.repository.js';
 import type {
+  ChannelBlock,
   DuplicateCheck,
   HistoryRow,
   PeopleListResult,
@@ -185,7 +187,30 @@ export class PeopleService {
     const kisi = await this.repo.findById(user.tenantId, id, yetki.scope);
     if (!kisi) throw peopleErrors.notFound();
 
-    return this.detailOf(kisi, await this.repo.groupIds(kisi.id));
+    const engeller = await this.repo.channelBlocks(user.tenantId, kisi.phone_bidx, kisi.email_bidx);
+    return this.detailOf(kisi, await this.repo.groupIds(kisi.id), engeller);
+  }
+
+  /**
+   * Kanal engelini kaldırır (ör. numara aslında geçerli, kişi WhatsApp'a geçti). İzin anahtarından
+   * ayrıdır: engel numaraya / adrese bağlı; numara değişince zaten geçersizleşir.
+   */
+  async unblock(
+    user: SessionUser,
+    id: string,
+    channel: ChannelBlock['channel'],
+    ip: string | null,
+  ): Promise<void> {
+    const yetki = await this.perms.forUser(user.userId, user.isSuperAdmin);
+    const kisi = await this.repo.findById(user.tenantId, id, yetki.scope);
+    if (!kisi) throw peopleErrors.notFound();
+    const bidx = channel === 'email' ? kisi.email_bidx : kisi.phone_bidx;
+    if (!bidx) return;
+    await this.repo.transaction(async (trx) => {
+      const sebep = await this.repo.removeBlock(trx, user.tenantId, channel, bidx);
+      if (sebep)
+        await this.denetim(trx, user, 'person.unblock', kisi.id, { channel, block: sebep }, ip);
+    });
   }
 
   /**
@@ -684,7 +709,7 @@ export class PeopleService {
     };
   }
 
-  private detailOf(p: PersonDetailRow, groupIds: string[]): PersonDetail {
+  private detailOf(p: PersonDetailRow, groupIds: string[], engeller: BlockRow[]): PersonDetail {
     return {
       ...this.item(p),
       email: this.crypto.decryptEmail(p.email_enc),
@@ -692,6 +717,12 @@ export class PeopleService {
       // Sürüm damgası updated_at: ayrı bir sayaç kolonu tutmaya gerek yok.
       version: p.updated_at.toISOString(),
       locked: p.source === 'integration',
+      blocks: engeller.map((b) => ({
+        channel: b.channel,
+        reason: b.reason,
+        since: b.created_at.toISOString(),
+        until: b.expires_at?.toISOString() ?? null,
+      })),
     };
   }
 }

@@ -26,6 +26,7 @@ import { BulkDto } from '../dto/bulk.dto.js';
 import { PeopleQueryDto } from '../dto/people-query.dto.js';
 import { PersonBodyDto } from '../dto/person-body.dto.js';
 import { RevealPhoneDto } from '../dto/reveal-phone.dto.js';
+import { UnblockDto } from '../dto/unblock.dto.js';
 import { PeopleBulkService } from '../services/people-bulk.service.js';
 import { PeopleService } from '../services/people.service.js';
 import { PhoneRevealService } from '../services/phone-reveal.service.js';
@@ -170,6 +171,19 @@ export class PeopleController {
     @Req() req: Request,
   ): Promise<{ phone: string }> {
     return this.phones.revealPhone(user, id, dto, istekIp(req));
+  }
+
+  /** Kanal engelini kaldırma (geçersiz numara, WhatsApp'ta yok, geçersiz e-posta). */
+  @Post('people/:id/unblock')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermission('people.manage')
+  unblock(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Body() dto: UnblockDto,
+    @Req() req: Request,
+  ): Promise<void> {
+    return this.people.unblock(user, id, dto.channel, istekIp(req));
   }
 
   /** Yeniden aktifleştirme. Numara başkasına geçmişse ya da birimi pasifse engellenir. */
