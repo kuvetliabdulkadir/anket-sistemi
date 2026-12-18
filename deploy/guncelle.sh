@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Canlı sunucuyu (Docker'sız kurulum) tek komutla günceller.
 # Sıra: yedek → git pull → backend derleme → göç + izin kataloğu + API yetkileri
-#       → servis yeniden başlatma + sağlık kontrolü → ön yüz derleme ve yayın.
+#       → servis yeniden başlatma + sağlık kontrolü → ön yüz derleme ve yayın
+#       → Nginx kuralları (eksikse eklenir) → göç değiştiyse yedek geri yükleme provası.
 #
 # Otomatik yayında GitHub Actions (deploy.yml) bunu `deploy` kullanıcısıyla sudo üzerinden çağırır
 # (kurulum: deploy/otomatik-yayin-kur.sh). Günlük: /var/log/anket-guncelle.log
@@ -23,6 +24,9 @@ WEB="${WEB:-/var/www/anket}"
 SERVIS="${SERVIS:-anket-api}"
 MIG_PW_DOSYA="${MIG_PW_DOSYA:-/root/.anket_mig_pw}"
 PGPASS_DOSYA="${PGPASS_DOSYA:-/root/.pgpass-anket}"
+NGINX_DOSYA="${NGINX_DOSYA:-/etc/nginx/sites-available/anket}" # etkin dosya (anket.conf DEĞİL)
+# Prova geçici veritabanı açar: postgres kullanıcısıyla yerel soketten bağlanılır
+PROVA_ADMIN_URL="${PROVA_ADMIN_URL:-postgresql:///postgres}"
 
 YEDEK=1
 ONYUZ=1
@@ -61,29 +65,32 @@ PORT="${PORT:-3000}"
 
 # --- 1. Yedek (tablo sahibi rolüyle; RLS tabloları boş çıkmasın) ---
 if [[ $YEDEK -eq 1 ]]; then
-  adim "1/6 Yedek"
+  adim "1/8 Yedek"
   [[ -s "$PGPASS_DOSYA" ]] || hata "$PGPASS_DOSYA yok. Yedeksiz devam için: --yedeksiz"
   PGHOST=127.0.0.1 PGUSER=anket_migrator PGDATABASE=anket PGPASSFILE="$PGPASS_DOSYA" \
     "$KOK/deploy/backup/backup-db.sh"
 else
-  adim "1/6 Yedek ATLANDI (--yedeksiz)"
+  adim "1/8 Yedek ATLANDI (--yedeksiz)"
 fi
 
 # --- 2. Kod ---
-adim "2/6 git pull"
+adim "2/8 git pull"
 cd "$KOK"
+ESKI_SURUM="$(git rev-parse HEAD)"
 git pull --ff-only
 git log -1 --oneline
+# Göç / yetki / yedek betiği değiştiyse sonda yedek geri yükleme provası yapılır
+SEMA_DEGISTI="$(git diff --name-only "$ESKI_SURUM" HEAD -- backend-nest/src/db/sql docker/db-grants.sql deploy/backup | wc -l)"
 
 # --- 3. Backend derleme ---
-adim "3/6 Backend derleme"
+adim "3/8 Backend derleme"
 cd "$KOK/backend-nest"
 npm ci --no-audit --no-fund
 npm run build
 
 # --- 4. Göç + izin kataloğu + API yetkileri (anket_migrator ile) ---
 # DATABASE_URL ortamdan verilir; --env-file içindeki anket_api adresini ezmez, ortam önceliklidir.
-adim "4/6 Göç, izin kataloğu, yetkiler"
+adim "4/8 Göç, izin kataloğu, yetkiler"
 DATABASE_URL="$MIG_URL" node --env-file=.env dist/db/scripts/migrator.js
 DATABASE_URL="$MIG_URL" node --env-file=.env dist/db/seeds/seed-permissions.js
 # Parola komut satırında görünmesin diye psql pgpass yerine PGPASSWORD ile bağlanır.
@@ -92,7 +99,7 @@ PGPASSWORD="$MIG_PW" psql -X -h 127.0.0.1 -U anket_migrator -d anket \
 unset MIG_PW MIG_URL
 
 # --- 5. Servis ---
-adim "5/6 Servis yeniden başlatılıyor"
+adim "5/8 Servis yeniden başlatılıyor"
 systemctl restart "$SERVIS"
 for i in $(seq 1 30); do
   if curl -fsS "http://127.0.0.1:${PORT}/api/health" > /dev/null 2>&1; then
@@ -105,7 +112,7 @@ done
 
 # --- 6. Ön yüz ---
 if [[ $ONYUZ -eq 1 ]]; then
-  adim "6/6 Ön yüz derleme ve yayın"
+  adim "6/8 Ön yüz derleme ve yayın"
   cd "$KOK/frontend"
   npm ci --no-audit --no-fund
   npm run build
@@ -119,7 +126,68 @@ if [[ $ONYUZ -eq 1 ]]; then
     rm -rf "$WEB/$app.eski"
   done
 else
-  adim "6/6 Ön yüz ATLANDI (--onyuzsuz)"
+  adim "6/8 Ön yüz ATLANDI (--onyuzsuz)"
+fi
+
+# --- 7. Nginx: raporda PDF'i tarayıcıda açma kuralı ---
+# Genel CSP'deki object-src 'none' Chrome'un PDF görüntüleyicisini engeller; bu yol için ayrı kural gerekir.
+# Kural yoksa deploy/nginx/anket.conf.example'dan alınıp canlı porta uyarlanır ve /api/auth kuralının önüne
+# eklenir. nginx -t geçmezse eski dosya geri konur; güncelleme durmaz, uyarı verir.
+adim "7/8 Nginx kuralları"
+NGINX_UYARI=""
+if [[ ! -f "$NGINX_DOSYA" ]]; then
+  NGINX_UYARI="$NGINX_DOSYA yok"
+elif grep -qF 'documents/[^/]+/view' "$NGINX_DOSYA"; then
+  echo "PDF görüntüleme kuralı zaten var."
+elif ! grep -q 'location ~ \^/api/auth/' "$NGINX_DOSYA"; then
+  NGINX_UYARI="ekleme yeri (location ~ ^/api/auth/) bulunamadı"
+else
+  NGINX_YEDEK="/root/nginx-anket.yedek-$(date +%Y%m%d-%H%M%S)"
+  cp -p "$NGINX_DOSYA" "$NGINX_YEDEK"
+  BLOK="$(mktemp)"
+  # Örnekteki blok: açıklama satırından bloğun kapanışına kadar; port canlıdakiyle değişir
+  awk '/# Raporda PDF belgesini tarayıcıda açma/{al=1} al{print} al && /^    }$/{exit}' \
+    "$KOK/deploy/nginx/anket.conf.example" | sed "s#127.0.0.1:3000#127.0.0.1:${PORT}#" > "$BLOK"
+  if [[ ! -s "$BLOK" ]]; then
+    NGINX_UYARI="örnek dosyada blok bulunamadı"
+  else
+    awk -v blok="$BLOK" '/(# Giriş, parola sıfırlama|location ~ \^\/api\/auth\/)/ && !yapildi { while ((getline s < blok) > 0) print s; print ""; yapildi=1 } {print}' \
+      "$NGINX_YEDEK" > "$NGINX_DOSYA"
+    if nginx -t; then
+      systemctl reload nginx
+      echo "PDF görüntüleme kuralı eklendi (eski dosya: $NGINX_YEDEK)."
+    else
+      cp -p "$NGINX_YEDEK" "$NGINX_DOSYA"
+      NGINX_UYARI="nginx -t geçmedi, eski dosya geri kondu"
+    fi
+  fi
+  rm -f "$BLOK"
+fi
+[[ -n "$NGINX_UYARI" ]] && echo "UYARI: Nginx PDF kuralı eklenemedi ($NGINX_UYARI). Elle ekleyin: deploy/nginx/anket.conf.example"
+
+# --- 8. Yedek geri yükleme provası (yalnız göç / yetki / yedek betiği değiştiyse) ---
+# Yeni şemayla alınan yedeğin gerçekten geri yüklendiği geçici bir veritabanında denenir; canlıya dokunmaz.
+# Prova başarısız olursa güncelleme geri alınmaz ama betik hata koduyla biter (günlüğe bakın).
+if [[ "$SEMA_DEGISTI" -gt 0 ]]; then
+  adim "8/8 Yedek geri yükleme provası (şema değişti)"
+  [[ -s "$PGPASS_DOSYA" ]] || hata "$PGPASS_DOSYA yok; prova için yedek alınamadı."
+  PGHOST=127.0.0.1 PGUSER=anket_migrator PGDATABASE=anket PGPASSFILE="$PGPASS_DOSYA" \
+    "$KOK/deploy/backup/backup-db.sh"
+  SON_YEDEK="$(ls -1t /var/backups/anket/anket_*.dump | head -1)"
+  # Yedek yalnız root'a açık: postgres'in okuyacağı geçici kopya
+  PROVA_DIZIN="$(mktemp -d)"
+  chmod 711 "$PROVA_DIZIN"
+  install -o postgres -m 600 "$SON_YEDEK" "$PROVA_DIZIN/prova.dump"
+  [[ -f "$SON_YEDEK.sha256" ]] && (cd "$(dirname "$SON_YEDEK")" && sha256sum -c "$(basename "$SON_YEDEK").sha256")
+  if (cd / && sudo -u postgres env ADMIN_DATABASE_URL="$PROVA_ADMIN_URL" "$KOK/deploy/backup/restore-test.sh" "$PROVA_DIZIN/prova.dump"); then
+    rm -rf "$PROVA_DIZIN"
+    echo "Prova başarılı: $SON_YEDEK"
+  else
+    rm -rf "$PROVA_DIZIN"
+    hata "Yedek geri yükleme provası BAŞARISIZ: $SON_YEDEK (güncelleme uygulandı; yedeği inceleyin)"
+  fi
+else
+  adim "8/8 Yedek geri yükleme provası gerekmedi (şema değişmedi)"
 fi
 
 adim "Güncelleme tamamlandı"
