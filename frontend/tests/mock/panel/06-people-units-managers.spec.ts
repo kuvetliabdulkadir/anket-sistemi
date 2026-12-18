@@ -6,6 +6,28 @@ test.describe('06 · Kişiler, Gruplar, Birimler, Yöneticiler ve Denetim Loglar
     await setMockSession(page, { role: 'admin' });
   });
 
+  test('Kişiler tablosu masaüstünde işlem menüsüyle birlikte sığar', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto(`${PANEL_URL}/kisiler`);
+    const table = page.locator('.people-table');
+    const row = table.locator('tbody tr').first();
+    await expect(row).toBeVisible();
+    for (const width of [1600, 1440, 1366, 1280, 1024, 1000]) {
+      await page.setViewportSize({ width, height: 900 });
+      if (width >= 1366) {
+        const name = await row.locator('td').nth(1).boundingBox();
+        expect(name!.width).toBeGreaterThan(140);
+      }
+      if (process.env.CAPTURE_PEOPLE) {
+        const r = (await table.boundingBox())!;
+        await page.screenshot({ path: '../docs/kisiler-' + width + '.png', clip: { ...r, height: 330 } });
+      }
+      expect(await table.evaluate(el => el.scrollWidth - el.clientWidth), String(width)).toBeLessThanOrEqual(1);
+      const menu = row.locator('button[aria-haspopup=menu]');
+      await expect(menu).toBeInViewport({ ratio: 1 });
+    }
+  });
+
   test('Kişiler: arama, yeni kişi ekleme (Türkçe ad düzeltme + iletişim izni) ve kişi çekmecesi', async ({
     page,
   }) => {

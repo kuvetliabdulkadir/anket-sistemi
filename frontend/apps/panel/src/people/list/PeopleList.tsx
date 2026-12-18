@@ -21,7 +21,7 @@ function NameCell({ p, onOpen }: { p: PersonListItem; onOpen: (id: string) => vo
   return (
     <div className="table__main">
       <button type="button" className="table__link link-btn" onClick={() => onOpen(p.id)}>{name(p)}</button>
-      <span className="table__sub">{p.externalRef ?? '—'}</span>
+      {p.externalRef && <span className="table__sub">{p.externalRef}</span>}
     </div>
   );
 }
@@ -31,8 +31,8 @@ export function PeopleTable({ items, canReveal, selected, onToggle, onToggleAll,
   const c = (k: string) => t(`people.col.${k}`);
   const allOn = items.length > 0 && items.every((p) => selected.has(p.id));
   return (
-    <div className="table-wrap">
-      <table className="table">
+    <div className="table-wrap people-table">
+      <table className="table table--compact">
         <thead>
           <tr>
             <th scope="col" className="table__check">
