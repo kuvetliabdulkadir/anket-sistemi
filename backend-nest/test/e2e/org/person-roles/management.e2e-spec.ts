@@ -169,7 +169,7 @@ describe('rol düzenleme', () => {
   });
 });
 
-describe('pasife alma', () => {
+describe('rolü pasife alma', () => {
   it('sistem rolü pasife alınamaz', async () => {
     const oturum = await giris(ADMIN);
     const liste = (await sunucu.get('/api/person-roles').set('Cookie', oturum))
@@ -250,7 +250,7 @@ describe('pasife alma', () => {
   });
 });
 
-describe('denetim kaydı', () => {
+describe('rol denetim kaydı', () => {
   it('ekleme, değiştirme ve pasife alma günlüğe yazılır', async () => {
     const oturum = await giris(ADMIN);
     const oncesi = (

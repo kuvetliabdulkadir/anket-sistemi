@@ -96,7 +96,7 @@ describe('step-up doğrulama', () => {
       .expect(200);
 
     const id = yeni.c.split('=')[1];
-    // Girişteki kod code_stepup_at yazmaz (ham indirme için sayılmaz, 28 Kasım)
+    // Girişteki kod code_stepup_at yazmaz (ham indirme için sayılmaz)
     const once = await pool.query<{ code_stepup_at: Date | null }>(
       'SELECT code_stepup_at FROM iam.sessions WHERE id = $1',
       [id],

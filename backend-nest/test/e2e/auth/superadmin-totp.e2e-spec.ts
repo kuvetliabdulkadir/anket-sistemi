@@ -143,7 +143,7 @@ describe('süper yönetici ve kod adımı', () => {
           .expect(403)
       ).body.code,
     ).toBe('TOTP_REQUIRED');
-    // Entegrasyon ve otomasyon ayarları da aynı kurala bağlı (11 Aralık)
+    // Entegrasyon ve otomasyon ayarları da aynı kurala bağlı
     for (const yol of [
       '/api/permissions/catalog',
       '/api/settings/api-keys',

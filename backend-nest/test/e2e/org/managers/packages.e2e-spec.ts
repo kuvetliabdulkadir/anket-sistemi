@@ -1,4 +1,4 @@
-// Rol paketlerinin oluşturma, listeleme, güncelleme ve kopyalama uçları.
+// Rol paketlerinin oluşturma, listeleme, güncelleme, kopyalama uçları ve erişim kuralları.
 import { describe, expect, it } from 'vitest';
 import {
   ADMIN,
@@ -13,11 +13,12 @@ import {
   pool,
   sunucu,
   yoneticiId,
+  YONETICI,
 } from './ortam.js';
 
 ortamiKur('packages');
 
-describe('rol paketleri', () => {
+describe('rol paketi uçları', () => {
   it('paket oluşturur; izinler ve sayaç doğru döner', async () => {
     const oturum = await giris(ADMIN);
     const res = await sunucu
@@ -173,5 +174,22 @@ describe('rol paketleri', () => {
       .send(govde({ permissions: ['report.view', 'report.view'] }))
       .expect(201);
     expect(res.body.permissions).toEqual(['report.view']);
+  });
+});
+
+describe('rol paketi erişim kuralları', () => {
+  it('oturumsuz istek 401 UNAUTHENTICATED alır', async () => {
+    const res = await sunucu.get('/api/role-packages').expect(401);
+    expect(res.body.code).toBe('UNAUTHENTICATED');
+  });
+
+  it('süper admin olmayan kullanıcı 403 FORBIDDEN alır', async () => {
+    const oturum = await giris(YONETICI);
+    const res = await sunucu
+      .get('/api/role-packages')
+      .set('Cookie', oturum)
+      .expect(403);
+    expect(res.body.code).toBe('FORBIDDEN');
+    expect(yoneticiId).toBeTruthy();
   });
 });

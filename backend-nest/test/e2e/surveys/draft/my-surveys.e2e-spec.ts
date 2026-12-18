@@ -184,7 +184,7 @@ describe('Anketlerim', () => {
       .post(`/api/surveys/${yayinda}/publish`)
       .set('Cookie', oturum)
       .expect(200);
-    // 27 Kasım: gönderimi olmayan "Planlı" anket silinebilir (başlamış gönderimi olan 409: waves e2e)
+    // Gönderimi olmayan "Planlı" anket silinebilir (başlamış gönderimi olan 409: waves e2e)
     await sunucu
       .delete(`/api/surveys/${yayinda}`)
       .set('Cookie', oturum)

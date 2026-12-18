@@ -246,7 +246,7 @@ export async function davet(
   return { id, token: t.token, dalga };
 }
 
-/** "Başla" (POST open): bağlama burada; GET yalnız bakar (28 Kasım). */
+/** "Başla" (POST open): bağlama burada; GET yalnız bakar. */
 export const ac = (token: string, cerez?: string) => {
   const r = sunucu.post(`/api/f/${token}/open`);
   return cerez ? r.set('Cookie', cerez) : r;

@@ -12,7 +12,7 @@ import {
 
 ortamiKur('history');
 
-describe('geçmiş', () => {
+describe('kişi geçmişi', () => {
   it('alan adları Türkçe, telefon MASKELİ, gerekçe ve kişi adı dolu', async () => {
     const oturum = await giris(YONETICI);
     const id = await kisiEkle(oturum, {

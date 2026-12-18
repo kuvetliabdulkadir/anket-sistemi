@@ -16,7 +16,7 @@ ortamiKur('tree');
 
 describe('ağaç okuma', () => {
   // GET /units izin istemiyor ama kapsamı kullanıyor: kapsam boşsa SQL FALSE dönmeli.
-  // 18 Kasım: kural bilerek bozulduğunda (boş kapsam → TRUE) hiçbir e2e kırılmamıştı; bu test o boşluk için.
+  // Kural bilerek bozulduğunda (boş kapsam → TRUE) hiçbir e2e kırılmamıştı; bu test o boşluk için.
   it('rol ataması olmayan kullanıcı hiçbir birimi görmez', async () => {
     const oturum = await giris(ROLSUZ);
     const res = await sunucu

@@ -1,0 +1,345 @@
+// Soru raporu testlerinin ortak kurulumu. Sözleşme: frontend/packages/api/src/reports.ts
+// Kurulum: anonim anket, eşik 5, 6 görünür cevap; her soru tipinden bir soru + koşullu soru.
+// Her konu dosyası kendi anahtarıyla ortamiKur çağırır; kiracı, e-posta ve birim yolu dosyaya özgüdür.
+process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Pool, type PoolClient } from 'pg';
+import request from 'supertest';
+import { afterAll, beforeAll, beforeEach } from 'vitest';
+import { LoginRateLimitGuard } from '../../../../src/common/http/rate-limit.guard.js';
+import { hashPassword } from '../../../../src/modules/auth/lib/password.js';
+import { cerez, kullaniciYaz, rolYaz } from '../../../helpers/e2e.js';
+import { E2eUygulama } from '../../../helpers/e2e-app.js';
+
+const PAROLA = 'E2eParola123';
+export let SAHIP = '';
+let KOK = '';
+
+let app: NestExpressApplication;
+export let pool: Pool;
+export let sunucu: ReturnType<typeof request>;
+let hizSiniri: LoginRateLimitGuard;
+export let tenantId: string;
+export let anketId: string;
+export let oturum: string;
+
+/** Konu dosyasının en üstünde çağrılır; kancaları kaydeder. */
+export function ortamiKur(anahtar: string): void {
+  SAHIP = `e2e-rsoru-${anahtar}-sahip@ozbag.local`;
+  KOK = `e2e_rsoru_${anahtar}_kok`;
+  beforeAll(async () => {
+    const e2e = await E2eUygulama.baslat({ logger: ['error'], pool: false });
+    const modul = e2e.modul;
+    app = e2e.app;
+    sunucu = e2e.sunucu;
+    hizSiniri = modul.get(LoginRateLimitGuard, { strict: false });
+    pool = new Pool({ connectionString: process.env.DATABASE_URL });
+    await veriKur(anahtar);
+  });
+
+  afterAll(async () => {
+    await pool?.end();
+    await app?.close();
+  });
+
+  beforeEach(async () => {
+    hizSiniri.sifirla();
+    oturum = cerez(
+      await sunucu
+        .post('/api/auth/login')
+        .send({ email: SAHIP, password: PAROLA })
+        .expect(200),
+    );
+  });
+}
+
+/** Soru + seçenek + matris satırı; editör kimliği settings.id'de. */
+async function soruYaz(
+  c: PoolClient,
+  surum: string,
+  bolum: string,
+  sira: number,
+  tip: string,
+  kimlik: string,
+  ek: {
+    secenek?: [string, string, boolean?][];
+    satir?: [string, string][];
+    settings?: Record<string, unknown>;
+  } = {},
+) {
+  const id = (
+    await c.query(
+      `INSERT INTO survey.questions (version_id, section_id, key, type, text, settings, sort)
+       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+      [
+        surum,
+        bolum,
+        `Q${sira}`,
+        tip,
+        `Soru ${kimlik}`,
+        { id: kimlik, ...ek.settings },
+        sira,
+      ],
+    )
+  ).rows[0].id as string;
+  const secenek: Record<string, string> = {};
+  for (const [i, [value, label, diger]] of (ek.secenek ?? []).entries()) {
+    secenek[value] = (
+      await c.query(
+        `INSERT INTO survey.question_options (question_id, value, label, is_other, sort)
+         VALUES ($1,$2,$3,$4,$5) RETURNING id`,
+        [id, value, label, diger ?? false, i + 1],
+      )
+    ).rows[0].id;
+  }
+  const satir: Record<string, string> = {};
+  for (const [i, [key, label]] of (ek.satir ?? []).entries()) {
+    satir[key] = (
+      await c.query(
+        `INSERT INTO survey.matrix_rows (question_id, row_key, label, sort) VALUES ($1,$2,$3,$4) RETURNING id`,
+        [id, key, label, i + 1],
+      )
+    ).rows[0].id;
+  }
+  return { id, secenek, satir };
+}
+
+async function veriKur(anahtar: string): Promise<void> {
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    tenantId = (
+      await c.query(
+        `INSERT INTO sys.tenants (name, slug) VALUES ('E2E Rapor Soruları','e2e-report-questions-' || $1::text)
+         ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+        [anahtar],
+      )
+    ).rows[0].id;
+    const { PERMISSION_CATALOG } =
+      await import('../../../../src/common/security/permissions.js');
+    for (const izin of PERMISSION_CATALOG) {
+      await c.query(
+        `INSERT INTO iam.permissions (name, module, is_sensitive) VALUES ($1,$2,$3)
+         ON CONFLICT (name) DO UPDATE SET module = EXCLUDED.module`,
+        [izin.code, izin.group, izin.sensitive],
+      );
+    }
+    const tur = (
+      await c.query(
+        `INSERT INTO org.unit_types (tenant_id, code, name, icon) VALUES ($1,'e2e-rsoru','E2E','folder')
+         ON CONFLICT (tenant_id, code) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+        [tenantId],
+      )
+    ).rows[0].id;
+    const birim = (
+      await c.query(
+        `INSERT INTO org.units (tenant_id, type_id, name, code, path, depth)
+         VALUES ($1,$2,'Soru Kök','E2ERSORU',$3::ltree,0)
+         ON CONFLICT (tenant_id, code) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+        [tenantId, tur, KOK],
+      )
+    ).rows[0].id;
+
+    // Önceki çalıştırmadan kalanlar
+    const w = `SELECT id FROM dist.waves WHERE tenant_id=$1`;
+    await c.query(`DELETE FROM resp.responses WHERE wave_id IN (${w})`, [
+      tenantId,
+    ]);
+    await c.query(`DELETE FROM dist.waves WHERE tenant_id=$1`, [tenantId]);
+    await c.query(`DELETE FROM people.persons WHERE tenant_id=$1`, [tenantId]);
+    await c.query(
+      `UPDATE survey.surveys SET deleted_at = now() WHERE tenant_id=$1 AND deleted_at IS NULL`,
+      [tenantId],
+    );
+
+    const sahip = await kullaniciYaz(
+      c,
+      tenantId,
+      await hashPassword(PAROLA),
+      SAHIP,
+      'Soru Sahibi',
+      false,
+    );
+    const rol = await rolYaz(c, tenantId, 'E2E Rapor Soru', [
+      'report.view',
+      'report.export',
+    ]);
+    await c.query('DELETE FROM iam.role_assignments WHERE user_id=$1', [sahip]);
+    await c.query(
+      `INSERT INTO iam.role_assignments (user_id, role_id, unit_id, unit_path, include_descendants, granted_by)
+       VALUES ($1,$2,$3,$4::ltree,true,$1)`,
+      [sahip, rol, birim, KOK],
+    );
+
+    anketId = (
+      await c.query(
+        `INSERT INTO survey.surveys (tenant_id, title, owner_id, state) VALUES ($1,'Soru Anketi',$2,'live') RETURNING id`,
+        [tenantId, sahip],
+      )
+    ).rows[0].id;
+    const surum = (
+      await c.query(
+        `INSERT INTO survey.versions (survey_id, no) VALUES ($1,1) RETURNING id`,
+        [anketId],
+      )
+    ).rows[0].id as string;
+    const bolum = (
+      await c.query(
+        `INSERT INTO survey.sections (version_id, title, sort) VALUES ($1,'Genel',1) RETURNING id`,
+        [surum],
+      )
+    ).rows[0].id as string;
+
+    const secim = await soruYaz(c, surum, bolum, 1, 'single', 'secim', {
+      secenek: [
+        ['a', 'Elma'],
+        ['b', 'Armut'],
+        ['__other', 'Diğer', true],
+      ],
+    });
+    const sayi = await soruYaz(c, surum, bolum, 2, 'number', 'sayi', {
+      settings: { unit: 'yıl' },
+    });
+    const az = await soruYaz(c, surum, bolum, 3, 'scale5', 'az');
+    const matris = await soruYaz(c, surum, bolum, 4, 'matrix', 'matris', {
+      satir: [['m1', 'Ücret']],
+      settings: { scaleLabels: { left: 'Hiç', right: 'Çok' } },
+    });
+    const sira = await soruYaz(c, surum, bolum, 5, 'ranking', 'sira', {
+      secenek: [
+        ['x', 'Hız'],
+        ['y', 'Fiyat'],
+      ],
+    });
+    const tarih = await soruYaz(c, surum, bolum, 6, 'date', 'tarih');
+    const metin = await soruYaz(c, surum, bolum, 7, 'long_text', 'metin');
+    const photo = await soruYaz(c, surum, bolum, 9, 'photo', 'pic');
+    const kosullu = await soruYaz(c, surum, bolum, 8, 'scale5', 'kosullu');
+    await c.query(
+      `INSERT INTO survey.logic_rules (version_id, target_question_id, condition) VALUES ($1,$2,$3)`,
+      [surum, kosullu.id, { '!!': { var: 'Q1' } }],
+    );
+    await c.query(
+      `UPDATE survey.versions SET state='published', definition=$2, published_at=now() WHERE id=$1`,
+      [
+        surum,
+        {
+          settings: { privacy: 'anonymous', threshold: 5, refreshEvery: 5 },
+          sections: [],
+        },
+      ],
+    );
+    const dalga = (
+      await c.query(
+        `INSERT INTO dist.waves (tenant_id, survey_id, version_id, name, privacy_mode, min_group, state,
+                                 opens_at, closes_at, created_by)
+         VALUES ($1,$2,$3,'Soru','anonymous',5,'sending', now() - interval '2 days', now() + interval '5 days', $4)
+         RETURNING id`,
+        [tenantId, anketId, surum, sahip],
+      )
+    ).rows[0].id;
+
+    const cevap = async (
+      cevapId: string,
+      soru: string,
+      v: {
+        option?: string;
+        row?: string;
+        num?: number;
+        date?: string;
+        text?: string;
+      },
+    ) => {
+      const yorum = v.text
+        ? (
+            await c.query(
+              `INSERT INTO resp.comments (response_id, question_id, text_ct, text_masked)
+               VALUES ($1,$2,$3,$4) RETURNING id`,
+              [cevapId, soru, Buffer.from('x'), v.text],
+            )
+          ).rows[0].id
+        : null;
+      await c.query(
+        `INSERT INTO resp.answers (response_id, question_id, row_id, option_id, value_num, value_date, comment_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+        [
+          cevapId,
+          soru,
+          v.row ?? null,
+          v.option ?? null,
+          v.num ?? null,
+          v.date ?? null,
+          yorum,
+        ],
+      );
+    };
+
+    // 6 görünür cevap. Seçim: a,a,b + 3 "Diğer"; sayı: uçlarda 1 ve 99; ölçek yalnız 3 kişide
+    const secimler = ['a', 'a', 'b', '__other', '__other', '__other'];
+    const digerler = [null, null, null, 'Zeytin', 'Çay', 'Ayva'];
+    const sayilar = [1, 20, 22, 24, 26, 99];
+    for (let i = 0; i < 6; i++) {
+      const kisi = (
+        await c.query(
+          `INSERT INTO people.persons (tenant_id, first_name, last_name, unit_id) VALUES ($1,'K',$2,$3) RETURNING id`,
+          [tenantId, `S${i}`, birim],
+        )
+      ).rows[0].id;
+      const id = (
+        await c.query(
+          `INSERT INTO resp.responses (tenant_id, wave_id, version_id, privacy_mode, person_id, unit_id, unit_path,
+                                       person_type, submitted_on, release_no)
+           VALUES ($1,$2,$3,'anonymous',$4,$5,$6::ltree,'employee','2026-11-18',1) RETURNING id`,
+          [tenantId, dalga, surum, kisi, birim, KOK],
+        )
+      ).rows[0].id as string;
+      await c.query(
+        'INSERT INTO resp.answers(response_id,question_id,photo_count) VALUES ($1,$2,1)',
+        [id, photo.id],
+      );
+      await c.query(
+        'INSERT INTO resp.photos(response_id,question_id,image,thumb,expires_at) VALUES ($1,$2,$3,$4,NULL)',
+        [id, photo.id, Buffer.from('full'), Buffer.from('thumb')],
+      );
+      // Belgeler galeriye karışmaz: ilk cevapta PDF, ikincide CSV
+      if (i < 2) {
+        await c.query(
+          `INSERT INTO resp.photos(response_id,question_id,image,thumb,expires_at,kind,name,mime)
+          VALUES ($1,$2,$3,''::bytea,NULL,'document',$4,$5)`,
+          [
+            id,
+            photo.id,
+            Buffer.from(i === 0 ? '%PDF-1.7 belge' : 'a;b'),
+            i === 0 ? 'Çalışma.pdf' : 'liste.csv',
+            i === 0 ? 'application/pdf' : 'text/csv',
+          ],
+        );
+      }
+      await cevap(id, secim.id, {
+        option: secim.secenek[secimler[i]!],
+        text: digerler[i] ?? undefined,
+      });
+      await cevap(id, sayi.id, { num: sayilar[i] });
+      if (i < 3) await cevap(id, az.id, { num: 4 });
+      await cevap(id, matris.id, { row: matris.satir.m1, num: 4 });
+      await cevap(id, sira.id, { option: sira.secenek.x, num: 1 });
+      await cevap(id, sira.id, { option: sira.secenek.y, num: 2 });
+      await cevap(id, tarih.id, { date: i < 2 ? '2026-10-15' : '2026-11-03' });
+      await cevap(id, metin.id, { text: `Yorum ${i}` });
+    }
+    await c.query('COMMIT');
+  } catch (e) {
+    await c.query('ROLLBACK');
+    throw e;
+  } finally {
+    c.release();
+  }
+}
+
+export const al = async (yol: string, durum = 200) =>
+  (
+    await sunucu
+      .get(`/api/reports/${anketId}${yol}`)
+      .set('Cookie', oturum)
+      .expect(durum)
+  ).body;

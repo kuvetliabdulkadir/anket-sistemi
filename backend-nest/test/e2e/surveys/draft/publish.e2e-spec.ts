@@ -154,7 +154,7 @@ describe('yayınlama', () => {
 
   it('eşik 5 altı, teknik tavan üstü ya da kurum alt sınırının altı 422 THRESHOLD_RANGE; 5 üstü serbest', async () => {
     const oturum = await giris(ANKETCI);
-    // Karar (18 Kasım): üst sınır yok; 25 kişilik eşik yayınlanabilir.
+    // Üst sınır yok; 25 kişilik eşik yayınlanabilir.
     const serbest = await hazirAnket(oturum, {
       settings: { ...HAZIR_AYAR, threshold: 25, refreshEvery: 25 },
     });
