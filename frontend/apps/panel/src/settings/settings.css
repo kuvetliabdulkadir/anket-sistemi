@@ -247,3 +247,37 @@
   .ev-grid td:nth-child(2)::after { content: ' işlem'; }
   .ev-grid td:nth-child(3) { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* İşlemden bağlanan anketin kanalları ve kayıtlı gönderim planı */
+.ev-channels { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+.ev-channel { display: flex; align-items: center; gap: 2px; }
+.ev-channel .ev-option { gap: 8px; min-height: 40px; padding: 8px 12px; }
+.ev-channel .ev-option:has(:disabled) { color: var(--text-2); cursor: default; }
+.ev-channel .ev-option small { font-weight: 400; }
+.ev-plan, .ev-history { display: grid; min-width: 0; gap: 12px; }
+.ev-plan { background: var(--card); padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.ev-route { display: grid; gap: 4px; }
+.ev-route strong { color: var(--primary); font-size: 15px; }
+.ev-route span, .ev-plan small, .ev-plan dt { color: var(--text-2); font-size: 13px; line-height: 1.5; }
+.ev-plan dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 164px), 1fr)); margin: 0; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
+.ev-plan dd { margin: 3px 0 0; font-size: 14px; font-weight: 550; }
+.ev-history { container-type: inline-size; border-top: 1px solid var(--border-strong); padding-top: 16px; }
+.ev-history__title { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.ev-history__title a { color: var(--primary); }
+.ev-history .rw-log { max-height: 420px; overflow: auto; overflow-wrap: break-word; }
+.ev-history .rw-log thead { position: sticky; top: 0; z-index: 1; background: var(--card); }
+.ev-history .rw-log .table :is(th, td) { padding: 12px; line-height: 1.45; }
+.ev-history .rw-log .table { width: 100%; table-layout: fixed; min-width: 0; }
+.ev-history .rw-log th:first-child { width: 122px; }
+.ev-history .rw-log th:last-child { width: 30%; }
+.ev-history .rw-log time span { display: block; font-size: 13px; color: var(--text-2); }
+.ev-history .rw-log .wstatus { display: flex; flex-direction: column; align-items: flex-start; white-space: normal; gap: 5px; }
+@container (max-width: 579px) {
+  .ev-history .rw-log :is(table, tbody) { display: block; }
+  .ev-history .rw-log thead { position: absolute; clip-path: inset(50%); height: 1px; width: 1px; overflow: hidden; }
+  .ev-history .rw-log tr { display: grid; gap: 8px; padding: 14px; }
+  .ev-history .rw-log tr + tr { border-top: 1px solid var(--border); }
+  .ev-history .rw-log .table tr td { border: 0; padding: 0; }
+  .ev-history .rw-log time, .ev-history .rw-log .wstatus, .ev-history .rw-log .table__main { display: flex; align-items: center; flex-flow: row wrap; gap: 6px 10px; }
+  .ev-history .rw-log td[data-label]::before { content: attr(data-label) " · "; }
+}

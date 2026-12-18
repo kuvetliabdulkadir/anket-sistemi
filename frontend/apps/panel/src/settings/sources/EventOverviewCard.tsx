@@ -1,19 +1,58 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { automationsApi, eventTypesApi, type EventOverview } from '@anket/api';
-import { formatDateTime } from '@anket/i18n';
+import { automationsApi, eventTypesApi, type Channel, type EventOverview, type RuleConfig } from '@anket/api';
+import { useRule } from '../../dispatches/auto/queries';
+import { formatUpdatedAt } from '@anket/i18n';
 import { Badge, Button } from '@anket/ui';
 import { useMe } from '../../auth';
 import { EventLogTab } from '../../dispatches/auto/detail/EventLogTab';
 import { useWizardMeta } from '../../dispatches/queries';
-import { kanalDurumlari } from '../../dispatches/wizard/state';
+import { kanalDurumlari, kanalTasi } from '../../dispatches/wizard/state';
 import { SettingsCard } from '../SettingsCard';
-import { Search } from 'lucide-react';
+import { ArrowLeft, Search } from 'lucide-react';
 import { Note } from '../../components/formBits';
 
 const key = ['settings', 'event-overview'];
 const active = (item: EventOverview) => item.rules.some(r => r.status === 'active');
+
+const names: Record<Channel, string> = { sms: 'SMS', email: 'E-posta', whatsapp: 'WhatsApp' };
+const order: Channel[] = ['sms', 'email', 'whatsapp'];
+
+function DeliveryPlan({ config, channels }: { config: RuleConfig; channels: Channel[] }) {
+  const { delay, frequencyDays, recentDays, reminder } = config;
+  const when = delay.kind === 'hours' ? `İşlemden ${delay.hours} saat sonra`
+    : delay.kind === 'nextDay' ? `Ertesi gün ${delay.time}` : `${delay.days} gün sonra ${delay.time}`;
+  const all = config.sendMode === 'all';
+  return <div className="ev-plan">
+    <div className="ev-route" aria-live="polite">
+      <strong>{!channels.length ? 'Bir kanal seçin' : channels.length === 1 ? 'Yalnızca ' + names[channels[0]]
+        : channels.map(c => names[c]).join(all ? ' + ' : ' → ')}</strong>
+      {channels.length > 1 && <span>{all ? 'Uygun kanalların hepsinden gönderilir.' : 'İlk uygun kanaldan gönderilir. Teslim edilemezse hata türüne göre sıradaki uygun kanal denenir.'}</span>}
+    </div>
+    <dl>
+      <div><dt>İlk davet</dt><dd>{when}</dd></div>
+      <div><dt>Aynı kişiye</dt><dd>{frequencyDays ? `${frequencyDays} günde en fazla 1 davet` : 'Sıklık sınırı yok'}</dd></div>
+      <div><dt>Yanıt gelmezse</dt><dd>{reminder.enabled ? `${reminder.afterDays} gün sonra 1 hatırlatma` : 'Hatırlatma yok'}</dd></div>
+    </dl>
+    {!!recentDays && <small>Son {recentDays} günde başka anket alanlara davet gönderilmez.</small>}
+  </div>;
+}
+
+function RuleHistory({ rule, label }: { rule: EventOverview['rules'][number]; label: string }) {
+  const detail = useRule(rule.id);
+  return <section className="ev-history">
+    <div className="ev-history__title">
+      <strong>{rule.title || rule.name}</strong>
+      <Link to={`/gonderimler/otomatik/${rule.id}`}>Kuralı görüntüle</Link>
+    </div>
+    {rule.status !== 'active' && <Note>{rule.status === 'paused' ? 'Kural duraklatıldı. Yeni işlemler için davet gönderilmiyor.' : 'Bu kural taslak. Davet gönderilmiyor.'}</Note>}
+    {detail.data && <DeliveryPlan config={detail.data.config} channels={detail.data.config.channels} />}
+    {detail.isError && <p>Kanal bilgileri yüklenemedi.</p>}
+    <strong>Gönderim geçmişi</strong>
+    <EventLogTab ruleId={rule.id} currentEvent={label} />
+  </section>;
+}
 
 function BindSurvey({ item, close }: { item: EventOverview; close: () => void }) {
   const qc = useQueryClient();
@@ -21,15 +60,19 @@ function BindSurvey({ item, close }: { item: EventOverview; close: () => void })
   const wizard = useWizardMeta();
   const meta = useQuery({ queryKey: ['automations', 'meta'], queryFn: automationsApi.meta });
   const [surveyId, select] = useState('');
-  const surveys = wizard.data?.surveys.filter(s => s.status === 'active' || s.status === 'scheduled') ?? [];
+  const surveys = wizard.data?.surveys.filter(s => s.privacy === 'named' && (s.status === 'active' || s.status === 'scheduled')) ?? [];
   const [query, setQuery] = useState('');
   const filtered = surveys.filter(s => s.title.toLocaleLowerCase('tr').includes(query.trim().toLocaleLowerCase('tr')));
   const channelState = wizard.data && kanalDurumlari(wizard.data, me.data);
-  const channel = channelState?.sms === 'ok' ? 'sms' : channelState?.email === 'ok' ? 'email' : channelState?.whatsapp === 'ok' ? 'whatsapp' : null;
+  const wa = wizard.data?.waTemplates.find(x => x.isDefault) ?? wizard.data?.waTemplates[0];
+  const available = order.filter(c => channelState?.[c] === 'ok' && (c !== 'whatsapp' || wa));
+  const [selection, setSelection] = useState<Channel[] | null>(null);
+  const channels = selection ?? available.slice(0, 1);
+  const valid = channels.length > 0 && channels.every(c => available.includes(c));
   const save = useMutation({
     mutationFn: async () => {
       const survey = surveys.find(s => s.id === surveyId);
-      if (!survey || !meta.data || !channel) throw new Error();
+      if (!survey || !meta.data || !valid) throw new Error();
       const latest = await eventTypesApi.overview();
       if (latest.some(x => x.code === item.code && active(x))) {
         await qc.invalidateQueries({ queryKey: key });
@@ -37,7 +80,8 @@ function BindSurvey({ item, close }: { item: EventOverview; close: () => void })
       }
       await automationsApi.create({
         ...meta.data.defaults, name: (item.label + ' · ' + survey.title).slice(0, 80),
-        surveyId, eventType: item.code, channels: [channel],
+        surveyId, eventType: item.code, channels, sendMode: 'sequential',
+        waTemplateId: channels.includes('whatsapp') ? wa?.id ?? null : null,
         smsText: 'Merhaba {ad}, işleminizle ilgili kısa anketimize katılır mısınız? {link}',
       }, true);
     },
@@ -48,8 +92,8 @@ function BindSurvey({ item, close }: { item: EventOverview; close: () => void })
   });
   if (wizard.isError || meta.isError) return <Note tone="error">Anketler yüklenemedi.</Note>;
   if (!wizard.data || !meta.data) return <p>Yükleniyor…</p>;
-  if (!surveys.length) return <p>Bağlamak için önce <Link to="/anketler">bir anket yayınlayın</Link>.</p>;
-  if (!channel) return <Note tone="warn">Kullanılabilir gönderim kanalı yok. Kanal ayarlarını ve yetkilerinizi kontrol edin.</Note>;
+  if (!surveys.length) return <p>Bağlamak için önce <Link to="/anketler">isimli bir anket yayınlayın</Link>.</p>;
+  if (!available.length) return <Note tone="warn">Kullanılabilir gönderim kanalı yok. Kanal ayarlarını ve yetkilerinizi kontrol edin.</Note>;
   return (
     <div className="pform">
       <fieldset className="ev-options" disabled={save.isPending}>
@@ -69,10 +113,29 @@ function BindSurvey({ item, close }: { item: EventOverview; close: () => void })
           {!filtered.length && <p className="muted small">Aramanızla eşleşen anket yok.</p>}
         </div>
       </fieldset>
-      <p className="muted small">Yeni işlemlerde {channel === 'sms' ? 'SMS' : channel === 'email' ? 'e-posta' : 'WhatsApp'} ile ertesi gün 10.00’da davet gönderilir. Aynı kişiye 30 günde bir gönderilir. İki gün sonra bir hatırlatma yapılır.</p>
+      <fieldset className="ev-options" disabled={save.isPending}>
+        <legend>Gönderim kanalları</legend>
+        <div className="ev-channels">
+          {[...channels, ...order.filter(c => !channels.includes(c))].map(c => {
+            const index = channels.indexOf(c);
+            const enabled = available.includes(c);
+            return <div className="ev-channel" key={c}>
+              <label className="ev-option">
+                <input type="checkbox" checked={index >= 0} disabled={!enabled && index < 0}
+                onChange={() => setSelection(index >= 0 ? channels.filter(k => k !== c) : [...channels, c])} />
+                <span>{channels.length > 1 && index >= 0 ? (index + 1) + '. ' : ''}{names[c]}{!enabled && <small>{channelState?.[c] === 'perm' ? 'Yetki yok' : c === 'whatsapp' && channelState?.[c] === 'ok' ? 'Onaylı şablon yok' : 'Kanal kapalı'}</small>}</span>
+              </label>
+              {index > 0 && <button type="button" className="icon-btn" aria-label={names[c] + ' kanalını öne al'} title="Öne al" onClick={() => setSelection(kanalTasi(channels, c, -1))}><ArrowLeft size={16} /></button>}
+            </div>;
+          })}
+        </div>
+        {available.length > 1 && channels.length === 1 && <small className="muted">Yedek kanal eklemek için bir kanal daha seçin.</small>}
+      </fieldset>
+      <DeliveryPlan config={{ ...meta.data.defaults, sendMode: 'sequential' }} channels={channels} />
+
       {save.isError && <Note tone="error">Bağlantı kurulamadı. Anketin yayın durumunu ve kanal ayarlarını kontrol edin.</Note>}
       <div className="setbtns">
-        <Button disabled={!surveyId} loading={save.isPending} onClick={() => save.mutate()}>Bağla ve etkinleştir</Button>
+        <Button disabled={!surveyId || !valid} loading={save.isPending} onClick={() => save.mutate()}>Bağla ve etkinleştir</Button>
         <Button variant="ghost" disabled={save.isPending} onClick={close}>Vazgeç</Button>
       </div>
     </div>
@@ -88,7 +151,7 @@ export function EventOverviewCard() {
       setSelected('');
     },
   });
-  const q = useQuery({ queryKey: key, queryFn: eventTypesApi.overview, refetchInterval: 30000 });
+  const q = useQuery({ queryKey: key, queryFn: eventTypesApi.overview, refetchOnMount: 'always', refetchInterval: 30000 });
   const [selected, setSelected] = useState('');
   const [archive, setArchive] = useState(false);
   const [search, setSearch] = useState('');
@@ -130,12 +193,9 @@ export function EventOverviewCard() {
         {visible.filter(x => x.code === selected).map(item => (
           <div className="ev-inspect pform" key={item.code}>
             <strong>{item.label}</strong>
-            <span className="muted small">Son işlem · {formatDateTime(item.lastAt)}</span>
+            <span className="muted small">Son işlem · {formatUpdatedAt(item.lastAt)}</span>
             {!!item.fields.length && <span>Ek alanlar · {item.fields.join(', ')}</span>}
-            {item.rules.map(r => r.own && <div key={r.id}>
-              <strong>{r.title || 'Taslak'} · Gönderim geçmişi</strong>
-              <EventLogTab ruleId={r.id} />
-            </div>)}
+            {item.rules.map(r => r.own && <RuleHistory key={r.id} rule={r} label={item.label} />)}
             {!active(item) &&
               <Button variant="secondary" size="sm" loading={move.isPending} onClick={() => move.mutate(item)}>{archive ? 'Güncel listeye al' : 'Eski işlemlere taşı'}</Button>}
             {!active(item) && <BindSurvey item={item} close={() => setSelected('')} />}
