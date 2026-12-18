@@ -144,6 +144,32 @@ yukarıdaki 4. bölümde.
 | `057_action_due_reminder.sql` | `act.actions.due_reminded_for` kolonu | Son güne 2 gün kala tek hatırlatma e-postası (tarih ertelenirse yeniden). |
 | `058_whatsapp_webhook.sql` | Hesapta şifreli Meta App Secret, doğrulama kodu ve son bildirim anı | `/api/webhook/whatsapp` imza doğrulama, iletildi/okundu/gitmedi ve `DUR` işlemesi. |
 
+### `059`–`078` — Olay türleri, otomatik aksiyonlar, portal, dış API, rapor erişimi ve aksiyon paylaşımı
+
+| Dosya | Ne değişti | Neden |
+| --- | --- | --- |
+| `059`–`061` | `dist.event_types`, `dist.event_fields`, `waves.email_override` | Özel olay türleri/alanları ve gönderim bazlı e-posta metni özelleştirme. |
+| `062`–`065`, `067`–`072` | `dist.action_rules`, `action_routes`, `act.portal_connections`, `act.portal_tickets`, `act.trigger_retries` | Düşük puan / toplu rapor otomatik aksiyonları, portal talebi/kapanış durumları ve kalıcı tetikleyici kuyruğu. |
+| `066_api_keys.sql` | `sys.api_keys` (SHA-256 özet, kapsamlar, son geçerlilik) | ÇİP/ERP dış sistemleri için yönetici parolasız Bearer API anahtarları. |
+| `073`–`074` | Tekrarlayan dönem bildirimleri ve mesajlarda olay alanı desteği | Atlanan/duraklatılan dönemlerde zil + e-posta uyarısı ve dinamik olay yer tutucuları. |
+| `075_report_access.sql` | `survey.surveys.report_access` ve `survey.report_viewers` | Anket bazında standart / kısıtlı rapor izleyici erişimi. |
+| `076_integration_sources.sql` | `sys.integration_sources` ve `dist.event_intake_log` | ÇİP kişi/birim senkronu, olay kaynağı HMAC doğrulaması ve son 20 istek günlüğü. |
+| `077`–`078` | `act.share_links` ve atomik OTP gönderim kilidi (`otp_send_pending_until`) | Girişsiz, cihaz-kilitli aksiyon paylaşım bağlantısı ve eşzamanlı OTP koruması. |
+
+### `079`–`088` — Fotoğraf sorusu, PostgreSQL RLS, dış birim API, işlem keşfi/arşivi ve otomasyon korumaları
+
+| Dosya | Ne değişti | Neden |
+| --- | --- | --- |
+| `079_photo.sql` | `survey.question_type` + `'photo'`, `resp.photos` tablosu, `resp.answers.photo_count` | 17. soru tipi: EXIF temizlenmiş WebP fotoğraf + önizleme yükleme ve rapor galerisi. |
+| `080`–`081` | 83 kurum tablosunda PostgreSQL Row-Level Security (RLS) politikaları | Uygulama rolü (`anket_api`, `NOBYPASSRLS`) için veritabanı düzeyinde kurum izolasyonu. |
+| `082_external_units_scope.sql` | API anahtarlarına `units:write` kapsamı eklendi | `POST /api/external/units` ile şirket sisteminden birim/bayi ağacı aktarımı. |
+| `083_event_skip_details.sql` | `dist.event_intake_log.skip_details jsonb` kolonu | Dış olay isteklerinde ham veri saklamadan satır/kanal bazlı atlama nedeni özeti. |
+| `084_event_archive.sql` | `iam.users.event_archive jsonb NOT NULL DEFAULT '{}'` | Olay Kaynağı ekranında kullanıcı bazlı kalıcı işlem arşivi. |
+| `085_rule_anonymous_survey.sql` | `skip_reason` + `'anonymous_survey'`, `notifications.kind` + `'rule_paused'` | Otomatik gönderimi anonim ankete kapatır; mevcut anonim kuralları duraklatıp zil düşürür (088 ile kaldırıldı). |
+| `086_answers_once_comment.sql` | `resp.answers_once_uq` indeksine `COALESCE(comment_id, 0)` eklendi | `repeat_list` ve `multi_text` sorularının tek yanıtta birden çok yorum satırı yazabilmesi. |
+| `087_reopen_rule_surveys.sql` | Etkin kuralı olan kapanmış anketlerin `live` durumuna açılması | Tek kişilik otomatik gönderim sonrası zamanlayıcının aktif kurallı anketi kapatma düzeltmesi. |
+| `088_rule_pause_reason.sql` | `dist.automation_rules.pause_reason`, `paused_by`, `paused_at` + eski duraklatmaların geriye dönük doldurulması | Kural neden, kim tarafından, ne zaman duraklatıldı ekranda görünür; anonim ankete otomatik gönderim açıldı. |
+
 ---
 
 ## 8. Migration düzeni ve komutlar

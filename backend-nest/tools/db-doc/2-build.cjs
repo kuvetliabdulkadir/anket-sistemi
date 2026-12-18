@@ -54,6 +54,10 @@ const SCHEMA_INFO = {
 const COL_NOTE = {
   'act.share_links.otp_send_pending_until': 'Devam eden OTP gönderiminin son geçerlilik zamanı. Aynı bağlantı için başka bir gönderim bu süre boyunca ayrılmaz.',
   'act.share_links.otp_sent_at': 'OTP e-postası başarıyla gönderildiğinde güncellenir ve yeniden gönderme bekleme süresini başlatır.',
+  'dist.event_intake_log.skip_details': 'Satır bazlı atlama nedeni özeti; eski isteklerde boş, ham satır ve iletişim bilgisi tutulmaz (083_event_skip_details.sql).',
+  'dist.automation_rules.pause_reason': 'Duraklatma sebebi: manual (kullanıcı) · permission (sahip yetkisiz, sistem) · anonymous (eski K12 kaydı) (088_rule_pause_reason.sql).',
+  'dist.automation_rules.paused_by': 'Kuralı duraklatan kullanıcı; boşsa sistem duraklatmıştır.',
+  'iam.users.event_archive': 'Kullanıcının Olay Kaynağı ekranındaki kalıcı işlem arşivi (084_event_archive.sql).',
 };
 
 const CONTYPE = {
@@ -84,7 +88,7 @@ const ENUM_NOTE = {
   'dist.wave_state': 'Gönderim durumu: taslak · planlandı · gönderiliyor · tamamlandı · durduruldu',
   'people.person_type': 'Kişi türü (eski; yerini çoklu kişi rolleri aldı)',
   'survey.privacy_mode': 'Gizlilik modu: anonim · isimli (yalnız bu iki mod var)',
-  'survey.question_type': 'Soru türü (16 tip): tek seçim · çok seçim · 5\'li ölçek · NPS · yıldız · evet/hayır · kısa metin · uzun metin · sayı · tarih · açılır liste · matris · semantik fark · sıralama · çoklu metin · tekrarlı liste',
+  'survey.question_type': 'Soru türü (17 tip): tek seçim · çok seçim · 5\'li ölçek · NPS · yıldız · evet/hayır · kısa metin · uzun metin · sayı · tarih · açılır liste · matris · semantik fark · sıralama · çoklu metin · tekrarlı liste · fotoğraf',
   'survey.survey_state': 'Anket durumu: taslak · planlandı · yayında · kapandı · arşivlendi',
   'survey.version_state': 'Sürüm durumu: taslak · yayınlandı · kullanımdan çıktı',
   'sys.record_status': 'Kayıt durumu: aktif · pasif (kayıt silinmez, pasife alınır)',
