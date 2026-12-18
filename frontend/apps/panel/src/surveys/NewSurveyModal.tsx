@@ -10,7 +10,8 @@ import {
 import { useTranslation } from '@anket/i18n';
 import { Badge, Button, EmptyState, Field, Modal, Skeleton } from '@anket/ui';
 import { parseCsv } from '../lib/sheetReader';
-import { buildXlsx, downloadBlob } from '../lib/xlsx';
+import { buildXlsx } from '../lib/xlsx';
+import { onizleVeIndir } from '../lib/FilePreview';
 import { CategoryPicker } from './CategoryPicker';
 import { qk, useCategories, useMySurveys, useTemplates } from './queries';
 import { ReportAccessDrawer } from './reportAccess/ReportAccessDrawer';
@@ -251,20 +252,15 @@ function ImportStep({ onDone }: { onDone: (p: ImportPreview) => void }) {
   const upload = useMutation({ mutationFn: surveysApi.importQuestions, onSuccess: setPreview });
   const errCode = upload.error instanceof ApiError ? upload.error.code : null;
 
-  // Örnek dosya: sunucudan CSV içerik gelir; istenen biçime göre .xlsx ya da .csv indirilir
+  // Örnek dosya: sunucudan CSV içerik gelir; istenen biçime göre .xlsx ya da .csv önce gösterilir, oradan indirilir
   async function downloadSample(format: 'xlsx' | 'csv') {
     const res = await fetch(QUESTION_IMPORT_SAMPLE_URL, { credentials: 'include' });
     const text = (await res.text()).replace(/^﻿/, ''); // baştaki BOM'u at
     if (format === 'xlsx') {
-      downloadBlob(buildXlsx([{ name: 'Sorular', rows: parseCsv(text) }]), 'soru-sablonu.xlsx');
+      onizleVeIndir(buildXlsx([{ name: 'Sorular', rows: parseCsv(text) }]), 'soru-sablonu.xlsx');
       return;
     }
-    const url = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'soru-sablonu.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+    onizleVeIndir(new Blob(['\uFEFF' + text], { type: 'text/csv;charset=utf-8' }), 'soru-sablonu.csv');
   }
 
   if (preview) {

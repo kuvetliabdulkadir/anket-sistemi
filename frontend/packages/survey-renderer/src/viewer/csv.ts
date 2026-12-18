@@ -1,5 +1,5 @@
 // CSV önizlemesi: UTF-8 değilse Windows-1254 (Türkçe Excel) sayılır; ayraç ; , ya da sekme ilk satıra göre seçilir.
-import { SATIR_SINIRI, SUTUN_SINIRI } from './xlsx';
+import type { Cell } from './xlsx';
 
 export function decodeText(buf: ArrayBuffer): string {
   let s: string;
@@ -11,17 +11,16 @@ export function decodeText(buf: ArrayBuffer): string {
   return s.replace(/^\uFEFF/, '');
 }
 
-export function readCsv(buf: ArrayBuffer): { rows: string[][]; truncated: boolean } {
+export function readCsv(buf: ArrayBuffer): { rows: Cell[][] } {
   const s = decodeText(buf);
   const ilk = s.slice(0, s.search(/\r?\n|$/));
   const say = (c: string) => ilk.split(c).length;
   const ayrac = [';', ',', '\t'].reduce((a, b) => (say(b) > say(a) ? b : a));
-  const rows: string[][] = [];
-  let satir: string[] = [];
+  const rows: Cell[][] = [];
+  let satir: Cell[] = [];
   let hucre = '';
   let tirnak = false;
-  let truncated = false;
-  const hucreBitir = () => { if (satir.length < SUTUN_SINIRI) satir.push(hucre); else truncated = true; hucre = ''; };
+  const hucreBitir = () => { satir.push({ v: hucre }); hucre = ''; };
   for (let i = 0; i < s.length; i++) {
     const ch = s[i]!;
     if (tirnak) {
@@ -35,9 +34,8 @@ export function readCsv(buf: ArrayBuffer): { rows: string[][]; truncated: boolea
       hucreBitir();
       rows.push(satir);
       satir = [];
-      if (rows.length >= SATIR_SINIRI) { truncated = i < s.length - 1; return { rows, truncated }; }
     } else hucre += ch;
   }
   if (hucre !== '' || satir.length) { hucreBitir(); rows.push(satir); }
-  return { rows, truncated };
+  return { rows };
 }

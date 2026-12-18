@@ -15,6 +15,7 @@ import './shared.css';
 import { App } from './App';
 import { API_MODE, LIVE_GROUPS } from './config';
 import { ToastProvider } from './toast';
+import { FilePreviewHost } from './lib/FilePreview';
 
 /**
  * Oturum düşmüşse (401) giriş ekranına dön.
@@ -66,6 +67,7 @@ async function boot() {
         <BrowserRouter>
           <ToastProvider>
             <App />
+            <FilePreviewHost />
           </ToastProvider>
         </BrowserRouter>
       </QueryClientProvider>

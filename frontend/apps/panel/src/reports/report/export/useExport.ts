@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ApiError, reportsApi, type ExportFormat, type ExportJob, type ExportPart } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
-import { downloadBlob } from '../../../lib/xlsx';
+import { onizleVeIndir } from '../../../lib/FilePreview';
 import { gecerliGerekce } from '../../sensitive/accessStore';
 import { useToast } from '../../../toast';
 import { buildWorkbook } from './buildWorkbook';
@@ -37,7 +37,7 @@ export function useExport() {
       return;
     }
     try {
-      downloadBlob(await buildWorkbook(job, t, j ?? undefined), job.fileName);
+      onizleVeIndir(await buildWorkbook(job, t, j ?? undefined), job.fileName);
     } catch (e) {
       // "İndir"e geç basıldı, kod süresi (5 dk) doldu: genel hata yerine ne yapılacağını söyle
       toast(t(e instanceof ApiError && e.code === 'STEPUP_REQUIRED' ? 'reports.export.codeExpired' : 'reports.export.failed'));

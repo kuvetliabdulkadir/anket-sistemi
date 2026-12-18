@@ -1,7 +1,8 @@
 // "Excel'e aktar": süzgece uyan kayıtları tek sayfalık .xlsx olarak indirir. IP/cihaz sütunları yalnız adminde.
 // Ek bilgiler ve değişiklikler tek hücrede okunur metne çevrilir ("Alan: önce → sonra").
 import type { AuditDetail } from '@anket/api';
-import { buildXlsx, downloadBlob, type Cell } from '../lib/xlsx';
+import { buildXlsx, type Cell } from '../lib/xlsx';
+import { onizleVeIndir } from '../lib/FilePreview';
 import { logMeta, logTarget } from './logDisplay';
 import { ymd } from './logFilters';
 
@@ -23,5 +24,5 @@ export function exportLogs(items: AuditDetail[], showIp: boolean, mine: boolean,
     (r.diff ?? []).map((x) => `${t(`audit.field.${x.field}`, { defaultValue: x.field })}: ${x.before} → ${x.after}`).join('; '),
   ]);
   const blob = buildXlsx([{ name: t('log.exportSheet'), rows: [head, ...rows], widths: [23, 18, 28, 20, 32, 12, ...(showIp ? [15, 18] : []), 36, 44] }]);
-  downloadBlob(blob, `${mine ? 'etkinligim' : 'islem-loglari'}_${ymd(new Date())}.xlsx`);
+  onizleVeIndir(blob, `${mine ? 'etkinligim' : 'islem-loglari'}_${ymd(new Date())}.xlsx`);
 }

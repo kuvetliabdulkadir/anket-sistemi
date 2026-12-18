@@ -873,8 +873,31 @@
 }
 .sr-docview__actions {
   display: inline-flex;
+  align-items: center;
   gap: 8px;
   flex: none;
+}
+.sr-docview__download {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 20px;
+  background: #fff;
+  color: #111;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sr-docview__download:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.sr-docview__download:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 .sr-docview__body {
   position: absolute;
@@ -889,11 +912,10 @@
   color: rgba(255, 255, 255, 0.75);
 }
 .sr-docview__tabs {
-  max-width: 900px;
-  margin: 0 auto;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  margin: 0 0 8px;
 }
 .sr-docview__tab {
   padding: 6px 12px;
@@ -907,53 +929,48 @@
   background: #fff;
   color: #111;
 }
-.sr-docview__page,
 .sr-docview__scroll {
-  max-width: 900px;
-  margin: 0 auto;
+  width: fit-content;
+  max-width: 100%;
+  overflow: auto;
   background: #fff;
   color: #111;
-  border-radius: 6px;
-}
-.sr-docview__page {
-  padding: 32px 40px;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.sr-docview__page p {
-  margin: 0 0 8px;
-}
-.sr-docview__page .sr-docview__li {
-  padding-left: 20px;
-  text-indent: -14px;
-}
-.sr-docview__page .sr-docview__li::before {
-  content: '•';
-  display: inline-block;
-  width: 14px;
-  text-indent: 0;
-}
-.sr-docview__page .sr-docview__scroll {
-  margin: 8px 0 12px;
-}
-.sr-docview__scroll {
-  overflow: auto;
 }
 .sr-docview__table {
   border-collapse: collapse;
-  font-size: 13px;
+  font: 13px/1.35 Calibri, Carlito, 'Segoe UI', Arial, sans-serif;
+  table-layout: auto;
 }
 .sr-docview__table td {
-  border: 1px solid #ccc;
-  padding: 4px 8px;
-  vertical-align: top;
+  border: 1px solid #d4d4d4;
+  padding: 3px 6px;
+  vertical-align: bottom;
   white-space: pre-wrap;
-  min-width: 48px;
-  max-width: 320px;
+  overflow-wrap: anywhere;
+  min-width: 40px;
 }
-@media (max-width: 600px) {
-  .sr-docview__page {
-    padding: 16px;
+.sr-docview__table td.is-num {
+  text-align: right;
+  white-space: nowrap;
+}
+.sr-docview__table td.is-bold {
+  font-weight: 700;
+}
+/* Word: docx-preview kendi sayfa görünümünü çizer (gri zemin + beyaz sayfa) */
+.sr-docview__word {
+  color: #111;
+}
+.sr-docview__word .sr-docx-wrapper {
+  background: transparent;
+  padding: 8px 0 24px;
+}
+.sr-docview__word .sr-docx-wrapper > section.sr-docx {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+  margin-bottom: 16px;
+}
+@media (max-width: 900px) {
+  /* Dar ekranda sayfa genişliği taşarsa yatay kaydırılır */
+  .sr-docview__word .sr-docx-wrapper {
+    align-items: flex-start;
   }
 }

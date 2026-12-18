@@ -62,9 +62,15 @@ test("09 · bulunamayan bayi: öneriyle bağlanır, yeni bayi üst birim seçili
     page.getByText("2 olay işlendi, 1 satır atlandı."),
   ).toBeVisible();
   await expect(page.getByText("1 yeni bayi açıldı.")).toBeVisible();
-  const indir = page.waitForEvent("download");
+  // Önce tarayıcıda gösterilir, pencerenin içindeki "İndir" ile iner
   await page.getByRole("button", { name: "Atlanan satırları indir" }).click();
+  const pencere = page.getByRole("dialog", { name: "atlanan-satirlar.xlsx" });
+  await expect(pencere.locator("table td").first()).toBeVisible();
+  const indir = page.waitForEvent("download");
+  await pencere.getByRole("button", { name: "İndir" }).click();
   expect((await indir).suggestedFilename()).toBe("atlanan-satirlar.xlsx");
+  await pencere.getByRole("button", { name: "Kapat" }).click();
+  await expect(pencere).toHaveCount(0);
   errs.assertClean("olay yükleme bayi akışı");
 });
 

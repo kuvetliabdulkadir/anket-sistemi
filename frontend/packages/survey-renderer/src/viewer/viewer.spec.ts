@@ -2,7 +2,7 @@
 import { deflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { readCsv } from './csv';
-import { readDocx } from './docx';
+import { bicimle, tarihMi } from './numfmt';
 import { readXlsx, sutun } from './xlsx';
 import { parseXml, textOf } from './xml';
 import { readZip } from './zip';
@@ -47,30 +47,6 @@ describe('zip + xml', () => {
   });
 });
 
-describe('docx', () => {
-  const doc = (body: string) => zip({
-    'word/document.xml': `<?xml version="1.0"?><w:document xmlns:w="x"><w:body>${body}</w:body></w:document>`,
-  });
-  it('başlık, biçim, liste ve tablo', async () => {
-    const { blocks, truncated } = await readDocx(doc(
-      '<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Rapor</w:t></w:r></w:p>' +
-      '<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>kalın</w:t></w:r><w:r><w:rPr><w:i w:val="0"/></w:rPr><w:t xml:space="preserve"> düz</w:t></w:r></w:p>' +
-      '<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/></w:numPr></w:pPr><w:r><w:t>madde</w:t></w:r></w:p>' +
-      '<w:tbl><w:tr><w:tc><w:p><w:r><w:t>A1</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>B1</w:t></w:r></w:p></w:tc></w:tr></w:tbl>',
-    ));
-    expect(truncated).toBe(false);
-    expect(blocks).toEqual([
-      { kind: 'p', level: 1, list: false, runs: [{ text: 'Rapor', b: false, i: false, u: false }] },
-      { kind: 'p', level: 0, list: false, runs: [{ text: 'kalın', b: true, i: false, u: false }, { text: ' düz', b: false, i: false, u: false }] },
-      { kind: 'p', level: 0, list: true, runs: [{ text: 'madde', b: false, i: false, u: false }] },
-      { kind: 'table', rows: [['A1', 'B1']] },
-    ]);
-  });
-  it('Word belgesi değilse hata', async () => {
-    await expect(readDocx(zip({ 'a.txt': 'x' }))).rejects.toThrow();
-  });
-});
-
 describe('xlsx', () => {
   it('ortak metin, sayı, satır içi metin, boş hücre ve sayfa adları', async () => {
     const sayfalar = await readXlsx(zip({
@@ -82,7 +58,7 @@ describe('xlsx', () => {
       'xl/worksheets/s2.xml': '<worksheet><sheetData/></worksheet>',
     }));
     expect(sayfalar.map((s) => s.name)).toEqual(['Özet', 'İkinci']);
-    expect(sayfalar[0]!.rows).toEqual([['Ad', '', '42'], [], ['', 'Şube', 'iç', 'DOĞRU']]);
+    expect(sayfalar[0]!.rows.map((r) => r.map((c) => c.v))).toEqual([['Ad', '', '42'], [], ['', 'Şube', 'iç', 'DOĞRU']]);
     expect(sayfalar[1]!.rows).toEqual([]);
   });
   it('sütun harfleri', () => {
@@ -90,15 +66,83 @@ describe('xlsx', () => {
   });
 });
 
+const metinler = (rows: { v: string }[][]) => rows.map((r) => r.map((c) => c.v));
+
 describe('csv', () => {
   const b = (s: string) => new TextEncoder().encode(s).buffer as ArrayBuffer;
   it('noktalı virgül, tırnak, satır sonları', () => {
-    expect(readCsv(b('\uFEFFad;not\r\n"Ali; Veli";"çok ""iyi""\nsatır"\n')).rows)
+    expect(metinler(readCsv(b('\uFEFFad;not\r\n"Ali; Veli";"çok ""iyi""\nsatır"\n')).rows))
       .toEqual([['ad', 'not'], ['Ali; Veli', 'çok "iyi"\nsatır']]);
   });
   it('virgül ayracı ve Windows-1254 (Türkçe Excel)', () => {
-    expect(readCsv(b('a,b\n1,2')).rows).toEqual([['a', 'b'], ['1', '2']]);
+    expect(metinler(readCsv(b('a,b\n1,2')).rows)).toEqual([['a', 'b'], ['1', '2']]);
     const cp1254 = new Uint8Array([0xde, 0x75, 0x62, 0x65, 0x3b, 0xfd]).buffer; // "Şube;ı"
-    expect(readCsv(cp1254).rows).toEqual([['Şube', 'ı']]);
+    expect(metinler(readCsv(cp1254).rows)).toEqual([['Şube', 'ı']]);
+  });
+});
+
+describe('sayı biçimleri', () => {
+  it('tarih ve saat', () => {
+    expect(bicimle(45658, 'dd.mm.yyyy')).toBe('01.01.2025');
+    expect(bicimle(45658.75, 'dd.mm.yyyy hh:mm')).toBe('01.01.2025 18:00');
+    expect(bicimle(45658, 'd mmmm yyyy dddd')).toBe('1 Ocak 2025 Çarşamba');
+    expect(bicimle(45658, 'mmm-yy')).toBe('Oca-25');
+    expect(bicimle(0.5, 'h:mm AM/PM')).toBe('12:00 ÖS');
+    expect(bicimle(1.5, '[h]:mm:ss')).toBe('36:00:00');
+    expect(bicimle(45658, '[$-41F]dd/mm/yyyy;@')).toBe('01/01/2025');
+    expect(tarihMi('#,##0.00 "₺"')).toBe(false);
+    expect(tarihMi('General')).toBe(false);
+  });
+  it('para, yüzde, ondalık, binlik', () => {
+    expect(bicimle(1234.5, '#,##0.00 "₺"')).toBe('1.234,50 ₺');
+    expect(bicimle(1234.5, '[$€-2] #,##0.00')).toBe('€ 1.234,50');
+    expect(bicimle(-1234.5, '#,##0.00;[Red]-#,##0.00')).toBe('-1.234,50');
+    expect(bicimle(-1234.5, '#,##0;(#,##0)')).toBe('(1.235)');
+    expect(bicimle(-5, '#,##0')).toBe('-5');
+    expect(bicimle(0.256, '0.0%')).toBe('25,6%');
+    expect(bicimle(3.14159, '0.00')).toBe('3,14');
+    expect(bicimle(7, '000')).toBe('007');
+    expect(bicimle(1234567, '#,##0,"B"')).toBe('1.235B');
+    expect(bicimle(0, '#,##0;-#,##0;"-"')).toBe('-');
+    expect(bicimle(3.5, 'General')).toBe('3,5');
+    expect(bicimle(12345, '0.00E+00')).toBe('1,23E+4');
+  });
+});
+
+describe('xlsx biçim ve birleştirme', () => {
+  it('stil, tarih, para, kalın, birleştirme, gizli sayfa', async () => {
+    const sayfalar = await readXlsx(zip({
+      'xl/workbook.xml': '<workbook><sheets><sheet name="A" r:id="rId1"/><sheet name="Gizli" state="hidden" r:id="rId2"/></sheets></workbook>',
+      'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Target="worksheets/sheet2.xml"/></Relationships>',
+      'xl/styles.xml': '<styleSheet><numFmts><numFmt numFmtId="164" formatCode="#,##0.00\\ &quot;₺&quot;"/></numFmts>' +
+        '<fonts><font/><font><b/></font></fonts>' +
+        '<cellXfs><xf numFmtId="0" fontId="0"/><xf numFmtId="14" fontId="0"/><xf numFmtId="164" fontId="1"/></cellXfs></styleSheet>',
+      'xl/worksheets/sheet1.xml': '<worksheet><cols><col min="1" max="2" width="20"/></cols><sheetData>' +
+        '<row r="1"><c r="A1" s="1"><v>45658</v></c><c r="B1" s="2"><v>1500</v></c></row>' +
+        '<row r="2"><c r="A2" t="str"><f>A1</f><v>formül</v></c></row></sheetData>' +
+        '<mergeCells><mergeCell ref="A2:B3"/></mergeCells></worksheet>',
+      'xl/worksheets/sheet2.xml': '<worksheet><sheetData/></worksheet>',
+    }));
+    expect(sayfalar.map((s) => s.name)).toEqual(['A']);
+    const s = sayfalar[0]!;
+    expect(s.rows[0]).toEqual([{ v: '01.01.2025', num: true }, { v: '1.500,00 ₺', b: true, num: true }]);
+    expect(s.rows[1]![0]!.v).toBe('formül');
+    expect(s.merges).toEqual([{ r: 1, c: 0, rs: 2, cs: 2 }]);
+    expect(s.widths).toEqual([20, 20]);
+  });
+});
+
+describe('xlsx sınır yok', () => {
+  it('600 satır ve 60 sütun eksiksiz; sondaki boş biçim satırı atılır', async () => {
+    const hucreler = Array.from({ length: 60 }, (_, k) => `<c r="${String.fromCharCode(65 + Math.floor(k / 26) - 1 || 0)}${k >= 26 ? String.fromCharCode(65 + (k % 26)) : ''}1"><v>${k}</v></c>`);
+    const satirlar = Array.from({ length: 600 }, (_, i) => `<row r="${i + 1}"><c r="A${i + 1}"><v>${i}</v></c></row>`).join('');
+    const [s] = await readXlsx(zip({
+      'xl/workbook.xml': '<workbook><sheets><sheet name="A" r:id="rId1"/></sheets></workbook>',
+      'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>',
+      'xl/worksheets/sheet1.xml': `<worksheet><sheetData>${satirlar}<row r="700">${hucreler.join('')}</row><row r="1048576"/></sheetData></worksheet>`,
+    }));
+    expect(s!.rows.length).toBe(700);
+    expect(s!.rows[699]!.length).toBe(60);
+    expect(s!.rows[599]![0]!.v).toBe('599');
   });
 });

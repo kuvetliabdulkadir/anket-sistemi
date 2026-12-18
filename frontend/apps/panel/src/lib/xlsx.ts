@@ -1,6 +1,7 @@
 // Küçük .xlsx yazıcı (dış kütüphane yok): sayfalar = satır dizisi; hücre metin ya da sayı.
 // .xlsx bir zip dosyasıdır; burada sıkıştırmasız ("store") zip üretilir, Excel ve LibreOffice açar.
 // Tanıtım sürümü içindir; gerçek sürümde dosya sunucuda üretilir (tasarım 7.5.2, K13).
+import { onizleVeIndir } from './FilePreview';
 
 export type Cell = string | number | null;
 export interface Sheet {
@@ -109,9 +110,9 @@ export function downloadBlob(blob: Blob, fileName: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** Tek sayfalık satırları doğrudan .xlsx olarak indirir (liste dışa aktarımları için kısayol).
+/** Tek sayfalık satırları .xlsx yapar; önce tarayıcıda gösterilir, oradan indirilir (liste dışa aktarımları).
  *  undefined hücreler boş sayılır (downloadCsv ile aynı tipleri kabul eder). */
 export function downloadXlsx(fileName: string, rows: (Cell | undefined)[][], sheetName = 'Sayfa1') {
   const clean = rows.map((r) => r.map((c) => c ?? null));
-  downloadBlob(buildXlsx([{ name: sheetName, rows: clean }]), `${fileName}.xlsx`);
+  onizleVeIndir(buildXlsx([{ name: sheetName, rows: clean }]), `${fileName}.xlsx`);
 }

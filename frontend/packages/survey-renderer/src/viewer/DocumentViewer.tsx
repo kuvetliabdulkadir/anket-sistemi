@@ -1,48 +1,59 @@
-// Yüklenen Word / Excel / CSV belgesini tarayıcıda, sistemin içinde gösterir (PDF yeni sekmede açılır).
-// Doldurma ekranı ve rapor aynı pencereyi kullanır. İçerik metin olarak çizilir; belge içindeki kod çalışmaz.
+// Word / Excel / CSV belgesini tarayıcıda, sistemin içinde gösterir (PDF yeni sekmede açılır).
+// Yüklenen belgeler ve sistemin ürettiği Excel/CSV dosyaları aynı pencereyi kullanır; "İndir" pencerenin içindedir.
+// Word: docx-preview (sayfa düzeni, yazı tipi, tablo, resim); belgedeki bağlantılar yeni sekmede açılır, betik çalışmaz.
+// Excel/CSV: kendi okuyucumuz (biçimli sayılar, birleştirilmiş hücreler); satır/sütun sınırı yok, dosyanın tamamı gösterilir.
 import { useEffect, useRef, useState } from 'react';
 import { Download, X } from 'lucide-react';
 import { useTranslation } from '@anket/i18n';
 import { readCsv } from './csv';
-import { readDocx, type DocBlock } from './docx';
-import { readXlsx, type SheetData } from './xlsx';
+import { readXlsx, type Cell, type SheetData } from './xlsx';
 
-const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+export const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+export const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 export const PDF_MIME = 'application/pdf';
 
 /** Pencerede gösterilebilen türler */
-export const canPreview = (mime: string) => mime === DOCX || mime === XLSX || mime === 'text/csv';
-
-type Icerik =
-  | { tur: 'docx'; blocks: DocBlock[]; truncated: boolean }
-  | { tur: 'tablo'; sheets: SheetData[] };
+export const canPreview = (mime: string) => mime === DOCX_MIME || mime === XLSX_MIME || mime === 'text/csv';
 
 interface Props {
   name: string;
   mime: string;
   load: () => Promise<ArrayBuffer>;
   onClose: () => void;
-  /** Varsa pencerede "İndir" düğmesi çıkar (rapor: dışa aktarma izni) */
+  /** Varsa pencerede "İndir" düğmesi çıkar */
   download?: { onClick: () => void; busy?: boolean; failed?: boolean };
 }
 
-async function ayristir(mime: string, buf: ArrayBuffer): Promise<Icerik> {
-  if (mime === DOCX) return { tur: 'docx', ...(await readDocx(buf)) };
-  if (mime === XLSX) return { tur: 'tablo', sheets: await readXlsx(buf) };
-  const { rows, truncated } = readCsv(buf);
-  return { tur: 'tablo', sheets: [{ name: '', rows, truncated }] };
-}
-
-function Tablo({ rows }: { rows: string[][] }) {
-  const genislik = Math.max(0, ...rows.map((r) => r.length));
+function Tablo({ sheet }: { sheet: SheetData }) {
+  const genislik = Math.max(0, ...sheet.rows.map((r) => r.length), ...(sheet.merges ?? []).map((m) => m.c + m.cs));
+  // Birleştirilmiş alanın sol üstü dışındaki hücreler çizilmez
+  const ortulu = new Set<string>();
+  const birlesik = new Map<string, { rs: number; cs: number }>();
+  for (const m of sheet.merges ?? []) {
+    birlesik.set(`${m.r}:${m.c}`, { rs: m.rs, cs: m.cs });
+    for (let r = m.r; r < m.r + m.rs; r++) for (let c = m.c; c < m.c + m.cs; c++) if (r !== m.r || c !== m.c) ortulu.add(`${r}:${c}`);
+  }
+  const bos: Cell = { v: '' };
   return (
     <div className="sr-docview__scroll">
       <table className="sr-docview__table">
+        {sheet.widths?.length ? (
+          <colgroup>
+            {Array.from({ length: genislik }, (_, k) => <col key={k} style={sheet.widths?.[k] ? { width: `${Math.round(sheet.widths[k]! * 7 + 10)}px` } : undefined} />)}
+          </colgroup>
+        ) : null}
         <tbody>
-          {rows.map((r, i) => (
+          {sheet.rows.map((r, i) => (
             <tr key={i}>
-              {Array.from({ length: genislik }, (_, k) => <td key={k}>{r[k] ?? ''}</td>)}
+              {Array.from({ length: genislik }, (_, k) => {
+                if (ortulu.has(`${i}:${k}`)) return null;
+                const h = r[k] ?? bos;
+                const m = birlesik.get(`${i}:${k}`);
+                return (
+                  <td key={k} rowSpan={m?.rs} colSpan={m?.cs}
+                    className={(h.num ? 'is-num' : '') + (h.b ? ' is-bold' : '') || undefined}>{h.v}</td>
+                );
+              })}
             </tr>
           ))}
         </tbody>
@@ -51,23 +62,43 @@ function Tablo({ rows }: { rows: string[][] }) {
   );
 }
 
-function Word({ blocks }: { blocks: DocBlock[] }) {
-  return (
-    <div className="sr-docview__page">
-      {blocks.map((b, i) => {
-        if (b.kind === 'table') return <Tablo key={i} rows={b.rows} />;
-        const runs = b.runs.map((r, k) => (
-          <span key={k} style={{ fontWeight: r.b ? 700 : undefined, fontStyle: r.i ? 'italic' : undefined, textDecoration: r.u ? 'underline' : undefined }}>
-            {r.text}
-          </span>
-        ));
-        if (b.level === 1) return <h2 key={i}>{runs}</h2>;
-        if (b.level === 2) return <h3 key={i}>{runs}</h3>;
-        if (b.level === 3) return <h4 key={i}>{runs}</h4>;
-        return <p key={i} className={b.list ? 'sr-docview__li' : undefined}>{runs.length ? runs : '\u00a0'}</p>;
-      })}
-    </div>
-  );
+/** Word belgesini docx-preview ile çizer (kütüphane yalnız Word açılınca yüklenir) */
+function Word({ buf, onError }: { buf: ArrayBuffer; onError: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const kap = ref.current;
+    if (!kap) return;
+    let iptal = false;
+    import('docx-preview')
+      .then(({ renderAsync }) => renderAsync(buf, kap, kap, {
+        className: 'sr-docx', inWrapper: true, breakPages: true, ignoreLastRenderedPageBreak: true,
+        renderHeaders: true, renderFooters: true, renderFootnotes: true, renderEndnotes: true,
+        useBase64URL: false, experimental: false,
+      }))
+      .then(() => {
+        if (iptal) return;
+        // Belgedeki bağlantılar: yalnız web / e-posta, yeni sekmede ve sayfaya erişimsiz
+        kap.querySelectorAll('a[href]').forEach((a) => {
+          const href = a.getAttribute('href') ?? '';
+          if (href.startsWith('#')) return;
+          if (!/^(https?:|mailto:)/i.test(href)) { a.removeAttribute('href'); return; }
+          a.setAttribute('target', '_blank');
+          a.setAttribute('rel', 'noopener noreferrer');
+        });
+      })
+      .catch(() => { if (!iptal) onError(); });
+    return () => { iptal = true; kap.replaceChildren(); };
+  }, [buf]);
+  return <div ref={ref} className="sr-docview__word" />;
+}
+
+type Icerik = { tur: 'docx'; buf: ArrayBuffer } | { tur: 'tablo'; sheets: SheetData[] };
+
+async function ayristir(mime: string, buf: ArrayBuffer): Promise<Icerik> {
+  if (mime === DOCX_MIME) return { tur: 'docx', buf };
+  if (mime === XLSX_MIME) return { tur: 'tablo', sheets: await readXlsx(buf) };
+  const { rows } = readCsv(buf);
+  return { tur: 'tablo', sheets: [{ name: '', rows }] };
 }
 
 export function DocumentViewer({ name, mime, load, onClose, download }: Props) {
@@ -94,8 +125,6 @@ export function DocumentViewer({ name, mime, load, onClose, download }: Props) {
   }, []);
 
   const secili = icerik?.tur === 'tablo' ? icerik.sheets[sayfa] : undefined;
-  const kisa = icerik?.tur === 'docx' ? icerik.truncated : !!secili?.truncated;
-  const bos = icerik?.tur === 'docx' ? !icerik.blocks.length : secili ? !secili.rows.length : false;
 
   return (
     <dialog ref={ref} className="sr-viewer sr-docview" aria-label={name}
@@ -104,9 +133,8 @@ export function DocumentViewer({ name, mime, load, onClose, download }: Props) {
         <span className="sr-docview__name">{name}</span>
         <span className="sr-docview__actions">
           {download && (
-            <button type="button" className="sr-viewer__btn" disabled={download.busy} aria-label={t('doc.download')} title={t('doc.download')}
-              onClick={download.onClick}>
-              <Download size={20} aria-hidden="true" />
+            <button type="button" className="sr-docview__download" disabled={download.busy} onClick={download.onClick}>
+              <Download size={18} aria-hidden="true" />{t('doc.download')}
             </button>
           )}
           <button type="button" className="sr-viewer__btn" aria-label={t('photo.close')} title={t('photo.close')} onClick={onClose}>
@@ -118,9 +146,10 @@ export function DocumentViewer({ name, mime, load, onClose, download }: Props) {
         {download?.failed && <p role="alert" className="sr-docview__note">{t('doc.downloadError')}</p>}
         {hata ? <p role="alert" className="sr-docview__note">{t('doc.error')}</p>
           : !icerik ? <p role="status" className="sr-docview__note">{t('doc.loading')}</p>
+          : icerik.tur === 'docx' ? <Word buf={icerik.buf} onError={() => setHata(true)} />
           : (
             <>
-              {icerik.tur === 'tablo' && icerik.sheets.length > 1 && (
+              {icerik.sheets.length > 1 && (
                 <div className="sr-docview__tabs" role="tablist" aria-label={t('doc.sheets')}>
                   {icerik.sheets.map((s, i) => (
                     <button key={i} type="button" role="tab" aria-selected={i === sayfa} className="sr-docview__tab"
@@ -128,10 +157,7 @@ export function DocumentViewer({ name, mime, load, onClose, download }: Props) {
                   ))}
                 </div>
               )}
-              <p className="sr-docview__note">{t('doc.preview')}{kisa ? ' ' + t('doc.truncated') : ''}</p>
-              {bos ? <p className="sr-docview__note">{t('doc.empty')}</p>
-                : icerik.tur === 'docx' ? <Word blocks={icerik.blocks} />
-                : secili && <Tablo rows={secili.rows} />}
+              {!secili?.rows.length ? <p className="sr-docview__note">{t('doc.empty')}</p> : <Tablo sheet={secili} />}
             </>
           )}
       </div>
