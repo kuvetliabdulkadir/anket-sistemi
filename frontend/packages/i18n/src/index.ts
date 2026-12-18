@@ -54,3 +54,11 @@ export function formatRelative(iso: string) {
 export function formatDateTime(iso: string) {
   return formatDate(iso, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
+
+/** Liste ve dışa aktarımlarda son değişiklik zamanı, Türkiye saatiyle. */
+export function formatUpdatedAt(iso: string) {
+  if (!iso || !Number.isFinite(Date.parse(iso))) return '—';
+  const date = formatDate(iso, { day: 'numeric', month: 'short', year: 'numeric' });
+  const time = formatDate(iso, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  return `${date} · ${time}`;
+}

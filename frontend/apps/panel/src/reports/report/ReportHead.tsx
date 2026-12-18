@@ -5,7 +5,7 @@ import { Select } from '../../components/Select';
 import { FileSpreadsheet, FileText } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { ExportFormat, ReportSummary } from '@anket/api';
-import { formatDateTime, useTranslation } from '@anket/i18n';
+import { formatUpdatedAt, useTranslation } from '@anket/i18n';
 import { Button, PrivacyBadge } from '@anket/ui';
 import { StatusBadge } from '../../surveys/StatusBadge';
 
@@ -59,7 +59,7 @@ export function ReportHead({ r, onWave, onExport, access }: Props) {
         <PrivacyBadge anonymous={anon} label={t(`surveys.filter.${anon ? 'anonymous' : 'named'}`)} />
         {p && <span className="table__num">{t('reports.meta.participation', { completed: nf.format(p.completed), invited: nf.format(p.invited) })}</span>}
         {r.snapshot && (
-          <span title={formatDateTime(r.snapshot.at)}>
+          <span title={formatUpdatedAt(r.snapshot.at)}>
             {t('reports.meta.snapshot', { count: r.snapshot.count })}
             {r.snapshot.nextIn !== null && <> · {t('reports.meta.next', { count: r.snapshot.nextIn })}</>}
           </span>

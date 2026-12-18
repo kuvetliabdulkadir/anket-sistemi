@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MessageSquareText, Pencil, Plus, Star, StarOff, Trash2 } from 'lucide-react';
 import { ApiError, messageTemplatesApi, settingsApi, type MessageTemplateFull } from '@anket/api';
-import { formatRelative, useTranslation } from '@anket/i18n';
+import { formatUpdatedAt, useTranslation } from '@anket/i18n';
 import { Badge, Button, EmptyState, ErrorState, Skeleton } from '@anket/ui';
 import { useMe } from '../../auth';
 import { Menu, type MenuItem } from '../../surveys/editor/Menu';
@@ -73,7 +73,7 @@ export function TemplatesTab() {
                     <span>{x.channel === 'sms' ? 'SMS' : x.channel === 'whatsapp' ? 'WhatsApp' : t('set.tpl.email')}</span>
                     {x.channel === 'whatsapp' && <span className="muted small">· {t(`set.tpl.waState.${x.waApproval ?? 'pending'}`)}</span>}
                     <span>{t(x.corporate ? 'set.tpl.corporateShort' : 'set.tpl.personal')}</span>
-                    <span>{t('set.tpl.updated', { when: formatRelative(x.updatedAt), by: x.updatedBy })}</span>
+                    <span>{t('set.tpl.updated', { when: formatUpdatedAt(x.updatedAt), by: x.updatedBy })}</span>
                   </span>
                 </div>
                 {x.isDefault && <Badge tone="primary"><Star size={12} aria-hidden="true" /> {t('set.tpl.default')}</Badge>}

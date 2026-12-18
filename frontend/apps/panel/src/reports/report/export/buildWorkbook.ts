@@ -4,7 +4,7 @@
 // (veri aynı uçlardan gelir: eşik altı grup "Yetersiz yanıt", anonimde anlık görüntü).
 // Ham metin ve Kişiler sayfası gerekçeyle çekilir (K6); gerekçe çıktı oluşturulurken alınmıştır.
 import { reportsApi, type BreakdownDim, type ExportJob } from '@anket/api';
-import { formatDate, formatDateTime, type TFunction } from '@anket/i18n';
+import { formatDate, formatDateTime, formatUpdatedAt, type TFunction } from '@anket/i18n';
 import { type Cell, type Sheet, buildXlsx } from '../../../lib/xlsx';
 import { rangeLabel } from '../summary/dayRange';
 import { tableOf } from '../questions/tableOf';
@@ -27,7 +27,7 @@ export async function buildWorkbook(job: ExportJob, t: TFunction, justification?
       [x('wave'), wave ?? ''],
       [x('invited'), r.participation?.invited ?? null], [x('completed'), r.participation?.completed ?? null],
       [x('rate'), k ? k.participationRate / 100 : null],
-      ...(r.snapshot ? [[x('snapshot'), t('reports.meta.snapshot', { count: r.snapshot.count })], [x('snapshotAt'), formatDateTime(r.snapshot.at)]] : []),
+      ...(r.snapshot ? [[x('snapshot'), t('reports.meta.snapshot', { count: r.snapshot.count })], [x('snapshotAt'), formatUpdatedAt(r.snapshot.at)]] : []),
       [x('created'), formatDateTime(new Date().toISOString())], [],
       [t('reports.kpi.average'), k?.average?.value ?? null], [t('reports.kpi.nps'), k?.nps?.value ?? null], [t('reports.kpi.positive'), k?.positive ? `%${k.positive.value}` : null], [],
       [t('reports.daily.title')], [x('day'), x('answers')], ...r.daily.map((d) => [rangeLabel(d.from, d.to), d.count]), [],

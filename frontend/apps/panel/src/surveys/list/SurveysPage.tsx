@@ -15,7 +15,7 @@ import { useNavigate } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ClipboardList, Plus, SearchX } from 'lucide-react';
 import { surveyListApi, type SurveySummary } from '@anket/api';
-import { formatDate, useTranslation } from '@anket/i18n';
+import { formatDate, formatUpdatedAt, useTranslation } from '@anket/i18n';
 import { Button, EmptyState, ErrorState, Skeleton } from '@anket/ui';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { downloadXlsx } from '../../lib/xlsx';
@@ -84,7 +84,7 @@ export function SurveysPage({ startNew = false }: { startNew?: boolean }) {
         s.locked ? t('surveys.locked') : s.participation?.invited ?? '',
         s.locked ? t('surveys.locked') : s.participation?.completed ?? '',
         s.deadline ? formatDate(s.deadline) : '',
-        formatDate(s.updatedAt),
+        formatUpdatedAt(s.updatedAt),
       ]);
     downloadXlsx(t('surveys.exportFile'), [
       ['title', 'category', 'status', 'privacy', 'invited', 'completed', 'deadline', 'updated'].map(c),

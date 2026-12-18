@@ -2,7 +2,7 @@
 import { Link } from 'react-router';
 import { BarChart3, LockOpen } from 'lucide-react';
 import type { Category, ReportListItem } from '@anket/api';
-import { formatDate, formatDateTime, useTranslation } from '@anket/i18n';
+import { formatDate, formatUpdatedAt, useTranslation } from '@anket/i18n';
 import { PrivacyBadge } from '@anket/ui';
 import { StatusBadge } from '../../surveys/StatusBadge';
 import { LockedTag, Participation } from '../../surveys/list/cells';
@@ -28,7 +28,7 @@ function Result({ r }: { r: ReportListItem }) {
 
 function Updated({ r }: { r: ReportListItem }) {
   if (!r.updatedAt || r.locked) return <span className="muted">—</span>;
-  return <span className="table__num wdate" title={formatDateTime(r.updatedAt)}>{short(r.updatedAt)}</span>;
+  return <time className="table__num" dateTime={r.updatedAt}>{formatUpdatedAt(r.updatedAt)}</time>;
 }
 
 function Title({ r, cats }: { r: ReportListItem; cats: Category[] }) {

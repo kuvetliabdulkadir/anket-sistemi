@@ -1,7 +1,7 @@
 // Kişi listesi: masaüstünde seçimli tablo, telefonda kart (ad, tür, birim, telefonun son 4 hanesi).
 // Ad bağlantıdır: kişi çekmecesini açar. Satır menüsü useRowMenu'dan gelir.
 import type { PersonListItem } from '@anket/api';
-import { formatDate, useTranslation } from '@anket/i18n';
+import { formatUpdatedAt, useTranslation } from '@anket/i18n';
 import { Menu, type MenuItem } from '../../surveys/editor/Menu';
 import { PhoneCell, RoleBadges, SourceCell, StatusCell, YesNo } from './cells';
 
@@ -66,7 +66,7 @@ export function PeopleTable({ items, canReveal, selected, onToggle, onToggleAll,
               <td><YesNo on={p.emailOk} yes={t('people.emailYes')} no={t('people.emailNo')} /></td>
               <td><SourceCell p={p} /></td>
               <td><StatusCell active={p.active} /></td>
-              <td className="table__num wdate">{formatDate(p.updatedAt, { day: 'numeric', month: 'short' })}</td>
+              <td className="table__num"><time dateTime={p.updatedAt}>{formatUpdatedAt(p.updatedAt)}</time></td>
               <td className="num"><Menu label={t('people.menu', { name: name(p) })} items={menu(p)} backLabel={t('surveys.actions.back')} /></td>
             </tr>
           ))}

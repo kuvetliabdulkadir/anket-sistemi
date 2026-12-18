@@ -9,7 +9,7 @@ import { useParams, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Printer } from 'lucide-react';
 import { reportsApi, type BreakdownDim, type ExportPart } from '@anket/api';
-import { formatDate, formatDateTime, useTranslation } from '@anket/i18n';
+import { formatUpdatedAt, useTranslation } from '@anket/i18n';
 import { Button, ErrorState, Skeleton } from '@anket/ui';
 import { QuestionChart } from '../questions/QuestionChart';
 import { SummaryTab } from '../summary/SummaryTab';
@@ -98,7 +98,7 @@ export function PrintReport() {
           <div><dt>{t('reports.wave.label')}</dt><dd>{wave}</dd></div>
           <div><dt>{t('surveyDetail.privacy')}</dt><dd>{t(`surveys.filter.${r.privacy === 'anonymous' ? 'anonymous' : 'named'}`)}</dd></div>
           {r.participation && <div><dt>{t('reports.kpi.participation')}</dt><dd>{t('reports.meta.participation', { completed: nf.format(r.participation.completed), invited: nf.format(r.participation.invited) })}</dd></div>}
-          <div><dt>{t('reports.col.updated')}</dt><dd>{r.snapshot ? `${formatDateTime(r.snapshot.at)} · ${t('reports.meta.snapshot', { count: r.snapshot.count })}` : formatDate(new Date().toISOString())}</dd></div>
+          <div><dt>{t('reports.col.updated')}</dt><dd>{r.snapshot ? `${formatUpdatedAt(r.snapshot.at)} · ${t('reports.meta.snapshot', { count: r.snapshot.count })}` : '—'}</dd></div>
         </dl>
       </header>
 

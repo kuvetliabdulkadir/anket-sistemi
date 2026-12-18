@@ -2,7 +2,7 @@
 // Kilit kuralı (K16): eşik altındaki anonim ankette hiçbir sayı gösterilmez, yalnız kilit + "Kilitli".
 import { Lock } from 'lucide-react';
 import type { Category, SurveySummary } from '@anket/api';
-import { formatDate, formatDateTime, formatRelative, useTranslation } from '@anket/i18n';
+import { formatDate, formatDateTime, formatUpdatedAt, useTranslation } from '@anket/i18n';
 import { StatusBadge } from '../StatusBadge';
 
 /** Kompakt kilit göstergesi (sayı yok) */
@@ -83,5 +83,5 @@ export function SubLine({ s, cat }: { s: SurveySummary; cat?: Category }) {
 }
 
 export function Updated({ iso }: { iso: string }) {
-  return <time className="table__num" dateTime={iso} title={formatDateTime(iso)}>{formatRelative(iso)}</time>;
+  return <time className="table__num" dateTime={iso}>{formatUpdatedAt(iso)}</time>;
 }
