@@ -1,4 +1,4 @@
-# Özbağ Anket Sistemi
+# Anket Sistemi
 
 Kurum içi anket platformu. Anket hazırlanır, SMS, WhatsApp veya e-postayla gönderilir. Kişiler giriş yapmadan doldurur. Sonuçlar raporlanır, düşük puanlara aksiyon açılır. Sunucu kurumun kendi altyapısında (on-prem) çalışır.
 

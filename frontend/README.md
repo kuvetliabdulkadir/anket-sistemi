@@ -1,4 +1,4 @@
-# Özbağ Anket Sistemi — Arayüz
+# Anket Sistemi — Arayüz
 
 İki bağımsız React 19 + TypeScript + Vite uygulaması ve dört ortak paket (`npm workspaces`).
 Güncel kurulum ve teslim belgeleri: `../docs/Teslim Belgesi/`.

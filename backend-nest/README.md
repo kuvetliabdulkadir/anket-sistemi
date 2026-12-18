@@ -1,4 +1,4 @@
-# Özbağ Anket Sistemi — Backend (NestJS)
+# Anket Sistemi — Backend (NestJS)
 
 NestJS modüler monolit + PostgreSQL. Mimari özeti: `../docs/Teslim Belgesi/02-Mimari-ve-Klasor-Yapisi.md`.
 Uçların sözleşmesi frontend tarafında durur: `../frontend/packages/api/src/`.
