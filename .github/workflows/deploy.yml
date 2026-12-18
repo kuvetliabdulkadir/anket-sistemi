@@ -1,0 +1,63 @@
+# Canlıya al: CI (testler) projeler dalında yeşil bitince otomatik, ya da Actions → "Canlıya al" →
+# "Run workflow" düğmesiyle elle. Sunucuya `deploy` kullanıcısıyla SSH açılır; bu anahtar sunucuda
+# yalnız `sudo /opt/anket/deploy/guncelle.sh` çalıştırabilir (authorized_keys'te zorunlu komut).
+# Kurulum: deploy/otomatik-yayin-kur.sh (sunucu) + depo Secrets: DEPLOY_HOST, DEPLOY_SSH_KEY,
+# DEPLOY_KNOWN_HOSTS (isteğe bağlı DEPLOY_PORT). Secret yoksa iş hiçbir şey yapmadan biter.
+name: Canlıya al
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [projeler]
+  workflow_dispatch:
+
+# Aynı anda iki yayın olmaz; yenisi eskisinin bitmesini bekler (yarıda kesilmez)
+concurrency:
+  group: canliya-al
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Sunucuyu güncelle
+    # Otomatikte yalnız push ile tetiklenen ve başarılı biten CI; elle her zaman
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: canli
+    steps:
+      - name: Ayar kontrolü
+        id: ayar
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KH: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$HOST" ] || [ -z "$KEY" ] || [ -z "$KH" ]; then
+            echo "::warning::DEPLOY_HOST / DEPLOY_SSH_KEY / DEPLOY_KNOWN_HOSTS tanımlı değil; yayın atlandı."
+            echo "hazir=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "hazir=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: SSH ile güncelleme
+        if: steps.ayar.outputs.hazir == '1'
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          PORT: ${{ secrets.DEPLOY_PORT }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KH: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          # Sunucunun parmak izi sabit: başka bir makineye bağlanılmaz
+          printf '%s\n' "$KH" > ~/.ssh/known_hosts
+          # Komut sunucuda zorunlu (guncelle.sh); burada gönderilen bir şey çalışmaz
+          ssh -i ~/.ssh/deploy_key -p "${PORT:-22}" -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o ServerAliveInterval=30 "deploy@${HOST}"

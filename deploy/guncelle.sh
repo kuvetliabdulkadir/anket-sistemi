@@ -3,6 +3,9 @@
 # Sıra: yedek → git pull → backend derleme → göç + izin kataloğu + API yetkileri
 #       → servis yeniden başlatma + sağlık kontrolü → ön yüz derleme ve yayın.
 #
+# Otomatik yayında GitHub Actions (deploy.yml) bunu `deploy` kullanıcısıyla sudo üzerinden çağırır
+# (kurulum: deploy/otomatik-yayin-kur.sh). Günlük: /var/log/anket-guncelle.log
+#
 # Kullanım (root ile):
 #   /opt/anket/deploy/guncelle.sh              # her şey
 #   /opt/anket/deploy/guncelle.sh --yedeksiz   # yedek adımını atla
@@ -36,6 +39,13 @@ hata() { echo "HATA: $*" >&2; exit 1; }
 
 # --- Ön kontroller ---
 [[ $EUID -eq 0 ]] || hata "root ile çalıştırın."
+
+# Otomatik yayın (GitHub Actions → deploy kullanıcısı → sudo) ile elle çalıştırma çakışmasın:
+# ikinci çalıştırma ilkinin bitmesini en çok 20 dk bekler. Her çalıştırma günlüğe de yazılır.
+exec 9>/run/anket-guncelle.lock
+flock -w 1200 9 || hata "Başka bir güncelleme sürüyor (20 dk beklendi)."
+exec > >(tee -a /var/log/anket-guncelle.log) 2>&1
+echo; echo "##### $(date '+%Y-%m-%d %H:%M:%S') güncelleme başladı (${SUDO_USER:-root}) #####"
 [[ -s "$MIG_PW_DOSYA" ]] || hata "$MIG_PW_DOSYA yok (anket_migrator parolası)."
 if [[ $ONYUZ -eq 1 ]]; then
   for app in panel fill; do
