@@ -299,6 +299,16 @@ export class FillRepository {
     return rows[0];
   }
 
+  /** Bekleyen belgenin içeriği (doldurma ekranında görüntülemek için). */
+  async pendingDocumentFile(invitation: string, question: string, id: string) {
+    const { rows } = await sql<{ name: string; mime: string; data: Buffer }>`
+      SELECT name, mime, image AS data FROM resp.photos
+      WHERE invitation_id = ${invitation} AND question_id = ${question} AND id = ${id}::uuid
+        AND kind = 'document' AND expires_at > now() AND octet_length(image) > 0
+    `.execute(this.db);
+    return rows[0];
+  }
+
   /** Sorunun kabul ettiği türler (questions.settings.accept; yoksa yalnız fotoğraf). */
   async questionAccept(question: string): Promise<unknown> {
     const { rows } = await sql<{ accept: unknown }>`

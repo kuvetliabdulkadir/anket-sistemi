@@ -129,7 +129,7 @@ else
   adim "6/8 Ön yüz ATLANDI (--onyuzsuz)"
 fi
 
-# --- 7. Nginx: raporda PDF'i tarayıcıda açma kuralı ---
+# --- 7. Nginx: belgeyi (PDF) tarayıcıda açma kuralı (rapor + doldurma ekranı) ---
 # Genel CSP'deki object-src 'none' Chrome'un PDF görüntüleyicisini engeller; bu yol için ayrı kural gerekir.
 # Kural yoksa deploy/nginx/anket.conf.example'dan alınıp canlı porta uyarlanır ve /api/auth kuralının önüne
 # eklenir. nginx -t geçmezse eski dosya geri konur; güncelleme durmaz, uyarı verir.
@@ -137,33 +137,40 @@ adim "7/8 Nginx kuralları"
 NGINX_UYARI=""
 if [[ ! -f "$NGINX_DOSYA" ]]; then
   NGINX_UYARI="$NGINX_DOSYA yok"
-elif grep -qF 'documents/[^/]+/view' "$NGINX_DOSYA"; then
-  echo "PDF görüntüleme kuralı zaten var."
+elif grep -qF '|f/[^/]+/documents/[^/]+/[^/]+)/view$' "$NGINX_DOSYA"; then
+  echo "Belge görüntüleme kuralı güncel."
 elif ! grep -q 'location ~ \^/api/auth/' "$NGINX_DOSYA"; then
   NGINX_UYARI="ekleme yeri (location ~ ^/api/auth/) bulunamadı"
 else
   NGINX_YEDEK="/root/nginx-anket.yedek-$(date +%Y%m%d-%H%M%S)"
   cp -p "$NGINX_DOSYA" "$NGINX_YEDEK"
   BLOK="$(mktemp)"
+  TEMIZ="$(mktemp)"
   # Örnekteki blok: açıklama satırından bloğun kapanışına kadar; port canlıdakiyle değişir
-  awk '/# Raporda PDF belgesini tarayıcıda açma/{al=1} al{print} al && /^    }$/{exit}' \
+  awk '/# Belgeyi tarayıcıda açma/{al=1} al{print} al && /^    }$/{exit}' \
     "$KOK/deploy/nginx/anket.conf.example" | sed "s#127.0.0.1:3000#127.0.0.1:${PORT}#" > "$BLOK"
+  # Eski sürüm (yalnız rapor PDF'i) varsa çıkarılır: açıklamasından bloğun kapanışına ve ardındaki boş satıra kadar
+  awk '/(# Raporda PDF belgesini tarayıcıda açma|location ~ \^\/api\/reports\/.*\/documents\/.*\/view\$)/{atla=1}
+       atla==2 && /^[[:space:]]*$/{atla=0; next}
+       atla==2{atla=0}
+       atla==1{ if ($0 ~ /^    }$/) atla=2; next }
+       {print}' "$NGINX_YEDEK" > "$TEMIZ"
   if [[ ! -s "$BLOK" ]]; then
     NGINX_UYARI="örnek dosyada blok bulunamadı"
   else
     awk -v blok="$BLOK" '/(# Giriş, parola sıfırlama|location ~ \^\/api\/auth\/)/ && !yapildi { while ((getline s < blok) > 0) print s; print ""; yapildi=1 } {print}' \
-      "$NGINX_YEDEK" > "$NGINX_DOSYA"
+      "$TEMIZ" > "$NGINX_DOSYA"
     if nginx -t; then
       systemctl reload nginx
-      echo "PDF görüntüleme kuralı eklendi (eski dosya: $NGINX_YEDEK)."
+      echo "Belge görüntüleme kuralı yazıldı (eski dosya: $NGINX_YEDEK)."
     else
       cp -p "$NGINX_YEDEK" "$NGINX_DOSYA"
       NGINX_UYARI="nginx -t geçmedi, eski dosya geri kondu"
     fi
   fi
-  rm -f "$BLOK"
+  rm -f "$BLOK" "$TEMIZ"
 fi
-[[ -n "$NGINX_UYARI" ]] && echo "UYARI: Nginx PDF kuralı eklenemedi ($NGINX_UYARI). Elle ekleyin: deploy/nginx/anket.conf.example"
+[[ -n "$NGINX_UYARI" ]] && echo "UYARI: Nginx belge kuralı yazılamadı ($NGINX_UYARI). Elle ekleyin: deploy/nginx/anket.conf.example"
 
 # --- 8. Yedek geri yükleme provası (yalnız göç / yetki / yedek betiği değiştiyse) ---
 # Yeni şemayla alınan yedeğin gerçekten geri yüklendiği geçici bir veritabanında denenir; canlıya dokunmaz.

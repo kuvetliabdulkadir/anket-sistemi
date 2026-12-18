@@ -43,6 +43,13 @@ export class PhotoService {
     return info;
   }
 
+  async documentFile(token: string, cookie: unknown, key: string, id: string) {
+    const { davet, question } = await this.resolve(token, cookie, key);
+    const file = await this.repo.pendingDocumentFile(davet.invitation_id, question.id, id);
+    if (!file) throw new NotFoundException();
+    return file;
+  }
+
   async discard(token: string, cookie: unknown, key: string, id: string) {
     const { davet, question } = await this.resolve(token, cookie, key);
     await this.repo.discardPhoto(davet.invitation_id, question.id, id);

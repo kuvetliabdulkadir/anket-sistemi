@@ -868,9 +868,9 @@ describe('gönder (3.9d) ve yorumda isim gizleme (3.9e)', () => {
   });
 
   it('belge kabul eden soru: PDF yüklenir, güvensiz PDF ve fotoğraf reddedilir, gönderimde cevaba bağlanır',async()=>{
-    let version = await q('SELECT id FROM survey.versions WHERE survey_id=$1 AND no=3',[anket2]);
+    let version = await q('SELECT id FROM survey.versions WHERE survey_id=$1 AND no=9',[anket2]);
     if (!version) {
-      version = await q('INSERT INTO survey.versions(survey_id,no) VALUES ($1,3) RETURNING id',[anket2]);
+      version = await q('INSERT INTO survey.versions(survey_id,no) VALUES ($1,9) RETURNING id',[anket2]);
       await q(`INSERT INTO survey.questions(version_id,key,type,text,settings,sort)
         VALUES ($1,'Q1','photo','Belge','{"id":"doc","accept":["document"],"maxItems":4}',1)`,[version.id]);
       await q(`UPDATE survey.versions SET state='published',published_at=now(),definition=$2 WHERE id=$1`,
@@ -895,6 +895,11 @@ describe('gönder (3.9d) ve yorumda isim gizleme (3.9e)', () => {
     expect(ok.body).toMatchObject({name:'Çalışma Raporu.pdf',mime:'application/pdf',duplicate:false});
     const bilgi = await sunucu.get(`/api/f/${a.token}/documents/doc/${ok.body.id}`).set('Cookie',cookie).expect(200);
     expect(bilgi.body).toMatchObject({name:'Çalışma Raporu.pdf',mime:'application/pdf'});
+    const acik = await sunucu.get(`/api/f/${a.token}/documents/doc/${ok.body.id}/view`).set('Cookie',cookie)
+      .expect(200).expect('Content-Type',/application\/pdf/).expect('X-Content-Type-Options','nosniff');
+    expect(acik.headers['content-disposition']).toMatch(/^inline;/);
+    // Çerez olmadan belge okunamaz
+    await sunucu.get(`/api/f/${a.token}/documents/doc/${ok.body.id}/view`).expect((r)=>expect(r.status).toBeGreaterThanOrEqual(400));
     // Aynı belge ikinci kez yeni satır açmaz
     expect((await yukle(pdf('/Type /Catalog'),'kopya.pdf').expect(201)).body).toMatchObject({id:ok.body.id,duplicate:true});
 

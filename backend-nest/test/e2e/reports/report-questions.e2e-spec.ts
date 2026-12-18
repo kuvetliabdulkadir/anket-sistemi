@@ -344,15 +344,17 @@ describe('GET /reports/:id/questions (4.4)', () => {
     expect(await al('/questions/pic/photos/'+ids[0]+'/full')).toEqual(Buffer.from('full'));
     await al('/questions/az/photos/'+ids[0]+'/full',404);
   });
-  it('belgeler: liste, PDF tarayıcıda açılır, indirme 2FA ister ve denetime yazılır',async()=>{
+  it('belgeler: liste, tarayıcıda açılır, indirme 2FA ister ve denetime yazılır',async()=>{
     const docs = await al('/questions/pic/documents');
-    expect(docs.map((d:{name:string})=>d.name)).toEqual(['Çalışma.pdf','liste.csv']);
-    const pdf = docs[0], csv = docs[1];
+    // Sıra veritabanı harmanlamasına bağlı: adla bul
+    expect(docs.map((d:{name:string})=>d.name).sort()).toEqual(['liste.csv','Çalışma.pdf'].sort());
+    const pdf = docs.find((d:{name:string})=>d.name==='Çalışma.pdf'), csv = docs.find((d:{name:string})=>d.name==='liste.csv');
     const view = await sunucu.get(`/api/reports/${anketId}/questions/pic/documents/${pdf.id}/view`).set('Cookie',oturum)
       .expect(200).expect('Content-Type',/application\/pdf/).expect('X-Content-Type-Options','nosniff');
     expect(view.headers['content-disposition']).toMatch(/^inline;.*filename\*=UTF-8''%C3%87al%C4%B1%C5%9Fma\.pdf/);
-    // CSV tarayıcıda açılmaz, yalnız indirilir
-    await al(`/questions/pic/documents/${csv.id}/view`,404);
+    // CSV de açılır (panel görüntüleyicisi okur); doğrudan gidilirse iner
+    const csvView = await sunucu.get(`/api/reports/${anketId}/questions/pic/documents/${csv.id}/view`).set('Cookie',oturum).expect(200);
+    expect(csvView.headers['content-disposition']).toMatch(/^attachment;/);
     // Fotoğraf kimliği belge ucundan alınamaz
     const [fotoId] = await al('/questions/pic/photos');
     await al(`/questions/pic/documents/${fotoId}/view`,404);

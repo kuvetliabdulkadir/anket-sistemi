@@ -166,6 +166,7 @@ const SAYI = /^-?\d+([.,]\d+)?$/;
 export function csvTemizle(input: Buffer): Buffer {
   // latin1 bayt-bayt eşler: UTF-8 de Windows-1254 de bozulmadan geri yazılır
   const s = input.toString('latin1');
+  // eslint-disable-next-line no-control-regex -- CSV içinde kontrol karakteri reddedilir
   if (/[\x00-\x08\x0B\x0C\x0E-\x1F]/.test(s)) throw gecersiz();
   let out = '';
   let tirnak = false;
@@ -201,6 +202,7 @@ export function dosyaAdi(asil: string, tur: Tur): string {
   const son = asil.split(/[\\/]/).pop() ?? '';
   const govde = son
     .replace(/\.[^.]*$/, '')
+    // eslint-disable-next-line no-control-regex -- kontrol karakterleri bilerek ayıklanır
     .replace(/[\x00-\x1F\x7F<>:"|?*]/g, '')
     .replace(/\s+/g, ' ')
     .replace(/^[.\s]+/, '')

@@ -124,9 +124,9 @@ server {
         }
     }
 
-    # Raporda PDF belgesini tarayıcıda açma: genel CSP'deki object-src 'none' tarayıcının PDF
+    # Belgeyi tarayıcıda açma (rapor + doldurma ekranı): genel CSP'deki object-src 'none' tarayıcının PDF
     # görüntüleyicisini engeller. Burada betik yok, yalnız PDF gösterimine izin verilir; çerçevede açılmaz.
-    location ~ ^/api/reports/[^/]+/questions/[^/]+/documents/[^/]+/view$ {
+    location ~ ^/api/(reports/[^/]+/questions/[^/]+/documents/[^/]+|f/[^/]+/documents/[^/]+/[^/]+)/view$ {
         limit_req zone=api burst=60 nodelay;
         proxy_pass http://127.0.0.1:3000;
         proxy_http_version 1.1;

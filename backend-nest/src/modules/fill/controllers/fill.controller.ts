@@ -5,7 +5,7 @@ import {
   Body, UploadedFile, Delete, ParseUUIDPipe, StreamableFile,
   Controller,
   Get,
-  Headers,
+  Header, Headers,
   HttpCode,
   HttpStatus,
   Param,
@@ -26,6 +26,7 @@ import {
 } from 'class-validator';
 import type { Request, Response } from 'express';
 import { istekIp } from '../../../common/http/request-ip.js';
+import { belgeAcilis } from '../../../common/http/content-disposition.js';
 import { FillAbuseInterceptor } from './fill-abuse.interceptor.js';
 import { FillDraftService } from '../services/fill-draft.service.js';
 import { FillLeaseService } from '../services/fill-lease.service.js';
@@ -120,6 +121,16 @@ export class FillController {
     @Param('id', ParseUUIDPipe) id: string, @Req() req: Request, @Res({passthrough:true}) res: Response) {
     guvenliBasliklar(res);
     return this.photos.documentInfo(token, cerezi(req), key, id);
+  }
+
+  /** Bekleyen belgenin içeriği: PDF yeni sekmede açılır (Nginx'te ayrı CSP), diğerleri görüntüleyicide okunur. */
+  @Get(':token/documents/:qid/:id/view')
+  @Header('X-Content-Type-Options','nosniff')
+  async viewDocument(@Param('token') token: string, @Param('qid') key: string,
+    @Param('id', ParseUUIDPipe) id: string, @Req() req: Request, @Res({passthrough:true}) res: Response) {
+    guvenliBasliklar(res);
+    const f = await this.photos.documentFile(token, cerezi(req), key, id);
+    return new StreamableFile(f.data, {type: f.mime, disposition: belgeAcilis(f.mime, f.name), length: f.data.length});
   }
 
   /** Davetin geçici fotoğraf önizlemesini getirir. */
