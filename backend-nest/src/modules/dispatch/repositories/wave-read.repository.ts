@@ -5,10 +5,35 @@ import { kisiKapsamSql } from '../../auth/lib/scope-sql.js';
 // Teslim sayıları davetlerin delivery_state'inden; "okundu" iletildi sayılır, ayrıca da sayılır
 // (yalnız WhatsApp okundu bildirir, webhook 6/8).
 import { Inject, Injectable } from '@nestjs/common';
-import { sql } from 'kysely';
+import { sql, type RawBuilder } from 'kysely';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import type { DalgaSatiri, WaveStatus } from '../lib/wave-view.js';
+
+/** Başarısız listesinin satırı: o anki hata + kişinin güncel durumu. */
+export interface BasarisizSatir {
+  person_id: string;
+  name: string;
+  phone_last4: string | null;
+  email_enc: Buffer | null;
+  error_reason: string | null;
+  error_code: string | null;
+  channel: string;
+  retried: boolean;
+  /** başarısız kanalın adresi sonradan değişti */
+  address_changed: boolean;
+  person_active: boolean;
+  /** kuyrukta bekleyen mesajı var */
+  queued: boolean;
+  /** şimdi gönderilebilecek (adresi, izni olan, engel listesinde olmayan) bir kanal var */
+  reachable: boolean;
+}
+
+/** Adres o kanalın süresi dolmamış engel listesinde mi (w: gönderim takma adı). */
+const engelli = (kanal: RawBuilder<unknown>, adres: RawBuilder<unknown>) => sql`EXISTS (
+  SELECT 1 FROM dist.suppressions s
+   WHERE s.tenant_id = w.tenant_id AND s.channel = ${kanal}::dist.channel AND s.to_bidx = ${adres}
+     AND (s.expires_at IS NULL OR s.expires_at > now()))`;
 
 const ID = /^\d{1,18}$/;
 
@@ -145,40 +170,44 @@ export class WaveReadRepository {
     return new Map(rows.map((r) => [r.gun, r.n]));
   }
 
-  /** Her davetin SON mesajı başarısızsa listede; "tekrar denendi" = ondan açılmış mesaj var. */
-  async failed(id: string, scope: Scope | null): Promise<
-    {
-      person_id: string;
-      name: string;
-      phone_last4: string | null;
-      email_enc: Buffer | null;
-      error_reason: string | null;
-      error_code: string | null;
-      channel: string;
-      retried: boolean;
-    }[]
-  > {
-    const { rows } = await sql<{
-      person_id: string;
-      name: string;
-      phone_last4: string | null;
-      email_enc: Buffer | null;
-      error_reason: string | null;
-      error_code: string | null;
-      channel: string;
-      retried: boolean;
-    }>`
+  /**
+   * Daveti ulaşmayanlar (son mesajı başarısız; anketi dolduran düşer). Hata o anki sebeptir; yanında
+   * kişinin GÜNCEL durumu: adresi değişti mi, şimdi gönderilebilecek bir kanal var mı (izin + adres +
+   * engel listesi, gönderimin kanal sırasından), kuyrukta mesajı var mı. Karar lib/wave-view.ts (yenidenGonderim).
+   */
+  async failed(id: string, scope: Scope | null): Promise<BasarisizSatir[]> {
+    const { rows } = await sql<BasarisizSatir>`
       SELECT p.id::text AS person_id, p.first_name || ' ' || p.last_name AS name, p.phone_last4,
              CASE WHEN m.channel = 'email' AND ${scope ? kisiKapsamSql(scope) : sql`FALSE`}
                   THEN p.email_enc END AS email_enc,
-             m.error_reason, m.error_code, m.channel, EXISTS (SELECT 1 FROM dist.messages r WHERE r.retry_of = m.id) AS retried
+             m.error_reason, m.error_code, m.channel::text AS channel,
+             EXISTS (SELECT 1 FROM dist.messages r WHERE r.retry_of = m.id) AS retried,
+             m.to_bidx IS DISTINCT FROM (CASE m.channel WHEN 'email' THEN p.email_bidx ELSE p.phone_bidx END) AS address_changed,
+             (p.status = 'active') AS person_active,
+             EXISTS (SELECT 1 FROM dist.messages q WHERE q.invitation_id = i.id AND q.state = 'queued') AS queued,
+             EXISTS (
+               SELECT 1 FROM unnest(w.channel_order) AS x(kanal)
+                WHERE CASE x.kanal
+                  WHEN 'sms' THEN p.phone_bidx IS NOT NULL AND p.sms_ok
+                       AND NOT ${engelli(sql`'sms'`, sql`p.phone_bidx`)}
+                  WHEN 'whatsapp' THEN p.phone_bidx IS NOT NULL AND p.wa_ok
+                       AND coalesce((SELECT ws.value = 'true'::jsonb FROM sys.settings ws
+                                      WHERE ws.tenant_id = w.tenant_id AND ws.key = 'whatsapp.enabled'), false)
+                       AND NOT ${engelli(sql`'whatsapp'`, sql`p.phone_bidx`)}
+                       AND NOT EXISTS (SELECT 1 FROM dist.suppressions sn
+                                        WHERE sn.tenant_id = w.tenant_id AND sn.channel = 'sms'
+                                          AND sn.to_bidx = p.phone_bidx AND sn.reason = 'invalid_number')
+                  ELSE p.email_bidx IS NOT NULL AND p.email_ok
+                       AND NOT ${engelli(sql`'email'`, sql`p.email_bidx`)}
+                END) AS reachable
         FROM dist.invitations i
+        JOIN dist.waves w ON w.id = i.wave_id
         JOIN people.persons p ON p.id = i.person_id
         LEFT JOIN org.units cu ON cu.id = p.unit_id
         JOIN LATERAL (SELECT * FROM dist.messages
                        WHERE invitation_id = i.id AND state = 'failed'
                        ORDER BY id DESC LIMIT 1) m ON true
-       WHERE i.wave_id = ${id}::bigint AND i.delivery_state = 'failed'
+       WHERE i.wave_id = ${id}::bigint AND i.delivery_state = 'failed' AND i.progress_state <> 'completed'
        ORDER BY p.first_name, p.last_name
     `.execute(this.db);
     return rows;

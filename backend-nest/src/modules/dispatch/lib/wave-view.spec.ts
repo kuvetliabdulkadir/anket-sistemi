@@ -6,6 +6,7 @@ import {
   kilitli,
   ozet,
   planliHatirlatmalar,
+  yenidenGonderim,
   type DalgaSatiri,
 } from './wave-view.js';
 
@@ -110,4 +111,25 @@ describe('günlük katılım', () => {
 it('hata adı çevirisi', () => {
   expect(basarisizlikSebebi('operator_reject')).toBe('operator_rejected');
   expect(basarisizlikSebebi('invalid_number')).toBe('invalid_number');
+});
+
+describe('yenidenGonderim', () => {
+  const r = (o: Partial<Parameters<typeof yenidenGonderim>[0]> = {}) => ({
+    error_reason: 'invalid_email', error_code: null, address_changed: false,
+    person_active: true, queued: false, reachable: true, ...o,
+  });
+  it('bilgi hatası ve şimdi ulaşılabilir → düzeltildi, gönderilebilir', () => {
+    expect(yenidenGonderim(r(), true)).toEqual({ fixed: true, block: null });
+    expect(yenidenGonderim(r({ error_reason: 'no_consent' }), true).fixed).toBe(true);
+  });
+  it('sağlayıcı hatası düzeltilmiş sayılmaz ama gönderilebilir; adres değiştiyse düzeltilmiş', () => {
+    expect(yenidenGonderim(r({ error_reason: 'temporary' }), true)).toEqual({ fixed: false, block: null });
+    expect(yenidenGonderim(r({ error_reason: 'smtp_rejected', address_changed: true }), true).fixed).toBe(true);
+  });
+  it('gönderilemeyen satırın sebebi: kapalı > kuyrukta > pasif > kanal yok', () => {
+    expect(yenidenGonderim(r({ queued: true }), false)).toEqual({ fixed: true, block: 'closed' });
+    expect(yenidenGonderim(r({ queued: true }), true).block).toBe('queued');
+    expect(yenidenGonderim(r({ person_active: false }), true)).toEqual({ fixed: false, block: 'inactive' });
+    expect(yenidenGonderim(r({ reachable: false }), true)).toEqual({ fixed: false, block: 'no_channel' });
+  });
 });

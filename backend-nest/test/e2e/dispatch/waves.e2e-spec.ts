@@ -285,6 +285,12 @@ const al = (yol: string, o = oturum) =>
   sunucu.get(`/api/waves${yol}`).set('Cookie', o);
 const yap = (yol: string, govde?: string | object, o = oturum) =>
   sunucu.post(`/api/waves${yol}`).set('Cookie', o).send(govde);
+/** Kişinin numarasını değiştirir (şifreli + kör indeks + son 4). */
+const telefon = (kisi: string, tel: string) =>
+  pool.query(
+    'UPDATE people.persons SET phone_enc=$2, phone_bidx=$3, phone_last4=$4 WHERE id=$1',
+    [kisi, crypto.encryptPhone(tel), crypto.phoneIndex(tel), tel.slice(-4)],
+  );
 const anketDurumu = async () =>
   (await pool.query(`SELECT state FROM survey.surveys WHERE id=$1`, [anketId]))
     .rows[0].state;
@@ -527,11 +533,11 @@ describe('eylemler', () => {
     expect(result[0]).toMatchObject({ channel: 'email', email, phoneLast4: null, reason: 'smtp_auth_failed' });
   });
 
-  it('tekrar dene: yalnız operatör reddi; başarısızlar listesinde "tekrar denendi"', async () => {
+  it('yeniden gönder: güncel bilgiyle; düzeltilen "Bilgi güncellendi", gönderilemeyen kuyruğa girmez', async () => {
+    await pool.query('DELETE FROM dist.suppressions WHERE tenant_id=$1', [tenantId]);
     const id = await ac();
     await zaman.tick(new Date(), tenantId);
-    // İki kişinin mesajı başarısız sayılsın: biri operatör reddi, biri geçersiz numara
-    const sebep = async (kisi: string, r: string) =>
+    const sebep = (kisi: string, r: string) =>
       pool.query(
         `UPDATE dist.messages m SET state='failed', error_reason=$3 FROM dist.invitations i
           WHERE m.invitation_id=i.id AND i.wave_id=$1 AND i.person_id=$2`,
@@ -543,28 +549,92 @@ describe('eylemler', () => {
       `UPDATE dist.invitations SET delivery_state='failed' WHERE wave_id=$1 AND person_id = ANY($2)`,
       [id, [kisiler[0], kisiler[1]]],
     );
+    // Gönderici geçersiz numarayı engel listesine yazar
+    await pool.query(
+      `INSERT INTO dist.suppressions (tenant_id, channel, to_bidx, reason) VALUES ($1,'sms',$2,'invalid_number')`,
+      [tenantId, crypto.phoneIndex('+905553330002')],
+    );
+    type Satir = { personId: string; reason: string; fixed: boolean; block: string | null };
+    const liste = async () =>
+      Object.fromEntries(
+        ((await al(`/${id}/failed`).expect(200)).body as Satir[]).map((f) => [f.personId, f]),
+      );
+    let l = await liste();
+    expect(l[kisiler[0]!]).toMatchObject({ reason: 'operator_rejected', fixed: false, block: null });
+    expect(l[kisiler[1]!]).toMatchObject({ reason: 'invalid_number', fixed: false, block: 'no_channel' });
 
-    const once = (await al(`/${id}/failed`).expect(200)).body;
+    // Engelli numara kuyruğa alınmaz; sağlayıcı hatası alınır; çift basış ikinci mesaj üretmez
     expect(
-      once
-        .map((f: { reason: string; retried: boolean }) => [f.reason, f.retried])
-        .sort(),
-    ).toEqual([
-      ['invalid_number', false],
-      ['operator_rejected', false],
-    ]);
-    expect(
-      (
-        await yap(`/${id}/retry`, {
-          personIds: [kisiler[0], kisiler[1]],
-        }).expect(200)
-      ).body,
+      (await yap(`/${id}/retry`, { personIds: [kisiler[0], kisiler[1]] }).expect(200)).body,
     ).toEqual({ queued: 1 });
-    expect(
-      (await yap(`/${id}/retry`, { personIds: [kisiler[0]] }).expect(200)).body,
-    ).toEqual({ queued: 0 }); // ikinci kez yok
-    await zaman.tick(new Date(), tenantId);
-    expect((await al(`/${id}`).expect(200)).body.delivery.failed).toBe(1);
+    expect((await yap(`/${id}/retry`, { personIds: [kisiler[0]] }).expect(200)).body).toEqual({
+      queued: 0,
+    });
+
+    // Numara düzeltildi: liste canlı, yeniden gönderim yeni numaraya
+    const yeniTel = '+905553339992';
+    await telefon(kisiler[1]!, yeniTel);
+    try {
+      l = await liste();
+      expect(l[kisiler[1]!]).toMatchObject({ reason: 'invalid_number', fixed: true, block: null });
+      expect((await yap(`/${id}/retry`, { personIds: [kisiler[1]] }).expect(200)).body).toEqual({
+        queued: 1,
+      });
+      surucu.giden = [];
+      await zaman.tick(new Date(), tenantId);
+      expect(surucu.giden.map((m) => m.to).sort()).toEqual(['+905553330001', yeniTel].sort());
+      expect((await al(`/${id}`).expect(200)).body.delivery.failed).toBe(0);
+      const k = await pool.query(
+        `SELECT meta FROM audit.log WHERE action='wave.retry' AND subject_id=$1 ORDER BY id DESC LIMIT 1`,
+        [id],
+      );
+      expect(k.rows[0].meta).toMatchObject({ queued: 1, requested: 1 });
+    } finally {
+      await telefon(kisiler[1]!, '+905553330002');
+      await pool.query('DELETE FROM dist.suppressions WHERE tenant_id=$1', [tenantId]);
+    }
+  });
+
+  it('hatırlatma güncel bilgiyle: sonradan izin verene ilk davet metni, numarası değişene yeni numara', async () => {
+    const id = await ac({ privacy: 'named' });
+    // K1 izni davetten sonra geri çekti: davet gönderilirken düşer
+    await pool.query('UPDATE people.persons SET sms_ok=false WHERE id=$1', [kisiler[0]]);
+    const durum = async (kisi: string) =>
+      (
+        await pool.query(
+          `SELECT delivery_state::text AS d FROM dist.invitations WHERE wave_id=$1 AND person_id=$2`,
+          [id, kisi],
+        )
+      ).rows[0].d as string;
+    const yeniTel = '+905553339993';
+    try {
+      await zaman.tick(new Date(), tenantId);
+      expect(await durum(kisiler[0]!)).toBe('failed');
+      // Sonradan izin verildi; K3'ün numarası değişti
+      await pool.query('UPDATE people.persons SET sms_ok=true WHERE id=$1', [kisiler[0]]);
+      await telefon(kisiler[2]!, yeniTel);
+      surucu.giden = [];
+      // Eskiden yalnız daveti ulaşan 5 kişiye giderdi; artık izni gelen K1 de dahil
+      expect((await yap(`/${id}/remind`).expect(200)).body).toEqual({ sent: 6 });
+      const { rows } = await pool.query(
+        `SELECT i.person_id::text AS p, m.kind FROM dist.messages m JOIN dist.invitations i ON i.id = m.invitation_id
+          WHERE i.wave_id=$1 AND m.idem_key LIKE 'reminder:%'`,
+        [id],
+      );
+      const tur = Object.fromEntries(rows.map((r) => [r.p, r.kind]));
+      expect(tur[kisiler[0]!]).toBe('invite'); // davet hiç ulaşmamıştı
+      expect(tur[kisiler[2]!]).toBe('reminder');
+      expect(await durum(kisiler[0]!)).toBe('queued');
+      await zaman.tick(new Date(), tenantId);
+      const giden = surucu.giden.map((m) => m.to);
+      expect(giden).toContain('+905553330001');
+      expect(giden).toContain(yeniTel);
+      expect(giden).not.toContain('+905553330003');
+      expect(await durum(kisiler[0]!)).toBe('sent');
+    } finally {
+      await pool.query('UPDATE people.persons SET sms_ok=true WHERE id=$1', [kisiler[0]]);
+      await telefon(kisiler[2]!, '+905553330003');
+    }
   });
 
   it('planlıyı iptal: taslağa döner (anket yayında kalır), taslak açılır ve silinir', async () => {

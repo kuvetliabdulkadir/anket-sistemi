@@ -24,6 +24,7 @@ import {
   kilitli,
   ozet,
   planliHatirlatmalar,
+  yenidenGonderim,
   type WaveStatus,
 } from '../lib/wave-view.js';
 import {
@@ -147,6 +148,9 @@ export class WavesService {
     const d = await this.dalga(user, id);
     const access = await this.perms.forUser(user.userId, user.isSuperAdmin);
     const scope = access.permissions.includes('people.manage') ? access.scope : null;
+    // Yeniden gönderme yalnız süren ve son günü geçmemiş gönderimde (retry eylemiyle aynı kural)
+    const acik =
+      d.state === 'sending' && (!d.closes_at || d.closes_at.getTime() > Date.now());
     return (await this.read.failed(d.id, scope)).map((r) => ({
       personId: r.person_id,
       name: r.name,
@@ -156,6 +160,7 @@ export class WavesService {
       reason: basarisizlikSebebi(r.error_reason, r.channel),
       emailSkipped: /^email_skipped:(suppressed|channel_off|no_consent|no_email)$/.exec(r.error_code ?? '')?.[1],
       retried: r.retried,
+      ...yenidenGonderim(r, acik),
     }));
   }
 
@@ -311,9 +316,16 @@ export class WavesService {
       id,
       ['sending'],
       'wave.retry',
-      async (trx) => {
-        const queued = await this.actions.retry(trx, id, personIds);
-        return { sonuc: { queued }, meta: { queued } };
+      async (trx, w) => {
+        // Son günü geçmiş gönderimde link işlemez: yeniden gönderilmez
+        if (w.closes_at && w.closes_at.getTime() <= Date.now()) throw hatalar.state();
+        // Listedeki kararla aynı: gönderilecek kanalı olmayan / pasif kişi kuyruğa alınmaz
+        const istenen = new Set(personIds);
+        const uygun = (await this.read.failed(id, null))
+          .filter((r) => istenen.has(r.person_id) && yenidenGonderim(r, true).block === null)
+          .map((r) => r.person_id);
+        const queued = await this.actions.retry(trx, id, uygun);
+        return { sonuc: { queued }, meta: { queued, requested: personIds.length } };
       },
       ip,
     );

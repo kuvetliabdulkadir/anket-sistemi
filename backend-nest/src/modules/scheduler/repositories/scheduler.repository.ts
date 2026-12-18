@@ -9,7 +9,8 @@ import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import {
   DAVET_KANALLARI,
-  HATIRLATMA_KANALLARI,
+  TAKIP_KANALLARI,
+  davetKuyrukta,
 } from '../../messaging/lib/queue-sql.js';
 
 /** Kuyruğa giriş kanalı: yalnız SMS kuralında SMS, diğerlerinde önce WhatsApp denenir (5.9). */
@@ -140,7 +141,7 @@ export class SchedulerRepository {
    *
    * Kural (K6): tur n, başlangıç + n·gün saatinde. "Şimdi hatırlat" da hak sayar (toplam ≤ en çok).
    * Sunucu kapalı kaldıysa kaçan turlar topluca gitmez: o anki tur için bir kez gönderilir.
-   * Alıcı: doldurmamış ve süresi dolmamış, telefonu olan davetliler. Döner: alıcı sayısı ya da null.
+   * Alıcı: doldurmamış ve süresi dolmamış davetliler (güncel adresi olan kanaldan). Döner: alıcı sayısı ya da null.
    */
   async queueReminder(dalgaId: string, simdi: Date): Promise<number | null> {
     return this.db.transaction().execute(async (trx) => {
@@ -169,16 +170,18 @@ export class SchedulerRepository {
       if (w.son && w.son >= turSaati) return null;
       const tur = w.giden + 1;
 
-      const mesaj = await sql<{ invitation_id: string }>`
+      // Kanal kişinin güncel bilgisine göre; daveti hiç ulaşmamışa ilk davet metni (TAKIP_KANALLARI)
+      const mesaj = await sql<{ invitation_id: string; kind: string }>`
         INSERT INTO dist.messages (invitation_id, kind, channel, to_bidx, idem_key)
-        SELECT i.id, 'reminder', k.kanal, k.adres, 'reminder:' || i.id || ':' || ${tur}::int || k.anahtar_eki
+        SELECT i.id, tt.tur, k.kanal, k.adres, 'reminder:' || i.id || ':' || ${tur}::int || k.anahtar_eki
           FROM dist.invitations i
-          ${HATIRLATMA_KANALLARI('i')}
+          ${TAKIP_KANALLARI('i')}
          WHERE i.wave_id = ${dalgaId}::bigint
            AND i.progress_state NOT IN ('completed', 'expired')
         ON CONFLICT (idem_key) DO NOTHING
-        RETURNING invitation_id::text
+        RETURNING invitation_id::text, kind
       `.execute(trx);
+      await davetKuyrukta(trx, mesaj.rows);
       // all modda bir kişiye birden fazla kanal: alıcı bir kez sayılır
       const ids = [...new Set(mesaj.rows.map((r) => r.invitation_id))];
       if (ids.length) {

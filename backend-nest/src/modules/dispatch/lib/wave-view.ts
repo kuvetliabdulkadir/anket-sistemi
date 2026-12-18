@@ -134,3 +134,44 @@ export function basarisizlikSebebi(reason: string | null, channel = 'sms'): stri
   }
   return code && BILINEN_SEBEPLER.has(code) ? code : 'unknown';
 }
+
+/** Kişinin bilgisi / izniyle ilgili hatalar: bilgi düzeltilince aynı hata tekrarlanmaz. */
+const BILGI_HATALARI = new Set([
+  'invalid_number', 'invalid_email', 'no_phone', 'no_email', 'no_consent', 'not_on_whatsapp',
+  'email_suppressed', 'suppressed',
+]);
+
+/** Yeniden gönderilemiyorsa sebebi (ekranda: wave.failed.block.*). */
+export type YenidenEngel = 'closed' | 'queued' | 'inactive' | 'no_channel';
+
+/**
+ * Başarısız satırının güncel durumu. fixed: hata kişi bilgisi / izninden ve şimdi gönderilebilecek bir
+ * kanal var (adres düzeltildi ya da izin verildi). block: yeniden gönderilemiyorsa sebebi, yoksa null.
+ * acik: gönderim sürüyor ve son gün geçmemiş.
+ */
+export function yenidenGonderim(
+  r: {
+    error_reason: string | null;
+    error_code: string | null;
+    address_changed: boolean;
+    person_active: boolean;
+    queued: boolean;
+    reachable: boolean;
+  },
+  acik: boolean,
+): { fixed: boolean; block: YenidenEngel | null } {
+  const ulasir = r.person_active && r.reachable;
+  const bilgi =
+    BILGI_HATALARI.has(r.error_reason ?? '') || (r.error_code ?? '').startsWith('email_skipped:');
+  const fixed = ulasir && (bilgi || r.address_changed);
+  const block: YenidenEngel | null = !acik
+    ? 'closed'
+    : r.queued
+      ? 'queued'
+      : !r.person_active
+        ? 'inactive'
+        : !r.reachable
+          ? 'no_channel'
+          : null;
+  return { fixed, block };
+}

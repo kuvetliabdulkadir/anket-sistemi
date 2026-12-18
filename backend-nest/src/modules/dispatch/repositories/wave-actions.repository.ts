@@ -3,7 +3,7 @@
 import { Injectable } from '@nestjs/common';
 import { sql, type Kysely } from 'kysely';
 import type { DB } from '../../../db/types.generated.js';
-import { HATIRLATMA_KANALLARI } from '../../messaging/lib/queue-sql.js';
+import { TAKIP_KANALLARI, davetKuyrukta } from '../../messaging/lib/queue-sql.js';
 
 /** Hatırlatma tavanı (otomatik + elle): şema reminder_max 0–3 (K6). */
 export const HATIRLATMA_TAVANI = 3;
@@ -91,10 +91,11 @@ export class WaveActionsRepository {
   }
 
   /**
-   * Uzatma bildirimi (Faz 5 / 5.8, Faz 3 K15): isimli gönderimde doldurmamış, telefonu olan
-   * davetlilere hatırlatma metniyle tek SMS ({son_tarih} yeni tarih). Hatırlatma HAKKINDAN SAYILMAZ:
-   * reminders_sent ve wave_reminders artmaz. Anahtar uzatmanın yeni tarihine bağlı: aynı uzatma
-   * iki kez kaydedilse de ikinci SMS gitmez. Döner: kuyruğa giren sayısı.
+   * Uzatma bildirimi (Faz 5 / 5.8, Faz 3 K15): isimli gönderimde doldurmamış davetlilere tek mesaj
+   * ({son_tarih} yeni tarih); kanal kişinin güncel bilgisine göre (TAKIP_KANALLARI), davet hiç
+   * ulaşmadıysa ilk davet metniyle. Hatırlatma HAKKINDAN SAYILMAZ: reminders_sent ve wave_reminders
+   * artmaz. Anahtar uzatmanın yeni tarihine bağlı: aynı uzatma iki kez kaydedilse de ikinci mesaj
+   * gitmez. Döner: kuyruğa giren kişi sayısı.
    */
   async notifyExtension(
     trx: Kysely<DB>,
@@ -103,18 +104,17 @@ export class WaveActionsRepository {
   ): Promise<number> {
     if (!waveIds.length) return 0;
     const damga = Math.floor(endAt.getTime() / 1000);
-    const r = await sql<{ invitation_id: string }>`
+    const r = await sql<{ invitation_id: string; kind: string }>`
       INSERT INTO dist.messages (invitation_id, kind, channel, to_bidx, idem_key)
-      SELECT i.id, 'reminder', k.kanal, k.adres, 'extend:' || i.id || ':' || ${damga}::bigint || k.anahtar_eki
+      SELECT i.id, tt.tur, k.kanal, k.adres, 'extend:' || i.id || ':' || ${damga}::bigint || k.anahtar_eki
         FROM dist.invitations i
-        JOIN dist.waves w ON w.id = i.wave_id
-        ${HATIRLATMA_KANALLARI('i')}
-       WHERE i.wave_id = ANY(${[...waveIds]}::bigint[]) AND w.privacy_mode = 'named'
+        ${TAKIP_KANALLARI('i')}
+       WHERE i.wave_id = ANY(${[...waveIds]}::bigint[]) AND tw.privacy_mode = 'named'
          AND i.progress_state NOT IN ('completed', 'expired')
       ON CONFLICT (idem_key) DO NOTHING
-      RETURNING invitation_id::text
+      RETURNING invitation_id::text, kind
     `.execute(trx);
-    // Davetin gittiği kanal(lar)dan; kişi bir kez sayılır
+    await davetKuyrukta(trx, r.rows);
     return new Set(r.rows.map((x) => x.invitation_id)).size;
   }
 
@@ -139,23 +139,27 @@ export class WaveActionsRepository {
     return dk == null ? null : Number(dk);
   }
 
-  /** "Şimdi hatırlat": doldurmamış, telefonu olan davetlilere hatırlatma kuyruğa girer. Döner: alıcı sayısı. */
+  /**
+   * "Şimdi hatırlat": doldurmamış davetlilere kişinin güncel bilgisine göre seçilen kanaldan mesaj
+   * (TAKIP_KANALLARI; daveti hiç ulaşmamışa ilk davet metni). Döner: alıcı sayısı.
+   */
   async remind(
     trx: Kysely<DB>,
     id: string,
     userId: string,
     tur: number,
   ): Promise<number> {
-    const { rows } = await sql<{ invitation_id: string }>`
+    const { rows } = await sql<{ invitation_id: string; kind: string }>`
       INSERT INTO dist.messages (invitation_id, kind, channel, to_bidx, idem_key)
-      SELECT i.id, 'reminder', k.kanal, k.adres, 'reminder:' || i.id || ':' || ${tur}::int || k.anahtar_eki
+      SELECT i.id, tt.tur, k.kanal, k.adres, 'reminder:' || i.id || ':' || ${tur}::int || k.anahtar_eki
         FROM dist.invitations i
-        ${HATIRLATMA_KANALLARI('i')}
+        ${TAKIP_KANALLARI('i')}
        WHERE i.wave_id = ${id}::bigint AND i.progress_state NOT IN ('completed', 'expired')
       ON CONFLICT (idem_key) DO NOTHING
-      RETURNING invitation_id::text
+      RETURNING invitation_id::text, kind
     `.execute(trx);
-    // Davetin gittiği kanal(lar)dan; kişi bir kez sayılır
+    await davetKuyrukta(trx, rows);
+    // all modda bir kişiye birden fazla kanal: kişi bir kez sayılır
     const ids = [...new Set(rows.map((r) => r.invitation_id))];
     if (ids.length) {
       await sql`UPDATE dist.invitations SET reminders_sent = reminders_sent + 1 WHERE id = ANY(${ids}::bigint[])`.execute(
@@ -170,8 +174,11 @@ export class WaveActionsRepository {
   }
 
   /**
-   * Tekrar dene: seçilen kişilerin son SMS’i sağlayıcı hatasıyla başarısızsa (geçersiz numara ve izin
-   * yokluğu düzeltilmeden denenmez) aynı türde yeni mesaj kuyruğa girer. Döner: kuyruğa giren sayısı.
+   * Yeniden gönder: seçilen kişilerin daveti ulaşmadıysa (başarısız) mesaj kişinin GÜNCEL bilgisiyle
+   * yeniden kuyruğa girer (düzeltilen e-posta / numara, sonradan verilen izin). Sebep fark etmez:
+   * hâlâ geçersiz adres ya da izinsizlik gönderirken yine elenir (ücret doğmaz). Anahtar son başarısız
+   * mesaja bağlı: çift basış ikinci mesaj üretmez; kuyrukta mesajı olan davet atlanır.
+   * Döner: kuyruğa giren kişi sayısı.
    */
   async retry(
     trx: Kysely<DB>,
@@ -181,15 +188,19 @@ export class WaveActionsRepository {
     if (!personIds.length) return 0;
     const { rows } = await sql<{ invitation_id: string }>`
       INSERT INTO dist.messages (invitation_id, kind, channel, to_bidx, idem_key, retry_of)
-      SELECT m.invitation_id, m.kind, m.channel, m.to_bidx, 'retry:' || m.id, m.id
+      SELECT i.id, tt.tur, k.kanal, k.adres, 'resend:' || son.id || k.anahtar_eki, son.id
         FROM dist.invitations i
-        JOIN LATERAL (SELECT * FROM dist.messages WHERE invitation_id = i.id ORDER BY id DESC LIMIT 1) m ON true
+        JOIN LATERAL (SELECT id FROM dist.messages
+                       WHERE invitation_id = i.id AND state = 'failed'
+                       ORDER BY id DESC LIMIT 1) son ON true
+        ${TAKIP_KANALLARI('i')}
        WHERE i.wave_id = ${id}::bigint AND i.person_id = ANY(${personIds}::bigint[])
-         AND m.state = 'failed' AND m.channel = 'sms' AND m.error_reason IN ('operator_rejected', 'temporary', 'sms_auth_failed', 'sms_no_balance')
+         AND i.delivery_state = 'failed' AND i.progress_state NOT IN ('completed', 'expired')
+         AND NOT EXISTS (SELECT 1 FROM dist.messages q WHERE q.invitation_id = i.id AND q.state = 'queued')
       ON CONFLICT DO NOTHING
       RETURNING invitation_id::text
     `.execute(trx);
-    const ids = rows.map((r) => r.invitation_id);
+    const ids = [...new Set(rows.map((r) => r.invitation_id))];
     if (ids.length) {
       await sql`UPDATE dist.invitations SET delivery_state = 'queued' WHERE id = ANY(${ids}::bigint[])`.execute(
         trx,

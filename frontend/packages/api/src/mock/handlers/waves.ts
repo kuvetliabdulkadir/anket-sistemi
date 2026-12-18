@@ -15,6 +15,8 @@ const DAY = 86400000;
 const PERIOD_DAYS: Record<Exclude<WavePeriod, 'all'>, number> = { '30d': 30, '90d': 90, year: 365 };
 const waveNotFound = () => HttpResponse.json({ code: 'WAVE_NOT_FOUND' }, { status: 404 });
 const wrongState = () => HttpResponse.json({ code: 'WAVE_STATE' }, { status: 409 });
+/** Tanıtımda düzeltilemeyen (kişi bilgisi / izin) hatalar: yeniden gönderilemez. */
+const ENGELLI: readonly string[] = ['invalid_number', 'no_consent', 'no_phone', 'no_email', 'invalid_email'];
 
 const person = (id: string) => people.find((p) => p.id === id)!;
 const fullName = (id: string) => `${person(id).firstName} ${person(id).lastName}`;
@@ -105,6 +107,8 @@ export const waveHandlers = [
       phoneLast4: channel === 'email' ? null : person(f.personId).phone?.slice(-4) ?? null,
       email: channel === 'email' ? person(f.personId).email : null,
       reason: f.reason, retried: f.retried,
+      // Tanıtımda kişi düzeltilmez: bilgi hatası olanlar gönderilemez, diğerleri yeniden gönderilebilir
+      fixed: false, block: ENGELLI.includes(f.reason) ? 'no_channel' as const : null,
     }));
     return HttpResponse.json(rows);
   }),
@@ -169,7 +173,7 @@ export const waveHandlers = [
     return HttpResponse.json({ sent });
   }),
 
-  // Tekrar dene: başarısız mesajlar kuyruğa alınır; tanıtımda kısa süre sonra iletilmiş sayılır
+  // Yeniden gönder: başarısız mesajlar kuyruğa alınır; tanıtımda kısa süre sonra iletilmiş sayılır
   http.post('/api/waves/:id/retry', async ({ params, request }) => {
     const { personIds } = (await request.json()) as { personIds: string[] };
     const w = ownWave(String(params.id));
@@ -177,8 +181,8 @@ export const waveHandlers = [
     await delay(400);
     let queued = 0;
     w.failures.forEach((f) => {
-      // Yalnız operatör reddi tekrar denenir (geçersiz numara düzeltilmeli, izin yoksa gönderilemez)
-      if (personIds.includes(f.personId) && !f.retried && ['operator_rejected', 'temporary', 'sms_auth_failed', 'sms_no_balance'].includes(f.reason)) {
+      // Bilgi hatası (geçersiz numara, izin yok …) düzeltilmeden gönderilemez
+      if (personIds.includes(f.personId) && !f.retried && !ENGELLI.includes(f.reason)) {
         f.retried = true;
         queued += 1;
       }

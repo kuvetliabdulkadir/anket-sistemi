@@ -73,7 +73,11 @@ export interface FailedMessage {
   channel: Channel; // başarısız son mesajın kanalı
   reason: FailReason;
   emailSkipped?: 'suppressed' | 'channel_off' | 'no_consent' | 'no_email';
-  retried: boolean; // "Tekrar dene" kuyruğa alındı
+  retried: boolean; // yeniden gönderim kuyruğa alındı
+  /** hata kişi bilgisinden / izninden ve sonradan düzeltildi (güncel bilgiyle gönderilebilir) */
+  fixed: boolean;
+  /** yeniden gönderilemiyorsa sebebi; null = "Yeniden gönder" açık */
+  block: 'closed' | 'queued' | 'inactive' | 'no_channel' | null;
 }
 
 /** İsimli gönderimde katılımcı satırı (anonimde bu liste hiç yoktur) */

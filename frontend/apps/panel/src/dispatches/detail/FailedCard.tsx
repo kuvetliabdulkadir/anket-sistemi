@@ -1,19 +1,18 @@
-// Başarısız mesajlar: kişi, kanal (SMS/WhatsApp'ta telefonun son 4 hanesi), neden; "Numarayı düzelt" (kişi kartı) / "Tekrar dene".
-// Sağlayıcı hataları tekrar denenebilir; geçersiz numara düzeltilmeli, izin yoksa gönderilemez.
+// Başarısız mesajlar: kişi, kanal (SMS/WhatsApp'ta telefonun son 4 hanesi), neden; "Numarayı düzelt" (kişi kartı) / "Yeniden gönder".
+// Liste canlı: kişinin adresi / izni sonradan düzeltildiyse "Bilgi güncellendi" görünür; yeniden gönderim
+// kişinin GÜNCEL bilgisiyle uygun kanaldan gider. Gönderilemeyen satırda düğme kapalı, sebebi ipucunda.
 // Adreste #basarisiz varsa sayfa buraya kayar (Genel Bakış'tan gelir).
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { wavesApi } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
-import { Button } from '@anket/ui';
+import { Badge, Button } from '@anket/ui';
 import { useMe } from '../../auth';
 import { DashCard } from '../../dashboard/DashCard';
 import { useToast } from '../../toast';
 import { wqk } from '../queries';
 
-const canRetry = (r: { channel: string; reason: string }) =>
-  r.channel === 'sms' && ['operator_rejected', 'temporary', 'sms_auth_failed', 'sms_no_balance'].includes(r.reason);
 
 export function FailedCard({ waveId, failed }: { waveId: string; failed: number }) {
   const { t } = useTranslation('panel');
@@ -21,15 +20,15 @@ export function FailedCard({ waveId, failed }: { waveId: string; failed: number 
   const toast = useToast();
   const admin = useMe().data?.isAdmin;
   const ref = useRef<HTMLDivElement>(null);
-  const { data = [], isLoading, isError, refetch } = useQuery({ queryKey: [...wqk.failed(waveId), failed], queryFn: () => wavesApi.failed(waveId) });
+  const { data = [], isLoading, isError, refetch } = useQuery({ queryKey: [...wqk.failed(waveId), failed], queryFn: () => wavesApi.failed(waveId), staleTime: 0, refetchOnWindowFocus: true });
   const rows = data.filter((r) => !r.retried);
   const emailOnly = rows.length > 0 && rows.every((r) => r.channel === 'email');
-  const retryable = rows.filter(canRetry).map((r) => r.personId);
+  const retryable = rows.filter((r) => r.block === null).map((r) => r.personId);
 
   const retry = useMutation({
     mutationFn: (ids: string[]) => wavesApi.retryFailed(waveId, ids),
     onSuccess: ({ queued }) => {
-      toast(t('wave.failed.queued', { count: queued }));
+      toast(queued > 0 ? t('wave.failed.queued', { count: queued }) : t('wave.failed.none'));
       qc.invalidateQueries({ queryKey: wqk.all });
     },
     onError: () => toast(t('surveys.toast.error')),
@@ -71,6 +70,8 @@ export function FailedCard({ waveId, failed }: { waveId: string; failed: number 
                   </td>
                   <td className="muted">
                     <div>{t(`wave.reason.${r.reason}`)}</div>
+                    {r.fixed && <div className="table__sub" title={t('wave.failed.fixedHint')}><Badge tone="success">{t('wave.failed.fixed')}</Badge></div>}
+                    {r.block && r.block !== 'closed' && <div className="table__sub">{t(`wave.failed.block.${r.block}`)}</div>}
                     {r.emailSkipped && <div className="table__sub">{t(`wave.emailSkipped.${r.emailSkipped}`)}</div>}
                   </td>
                   <td className="table__actions">
@@ -81,8 +82,8 @@ export function FailedCard({ waveId, failed }: { waveId: string; failed: number 
                         <Link className="link-btn" to={`/kisiler?kisi=${r.personId}`}>{t(r.reason === 'invalid_email' || r.reason === 'no_email' ? 'wave.failed.fixEmail'
                         : r.reason === 'invalid_number' || r.reason === 'no_phone' ? 'wave.failed.fix' : 'wave.failed.viewPerson')}</Link>
                       )}
-                      {canRetry(r) && (
-                        <Button size="sm" variant="ghost" disabled={retry.isPending} onClick={() => retry.mutate([r.personId])}>{t('wave.failed.retry')}</Button>
+                      {r.block !== 'closed' && (
+                        <Button size="sm" variant="ghost" disabled={retry.isPending || r.block !== null} onClick={() => retry.mutate([r.personId])}>{t('wave.failed.retry')}</Button>
                       )}
                     </div>
                   </td>

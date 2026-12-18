@@ -215,7 +215,7 @@
       "cancelText": "\"{title}\" için planlı gönderim iptal edilecek ve taslağa dönecek. Anket yayında kalır; yeniden planlayabilirsiniz.",
       "cancelOk": "Gönderimi iptal et",
       "remindTitle": "Hatırlatma gönder",
-      "remindText": "\"{title}\" anketini henüz doldurmayanlara SMS ile hatırlatma gönderilecek.",
+      "remindText": "\"{title}\" anketini henüz doldurmayanlara hatırlatma gönderilecek. Her kişiye güncel bilgisine ve iznine göre uygun kanaldan gider.",
       "remindOk": "Gönder"
     },
     "extend": {
@@ -224,8 +224,8 @@
       "label": "Yeni son gün",
       "error": "Yeni tarih şu anki son günden sonra olmalı.",
       "ok": "Uzat",
-      "notify": "Henüz doldurmayanlara SMS ile bildir",
-      "notifyHint": "Yeni son tarihle tek bir hatırlatma gider; hatırlatma hakkından sayılmaz."
+      "notify": "Henüz doldurmayanlara bildir",
+      "notifyHint": "Yeni son tarihle tek bir mesaj gider; kanal her kişinin güncel bilgisine ve iznine göre seçilir. Hatırlatma hakkından sayılmaz."
     },
     "toast": {
       "duplicated": "Kopya oluşturuldu: {title}",
@@ -1380,7 +1380,7 @@
       "stopTitle": "Gönderim durdurulsun mu?",
       "stopText": "Henüz gönderilmemiş mesajlar iptal edilir ve link yeni cevap almaz. Bu işlem geri alınamaz.",
       "remindTitle": "Hatırlatma gönderilsin mi?",
-      "remindText": "Yalnız henüz doldurmayan ve mesajı iletilmiş kişilere ek bir hatırlatma gider.",
+      "remindText": "Henüz doldurmayan herkese ek bir hatırlatma gider; kanal her kişinin güncel bilgisine ve iznine göre seçilir. Daveti hiç ulaşmamış kişiye ilk davet metni gider.",
       "cancelTitle": "Planlı gönderim iptal edilsin mi?",
       "cancelText": "Gönderim taslağa döner; sihirbazda düzenleyip yeniden planlayabilirsiniz.",
       "editTitle": "Planlı gönderim düzenlensin mi?",
@@ -1432,9 +1432,18 @@
       "fixEmail": "E-postayı düzelt",
       "viewPerson": "Kişiyi aç",
       "emailSettings": "E-posta ayarları",
-      "retry": "Tekrar dene",
-      "retryAll": "Tümünü tekrar dene",
-      "queued": "{count, plural, one {# mesaj} other {# mesaj}} yeniden kuyruğa alındı."
+      "retry": "Yeniden gönder",
+      "retryAll": "Hepsini yeniden gönder",
+      "queued": "{count, plural, one {# kişiye} other {# kişiye}} yeniden gönderim kuyruğa alındı.",
+      "none": "Yeniden gönderilecek kişi bulunamadı; liste güncellendi.",
+      "fixed": "Bilgi güncellendi",
+      "fixedHint": "Kişinin adresi veya izni bu hatadan sonra düzeltildi; yeniden gönderilebilir.",
+      "block": {
+        "closed": "Gönderim sürmüyor veya son günü geçti.",
+        "queued": "Bu kişiye giden mesaj zaten kuyrukta.",
+        "inactive": "Kişi pasif.",
+        "no_channel": "Gönderilebilecek kanal yok: adres eksik, izin yok veya adres engel listesinde."
+      }
     },
     "emailSkipped": {
       "suppressed": "Adres engel listesinde olduğu için e-posta denenmedi.",

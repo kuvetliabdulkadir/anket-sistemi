@@ -109,7 +109,7 @@ export class WavesController {
     return this.service.remindNow(user, id, istekIp(req));
   }
 
-  /** Başarısız iletimleri seçili kişiler için yeniden dener. */
+  /** Daveti ulaşmayan seçili kişilere güncel bilgileriyle (adres, izin) yeniden gönderir. */
   @Post(':id/retry')
   @HttpCode(HttpStatus.OK)
   @RequirePermission('dispatch.send')
