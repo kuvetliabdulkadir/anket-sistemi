@@ -99,6 +99,7 @@ export function CategoryPicker({ id, value, onChange }: Props) {
           ref={inputRef}
           className="ui-input combo__input"
           role="combobox"
+          autoComplete="off"
           aria-expanded={open}
           aria-controls={listId}
           aria-autocomplete="list"

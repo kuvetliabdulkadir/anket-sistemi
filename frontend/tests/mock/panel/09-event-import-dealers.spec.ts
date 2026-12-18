@@ -41,6 +41,7 @@ test("09 · bulunamayan bayi: öneriyle bağlanır, yeni bayi üst birim seçili
     .locator("table", { hasText: "Dosyadaki bayi" })
     .locator("tbody tr");
   await expect(satirlar).toHaveCount(2);
+  await expect(satirlar.first().getByRole("combobox")).toHaveAttribute("autocomplete", "off");
   await expect(satirlar.nth(0).getByRole("combobox")).toHaveValue(
     "Kadıköy Bayi bayisine bağla (öneri)",
   );
@@ -115,6 +116,7 @@ test("Yeni işlemden anket bağlanır, eski işlem ayrı görünür", async ({ p
   await page.getByRole("button", { name: "Anket bağla" }).click();
   await page.emulateMedia({ colorScheme: "dark" });
   const search = page.getByRole("textbox", { name: "Anket ara" });
+  await expect(search).toHaveAttribute("autocomplete", "off");
   await search.fill("yok-123");
   await expect(page.getByText("Aramanızla eşleşen anket yok.")).toBeVisible();
   await search.fill("Memnuniyeti");

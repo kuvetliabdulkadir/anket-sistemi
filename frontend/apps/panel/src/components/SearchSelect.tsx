@@ -104,6 +104,7 @@ export function SearchSelect({ id, value, options, onChange, emptyLabel, placeho
           style={!searchable ? { cursor: disabled ? 'not-allowed' : 'pointer' } : undefined}
           className="ui-input combo__input"
           role="combobox"
+          autoComplete="off"
           aria-expanded={open}
           aria-controls={listId}
           aria-autocomplete="list"

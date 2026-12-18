@@ -114,7 +114,7 @@ function BindSurvey({ item, close }: { item: EventOverview; close: () => void })
         <legend>Bağlanacak anket</legend>
         <label className="ev-search">
           <Search size={16} aria-hidden="true" />
-          <input aria-label="Anket ara" className="ui-input" placeholder="Anket adına göre ara" value={query}
+          <input autoComplete="off" aria-label="Anket ara" className="ui-input" placeholder="Anket adına göre ara" value={query}
             onChange={e => { setQuery(e.target.value); select(''); }} />
         </label>
         <div className="ev-surveys">
