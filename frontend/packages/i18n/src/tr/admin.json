@@ -422,6 +422,8 @@
       "added": "Eklenen",
       "updated": "Güncellenen",
       "count": "Sayı",
+      "triggers": "Yeniden denenecek otomatik aksiyon",
+      "portal": "Yeniden denenecek portal talebi",
       "phone": "Telefon",
       "range": "Tarih aralığı",
       "survey": "Anket",
