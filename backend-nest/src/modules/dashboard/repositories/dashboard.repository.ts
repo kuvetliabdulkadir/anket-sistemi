@@ -31,6 +31,8 @@ export interface DalgaSayisi {
   surveyTitle: string;
   opensAt: Date;
   automation: boolean;
+  /** Anonim otomatik (tek kişilik) gönderim: yanıtı sayılmaz, oran hesabına girmez. */
+  anonAuto: boolean;
   sent: number;
   completed: number;
   delivered: number;
@@ -64,12 +66,15 @@ export class DashboardRepository {
     const ki = sql`(${sahip(b, sql`x.survey_id`)} OR ${kapsamSql(b.scope, 'i.unit_path_snap')})`;
     const { rows } = await sql<DalgaSayisi>`
       SELECT x.id::text AS id, x.survey_id::text AS "surveyId", s.title AS "surveyTitle", x.opens_at AS "opensAt",
-             (x.automation_rule_id IS NOT NULL) AS automation, c.sent, c.completed, c.delivered, c.failed
+             (x.automation_rule_id IS NOT NULL) AS automation,
+             (x.automation_rule_id IS NOT NULL AND x.privacy_mode <> 'named') AS "anonAuto", c.sent, c.completed, c.delivered, c.failed
         FROM dist.waves x
         JOIN survey.surveys s ON s.id = x.survey_id AND s.deleted_at IS NULL
         CROSS JOIN LATERAL (
           SELECT count(*)::int AS sent,
-                 count(*) FILTER (WHERE i.progress_state = 'completed')::int AS completed,
+                 -- Tek kişilik anonim gönderimde tamamlanma kişiyi verir: sayılmaz
+                 count(*) FILTER (WHERE i.progress_state = 'completed'
+                   AND (x.automation_rule_id IS NULL OR x.privacy_mode = 'named'))::int AS completed,
                  count(*) FILTER (WHERE i.delivery_state IN ('sent', 'delivered', 'read'))::int AS delivered,
                  count(*) FILTER (WHERE i.delivery_state = 'failed')::int AS failed
             FROM dist.invitations i WHERE i.wave_id = x.id AND ${ki}

@@ -223,6 +223,9 @@ export interface DistAutomationRules {
   id: Generated<Int8>;
   name: string;
   owner_id: Int8;
+  pause_reason: string | null;
+  paused_at: Timestamp | null;
+  paused_by: Int8 | null;
   status: Generated<string>;
   survey_id: Int8 | null;
   tenant_id: Int8;

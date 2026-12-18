@@ -221,3 +221,15 @@ test('E-posta hatasında telefon ve operatör yerine SMTP nedeni gösterilir', a
   await expect(card).not.toContainText('Operatör reddetti');
   await expect(card).not.toContainText('••');
 });
+
+test('Duraklatılan kuralda kimin, ne zaman duraklattığı yazar ve aynı banttan devam ettirilir', async ({ page }) => {
+  await setMockSession(page, { role: 'ik' });
+  await page.goto(`${PANEL_URL}/gonderimler/otomatik/rule-1`);
+  await assertHealthyScreen(page, 'otomatik-detay');
+  await page.getByRole('button', { name: 'Duraklat' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Duraklat' }).click();
+  const band = page.locator('.rule-pause');
+  await expect(band).toContainText('duraklattı');
+  await band.getByRole('button', { name: 'Devam ettir' }).click();
+  await expect(band).toHaveCount(0);
+});

@@ -1,6 +1,6 @@
 // Otomatik gönderim örnek verisi: olay kataloğu, "Satış sonrası memnuniyet" kuralı, 30 günlük olay günlüğü
 // ve takip listesi (yalnız "iletişime geçelim mi?" sorusuna Evet diyen müşteriler, K17-a). Tamamen hayalidir.
-import type { EventLogRow, EventType, FollowUpRow, RuleConfig, RuleStatus, Secenek, SkipReason } from '../../automations';
+import type { EventLogRow, EventType, FollowUpRow, RuleConfig, RulePause, RuleStatus, Secenek, SkipReason } from '../../automations';
 import { units } from './org';
 import { people } from './people';
 import { createRandom } from './random';
@@ -44,6 +44,8 @@ export interface StoredRule {
   events: EventLogRow[];
   follow: FollowUpRow[];
   createdAt: string;
+  /** Duraklatma bilgisi (sunucudaki pause_reason / paused_by / paused_at). */
+  pause?: RulePause | null;
 }
 
 export const defaultConfig = (): RuleConfig => ({

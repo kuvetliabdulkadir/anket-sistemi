@@ -121,6 +121,7 @@ export function RuleWizard({ me }: { me: Me }) {
   const shown = show ? errors : {};
   const patch = (p: Partial<RuleConfig>) => setC({ ...c, ...p });
   const survey = wmeta.data.surveys.find((s) => s.id === c.surveyId);
+  const anonymous = !!survey && survey.privacy !== 'named';
   const last = step === STEPS.length - 1;
   const go = (i: number) => {
     setStep(i);
@@ -144,9 +145,9 @@ export function RuleWizard({ me }: { me: Me }) {
     <StepRuleSurvey key="s" c={c} errors={shown} onChange={patch} surveys={wmeta.data.surveys} />,
     <StepTrigger key="t" c={c} errors={shown} onChange={patch} meta={meta.data} scope={scope.data} />,
     <StepTiming key="ti" c={c} errors={shown} onChange={patch} meta={meta.data} />,
-    <StepRules key="r" c={c} errors={shown} onChange={patch} meta={meta.data} />,
-    <StepMessage key="m" c={c} errors={shown} onChange={patch} surveyTitle={survey?.title ?? ''} meta={wmeta.data} me={me} />,
-    <StepRuleSummary key="su" c={c} meta={meta.data} surveyTitle={survey?.title} />,
+    <StepRules key="r" c={c} errors={shown} onChange={patch} meta={meta.data} anonymous={anonymous} />,
+    <StepMessage key="m" c={c} errors={shown} onChange={patch} surveyTitle={survey?.title ?? ''} meta={wmeta.data} me={me} anonymous={anonymous} />,
+    <StepRuleSummary key="su" c={c} meta={meta.data} surveyTitle={survey?.title} anonymous={anonymous} />,
   ][step];
 
   return (
@@ -158,7 +159,7 @@ export function RuleWizard({ me }: { me: Me }) {
       <div className="wz-main rw-main">
         {body}
         {save.isError && (
-          <Note tone="error">{apiErr?.code === 'VALIDATION' && apiErr.fields?.surveyId === 'anonymous' ? t('auto.err.anonymous') : apiErr?.code === 'VALIDATION' && apiErr.fields?.delay ? t('auto.err.delayServer') : apiErr?.code === 'VALIDATION' ? t('auto.err.server') : apiErr?.code === 'CHANNEL_NOT_ALLOWED' ? t('auto.err.channelNotAllowed') : t('wizard.apiErr.other')}</Note>
+          <Note tone="error">{apiErr?.code === 'VALIDATION' && apiErr.fields?.delay ? t('auto.err.delayServer') : apiErr?.code === 'VALIDATION' ? t('auto.err.server') : apiErr?.code === 'CHANNEL_NOT_ALLOWED' ? t('auto.err.channelNotAllowed') : t('wizard.apiErr.other')}</Note>
         )}
       </div>
       <footer className="wz-foot">

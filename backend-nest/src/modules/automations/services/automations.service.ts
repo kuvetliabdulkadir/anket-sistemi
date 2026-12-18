@@ -80,7 +80,21 @@ export class AutomationsService {
         : 'Tüm kapsam',
       status: k.status,
       last7: { events: k.events7, sent: k.sent7, skipped: k.skipped7 },
-      rate: k.sent7 > 0 ? Math.round((k.completed7 / k.sent7) * 100) : null,
+      // Anonimde yanıt oranı kural ekranında verilmez (tek kişilik gönderimlerden kim yanıtladı çıkar);
+      // yanıtlar raporda eşik ve partilerle görünür.
+      rate:
+        !k.anonim && k.sent7 > 0
+          ? Math.round((k.completed7 / k.sent7) * 100)
+          : null,
+      privacy: k.anonim ? ('anonymous' as const) : ('named' as const),
+      pause:
+        k.status === 'paused'
+          ? {
+              reason: k.pause_reason,
+              by: k.paused_by_name,
+              at: k.paused_at ? new Date(k.paused_at).toISOString() : null,
+            }
+          : null,
     };
   }
 
@@ -180,12 +194,15 @@ export class AutomationsService {
       !c.name.trim() || c.name.trim().length > 80 ? { name: 'required' } : null;
     if (ad) throw ruleErrors.validation(ad);
     await this.kurumDenetle(user, c);
-    // K12: otomatik gönderim isimlidir; anonim anket taslakta da seçilemez
-    if (c.surveyId && (await this.repo.surveyAnonymous(user.tenantId, c.surveyId)))
-      throw ruleErrors.validation({ surveyId: 'anonymous' });
+    // Anonim ankete otomatik gönderim serbest (gönderim anonim açılır); etkinleştirmek için isimli
+    // ankette isimli gönderim izni, anonimde gönderim izni gerekir (elle gönderimle aynı).
     if (etkin && !user.isSuperAdmin) {
+      const anonim =
+        !!c.surveyId &&
+        (await this.repo.surveyAnonymous(user.tenantId, c.surveyId));
       const y = await this.perms.forUser(user.userId, false);
-      if (!y.permissions.includes('dispatch.named')) throw ruleErrors.named();
+      if (!y.permissions.includes(anonim ? 'dispatch.send' : 'dispatch.named'))
+        throw ruleErrors.named();
     }
     if (
       etkin &&

@@ -11,7 +11,7 @@ interface StepProps {
   onChange: (patch: Partial<RuleConfig>) => void;
 }
 
-export function StepMessage({ c, errors, onChange, surveyTitle, meta, me }: StepProps & { surveyTitle: string; meta: WizardMeta; me: Me }) {
+export function StepMessage({ c, errors, onChange, surveyTitle, meta, me, anonymous = false }: StepProps & { surveyTitle: string; meta: WizardMeta; me: Me; anonymous?: boolean }) {
   const { t } = useTranslation('panel');
   const linkEnd = new Date(Date.now() + c.linkDays * 86400000);
   linkEnd.setHours(23, 0, 0, 0);
@@ -36,7 +36,7 @@ export function StepMessage({ c, errors, onChange, surveyTitle, meta, me }: Step
           surveyId: c.surveyId,
           surveyTitle,
           endAt: `${linkEnd.getFullYear()}-${String(linkEnd.getMonth() + 1).padStart(2, '0')}-${String(linkEnd.getDate()).padStart(2, '0')}T23:00`,
-          anonymous: false,
+          anonymous,
           smsPeople: null,
           events: true,
         }}
@@ -47,7 +47,7 @@ export function StepMessage({ c, errors, onChange, surveyTitle, meta, me }: Step
 
 const lower = (x: string) => x.charAt(0).toLocaleLowerCase('tr-TR') + x.slice(1);
 
-export function StepRuleSummary({ c, meta, surveyTitle }: { c: RuleConfig; meta: AutomationMeta; surveyTitle?: string }) {
+export function StepRuleSummary({ c, meta, surveyTitle, anonymous = false }: { c: RuleConfig; meta: AutomationMeta; surveyTitle?: string; anonymous?: boolean }) {
   const { t } = useTranslation('panel');
   const ev = meta.events.find((e) => e.type === c.eventType)?.label ?? c.eventType;
   const delay =
@@ -66,8 +66,9 @@ export function StepRuleSummary({ c, meta, surveyTitle }: { c: RuleConfig; meta:
         <div><dt>{t('auto.w.name')}</dt><dd>{c.name || '—'}</dd></div>
         <div><dt>{t('wizard.survey.pick')}</dt><dd>{surveyTitle ?? '—'}</dd></div>
         <div><dt>{t('auto.w.window')}</dt><dd>{c.window ? `${c.window.from}–${c.window.to}` : t('auto.w.noWindow')}</dd></div>
-        <div><dt>{t('auto.w.reminder')}</dt><dd>{c.reminder.enabled ? t('auto.w.sumReminder', { count: c.reminder.afterDays }) : t('wizard.review.noReminder')}</dd></div>
-        <div><dt>{t('auto.w.followUp')}</dt><dd>{c.followUp.enabled ? t('auto.w.sumFollowUp') : t('auto.w.off')}</dd></div>
+        {/* Anonimde hatırlatma ve iletişim onayı yok (sunucu da uygulamaz) */}
+        <div><dt>{t('auto.w.reminder')}</dt><dd>{anonymous ? t('auto.w.anonOff') : c.reminder.enabled ? t('auto.w.sumReminder', { count: c.reminder.afterDays }) : t('wizard.review.noReminder')}</dd></div>
+        <div><dt>{t('auto.w.followUp')}</dt><dd>{anonymous ? t('auto.w.anonOff') : c.followUp.enabled ? t('auto.w.sumFollowUp') : t('auto.w.off')}</dd></div>
         <div>
           <dt>{t('auto.w.channels')}</dt>
           <dd>
@@ -75,7 +76,7 @@ export function StepRuleSummary({ c, meta, surveyTitle }: { c: RuleConfig; meta:
             {c.channels.length > 1 && ` (${t(c.sendMode === 'all' ? 'auto.w.sumAll' : 'auto.w.sumSequential')})`}
           </dd>
         </div>
-        <div><dt>{t('wizard.sch.privacy')}</dt><dd>{t('surveys.filter.named')}</dd></div>
+        <div><dt>{t('wizard.sch.privacy')}</dt><dd>{anonymous ? t('surveys.filter.anonymous') : t('surveys.filter.named')}</dd></div>
       </dl>
     </section>
   );

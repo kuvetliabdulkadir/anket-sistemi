@@ -3,15 +3,17 @@
 // Planlanan gönderimi zamanı gelince zamanlayıcı başlatır (davet SMS'i, hatırlatma, süre dolumu).
 //
 // Sıra (ilk tutan sebep yazılır):
-//   kural duraklatılmış → paused        (sahibi anketin sahibi değil ya da isimli gönderim izni yok
-//                                         → kural kendiliğinden duraklatılır, paused)
+//   kural duraklatılmış → paused        (sahibi anketin sahibi değil ya da gönderim izni yok
+//                                         → kural kendiliğinden duraklatılır: sebep permission,
+//                                           denetim kaydı (sistem) + sahibine zil)
 //   olay geçerlilik aralığı / birim / işlem türü dışında → filter
 //   olayda telefon yok → no_phone        kaçıncı tekrar aralık dışı (K17) → filter
 //   kişi yok ve "oluştur" kapalı → filter
 //   kişi kuralın kitlesinde ya da sahibin güncel kapsamında değil → filter   kişi pasif ya da seçili kanalların hiçbirine izni yok → no_consent
 //   bu kuraldan son N günde davet aldı → frequency   son N günde başka anket aldı → recent
-//   anket anonim (K12) → anonymous_survey + kural duraklatılır + sahibine zil
+// Anonim ankette gönderim anonim açılır (kişi bağlantısı izin katmanında gizli, rapor eşik + partiyle).
 import { Injectable, Logger } from '@nestjs/common';
+import { AuditService } from '../../../audit/audit.service.js';
 import { ulasilamaz } from '../../dispatch/lib/audience.js';
 import { scopeCovers, scopeCoversPerson, typesAllow, type Scope } from '../../auth/lib/scope.js';
 import { PermissionsService } from '../../auth/services/permissions.service.js';
@@ -41,17 +43,20 @@ export class EventProcessorService {
     private readonly repo: EventsRepository,
     private readonly perms: PermissionsService,
     private readonly zil: NotificationsService,
+    private readonly audit: AuditService,
   ) {}
 
   /**
-   * Kural sahibi bu kuralla isimli gönderim açabilir mi (anketin sahibi + dispatch.named).
+   * Kural sahibi bu kuralla gönderim açabilir mi: anketin sahibi + isimli ankette dispatch.named,
+   * anonimde dispatch.send (elle gönderimle aynı izinler).
    * Yetkiliyse GÜNCEL kapsamı döner (her olayda yeniden hesaplanır: sonradan daraltılan
    * yöneticinin kuralı kapsam dışına gönderemez); değilse null.
    */
   private async sahipKapsami(k: IslenecekKural): Promise<Scope | null> {
     if (!k.owner_ok) return null;
     const y = await this.perms.forUser(k.owner_id, k.owner_super);
-    return k.owner_super || y.permissions.includes('dispatch.named') ? y.scope : null;
+    const izin = k.anonim ? 'dispatch.send' : 'dispatch.named';
+    return k.owner_super || y.permissions.includes(izin) ? y.scope : null;
   }
 
   /** Olayı uygun kurallara uygular. `sadeceKural` verilirse yalnız o kural (test). */
@@ -98,14 +103,19 @@ export class EventProcessorService {
         return false;
       };
       if (k.status === 'paused') return atla('paused');
-      // K12: otomatik gönderim isimlidir; anonim ankette kimlik açığa çıkmasın diye kural durur
-      if (k.anonim) {
-        await this.repo.pauseRule(trx, k.id);
-        durduruldu = true;
-        return atla('anonymous_survey');
-      }
       if (!yetkili) {
-        await this.repo.pauseRule(trx, k.id);
+        // Sistem duraklatması: sebep ve denetim kaydı yazılır (kim: sistem, actorId yok)
+        if (await this.repo.pauseRule(trx, k.id)) {
+          durduruldu = true;
+          await this.audit.append(trx, {
+            tenantId: e.tenant_id,
+            actorId: null,
+            action: 'automation.pause',
+            subjectType: 'automation',
+            subjectId: k.id,
+            meta: { reason: 'permission' },
+          });
+        }
         return atla('paused');
       }
       if (!gecerliMi(e.occurred_on, c)) return atla('filter');
@@ -193,9 +203,9 @@ export class EventProcessorService {
         tenantId: e.tenant_id,
         userId: k.owner_id,
         kind: 'rule_paused',
-        text: `Otomatik gönderim "${c.name}" duraklatıldı: anketi anonim. Otomatik gönderim kişiye özel (isimli) olduğu için anonim ankete bağlanamaz.`,
+        text: `Otomatik gönderim "${c.name}" duraklatıldı: kural sahibi anketin sahibi değil ya da gönderim yetkisi yok. Yetki düzelince kuralı devam ettirin.`,
         href: `/gonderimler/otomatik/${k.id}`,
-        dedupeKey: `rule_paused:${k.id}:anonymous`,
+        dedupeKey: `rule_paused:${k.id}:permission:${Date.now()}`,
       });
     return sonuc;
   }

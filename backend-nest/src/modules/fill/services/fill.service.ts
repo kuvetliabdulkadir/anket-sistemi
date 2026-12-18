@@ -216,7 +216,9 @@ export class FillService {
         privacy: d.privacy_mode,
         minGroup: d.min_group,
         closesAt: d.closes_at,
-        contactConsent: !!d.rule_id && takipAyari(d.follow_cfg) !== null,
+        // Anonimde iletişim onayı sorulmaz: onay kişiyi cevabıyla eşleştirirdi
+        contactConsent:
+          !!d.rule_id && d.privacy_mode === 'named' && takipAyari(d.follow_cfg) !== null,
       }),
       ...(draft ? { draft } : {}),
     };

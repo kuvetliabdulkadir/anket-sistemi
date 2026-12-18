@@ -81,7 +81,7 @@ export function StepTiming({ c, errors, onChange, meta }: StepProps & { meta: Au
   );
 }
 
-export function StepRules({ c, errors, onChange, meta }: StepProps & { meta: AutomationMeta }) {
+export function StepRules({ c, errors, onChange, meta, anonymous = false }: StepProps & { meta: AutomationMeta; anonymous?: boolean }) {
   const { t } = useTranslation('panel');
   const err = (k: string) => (errors[k] ? t(`auto.err.${errors[k]}`) : undefined);
   return (
@@ -103,8 +103,9 @@ export function StepRules({ c, errors, onChange, meta }: StepProps & { meta: Aut
         <input id="rw-link" type="number" min={1} max={30} className="ui-input ui-input--short" value={c.linkDays} onChange={(e) => onChange({ linkDays: num(e.target.value) })} />
       </Field>
 
-      <Switch checked={c.reminder.enabled} onChange={(v) => onChange({ reminder: { ...c.reminder, enabled: v } })} label={t('auto.w.reminder')} hint={t('auto.w.reminderHint')} />
-      {c.reminder.enabled && (
+      {/* Anonimde hatırlatma yok: kimin yanıtlamadığı belli olmasın (elle anonim gönderimle aynı) */}
+      {!anonymous && <Switch checked={c.reminder.enabled} onChange={(v) => onChange({ reminder: { ...c.reminder, enabled: v } })} label={t('auto.w.reminder')} hint={t('auto.w.reminderHint')} />}
+      {!anonymous && c.reminder.enabled && (
         <Field label={t('auto.w.reminderAfter')} htmlFor="rw-rem" error={err('reminder')}>
           <input id="rw-rem" type="number" min={1} max={7} className="ui-input ui-input--short" value={c.reminder.afterDays}
             onChange={(e) => onChange({ reminder: { ...c.reminder, afterDays: num(e.target.value) } })} />
@@ -112,12 +113,13 @@ export function StepRules({ c, errors, onChange, meta }: StepProps & { meta: Aut
       )}
 
       <h3 className="wz-sub">{t('wizard.sch.privacy')}</h3>
-      <p className="locked-row"><Lock size={16} aria-hidden="true" />{t('auto.w.namedFixed')}</p>
-      <Note>{t('auto.w.namedInfo')}</Note>
+      <p className="locked-row"><Lock size={16} aria-hidden="true" />{anonymous ? t('auto.w.anonFixed') : t('auto.w.namedFixed')}</p>
+      <Note>{anonymous ? t('auto.w.anonInfo') : t('auto.w.namedInfo')}</Note>
 
       <h3 className="wz-sub">{t('auto.w.followUp')}</h3>
-      <Switch checked={c.followUp.enabled} onChange={(v) => onChange({ followUp: { ...c.followUp, enabled: v } })} label={t('auto.w.followUpOn')} hint={t('auto.w.followUpHint')} />
-      {c.followUp.enabled && (
+      {anonymous && <p className="muted small">{t('auto.w.anonOff')}</p>}
+      {!anonymous && <Switch checked={c.followUp.enabled} onChange={(v) => onChange({ followUp: { ...c.followUp, enabled: v } })} label={t('auto.w.followUpOn')} hint={t('auto.w.followUpHint')} />}
+      {!anonymous && c.followUp.enabled && (
         <>
           <div className="wz-row">
             <Field label={t('auto.w.npsMax')} htmlFor="rw-nps">

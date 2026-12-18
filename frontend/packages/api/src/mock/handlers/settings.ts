@@ -327,7 +327,9 @@ export const eventTypeHandlers = [
     allEventTypes().filter(c => imports.has(c.type)).map(c => ({
       archived: archive.get(c.type) ?? Date.parse(imports.get(c.type)!.lastAt) < Date.now() - 30 * 86400000,
       code: c.type, label: c.label, ...imports.get(c.type), fields: [...imports.get(c.type)!.fields],
-      rules: rules.filter(r => r.ownerId === 'u-admin' && r.config.eventType === c.type).map(r => ({ id: r.id, own: true, name: r.config.name, title: eventSurveys.find(s => s.id === r.config.surveyId)?.title, status: r.status })),
+      rules: rules.filter(r => r.ownerId === 'u-admin' && r.config.eventType === c.type).map(r => ({ id: r.id, own: true, name: r.config.name, title: eventSurveys.find(s => s.id === r.config.surveyId)?.title, status: r.status,
+        pauseReason: r.status === 'paused' ? r.pause?.reason ?? null : null, pausedAt: r.status === 'paused' ? r.pause?.at ?? null : null,
+        pausedBy: r.status === 'paused' ? r.pause?.by ?? null : null })),
     })),
   ) : forbidden()),
   http.get('/api/settings/event-types', async () => {

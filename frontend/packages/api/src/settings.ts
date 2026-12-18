@@ -274,7 +274,10 @@ export interface EventOverview {
   lastAt: string;
   fields: string[];
   archived: boolean;
-  rules: { id: string; own: boolean; name: string; title: string | null; status: 'active' | 'paused' | 'draft' }[];
+  rules: {
+    id: string; own: boolean; name: string; title: string | null; status: 'active' | 'paused' | 'draft';
+    pauseReason: 'manual' | 'permission' | 'anonymous' | null; pausedAt: string | null; pausedBy: string | null;
+  }[];
 }
 
 export const eventTypesApi = {

@@ -1553,6 +1553,13 @@
       "pauseText": "Duraklatılınca yeni olaylar davet oluşturmaz ve bekleyen davetler gönderilmez."
     },
     "pausedBand": "Kural duraklatıldı: yeni olaylar davet oluşturmuyor.",
+    "pause": {
+      "manual": "{name} duraklattı · {at}",
+      "manualNoName": "Elle duraklatıldı · {at}",
+      "permission": "Sistem duraklattı · {at}. Kural sahibi anketin sahibi değil ya da gönderim yetkisi yok; yetki düzelince devam ettirin.",
+      "anonymous": "Sistem duraklattı · {at}. Anket anonim olduğu için eski sürüm otomatik gönderim yapmıyordu; artık anonim gönderim yapılabiliyor, devam ettirebilirsiniz.",
+      "unknown": "Duraklatma sebebi kayıtlı değil (eski kayıt)."
+    },
     "conflict": "Aynı olay ve kapsamda başka aktif kural var: bir kişi iki anket alabilir.",
     "demoEvent": "Örnek satış olayı gönder",
     "testEvent": "Test olayı",
@@ -1592,7 +1599,7 @@
     },
     "w": {
       "surveyHint": "Tipik olarak müşteri memnuniyeti anketi. Yalnız yayınlanmış kendi anketleriniz.",
-      "namedOnly": "Yalnız isimli anketler listelenir: otomatik gönderim kişiye özeldir, anonim anket seçilemez.",
+      "namedOnly": "Anonim anket seçerseniz davetler anonim gider: cevaplar kişiyle ilişkilendirilmez, hatırlatma ve iletişim onayı yapılmaz.",
       "name": "Kural adı",
       "nameHint": "Ör. Satış sonrası memnuniyet",
       "estimate": "Son 30 günde bu kurala uyan yaklaşık {count} olay olurdu.",
@@ -1630,7 +1637,10 @@
       "reminder": "Hatırlatma",
       "reminderHint": "En fazla 1 kez. Doldurduysa veya link süresi dolduysa gitmez; saat penceresine uyar.",
       "reminderAfter": "İlk SMS'ten kaç gün sonra",
-      "namedFixed": "İsimli (otomatik gönderimlerde değiştirilemez)",
+      "namedFixed": "İsimli (anketin ayarından gelir)",
+      "anonFixed": "Anonim (anketin ayarından gelir)",
+      "anonInfo": "Cevaplar kişiyle ilişkilendirilmez; raporda en az 5 cevapla ve gruplar hâlinde görünür. Olay günlüğünde kimin yanıtladığı gösterilmez.",
+      "anonOff": "Anonim ankette yapılmaz",
       "namedInfo": "Otomatik anketler müşteriye özeldir; cevaplar toplu raporda müşteri ve işlemle birlikte değerlendirilir.",
       "followUp": "Takip listesi",
       "followUpOn": "Anket sonunda iletişim izni sor",
@@ -1685,6 +1695,8 @@
       "followUp": "Takip listesinde"
     },
     "stats": {
+      "anonTitle": "Yanıtlar",
+      "anonText": "Anonim ankette kimin yanıtladığı ve katılım oranı burada gösterilmez. Yanıtlar raporda en az 5 cevapla ve gruplar hâlinde görünür.",
       "period": "Dönem",
       "week": "Bu hafta",
       "month": "Bu ay",

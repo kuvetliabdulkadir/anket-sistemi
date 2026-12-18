@@ -143,16 +143,19 @@ test("Yeni işlemden anket bağlanır, eski işlem ayrı görünür", async ({ p
   await pause.click();
   await expect(pause).toHaveCount(2);
   await pause.last().click();
-  await expect(page.getByRole("button", { name: "Devam ettir" })).toBeVisible();
+  // Başlıkta ve duraklatma bandında devam ettir düğmesi; bantta kimin duraklattığı yazar
+  await expect(page.getByRole("button", { name: "Devam ettir" })).toHaveCount(2);
+  await expect(page.locator(".rule-pause")).toContainText("duraklattı");
   await page.getByRole("button", { name: "Örnek satış olayı gönder" }).click();
   await expect(page.locator(".rw-log")).toContainText("Örnek Müşteri");
   await page.goBack();
   await expect(rule).toContainText("Duraklatıldı");
+  await expect(rule.locator(".ev-rule__pause")).toContainText("duraklattı");
+  await expect(rule.getByRole("button", { name: "Devam ettir" })).toBeVisible();
   await page.getByRole("button", { name: "Fındık alımı" }).click();
   const history = page.locator(".ev-history");
   await expect(history.locator(".ev-route")).toContainText("SMS → E-posta");
   await expect(history.locator(".rw-log")).toContainText("Örnek Müşteri");
-  await expect(history).toContainText("Yeni işlemler için davet gönderilmiyor.");
   await expect(history.locator(".rw-log")).toContainText("Kural duraklatılmış");
   if (process.env.CAPTURE_SETTINGS) await expect(page.getByText(/Örnek satış olayı düştü/)).toBeHidden({ timeout: 10000 });
   await expect(history.locator(".rw-log thead th")).toHaveCount(4);

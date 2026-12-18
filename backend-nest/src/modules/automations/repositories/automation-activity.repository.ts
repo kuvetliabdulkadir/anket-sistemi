@@ -161,6 +161,8 @@ export class AutomationActivityRepository {
         LEFT JOIN org.units du ON du.id = e.dealer_unit_id
         LEFT JOIN resp.responses rs ON rs.wave_id = r.wave_id AND rs.person_id = r.person_id
        WHERE r.rule_id = ${ruleId}::bigint AND i.progress_state = 'completed'
+         -- Anonim gönderimde yanıtlayan listelenmez: tek kişilik gönderimde kimliği verirdi
+         AND w.privacy_mode = 'named'
          AND r.created_at >= now() - make_interval(days => ${gun})
        ORDER BY at DESC LIMIT 50
     `.execute(this.db);

@@ -297,11 +297,17 @@ export class DashboardService {
       this.repo.takipBekleyen(b),
     ]);
     const sent = son7.reduce((n, d) => n + d.sent, 0);
-    const completed = son7.reduce((n, d) => n + d.completed, 0);
+    // Oran yalnız isimli otomatik gönderimlerden (anonimde tamamlanma sayılmaz)
+    const isimli = son7.filter((d) => !d.anonAuto);
+    const completed = isimli.reduce((n, d) => n + d.completed, 0);
     return {
       ruleCount: kural,
       sentLast7: sent,
-      rateLast7: oran(completed, sent) ?? 0,
+      rateLast7:
+        oran(
+          completed,
+          isimli.reduce((n, d) => n + d.sent, 0),
+        ) ?? 0,
       followUps: takip,
     };
   }

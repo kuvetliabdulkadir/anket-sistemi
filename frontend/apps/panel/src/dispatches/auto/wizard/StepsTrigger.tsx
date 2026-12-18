@@ -20,8 +20,8 @@ interface StepProps {
 export function StepRuleSurvey({ c, errors, onChange, surveys }: StepProps & { surveys: WizardSurvey[] }) {
   const { t } = useTranslation('panel');
   const err = (k: string) => (errors[k] ? t(`auto.err.${errors[k]}`) : undefined);
-  // K12: otomatik gönderim isimlidir; anonim anket listede yok (sunucu da reddeder)
-  const published = surveys.filter((s) => (s.status === 'active' || s.status === 'scheduled') && s.privacy === 'named');
+  // Anonim anket de seçilebilir: davetler anonim gider (hatırlatma ve iletişim onayı yok)
+  const published = surveys.filter((s) => s.status === 'active' || s.status === 'scheduled');
   return (
     <section className="st-card" aria-labelledby="rw-h1">
       <h2 id="rw-h1" className="st-card__title">{t('auto.step.survey')}</h2>

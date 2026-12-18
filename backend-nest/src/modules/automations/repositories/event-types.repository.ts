@@ -60,7 +60,10 @@ export class EventTypesRepository {
   async overview(tenant: string, owner: string) {
     const { rows } = await sql<{
       code: string; count: number; archived: boolean; lastAt: string; fields: string[];
-      rules: { id: string; own: boolean; name: string; title: string | null; status: string }[];
+      rules: {
+        id: string; own: boolean; name: string; title: string | null; status: string;
+        pauseReason: string | null; pausedAt: string | null; pausedBy: string | null;
+      }[];
     }>`
       WITH activity AS (
         SELECT event_type, count(*)::int AS count, max(created_at) AS last_at
@@ -75,8 +78,13 @@ export class EventTypesRepository {
           JOIN dist.event_fields f ON f.tenant_id=e.tenant_id AND f.code=k.code
           WHERE e.tenant_id=${tenant}::bigint AND e.event_type=a.event_type ORDER BY f.label) AS fields,
         COALESCE((SELECT jsonb_agg(jsonb_build_object(
-          'id', r.id::text, 'own', r.owner_id=${owner}::bigint, 'name', r.name, 'title', s.title, 'status', r.status))
+          'id', r.id::text, 'own', r.owner_id=${owner}::bigint, 'name', r.name, 'title', s.title, 'status', r.status,
+          -- Duraklatma: sebep, zaman, kim (boşsa sistem)
+          -- Duraklatanın adı yalnız kuralın sahibine
+          'pauseReason', r.pause_reason, 'pausedAt', r.paused_at,
+          'pausedBy', CASE WHEN r.owner_id=${owner}::bigint THEN pu.name END))
           FROM dist.automation_rules r LEFT JOIN survey.surveys s ON s.id=r.survey_id AND s.tenant_id=r.tenant_id
+          LEFT JOIN iam.users pu ON pu.id=r.paused_by AND pu.tenant_id=r.tenant_id
           WHERE r.tenant_id=${tenant}::bigint AND r.event_type=a.event_type), '[]'::jsonb) AS rules
       FROM activity a JOIN iam.users u ON u.id=${owner}::bigint AND u.tenant_id=${tenant}::bigint ORDER BY a.last_at DESC
     `.execute(this.db);

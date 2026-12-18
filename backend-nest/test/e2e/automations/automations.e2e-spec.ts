@@ -1167,7 +1167,7 @@ describe('kaçıncı tekrar ve geçmiş yükleme (K17)', () => {
   });
 });
 
-describe('anonim anket, anket kapanışı, ulaşmayan davet (K12 / K13 / K7)', () => {
+describe('anonim anket, duraklatma, anket kapanışı, ulaşmayan davet (K13 / K7)', () => {
   const gizlilikYaz = (g: 'named' | 'anonymous') =>
     pool.query(
       `UPDATE survey.versions SET definition = jsonb_set(definition, '{settings}', $2::jsonb)
@@ -1205,63 +1205,119 @@ describe('anonim anket, anket kapanışı, ulaşmayan davet (K12 / K13 / K7)', (
     );
   });
 
-  it('K12: anonim ankete kural kurulamaz (taslak dahil) ve duraklatılmış kural sürdürülemez: 422 surveyId=anonymous', async () => {
+  it('anonim ankete kural kurulur; elle duraklatmada sebep/kim/ne zaman yazılır, sürdürmede silinir', async () => {
+    await gizlilikYaz('anonymous');
     const id = await olustur();
     await sunucu
       .post(`/api/automations/${id}/pause`)
       .set('Cookie', oturum)
       .expect(204);
-    await gizlilikYaz('anonymous');
-    for (const activate of [true, false]) {
-      const r = await sunucu
-        .post('/api/automations')
-        .set('Cookie', oturum)
-        .send({ config: kural(), activate })
-        .expect(422);
-      expect(r.body).toMatchObject({
-        code: 'VALIDATION',
-        fields: { surveyId: 'anonymous' },
-      });
-    }
-    const s = await sunucu
+    const d = await sunucu
+      .get(`/api/automations/${id}`)
+      .set('Cookie', oturum)
+      .expect(200);
+    expect(d.body).toMatchObject({
+      status: 'paused',
+      privacy: 'anonymous',
+      rate: null,
+      pause: { reason: 'manual' },
+    });
+    expect(d.body.pause.by).toBeTruthy();
+    expect(Date.parse(d.body.pause.at)).toBeGreaterThan(Date.now() - 60_000);
+    await sunucu
       .post(`/api/automations/${id}/resume`)
       .set('Cookie', oturum)
-      .expect(422);
-    expect(s.body.fields).toEqual({ surveyId: 'anonymous' });
+      .expect(204);
+    const k = await q(
+      `SELECT status::text AS s, pause_reason, paused_by, paused_at FROM dist.automation_rules WHERE id=$1`,
+      [id],
+    );
+    expect(k).toMatchObject({ s: 'active', pause_reason: null, paused_by: null, paused_at: null });
   });
 
-  it('K12: isimli kuralın anketi sonradan anonim olursa olay atlanır (anonymous_survey), kural durur, sahibe zil düşer, gönderim açılmaz', async () => {
-    const kuralId = await olustur();
+  it('anonim ankette olay anonim tek kişilik gönderim planlar: hatırlatma yok, yanıt durumu söylenmez', async () => {
+    const kuralId = await olustur({ frequencyDays: null, recentDays: null });
     await gizlilikYaz('anonymous');
     await iceAktar([
       { phone: TEL_A, name: 'Ayla', dealer: 'KDK', date: bugun() },
     ]).expect(200);
-    expect(await sebepler(kuralId)).toEqual(['anonymous_survey']);
-    expect(
-      (
-        await q(`SELECT status::text AS s FROM dist.automation_rules WHERE id=$1`, [
-          kuralId,
-        ])
-      ).s,
-    ).toBe('paused');
-    const zil = await q(
-      `SELECT n.kind, n.dedupe_key, u.email FROM sys.notifications n JOIN iam.users u ON u.id = n.user_id
-        WHERE n.tenant_id=$1 AND n.kind='rule_paused'`,
-      [tenantId],
+    expect(await sebepler(kuralId)).toEqual([null]);
+    const w = await q(
+      `SELECT privacy_mode::text AS p, reminder_max, reminder_every_days FROM dist.waves WHERE automation_rule_id=$1`,
+      [kuralId],
     );
-    expect(zil).toMatchObject({
-      kind: 'rule_paused',
-      dedupe_key: `rule_paused:${kuralId}:anonymous`,
-    });
-    expect(String(zil.email).toLowerCase()).toBe(ADMIN);
+    expect(w).toMatchObject({ p: 'anonymous', reminder_max: 0, reminder_every_days: null });
     expect(
-      (
-        await q(
-          `SELECT count(*)::int AS n FROM dist.waves WHERE automation_rule_id=$1`,
-          [kuralId],
-        )
-      ).n,
-    ).toBe(0);
+      (await q(`SELECT status::text AS s FROM dist.automation_rules WHERE id=$1`, [kuralId])).s,
+    ).toBe('active');
+    // Davet tamamlansa da kural ekranı "yanıtladı" demez
+    await pool.query(
+      `UPDATE dist.waves SET state='sending' WHERE automation_rule_id=$1`,
+      [kuralId],
+    );
+    await pool.query(
+      `UPDATE dist.invitations SET progress_state='completed'
+        WHERE wave_id IN (SELECT id FROM dist.waves WHERE automation_rule_id=$1)`,
+      [kuralId],
+    );
+    const l = await sunucu
+      .get(`/api/automations/${kuralId}`)
+      .set('Cookie', oturum)
+      .expect(200);
+    expect(l.body.rate).toBeNull();
+    const log = (
+      await sunucu
+        .get(`/api/automations/${kuralId}/events`)
+        .set('Cookie', oturum)
+        .expect(200)
+    ).body;
+    expect(log.map((x: { result: string }) => x.result)).toEqual(['sent']);
+    // "Teslim ve katılım" sekmesi de yanıtlayanı ve sayıyı vermez
+    const st = (
+      await sunucu
+        .get(`/api/automations/${kuralId}/stats`)
+        .set('Cookie', oturum)
+        .expect(200)
+    ).body;
+    expect(st.responders).toEqual([]);
+    expect(st.completed).toBe(0);
+  });
+
+  it('sahip yetkisini kaybederse kural sistemce duraklatılır: sebep permission, kim boş, denetim kaydı ve zil', async () => {
+    const kuralId = await olustur();
+    // Anketin sahibi değişir → kural sahibi yetkisiz sayılır
+    const baska = await q(
+      `SELECT id FROM iam.users WHERE tenant_id=$1 AND lower(email)<>$2 ORDER BY id LIMIT 1`,
+      [tenantId, ADMIN],
+    );
+    const eskiSahip = (await q(`SELECT owner_id FROM survey.surveys WHERE id=$1`, [anketId])).owner_id;
+    await pool.query(`UPDATE survey.surveys SET owner_id=$2 WHERE id=$1`, [anketId, baska.id]);
+    try {
+      await iceAktar([
+        { phone: TEL_A, name: 'Ayla', dealer: 'KDK', date: bugun() },
+      ]).expect(200);
+    } finally {
+      await pool.query(`UPDATE survey.surveys SET owner_id=$2 WHERE id=$1`, [anketId, eskiSahip]);
+    }
+    expect(await sebepler(kuralId)).toEqual(['paused']);
+    expect(
+      await q(
+        `SELECT status::text AS s, pause_reason, paused_by FROM dist.automation_rules WHERE id=$1`,
+        [kuralId],
+      ),
+    ).toMatchObject({ s: 'paused', pause_reason: 'permission', paused_by: null });
+    const log = await q(
+      `SELECT actor_id, meta FROM audit.log WHERE tenant_id=$1 AND action='automation.pause' AND subject_id=$2
+        ORDER BY id DESC LIMIT 1`,
+      [tenantId, kuralId],
+    );
+    expect(log).toMatchObject({ actor_id: null, meta: { reason: 'permission' } });
+    const zil = await q(
+      `SELECT count(*)::int AS n FROM sys.notifications WHERE tenant_id=$1 AND kind='rule_paused'
+          AND dedupe_key LIKE $2`,
+      [tenantId, `rule_paused:${kuralId}:permission:%`],
+    );
+    expect(zil.n).toBe(1);
   });
 
   it('K13: etkin kuralı olan anket gönderimler bitse de canlı kalır; kural durunca aynı durumda kapanır', async () => {

@@ -67,7 +67,17 @@ export interface RuleSummary {
   scopeLabel: string;
   status: RuleStatus;
   last7: { events: number; sent: number; skipped: number };
-  rate: number | null; // katılım oranı (%)
+  rate: number | null; // katılım oranı (%); anonim kuralda hep null
+  privacy: 'named' | 'anonymous';
+  /** Duraklatılmışsa: sebep, kim (boş = sistem ya da bilinmiyor), ne zaman. */
+  pause: RulePause | null;
+}
+
+export type RulePauseReason = 'manual' | 'permission' | 'anonymous';
+export interface RulePause {
+  reason: RulePauseReason | null;
+  by: string | null;
+  at: string | null;
 }
 
 export interface RuleDetail extends RuleSummary {

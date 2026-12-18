@@ -26,3 +26,7 @@
 .fu-card__comment { margin: 0; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--field); font-size: 14px; }
 .fu-card__note { display: flex; gap: 8px; }
 .fu-card__note .ui-input { height: 32px; }
+
+/* Duraklatma bandı: sebep metni genişler, Devam ettir sağda */
+.rule-pause > span { flex: 1; }
+.pause-info { color: var(--text-2); }

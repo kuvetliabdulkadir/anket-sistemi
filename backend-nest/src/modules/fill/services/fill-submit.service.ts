@@ -130,13 +130,14 @@ export class FillSubmitService {
     });
 
     // Otomatik gönderimde "İletişime geçelim mi?" → Evet ise takip satırı (Faz 4 / 4.11)
-    const karar = davet.rule_id
-      ? takipKarari(
-          takipAyari(davet.follow_cfg),
-          dogrulama.gorunurCevaplar,
-          esleme,
-        )
-      : null;
+    const karar =
+      davet.rule_id && davet.privacy_mode === 'named'
+        ? takipKarari(
+            takipAyari(davet.follow_cfg),
+            dogrulama.gorunurCevaplar,
+            esleme,
+          )
+        : null;
 
     // Aksiyon tetikleyicisi: isimli gönderimde cevapla AYNI işlemde yeniden deneme satırı yazılır (göç 071),
     // süreç kesilse de zamanlayıcı tekrar dener. Yalnız sayısal cevaplar + iletişim onayı saklanır.

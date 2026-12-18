@@ -23,13 +23,21 @@ export interface KuralSatiri {
   sent7: number;
   skipped7: number;
   completed7: number;
+  /** Anketin yayındaki son sürümü anonim mi (gizlilik yazılmamışsa anonim). */
+  anonim: boolean;
+  pause_reason: 'manual' | 'permission' | 'anonymous' | null;
+  paused_at: Date | null;
+  paused_by_name: string | null;
 }
 
-/** Bir çalıştırmanın sonucu (planned / sent / completed / skipped). */
+/**
+ * Bir çalıştırmanın sonucu (planned / sent / completed / skipped).
+ * Anonim gönderimde "yanıtladı" hiç söylenmez: tek kişilik gönderimde kimin cevapladığını verirdi.
+ */
 export const SONUC: RawBuilder<string> = sql<string>`
   CASE WHEN r.skip_reason IS NOT NULL THEN 'skipped'
        WHEN w.state IN ('draft', 'scheduled') THEN 'planned'
-       WHEN i.progress_state = 'completed' THEN 'completed'
+       WHEN i.progress_state = 'completed' AND w.privacy_mode = 'named' THEN 'completed'
        ELSE 'sent' END`;
 
 /** Çalıştırma + gönderim + davet birleşimi (r, w, i takma adlarıyla). */
@@ -38,6 +46,12 @@ export const CALISTIRMA_FROM = sql`
   LEFT JOIN dist.waves w ON w.id = r.wave_id
   LEFT JOIN dist.invitations i ON i.wave_id = r.wave_id`;
 
+/** Kuralın (k) anketi anonim mi: yayındaki son sürümden; yazılmamışsa anonim, yayında sürüm yoksa değil. */
+export const ANONIM_SQL = sql<boolean>`
+  COALESCE((SELECT COALESCE(v.definition->'settings'->>'privacy', 'anonymous') FROM survey.versions v
+             WHERE v.survey_id = k.survey_id AND v.state = 'published'
+             ORDER BY v.no DESC LIMIT 1), 'named') <> 'named'`;
+
 const KURAL_SELECT = sql`
   SELECT k.id::text AS id, k.name, k.survey_id::text AS survey_id, s.title AS survey_title, k.status,
          k.event_type, k.config,
@@ -45,8 +59,11 @@ const KURAL_SELECT = sql`
                     WHERE u.tenant_id = k.tenant_id
                       AND u.id::text = ANY(SELECT jsonb_array_elements_text(k.config->'units'))), '{}') AS scope_names,
          coalesce(o.events7, 0)::int AS events7, coalesce(o.sent7, 0)::int AS sent7,
-         coalesce(o.skipped7, 0)::int AS skipped7, coalesce(o.completed7, 0)::int AS completed7
+         coalesce(o.skipped7, 0)::int AS skipped7, coalesce(o.completed7, 0)::int AS completed7,
+         ${ANONIM_SQL} AS anonim,
+         k.pause_reason, k.paused_at, pu.name AS paused_by_name
     FROM dist.automation_rules k
+    LEFT JOIN iam.users pu ON pu.id = k.paused_by AND pu.tenant_id = k.tenant_id
     LEFT JOIN survey.surveys s ON s.id = k.survey_id AND s.tenant_id = k.tenant_id  -- yabancı anket adı okunmaz
     LEFT JOIN LATERAL (
       SELECT count(*) AS events7,
@@ -113,7 +130,7 @@ export class AutomationsRepository {
     }));
   }
 
-  /** K12: anketin yayındaki son sürümü anonim mi (gizlilik yazılmamışsa anonim). Yayında sürüm yoksa false. */
+  /** Anketin yayındaki son sürümü anonim mi (gizlilik yazılmamışsa anonim). Yayında sürüm yoksa false. */
   async surveyAnonymous(tenantId: string, surveyId: string): Promise<boolean> {
     if (!/^\d{1,18}$/.test(surveyId)) return false;
     const { rows } = await sql<{ anonim: boolean }>`
@@ -191,12 +208,19 @@ export class AutomationsRepository {
     await sql`
       UPDATE dist.automation_rules
          SET survey_id = ${config.surveyId}::bigint, name = ${config.name.trim()}, event_type = ${config.eventType},
-             config = ${JSON.stringify(config)}::jsonb, status = coalesce(${durum}, status), updated_at = now()
+             config = ${JSON.stringify(config)}::jsonb, status = coalesce(${durum}, status), updated_at = now(),
+             -- Etkinleştirilen kuralın duraklatma bilgisi silinir
+             pause_reason = CASE WHEN ${durum}::text = 'active' THEN NULL ELSE pause_reason END,
+             paused_by = CASE WHEN ${durum}::text = 'active' THEN NULL ELSE paused_by END,
+             paused_at = CASE WHEN ${durum}::text = 'active' THEN NULL ELSE paused_at END
        WHERE id = ${id}::bigint
     `.execute(this.db);
   }
 
-  /** Durum geçişi: yalnız beklenen durumdaysa; değiştiyse true. */
+  /**
+   * Durum geçişi: yalnız beklenen durumdaysa; değiştiyse true. Duraklatmada kim/ne zaman yazılır
+   * (sebep: manual), sürdürmede silinir.
+   */
   async setStatus(
     tenantId: string,
     ownerId: string,
@@ -204,8 +228,12 @@ export class AutomationsRepository {
     from: string,
     to: string,
   ): Promise<boolean> {
+    const durdu = to === 'paused';
     const r = await sql`
-      UPDATE dist.automation_rules SET status = ${to}, updated_at = now()
+      UPDATE dist.automation_rules
+         SET status = ${to}, updated_at = now(),
+             pause_reason = ${durdu ? 'manual' : null}, paused_by = ${durdu ? ownerId : null}::bigint,
+             paused_at = ${durdu ? sql`now()` : null}
        WHERE id = ${id}::bigint AND tenant_id = ${tenantId}::bigint AND owner_id = ${ownerId}::bigint AND status = ${from}
     `.execute(this.db);
     return Number(r.numAffectedRows ?? 0) === 1;

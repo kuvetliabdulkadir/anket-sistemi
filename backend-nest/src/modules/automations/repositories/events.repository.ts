@@ -169,10 +169,14 @@ export class EventsRepository {
   }
 
   /** Kural sahibi yetkisini yitirdi: kural duraklatılır (sürdürmede yine denetlenir). */
-  async pauseRule(trx: Kysely<DB>, ruleId: string): Promise<void> {
-    await sql`
-      UPDATE dist.automation_rules SET status = 'paused' WHERE id = ${ruleId}::bigint AND status = 'active'
+  /** Sistem duraklatması (sahip yetkisiz): sebep permission, kim boş. Durum değiştiyse true. */
+  async pauseRule(trx: Kysely<DB>, ruleId: string): Promise<boolean> {
+    const r = await sql`
+      UPDATE dist.automation_rules
+         SET status = 'paused', pause_reason = 'permission', paused_by = NULL, paused_at = now(), updated_at = now()
+       WHERE id = ${ruleId}::bigint AND status = 'active'
     `.execute(trx);
+    return Number(r.numAffectedRows ?? 0) === 1;
   }
 
   /** Telefonla kişi (kör indeks). */
@@ -333,6 +337,8 @@ export class EventsRepository {
     const sms = c.channels.includes('sms');
     const wa = c.channels.includes('whatsapp');
     const em = c.channels.includes('email');
+    // Anonimde hatırlatma yok (elle anonim gönderimle aynı: kimin yanıtlamadığı belli olmasın)
+    const hatirlat = c.reminder.enabled && !v.k.anonim;
     // Kuralda düzenlenen e-posta metni (yalnız e-posta kanalıyla); yoksa şablon kullanılır
     const epMetin = em ? epostaMetni(c.emailSubject, c.emailBody) : null;
     const { rows } = await sql<{ id: string }>`
@@ -340,12 +346,12 @@ export class EventsRepository {
                               channel_order, send_mode, wa_template_id, email_template_id, email_subject, email_body, opens_at, closes_at,
                               reminder_every_days, reminder_max, state,
                               takeover_policy, single_device, sms_text, created_by, automation_rule_id)
-      VALUES (${v.tenantId}::bigint, ${v.k.survey_id}::bigint, ${v.k.version_id}::bigint, ${c.name}, 'named', 5,
+      VALUES (${v.tenantId}::bigint, ${v.k.survey_id}::bigint, ${v.k.version_id}::bigint, ${c.name}, ${v.k.anonim ? 'anonymous' : 'named'}::survey.privacy_mode, 5,
               ${JSON.stringify({ automation: v.k.id, event: v.eventId })}::jsonb, 1, ${siraSec(c.channels)}::text[],
               ${c.channels.length > 1 ? c.sendMode : 'sequential'}, ${wa ? c.waTemplateId || null : null}::bigint,
               ${em ? c.emailTemplateId || null : null}::bigint, ${epMetin?.subject ?? null}, ${epMetin?.body ?? null},
               ${v.opens}, ${v.closes},
-              ${c.reminder.enabled ? c.reminder.afterDays : null}, ${c.reminder.enabled ? 1 : 0}, 'scheduled',
+              ${hatirlat ? c.reminder.afterDays : null}, ${hatirlat ? 1 : 0}, 'scheduled',
               'otp', true, ${sms ? c.smsText : null}, ${v.k.owner_id}::bigint, ${v.k.id}::bigint)
       RETURNING id::text AS id
     `.execute(trx);

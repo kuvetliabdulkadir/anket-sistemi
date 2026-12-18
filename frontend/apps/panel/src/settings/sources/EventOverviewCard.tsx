@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { automationsApi, eventTypesApi, type Channel, type EventOverview, type RuleConfig } from '@anket/api';
+import { ApiError, automationsApi, eventTypesApi, type Channel, type EventOverview, type RuleConfig } from '@anket/api';
 import { useRule } from '../../dispatches/auto/queries';
 import { formatUpdatedAt } from '@anket/i18n';
 import { Badge, Button } from '@anket/ui';
@@ -12,14 +12,26 @@ import { kanalDurumlari, kanalTasi } from '../../dispatches/wizard/state';
 import { SettingsCard } from '../SettingsCard';
 import { ArrowLeft, Search } from 'lucide-react';
 import { Note } from '../../components/formBits';
+import { PauseInfo } from '../../dispatches/auto/PauseInfo';
 
 const key = ['settings', 'event-overview'];
+
+/** Sürdürme reddinin anlaşılır sebebi (yetki, kanal, anket yayında değil). */
+function resumeError(e: unknown) {
+  if (e instanceof ApiError) {
+    if (e.code === 'NAMED_NOT_ALLOWED') return 'Kural devam ettirilemedi: gönderim yetkiniz yok.';
+    if (e.code === 'CHANNEL_NOT_ALLOWED') return 'Kural devam ettirilemedi: seçili kanallardan birinde gönderim yetkiniz yok.';
+    if (e.code === 'VALIDATION' && e.fields?.surveyId) return 'Kural devam ettirilemedi: anket yayında değil ya da sizin değil.';
+    if (e.code === 'VALIDATION' && e.fields?.channels) return 'Kural devam ettirilemedi: seçili kanal şu an kapalı.';
+  }
+  return 'Kural devam ettirilemedi. Kural sayfasından ayarları kontrol edin.';
+}
 const active = (item: EventOverview) => item.rules.some(r => r.status === 'active');
 
 const names: Record<Channel, string> = { sms: 'SMS', email: 'E-posta', whatsapp: 'WhatsApp' };
 const order: Channel[] = ['sms', 'email', 'whatsapp'];
 
-function DeliveryPlan({ config, channels }: { config: RuleConfig; channels: Channel[] }) {
+function DeliveryPlan({ config, channels, anonymous = false }: { config: RuleConfig; channels: Channel[]; anonymous?: boolean }) {
   const { delay, frequencyDays, recentDays, reminder } = config;
   const when = delay.kind === 'hours' ? `İşlemden ${delay.hours} saat sonra`
     : delay.kind === 'nextDay' ? `Ertesi gün ${delay.time}` : `${delay.days} gün sonra ${delay.time}`;
@@ -33,7 +45,8 @@ function DeliveryPlan({ config, channels }: { config: RuleConfig; channels: Chan
     <dl>
       <div><dt>İlk davet</dt><dd>{when}</dd></div>
       <div><dt>Aynı kişiye</dt><dd>{frequencyDays ? `${frequencyDays} günde en fazla 1 davet` : 'Sıklık sınırı yok'}</dd></div>
-      <div><dt>Yanıt gelmezse</dt><dd>{reminder.enabled ? `${reminder.afterDays} gün sonra 1 hatırlatma` : 'Hatırlatma yok'}</dd></div>
+      <div><dt>Yanıt gelmezse</dt><dd>{anonymous ? 'Anonim ankette hatırlatma yapılmaz' : reminder.enabled ? `${reminder.afterDays} gün sonra 1 hatırlatma` : 'Hatırlatma yok'}</dd></div>
+      {anonymous && <div><dt>Gizlilik</dt><dd>Anonim: cevaplar kişiyle ilişkilendirilmez, raporda en az 5 cevapla görünür</dd></div>}
     </dl>
     {!!recentDays && <small>Son {recentDays} günde başka anket alanlara davet gönderilmez.</small>}
   </div>;
@@ -46,8 +59,8 @@ function RuleHistory({ rule, label }: { rule: EventOverview['rules'][number]; la
       <strong>{rule.title || rule.name}</strong>
       <Link to={`/gonderimler/otomatik/${rule.id}`}>Kuralı görüntüle</Link>
     </div>
-    {rule.status !== 'active' && <Note>{rule.status === 'paused' ? 'Kural duraklatıldı. Yeni işlemler için davet gönderilmiyor.' : 'Bu kural taslak. Davet gönderilmiyor.'}</Note>}
-    {detail.data && <DeliveryPlan config={detail.data.config} channels={detail.data.config.channels} />}
+    {rule.status === 'draft' && <Note>Bu kural taslak. Davet gönderilmiyor.</Note>}
+    {detail.data && <DeliveryPlan config={detail.data.config} channels={detail.data.config.channels} anonymous={detail.data.privacy === 'anonymous'} />}
     {detail.isError && <p>Kanal bilgileri yüklenemedi.</p>}
     <strong>Gönderim geçmişi</strong>
     <EventLogTab ruleId={rule.id} currentEvent={label} />
@@ -60,7 +73,8 @@ function BindSurvey({ item, close }: { item: EventOverview; close: () => void })
   const wizard = useWizardMeta();
   const meta = useQuery({ queryKey: ['automations', 'meta'], queryFn: automationsApi.meta });
   const [surveyId, select] = useState('');
-  const surveys = wizard.data?.surveys.filter(s => s.privacy === 'named' && (s.status === 'active' || s.status === 'scheduled')) ?? [];
+  // Anonim anket de bağlanabilir: davetler anonim gider
+  const surveys = wizard.data?.surveys.filter(s => s.status === 'active' || s.status === 'scheduled') ?? [];
   const [query, setQuery] = useState('');
   const filtered = surveys.filter(s => s.title.toLocaleLowerCase('tr').includes(query.trim().toLocaleLowerCase('tr')));
   const channelState = wizard.data && kanalDurumlari(wizard.data, me.data);
@@ -92,7 +106,7 @@ function BindSurvey({ item, close }: { item: EventOverview; close: () => void })
   });
   if (wizard.isError || meta.isError) return <Note tone="error">Anketler yüklenemedi.</Note>;
   if (!wizard.data || !meta.data) return <p>Yükleniyor…</p>;
-  if (!surveys.length) return <p>Bağlamak için önce <Link to="/anketler">isimli bir anket yayınlayın</Link>.</p>;
+  if (!surveys.length) return <p>Bağlamak için önce <Link to="/anketler">bir anket yayınlayın</Link>.</p>;
   if (!available.length) return <Note tone="warn">Kullanılabilir gönderim kanalı yok. Kanal ayarlarını ve yetkilerinizi kontrol edin.</Note>;
   return (
     <div className="pform">
@@ -107,7 +121,7 @@ function BindSurvey({ item, close }: { item: EventOverview; close: () => void })
           {filtered.map(s => (
             <label className="ev-option" key={s.id}>
               <input type="radio" name="event-survey" value={s.id} checked={surveyId === s.id} onChange={() => select(s.id)} />
-              <span>{s.title}<small>Sürüm {s.version} · {s.questionCount} soru{s.status === 'scheduled' && ' · Planlandı'}</small></span>
+              <span>{s.title}<small>{s.privacy === 'named' ? 'İsimli' : 'Anonim'} · Sürüm {s.version} · {s.questionCount} soru{s.status === 'scheduled' && ' · Planlandı'}</small></span>
             </label>
           ))}
           {!filtered.length && <p className="muted small">Aramanızla eşleşen anket yok.</p>}
@@ -131,7 +145,8 @@ function BindSurvey({ item, close }: { item: EventOverview; close: () => void })
         </div>
         {available.length > 1 && channels.length === 1 && <small className="muted">Yedek kanal eklemek için bir kanal daha seçin.</small>}
       </fieldset>
-      <DeliveryPlan config={{ ...meta.data.defaults, sendMode: 'sequential' }} channels={channels} />
+      <DeliveryPlan config={{ ...meta.data.defaults, sendMode: 'sequential' }} channels={channels}
+        anonymous={!!surveyId && surveys.find(s => s.id === surveyId)?.privacy !== 'named'} />
 
       {save.isError && <Note tone="error">Bağlantı kurulamadı. Anketin yayın durumunu ve kanal ayarlarını kontrol edin.</Note>}
       <div className="setbtns">
@@ -152,6 +167,11 @@ export function EventOverviewCard() {
     },
   });
   const q = useQuery({ queryKey: key, queryFn: eventTypesApi.overview, refetchOnMount: 'always', refetchInterval: 30000 });
+  // Kural sahibi kartın içinden de sürdürebilir; engel sürüyorsa sunucunun sebebi söylenir
+  const resume = useMutation({
+    mutationFn: (id: string) => automationsApi.resume(id),
+    onSuccess: () => Promise.all([key, ['automations']].map(queryKey => qc.invalidateQueries({ queryKey }))),
+  });
   const [selected, setSelected] = useState('');
   const [archive, setArchive] = useState(false);
   const [search, setSearch] = useState('');
@@ -162,6 +182,7 @@ export function EventOverviewCard() {
   return (
     <SettingsCard title="İşlemler ve anketler" desc="Şirket sisteminden veya dosyadan gelen işlemler burada otomatik oluşur." loading={q.isPending}>
       {move.isError && <Note tone="error">Arşiv tercihi kaydedilemedi.</Note>}
+      {resume.isError && <Note tone="error">{resumeError(resume.error)}</Note>}
       {q.isError && <Note tone="error">İşlemler alınamadı.</Note>}
       {!items.length && !q.isError && <p>Henüz işlem gelmedi. <Link to="/ayarlar/entegrasyonlar">Sisteminizi bağlayın</Link> veya aşağıdan dosya yükleyin.</p>}
       {!!items.length && <>
@@ -183,6 +204,10 @@ export function EventOverviewCard() {
               <td><div className="ev-links">{item.rules.map(r => <div className="ev-rule" key={r.id}>
                 {r.own ? <Link to={`/gonderimler/otomatik/${r.id}`}>{r.title || r.name}</Link> : <strong>{r.title || r.name}</strong>}
                 <span className="ev-rule__info">{r.name}{r.status === 'paused' ? ' · Duraklatıldı' : r.status === 'draft' ? ' · Taslak' : ' · Aktif'}</span>
+                {r.status === 'paused' && <span className="ev-rule__pause">
+                  <PauseInfo pause={{ reason: r.pauseReason, by: r.pausedBy, at: r.pausedAt }} />
+                  {r.own && <Button size="sm" variant="secondary" loading={resume.isPending && resume.variables === r.id} onClick={() => resume.mutate(r.id)}>Devam ettir</Button>}
+                </span>}
               </div>)}
                 {!active(item) && <Button size="sm" variant="secondary" onClick={() => setSelected(item.code)}>Anket bağla</Button>}
               </div></td>

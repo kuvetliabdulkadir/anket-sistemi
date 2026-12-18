@@ -13,6 +13,7 @@ import { API_MODE } from '../../../config';
 import { ConfirmDialog } from '../../../surveys/list/ActionDialogs';
 import { useToast } from '../../../toast';
 import { RuleStatusBadge } from '../AutoListPage';
+import { PauseInfo } from '../PauseInfo';
 import { aqk, useAutoMeta, useRule } from '../queries';
 import { StepRuleSummary } from '../wizard/StepsMessage';
 import { EventLogTab } from './EventLogTab';
@@ -57,9 +58,7 @@ export function RuleDetailPage() {
         t(
           e instanceof ApiError && e.code === 'CHANNEL_NOT_ALLOWED'
             ? 'auto.err.channelNotAllowed'
-            : e instanceof ApiError && e.code === 'VALIDATION' && e.fields?.surveyId === 'anonymous'
-              ? 'auto.err.anonymous'
-              : 'surveys.toast.error',
+            : 'surveys.toast.error',
         ),
       ),
   });
@@ -93,7 +92,13 @@ export function RuleDetailPage() {
       </div>
 
       {r.conflict && <Note tone="warn">{t('auto.conflict')}</Note>}
-      {r.status === 'paused' && <p className="wave-band"><Pause size={16} aria-hidden="true" />{t('auto.pausedBand')}</p>}
+      {r.status === 'paused' && (
+        <div className="wave-band rule-pause">
+          <Pause size={16} aria-hidden="true" />
+          <span>{t('auto.pausedBand')} <PauseInfo pause={r.pause} /></span>
+          <Button size="sm" icon={Play} loading={act.isPending && act.variables === 'resume'} onClick={() => act.mutate('resume')}>{t('auto.actions.resume')}</Button>
+        </div>
+      )}
 
       <div className="stabs" role="tablist" aria-label={t('auto.detailTabs')}>
         {tabs.map((k) => (
@@ -111,9 +116,9 @@ export function RuleDetailPage() {
       </div>
 
       <section id="rpanel" role="tabpanel" aria-labelledby={`rtab-${tab}`} className="rw-panel">
-        {tab === 'general' && <StepRuleSummary c={r.config} meta={meta.data} surveyTitle={r.surveyTitle} />}
+        {tab === 'general' && <StepRuleSummary c={r.config} meta={meta.data} surveyTitle={r.surveyTitle} anonymous={r.privacy === 'anonymous'} />}
         {tab === 'log' && <EventLogTab ruleId={r.id} />}
-        {tab === 'stats' && <StatsTab ruleId={r.id} />}
+        {tab === 'stats' && <StatsTab ruleId={r.id} anonymous={r.privacy === 'anonymous'} />}
         {tab === 'follow' && <FollowUpTab ruleId={r.id} />}
       </section>
 

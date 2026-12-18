@@ -1,4 +1,5 @@
-// Otomatik gönderimlerin sahte API'si. Kurallar yalnız sahibine görünür (K2); her zaman isimli (K15-a).
+// Otomatik gönderimlerin sahte API'si. Kurallar yalnız sahibine görünür (K2). Anonim ankette gönderim
+// anonimdir: oran verilmez, olay günlüğü "yanıtladı" demez (gerçek API ile aynı).
 // Takip listesi "Müşteri takibi" yetkisi ister (yoksa 403) ve yalnız izin veren müşterileri içerir (K17-a).
 import { delay, http, HttpResponse } from 'msw';
 import type { AutomationMeta, FollowStatus, RuleConfig, RuleDetail, RuleStats, RuleSummary, StatsPeriod } from '../../automations';
@@ -21,6 +22,7 @@ function scopeLabel(c: RuleConfig): string {
 }
 
 function summary(r: StoredRule): RuleSummary {
+  const anonim = (surveys.find((s) => s.id === r.config.surveyId)?.settings.privacy ?? 'named') !== 'named';
   const since = Date.now() - 7 * DAY;
   const last = r.events.filter((e) => Date.parse(e.at) >= since);
   const sent = last.filter((e) => e.result !== 'skipped' && e.result !== 'planned');
@@ -30,7 +32,9 @@ function summary(r: StoredRule): RuleSummary {
     eventLabel: allEventTypes().find((e) => e.type === r.config.eventType)?.label ?? r.config.eventType,
     scopeLabel: scopeLabel(r.config), status: r.status,
     last7: { events: last.length, sent: sent.length, skipped: last.filter((e) => e.result === 'skipped').length },
-    rate: sent.length ? Math.round((sent.filter((e) => e.result === 'completed').length / sent.length) * 100) : null,
+    rate: !anonim && sent.length ? Math.round((sent.filter((e) => e.result === 'completed').length / sent.length) * 100) : null,
+    privacy: anonim ? 'anonymous' : 'named',
+    pause: r.status === 'paused' ? (r.pause ?? { reason: null, by: null, at: null }) : null,
   };
 }
 
@@ -107,7 +111,10 @@ export const automationHandlers = [
   http.get('/api/automations/:id/events', async ({ params }) => {
     await delay(350);
     const r = ownRule(String(params.id));
-    return r ? HttpResponse.json(r.events.slice(0, 200)) : notFound();
+    if (!r) return notFound();
+    // Anonimde kimin yanıtladığı söylenmez
+    const anonim = summary(r).privacy === 'anonymous';
+    return HttpResponse.json(r.events.slice(0, 200).map((e) => (anonim && e.result === 'completed' ? { ...e, result: 'sent' as const } : e)));
   }),
   http.get('/api/automations/:id/stats', async ({ params, request }) => {
     await delay(350);
@@ -116,7 +123,8 @@ export const automationHandlers = [
     const period = (new URL(request.url).searchParams.get('period') ?? 'week') as StatsPeriod;
     const since = Date.now() - (period === 'week' ? 7 : 30) * DAY;
     const ev = r.events.filter((e) => Date.parse(e.at) >= since && e.result !== 'skipped');
-    const done = ev.filter((e) => e.result === 'completed');
+    // Anonimde yanıtlayan ve tamamlanma verilmez (gerçek API ile aynı)
+    const done = summary(r).privacy === 'anonymous' ? [] : ev.filter((e) => e.result === 'completed');
     const failed = Math.round(ev.length * 0.02);
     const planned = ev.filter((e) => e.result === 'planned').length;
     const body: RuleStats = {
@@ -166,5 +174,6 @@ async function setStatus(id: string, from: StoredRule['status'], to: StoredRule[
   await delay(300);
   if (r.status !== from) return HttpResponse.json({ code: 'RULE_STATE' }, { status: 409 });
   r.status = to;
+  r.pause = to === 'paused' ? { reason: 'manual', by: currentUser().name, at: new Date().toISOString() } : null;
   return new HttpResponse(null, { status: 204 });
 }
