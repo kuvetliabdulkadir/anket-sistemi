@@ -9,7 +9,7 @@
 //                    panel uyarıyı erken gösterir, son söz sunucuda. Biri değişirse öteki de.
 
 import { EVET_HAYIR } from './survey-publish.js';
-import { FOTO_SORU_TAVANI, KABUL_TURLERI } from '../../settings/photo-policy.js';
+import { dosyaSinirlari, FOTO_SORU_TAVANI, KABUL_TURLERI } from '../../settings/photo-policy.js';
 
 /** 17 soru tipi ve her tipin mantık kuralında izin verilen işlemleri (panel typeMeta.ts). */
 export const TIP_ISLEMLERI = {
@@ -75,6 +75,7 @@ export function yapiHatasi(sections: unknown[]): string | null {
       if (typeof q.type !== 'string' || !(q.type in TIP_ISLEMLERI)) return `${qy}.type`;
       if (!metin(q.text)) return `${qy}.text`;
       if (q.type === 'photo' && q.maxItems !== undefined && (!Number.isInteger(q.maxItems) || (q.maxItems as number) < 1 || (q.maxItems as number) > FOTO_SORU_TAVANI)) return `${qy}.maxItems`;
+      if (q.type === 'photo' && q.maxDocs !== undefined && (!Number.isInteger(q.maxDocs) || (q.maxDocs as number) < 1 || (q.maxDocs as number) > FOTO_SORU_TAVANI)) return `${qy}.maxDocs`;
       if (q.type === 'photo' && q.accept !== undefined && (!Array.isArray(q.accept) || q.accept.length === 0 || new Set(q.accept).size !== q.accept.length || !q.accept.every((x) => (KABUL_TURLERI as readonly unknown[]).includes(x)))) return `${qy}.accept`;
       if (q.required !== undefined && typeof q.required !== 'boolean') return `${qy}.required`;
       if (q.options !== undefined && !etiketListesi(q.options, SINIR.secenek)) return `${qy}.options`;
@@ -133,6 +134,7 @@ interface Soru {
   type: SoruTipi;
   text: string;
   maxItems?: number;
+  maxDocs?: number;
   options?: { id: string; label: string }[];
   rows?: { id: string; label: string }[];
   fields?: { id: string; label: string }[];
@@ -249,7 +251,8 @@ export function sorunlar(
         out.push({ level: UYARILAR.has(code) ? 'warning' : 'error', code, questionId: q.id, number: n });
       }
       // Ayar sonradan düşürüldüyse eski taslak, yeni sınırı aşan sayıyla yayınlanmaz
-      if (q.type === 'photo' && sinir.photoMax !== undefined && (q.maxItems ?? 3) > sinir.photoMax) {
+      if (q.type === 'photo' && sinir.photoMax !== undefined
+        && Math.max(dosyaSinirlari(q).photo, dosyaSinirlari(q).document) > sinir.photoMax) {
         out.push({ level: 'error', code: 'PHOTO_MAX', questionId: q.id, number: n });
       }
       onceki.push(q);

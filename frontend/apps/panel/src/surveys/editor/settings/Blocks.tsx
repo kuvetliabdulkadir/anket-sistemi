@@ -12,7 +12,7 @@ import { useSurveyMeta } from '../../queries';
 
 export function Block({ block, q, privacy, onChange, readOnly }: { block: SettingBlock; q: Question; privacy: PrivacyMode; onChange: (p: Partial<Question>) => void; readOnly: boolean }) {
   const { t } = useTranslation('panel');
-  const photoMax = useSurveyMeta().data?.photoMax ?? 3; // Ayarlar → Genel
+  const photoMax = useSurveyMeta().data?.photoMax ?? 10; // Ayarlar → Genel
   switch (block) {
     case 'options':
       return (
@@ -153,7 +153,7 @@ export function Block({ block, q, privacy, onChange, readOnly }: { block: Settin
       );
     }
     case 'listRange':
-      // Fotoğraf: kabul edilen türler (Fotoğraf / Belge, en az biri) + 1 ile Ayarlar → Genel'deki sınır arası;
+      // Fotoğraf: kabul edilen türler (Fotoğraf / Belge, en az biri) + tür başına 1 ile Ayarlar → Genel'deki sınır arası;
       // gizlilik uyarısı yalnız anonim ankette
       if (q.type === 'photo') {
         const accept: UploadKind[] = q.accept?.length ? q.accept : ['photo'];
@@ -172,12 +172,18 @@ export function Block({ block, q, privacy, onChange, readOnly }: { block: Settin
                 </label>
               ))}
             </Group>
-            <Field label={t('gallery.max')} htmlFor="s-photo-max" error={(q.maxItems ?? 3) > photoMax ? t('issue.PHOTO_MAX') : undefined}>
-              <Select id="s-photo-max" className="ui-input" value={q.maxItems ?? 3} onChange={(e) => onChange({ maxItems: Number(e.target.value) })}>
-                {/* Sınır sonradan düştüyse mevcut değer de listede görünsün */}
-                {Array.from({ length: Math.max(photoMax, q.maxItems ?? 3) }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
-              </Select>
-            </Field>
+            {/* Her tür kendi sınırıyla; yalnız seçili türün sayısı görünür. Sınır sonradan düştüyse mevcut değer de listede kalır. */}
+            {(['photo', 'document'] as const).filter((k) => accept.includes(k)).map((k) => {
+              const alan = k === 'photo' ? 'maxItems' : 'maxDocs';
+              const deger = q[alan] ?? 3;
+              return (
+                <Field key={k} label={t(`gallery.max_${k}`)} htmlFor={`s-max-${k}`} error={deger > photoMax ? t('issue.PHOTO_MAX') : undefined}>
+                  <Select id={`s-max-${k}`} className="ui-input" value={deger} onChange={(e) => onChange({ [alan]: Number(e.target.value) })}>
+                    {Array.from({ length: Math.max(photoMax, deger) }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
+                  </Select>
+                </Field>
+              );
+            })}
             {privacy === 'anonymous' && <Note warn>{t('gallery.privacy')}</Note>}
           </>
         );

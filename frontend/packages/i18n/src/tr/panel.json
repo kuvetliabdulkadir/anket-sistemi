@@ -12,7 +12,6 @@
     "next": "Sonraki fotoğraf",
     "error": "Fotoğraf yüklenemedi.",
     "alt": "Büyütülmüş fotoğraf",
-    "max": "En fazla dosya sayısı",
     "docs": "Belgeler",
     "docsLoadError": "Belgeler yüklenemedi.",
     "docOpen": "Aç",
@@ -20,7 +19,9 @@
     "docDownloadLabel": "{name} belgesini indir",
     "docDownloadError": "Belge indirilemedi.",
     "privacy": "Anonim anketlerde yüz, plaka veya konum ayrıntıları katılımcıyı tanıtabilir.",
-    "print": "Fotoğrafları rapor ekranındaki galeriden görüntüleyebilirsiniz."
+    "print": "Fotoğrafları rapor ekranındaki galeriden görüntüleyebilirsiniz.",
+    "max_photo": "En fazla fotoğraf sayısı",
+    "max_document": "En fazla belge sayısı"
   },
   "select": {
     "noMatch": "Eşleşen seçenek yok."
@@ -2219,8 +2220,8 @@
       "version": "Bu kayıt siz düzenlerken değişti. Çekmeceyi kapatıp yeniden açın.",
       "conflictGeneric": "Bu bilgiler başka bir aktif kişide kayıtlı.",
       "save": "Kaydedilemedi. Tekrar deneyin.",
-        "rolesScope": "Bu rolü ekleme ya da kaldırma yetkiniz yok: yetkiniz yalnız belirli kişi türlerini kapsıyor.",
-        "lockedSource": "Bu kişi şirket sisteminden geliyor; kaynağında kapatılmalı.",
+      "rolesScope": "Bu rolü ekleme ya da kaldırma yetkiniz yok: yetkiniz yalnız belirli kişi türlerini kapsıyor.",
+      "lockedSource": "Bu kişi şirket sisteminden geliyor; kaynağında kapatılmalı.",
       "reactivateConflict": "Aktifleştirilemedi: numara başka bir aktif kişide kayıtlı.",
       "reveal": "Telefon açılamadı. Yetkiniz yoksa Admin ile görüşün.",
       "revealTotp": "Telefonu açmak için iki adımlı doğrulamayı kurmanız gerekiyor. Sağ üstteki kullanıcı menüsünden kurabilirsiniz."

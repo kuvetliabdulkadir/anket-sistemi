@@ -872,9 +872,9 @@ describe('gönder (3.9d) ve yorumda isim gizleme (3.9e)', () => {
     if (!version) {
       version = await q('INSERT INTO survey.versions(survey_id,no) VALUES ($1,9) RETURNING id',[anket2]);
       await q(`INSERT INTO survey.questions(version_id,key,type,text,settings,sort)
-        VALUES ($1,'Q1','photo','Belge','{"id":"doc","accept":["document"],"maxItems":4}',1)`,[version.id]);
+        VALUES ($1,'Q1','photo','Belge','{"id":"doc","accept":["document"],"maxDocs":4}',1)`,[version.id]);
       await q(`UPDATE survey.versions SET state='published',published_at=now(),definition=$2 WHERE id=$1`,
-        [version.id,JSON.stringify({sections:[{id:'s',questions:[{id:'doc',type:'photo',required:true,accept:['document'],maxItems:4}]}]})]);
+        [version.id,JSON.stringify({sections:[{id:'s',questions:[{id:'doc',type:'photo',required:true,accept:['document'],maxDocs:4}]}]})]);
     }
     const a = await davet({anket:anket2,surum:version.id});
     const cookie = cihazCerezi(await ac(a.token).expect(200))!;

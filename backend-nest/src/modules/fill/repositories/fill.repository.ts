@@ -3,7 +3,7 @@ import { ApiError } from '../../../common/http/api-error.js';
 // Token ve çerez yalnız sha256 özetleriyle aranır.
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { sql, type Kysely } from 'kysely';
-import { lockPhotoPolicy, photoLimitBytes, photoUsedBytes } from '../../settings/photo-policy.js';
+import { dosyaSinirlari, lockPhotoPolicy, photoLimitBytes, photoUsedBytes } from '../../settings/photo-policy.js';
 import { DATABASE } from '../../../db/db.module.js';
 import type { Database } from '../../../db/kysely.js';
 import { runAsSystem } from '../../../db/tenant-context.js';
@@ -481,9 +481,16 @@ export class FillRepository {
             UPDATE resp.photos SET response_id = ${cevapId}::uuid, invitation_id = NULL, expires_at = NULL
             WHERE invitation_id = ${v.d.invitation_id} AND question_id = ${s.questionId}
               AND expires_at > now() AND octet_length(image) > 0 AND id = ANY(${s.photos}::uuid[])
-            RETURNING id
+            RETURNING id, kind
           `.execute(trx);
           if (bound.rows.length !== s.photos.length) throw new BadRequestException();
+          // Tür başına sınır (fotoğraf: maxItems, belge: maxDocs); sorunun ayarından
+          const ayar = await sql<{ ayarlar: Record<string, unknown> }>`
+            SELECT settings AS ayarlar FROM survey.questions WHERE id = ${s.questionId}
+          `.execute(trx);
+          const sinir = dosyaSinirlari(ayar.rows[0]?.ayarlar ?? {});
+          const say = (tur: string) => (bound.rows as { kind: string }[]).filter((r) => r.kind === tur).length;
+          if (say('photo') > sinir.photo || say('document') > sinir.document) throw new BadRequestException();
           await sql`INSERT INTO resp.answers(response_id, question_id, photo_count)
             VALUES (${cevapId}, ${s.questionId}, ${s.photos.length})`.execute(trx);
           continue;

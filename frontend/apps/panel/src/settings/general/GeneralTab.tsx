@@ -179,7 +179,7 @@ function PhotoCard() {
         <div className="pform">
           <Field label={t('set.gen.photoLabel')} htmlFor="sg-photo" hint={t('set.gen.photoHint')} error={f.errors.photoMaxPerQuestion ? t('set.gen.photoRange') : undefined}>
             <div className="setnum">
-              <input id="sg-photo" className="ui-input" type="number" min={1} max={10} step={1} value={d.photoMaxPerQuestion ?? 3}
+              <input id="sg-photo" className="ui-input" type="number" min={1} max={10} step={1} value={d.photoMaxPerQuestion ?? 10}
                 onChange={(e) => f.set({ photoMaxPerQuestion: Math.round(Number(e.target.value)) })} />
               <span className="muted small">{t('set.gen.photoUnit')}</span>
             </div>

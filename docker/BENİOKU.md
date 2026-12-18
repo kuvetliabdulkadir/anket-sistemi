@@ -35,7 +35,7 @@ Sunucuda Linux konteynerlerini çalıştıran Docker ve Compose v2.24 veya üzer
 
 4. Sunucudaki TLS vekilini `127.0.0.1:8080` adresine yönlendirin. Dış vekil `Host`, gerçek istemci IP adresiyle **üzerine yazılmış** `X-Forwarded-For` ve `X-Forwarded-Proto: https` iletmelidir. İki vekil için `TRUST_PROXY=2` kullanılır. Giriş ve 2FA kontrolünü genel HTTPS adresinden yapın. Ayarlar → Genel ekranında kurum adını ve logoyu, Pano’da zamanlayıcıyı kontrol edin.
 
-5. Güncelleme öncesi yedek alın. Ardından `git pull`, `docker compose build` ve `docker compose up -d --wait` çalıştırın. Alan adı değiştiğinde adres web imajına gömüldüğü için `docker compose build web` ve `docker compose up -d` gerekir. Günlükler için `docker compose logs -f api` kullanın.
+5. Güncelleme öncesi yedek alın. Ardından `git pull`, `docker compose build` ve `docker compose up -d --wait` çalıştırın. Alan adı değiştiğinde adres web imajına gömüldüğü için `docker compose build web` ve `docker compose up -d` gerekir. Göçler (ör. 091–093: fotoğraf/belge sınırı ve belge yükleme) ve Nginx kuralları (raporda ve doldurma ekranında belgeyi tarayıcıda açma) bu adımlarla kendiliğinden uygulanır; ek bir şey yapmanız gerekmez. Günlükler için `docker compose logs -f api` kullanın.
 
    **Tek rolden geçiş.** Var olan `DB_USER`, `DB_PASSWORD` ve `APP_ENCRYPTION_KEY` değerlerini saklayın. Yedek aldıktan sonra iki yeni parola oluşturun, ilk adımdaki iki bağlantı adresini kullanın ve yazma yapan eski API'yi durdurun. Aynı Compose projesi ve `dbdata` birimiyle `docker compose up -d --wait` çalıştırın. `db-roles` uygulama şemaları ve göç defterinin sahipliğini yeni göç rolüne aktarır. Veriler yerinde kalır. `docker compose logs db-roles migrate` ile geçişi izleyin.
 

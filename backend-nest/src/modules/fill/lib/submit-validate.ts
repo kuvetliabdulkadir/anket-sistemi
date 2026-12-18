@@ -6,7 +6,7 @@
 //   - Gizli bir soruya bağlı alt sorular değerlendirilirken gizli sorunun cevabı yok (null) sayılır.
 //   - Yayın belgesi (`versions.definition`) soru listesi içermiyorsa doğrulama boş geçer.
 import { DIGER } from './answer-rows.js';
-import { FOTO_SORU_TAVANI } from '../../settings/photo-policy.js';
+import { dosyaSinirlari } from '../../settings/photo-policy.js';
 
 const TARIH_EN_AZ = '1900-01-01';
 const TARIH_EN_COK = '2100-12-31';
@@ -35,6 +35,8 @@ export interface BelgeSorusu {
   maxLength?: number;
   minItems?: number;
   maxItems?: number;
+  maxDocs?: number;
+  accept?: unknown;
   min?: number;
   max?: number;
   points?: number;
@@ -205,7 +207,8 @@ function tipDogrula(
       return null;
     }
     case 'photo':
-      return Array.isArray(v) && v.length <= Math.min(FOTO_SORU_TAVANI, q.maxItems ?? 3)
+      // Toplam: fotoğraf + belge sınırı; tür başına sınır gönderim kaydında (bağlarken) denetlenir
+      return Array.isArray(v) && v.length <= dosyaSinirlari(q).photo + dosyaSinirlari(q).document
         && new Set(v).size === v.length
         && v.every(id => typeof id === 'string' && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id))
         ? null : 'INVALID';

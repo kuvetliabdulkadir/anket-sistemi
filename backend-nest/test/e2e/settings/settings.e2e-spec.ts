@@ -200,7 +200,7 @@ describe('ayarlar — genel', () => {
       language: 'tr',
       timezone: 'Europe/Istanbul',
       thresholdFloor: 5,
-      photoMaxPerQuestion: 3,
+      photoMaxPerQuestion: 10,
       supportContact: '',
       actionsEnabled: true,
     });

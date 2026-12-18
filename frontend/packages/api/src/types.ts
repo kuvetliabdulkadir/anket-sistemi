@@ -58,7 +58,8 @@ export interface Question {
   rows?: Option[]; // matris satırları
   fields?: { id: string; label: string; required: boolean }[]; // çoklu metin
   minItems?: number; // liste: en az madde sayısı (varsayılan 1)
-  maxItems?: number; // liste: en fazla madde sayısı (varsayılan 5); fotoğraf: en çok dosya (varsayılan 3)
+  maxItems?: number; // liste: en fazla madde sayısı (varsayılan 5); fotoğraf sorusu: en çok fotoğraf (varsayılan 3)
+  maxDocs?: number; // fotoğraf sorusu: en çok belge (varsayılan 3)
   accept?: UploadKind[]; // fotoğraf sorusu: kabul edilen türler (yoksa yalnız fotoğraf)
   min?: number;
   max?: number;

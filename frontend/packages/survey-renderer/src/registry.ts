@@ -3,6 +3,7 @@
 import type { AnswerValue, Question, QuestionType } from '@anket/api';
 import { Dropdown, MultiChoice, SingleChoice, YesNo } from './inputs/Choice';
 import { Photo } from './inputs/Photo';
+import { fileLimits } from './fileLimits';
 import { Matrix } from './inputs/Matrix';
 import { Ranking } from './inputs/Ranking';
 import { Nps, Scale5, SemanticDiff, Stars } from './inputs/Scale';
@@ -81,7 +82,8 @@ export const REGISTRY: Record<QuestionType, QuestionTypeDef> = {
   photo: {
     Component: Photo,
     isAnswered: (_,v)=>Array.isArray(v) && v.length > 0,
-    validate: (q,v)=>Array.isArray(v) && v.length > (q.maxItems ?? 3) ? {key:'question.listMaxError',values:{count:q.maxItems ?? 3}} : null,
+    // Toplam sınır (fotoğraf + belge); tür başına sınırı ekleme düğmeleri ve sunucu uygular
+    validate: (q,v)=>{ const l = fileLimits(q); const n = l.photo + l.document; return Array.isArray(v) && v.length > n ? {key:'question.listMaxError',values:{count:n}} : null; },
     autoAdvance: ()=>false,
     seconds: 30,
   },

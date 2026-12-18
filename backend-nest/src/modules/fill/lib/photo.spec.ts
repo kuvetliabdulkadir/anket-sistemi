@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import sharp from 'sharp';
 import { cleanPhoto, PHOTO_LIMIT } from './photo.js';
+import { dosyaSinirlari } from '../../settings/photo-policy.js';
 import { gonderimiDogrula } from './submit-validate.js';
 
 describe('photo', () => {
@@ -53,5 +54,17 @@ describe('photo', () => {
       [id, id.replace('a', 'b'), id.replace('a', 'c')],
     ])
       expect(check(input)).toHaveProperty('a');
+  });
+  it('fotoğraf ve belge sınırı ayrı; toplam ikisinin toplamı', () => {
+    expect(dosyaSinirlari({})).toEqual({ photo: 3, document: 0 });
+    expect(dosyaSinirlari({ accept: ['document'], maxItems: 9, maxDocs: 5 })).toEqual({ photo: 0, document: 5 });
+    expect(dosyaSinirlari({ accept: ['photo', 'document'], maxItems: 10, maxDocs: 99 })).toEqual({ photo: 10, document: 10 });
+    expect(dosyaSinirlari({ accept: ['photo'], maxItems: 0 })).toEqual({ photo: 3, document: 0 });
+    const ids = Array.from({ length: 5 }, (_, i) => `aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa${i}`);
+    const doc = (q: object) => ({ sections: [{ questions: [{ id: 'a', type: 'photo', required: true, ...q }] }] });
+    const check = (q: object, n: number) => gonderimiDogrula(doc(q), { a: ids.slice(0, n) }, {}).hatalar;
+    expect(check({ accept: ['photo', 'document'], maxItems: 2, maxDocs: 3 }, 5)).toEqual({});
+    expect(check({ accept: ['photo', 'document'], maxItems: 2, maxDocs: 2 }, 5)).toHaveProperty('a');
+    expect(check({ accept: ['document'], maxItems: 10, maxDocs: 2 }, 3)).toHaveProperty('a');
   });
 });

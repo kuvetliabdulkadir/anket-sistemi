@@ -84,7 +84,7 @@ export function findIssues(content: Pick<DraftContent, 'sections' | 'settings'>,
         issues.push({ level: WARNINGS.has(code) ? 'warning' : 'error', code, questionId: q.id, number: n });
       }
       // Ayar sonradan düşürüldüyse sınırı aşan fotoğraf sorusu yayınlanmaz (sunucuyla aynı)
-      if (q.type === 'photo' && limits?.photoMax !== undefined && (q.maxItems ?? 3) > limits.photoMax) {
+      if (q.type === 'photo' && limits?.photoMax !== undefined && Math.max(q.maxItems ?? 3, q.maxDocs ?? 3) > limits.photoMax) {
         issues.push({ level: 'error', code: 'PHOTO_MAX', questionId: q.id, number: n });
       }
       earlier.push(q);

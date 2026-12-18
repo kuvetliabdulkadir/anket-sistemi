@@ -11,9 +11,9 @@
     "busy": "Fotoğraf işleniyor…",
     "heic": "Bu tarayıcı iPhone (HEIC) fotoğrafını açamıyor. Fotoğrafı JPEG olarak kaydedip tekrar deneyin ya da kamerayla çekin.",
     "duplicate": "Bu fotoğrafı zaten eklediniz. Farklı bir fotoğraf seçin.",
-    "tooMany": "En fazla {max} dosya eklenebilir; fazla seçilenler alınmadı.",
-    "infoDoc": "PDF, Word, Excel veya CSV · en çok 5 MB · En fazla {max} dosya",
-    "infoBoth": "Fotoğraf veya belge (PDF, Word, Excel, CSV; en çok 5 MB) · En fazla {max} dosya",
+    "tooMany": "En fazla {max} fotoğraf eklenebilir; fazla seçilenler alınmadı.",
+    "infoDoc": "PDF, Word, Excel veya CSV · en çok 5 MB · En fazla {max} belge",
+    "infoBoth": "En fazla {photo} fotoğraf (JPEG, PNG, WebP, HEIC) ve {doc} belge (PDF, Word, Excel, CSV; en çok 5 MB)",
     "addDoc": "Belge ekle",
     "removeDoc": "{name} belgesini kaldır",
     "docType": "Yalnız PDF, Word (.docx), Excel (.xlsx) veya CSV eklenebilir.",
@@ -26,7 +26,9 @@
     "zoom": "Gerçek boyut / ekrana sığdır",
     "prev": "Önceki fotoğraf",
     "next": "Sonraki fotoğraf",
-    "close": "Kapat"
+    "close": "Kapat",
+    "tooManyDoc": "En fazla {max} belge eklenebilir; fazla seçilenler alınmadı.",
+    "countBoth": "{photo} / {photoMax} fotoğraf · {doc} / {docMax} belge"
   },
   "loading": "Anket yükleniyor…",
   "theme": {
@@ -223,7 +225,6 @@
     "loading": "Belge açılıyor…",
     "error": "Belge görüntülenemedi.",
     "preview": "Önizleme: biçim, Word ve Excel’deki görünümden farklı olabilir.",
-    "truncated": "Belgenin yalnız ilk bölümü gösteriliyor.",
     "empty": "Belge boş.",
     "sheets": "Sayfalar",
     "download": "İndir",

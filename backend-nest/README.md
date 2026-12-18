@@ -6,7 +6,7 @@ Uçların sözleşmesi frontend tarafında durur: `../frontend/packages/api/src/
 ## Gerçek uçlar
 
 Tüm ana modüller gerçek PostgreSQL veritabanı üzerinde (83 kurum tablosunda PostgreSQL RLS etkin) çalışır (`src/modules/` altında 27 klasör,
-`src/db/sql/` altında 92 göç dosyası `001` → `092`):
+`src/db/sql/` altında 93 göç dosyası `001` → `093`):
 
 | Alan | Ne var |
 | --- | --- |

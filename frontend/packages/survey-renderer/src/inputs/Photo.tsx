@@ -7,6 +7,7 @@ import { ApiError, discardPhoto, documentInfo, documentViewUrl, pendingPhotoUrl,
 import { DocumentViewer, PDF_MIME } from '../viewer/DocumentViewer';
 import type { QuestionInputProps } from '../types';
 import { PhotoViewer } from './PhotoViewer';
+import { fileLimits } from '../fileLimits';
 
 export const PhotoToken = createContext<{
   token: string | null;
@@ -111,10 +112,15 @@ export function Photo({
   const [acik, setAcik] = useState<string | null>(null);
   const [photoChecked, setPhotoChecked] = useState<Record<string, true>>({});
   const asked = useRef(new Set<string>());
-  const max = question.maxItems ?? 3;
   const accept = question.accept?.length ? question.accept : ['photo'];
   const acceptsPhoto = accept.includes('photo');
   const acceptsDoc = accept.includes('document');
+  // Fotoğraf ve belge sınırı ayrı; taslaktan gelip türü henüz bilinmeyen kimlik fotoğraf sayılır
+  const limits = fileLimits(question);
+  const docCount = ids.filter((id) => docs[id]).length;
+  const photoCount = ids.length - docCount;
+  const photoRoom = limits.photo - photoCount;
+  const docRoom = limits.document - docCount;
 
   // Taslaktan gelen kimliğin belge mi fotoğraf mı olduğu bilinmiyorsa sunucuya sorulur
   useEffect(() => {
@@ -149,13 +155,14 @@ export function Photo({
   async function add(list: FileList | null, kind: 'photo' | 'document' = 'photo') {
     const files = Array.from(list ?? []);
     if (!files.length || busy) return;
-    const room = max - ids.length;
+    const room = kind === 'document' ? docRoom : photoRoom;
+    const turSiniri = kind === 'document' ? limits.document : limits.photo;
     pending(1);
     setBusy(true);
     setError('');
     let current = ids;
     const known = { ...hashes };
-    let lastError = files.length > room ? t('photo.tooMany', { max }) : '';
+    let lastError = files.length > room ? t(kind === 'document' ? 'photo.tooManyDoc' : 'photo.tooMany', { max: turSiniri }) : '';
     try {
       for (const file of files.slice(0, room)) {
         try {
@@ -261,7 +268,7 @@ export function Photo({
   return (
     <>
     <fieldset className="sr-photo" disabled={busy}>
-      <p className="sr-hint">{t(info, { max })}</p>
+      <p className="sr-hint">{t(info, { max: acceptsDoc && !acceptsPhoto ? limits.document : limits.photo, photo: limits.photo, doc: limits.document })}</p>
       {privacy !== 'named' && (
         <p className="sr-photo__note">
           <ShieldAlert size={16} aria-hidden="true" />
@@ -307,14 +314,18 @@ export function Photo({
           ))}
         </ul>
       )}
-      {ids.length < max && (
+      {(photoRoom > 0 || docRoom > 0) && (
         <div className="sr-photo__picks">
-          {acceptsPhoto && picker('gallery')}
-          {acceptsPhoto && picker('camera')}
-          {acceptsDoc && picker('document')}
+          {photoRoom > 0 && picker('gallery')}
+          {photoRoom > 0 && picker('camera')}
+          {docRoom > 0 && picker('document')}
         </div>
       )}
-      <p className="sr-count">{ids.length} / {max}</p>
+      <p className="sr-count">
+        {acceptsPhoto && acceptsDoc
+          ? t('photo.countBoth', { photo: photoCount, photoMax: limits.photo, doc: docCount, docMax: limits.document })
+          : `${ids.length} / ${limits.photo + limits.document}`}
+      </p>
       {busy && <p className="sr-hint" role="status">{t('photo.busy')}</p>}
       {error && <p className="sr-error" role="alert">{error}</p>}
     </fieldset>

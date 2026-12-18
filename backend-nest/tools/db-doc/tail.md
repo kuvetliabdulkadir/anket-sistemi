@@ -173,6 +173,7 @@ yukarıdaki 4. bölümde.
 | `090_report_tag_key.sql` | `survey.report_tags.name_key` üretilmiş kolon + `report_tags_name_key_uq` | Rapor etiketlerinde Türkçe karakter ve büyük/küçük harf farkı aynı sayılır (`Bağımlılık` = `bagimlilik`). |
 | `091_photo_count_limit.sql` | `resp.answers.answers_photo_count_check` → `1..10` | Soru başına fotoğraf sınırı Ayarlar → Genel üzerinden 1–10 arası yapılandırılabilir. |
 | `092_photo_documents.sql` | `resp.photos` + `kind` (`photo`/`document`), `name`, `mime` + kısıtlar | Fotoğraf sorusuna PDF, Word (DOCX), Excel (XLSX) ve CSV belge yükleme desteği (RLS ve kota ortak). |
+| `093_photo_doc_count_limit.sql` | `resp.answers.answers_photo_count_check` → `1..20` | Fotoğraf (1–10) ve belge (1–10) sınırları ayrıldı; tek cevapta toplam en çok 20 dosya saklanabilir. |
 | `090_report_tag_key.sql` | `report_tags.name_key` (üretilen: Türkçe karakter sadeleşmiş küçük harf); tekil indeks `(tenant_id, name_key)`, eski `lower(name)` indeksi kalkar; çakışan etiket varsa göç durur | "Bağımlılık", "bagimlilik" ve "BAĞIMLILIK" aynı etikettir; düzenleyicide yazılan aynı sayılan ad var olan etikete bağlanır. |
 
 ---
