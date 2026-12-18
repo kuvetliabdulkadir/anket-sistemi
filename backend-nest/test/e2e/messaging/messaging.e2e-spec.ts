@@ -294,7 +294,7 @@ describe('mesaj kuyruğu', () => {
     expect(m).toMatchObject({
       state: 'failed',
       attempts: 3,
-      error_reason: 'operator_rejected',
+      error_reason: 'temporary',
     });
   });
 

@@ -170,7 +170,7 @@ export class WaveActionsRepository {
   }
 
   /**
-   * Tekrar dene: seçilen kişilerin son başarısız mesajı OPERATÖR REDDİ ise (geçersiz numara ve izin
+   * Tekrar dene: seçilen kişilerin son SMS’i sağlayıcı hatasıyla başarısızsa (geçersiz numara ve izin
    * yokluğu düzeltilmeden denenmez) aynı türde yeni mesaj kuyruğa girer. Döner: kuyruğa giren sayısı.
    */
   async retry(
@@ -185,7 +185,7 @@ export class WaveActionsRepository {
         FROM dist.invitations i
         JOIN LATERAL (SELECT * FROM dist.messages WHERE invitation_id = i.id ORDER BY id DESC LIMIT 1) m ON true
        WHERE i.wave_id = ${id}::bigint AND i.person_id = ANY(${personIds}::bigint[])
-         AND m.state = 'failed' AND m.error_reason = 'operator_rejected'
+         AND m.state = 'failed' AND m.channel = 'sms' AND m.error_reason IN ('operator_rejected', 'temporary', 'sms_auth_failed', 'sms_no_balance')
       ON CONFLICT DO NOTHING
       RETURNING invitation_id::text
     `.execute(trx);

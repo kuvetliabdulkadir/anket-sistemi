@@ -154,6 +154,7 @@ export class WavesService {
       email: this.crypto.decryptEmail(r.email_enc),
       channel: r.channel,
       reason: basarisizlikSebebi(r.error_reason, r.channel),
+      emailSkipped: /^email_skipped:(suppressed|channel_off|no_consent|no_email)$/.exec(r.error_code ?? '')?.[1],
       retried: r.retried,
     }));
   }

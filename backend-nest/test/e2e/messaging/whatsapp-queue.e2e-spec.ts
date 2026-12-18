@@ -252,6 +252,7 @@ async function kur(
                CASE $5::text WHEN 'whatsapp' THEN '{whatsapp}'::text[]
                              WHEN 'whatsapp_sms_fallback' THEN '{whatsapp,sms}'::text[]
                              WHEN 'sms_whatsapp' THEN '{sms,whatsapp}'::text[]
+                             WHEN 'sms_email' THEN '{sms,email}'::text[]
                              WHEN 'email_sms' THEN '{email,sms}'::text[]
                              WHEN 'email' THEN '{email}'::text[] ELSE '{sms}'::text[] END,
                $6,$7) RETURNING id`,
@@ -311,6 +312,7 @@ async function kur(
           {
             sms: 'sms',
             sms_whatsapp: 'sms',
+            sms_email: 'sms',
             email_sms: 'email',
             email: 'email',
           }[politika] ?? 'whatsapp',
@@ -329,6 +331,45 @@ const mesajOku = (id: string) =>
   q(`SELECT * FROM dist.messages WHERE id=$1`, [id]);
 
 describe('WhatsApp kuyruğu', () => {
+  it.each([
+    [undefined, 'temporary'], ['AUTH_FAILED', 'sms_auth_failed'], ['NO_BALANCE', 'sms_no_balance'],
+  ] as const)('SMS hatasında (%s) ilk denemeden sonra tek e-posta gönderilir', async (kod, sebep) => {
+    const { mesaj, davet } = await kur({ politika: 'sms_email', eposta: 'yedek@ornek.com' });
+    sms.hata = new SmsSendError('temporary', true, kod);
+    await worker.processBatch(50, tenantId);
+    expect(await mesajOku(mesaj)).toMatchObject({ state: 'failed', attempts: 1, error_reason: sebep });
+    expect(await q('SELECT delivery_state FROM dist.invitations WHERE id=$1', [davet])).toMatchObject({ delivery_state: 'queued' });
+    await worker.processBatch(50, tenantId);
+    await worker.processBatch(50, tenantId);
+    expect(posta.giden.map(x => x.to)).toEqual(['yedek@ornek.com']);
+    expect(await q('SELECT channel, state FROM dist.messages WHERE retry_of=$1', [mesaj])).toMatchObject({ channel: 'email', state: 'sent' });
+    expect(await q('SELECT delivery_state FROM dist.invitations WHERE id=$1', [davet])).toMatchObject({ delivery_state: 'sent' });
+  });
+
+  it('SMS hesap hatası ve atlanan e-postanın nedeni birlikte saklanır', async () => {
+    const { mesaj } = await kur({ politika: 'sms_email', eposta: 'yedek@ornek.com', epostaOk: false });
+    sms.hata = new SmsSendError('temporary', true, 'AUTH_FAILED');
+    await worker.processBatch(50, tenantId);
+    expect(await mesajOku(mesaj)).toMatchObject({
+      state: 'failed', attempts: 1, error_reason: 'sms_auth_failed', error_code: 'email_skipped:no_consent',
+    });
+    expect(posta.giden).toHaveLength(0);
+  });
+
+  it.each(['izinsiz', 'engelli', 'hepsi'])('SMS hatası fazladan e-posta oluşturmaz (%s)', async (mod) => {
+    const eposta = 'yedek@ornek.com';
+    const { mesaj, dalga } = await kur({ politika: 'sms_email', eposta, epostaOk: mod !== 'izinsiz' });
+    if (mod === 'hepsi') await pool.query("UPDATE dist.waves SET send_mode='all' WHERE id=$1", [dalga]);
+    if (mod === 'engelli') await pool.query(
+      "INSERT INTO dist.suppressions (tenant_id,channel,to_bidx,reason) VALUES ($1,'email',$2,'invalid_email')",
+      [tenantId, crypto.emailIndex(eposta)],
+    );
+    sms.hata = new SmsSendError('temporary', true);
+    expect((await worker.processBatch(50, tenantId)).retried).toBe(1);
+    expect(await mesajOku(mesaj)).toMatchObject({ state: 'queued', attempts: 1 });
+    expect((await pool.query('SELECT id FROM dist.messages WHERE retry_of=$1', [mesaj])).rows).toHaveLength(0);
+  });
+
   it('her şey tamamsa WhatsApp gider: onaylı şablon, dil, sıralı değişkenler; parça sayısı yok', async () => {
     const { mesaj, davet } = await kur();
     expect(await worker.processBatch(50, tenantId)).toEqual({
@@ -698,6 +739,11 @@ describe('e-posta kanalı (çok kanallı 3. adım)', () => {
       [davet, mesaj],
     );
     expect(yedek?.channel).toBe('sms');
+    posta.hata = null;
+    const tekrar = await kur({ politika: 'email', eposta: 'yanlis@ornek.com', telefon: '+905551110009' });
+    await worker.processBatch(50, tenantId);
+    expect((await mesajOku(tekrar.mesaj)).error_reason).toBe('email_suppressed');
+    expect(posta.giden).toHaveLength(0);
   });
 
   it('canlıda SMTP yoksa e-posta atlanır, SMS’ten gider', async () => {

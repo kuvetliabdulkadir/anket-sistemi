@@ -82,6 +82,14 @@ export function siradakiKanal(
   return null;
 }
 
+/** Gönderim anında atlanan e-postanın nedeni. Eski engeli yeni bir SMTP reddi gibi göstermeyiz. */
+export function atlananEposta(sira: readonly string[], kanal: Kanal, d: KanalDurumu) {
+  if (!sira.slice(sira.indexOf(kanal) + 1).includes('email')) return null;
+  const engel = engelSebebi('email', d);
+  if (!engel) return null;
+  return d.epostaEngel && d.epostaAcik && d.kisiAktif ? 'suppressed' : engel;
+}
+
 /** Gönderim sonrası hata sıradaki kanala geçirir mi (yalnız sequential modda). */
 export function gecisGerekir(kanal: Kanal, sebep: string): boolean {
   if (kanal === 'whatsapp')

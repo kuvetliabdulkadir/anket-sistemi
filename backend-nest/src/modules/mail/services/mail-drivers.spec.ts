@@ -29,7 +29,11 @@ describe('e-posta sürücü yardımcıları', () => {
   it('nodemailer hata kodları ekrandaki koda çevrilir', () => {
     expect(hataKodu({ code: 'EAUTH' })).toBe('AUTH_FAILED');
     expect(hataKodu({ code: 'ETIMEDOUT' })).toBe('CONNECTION_FAILED');
-    expect(hataKodu({ code: 'EENVELOPE' })).toBe('INVALID_ADDRESS');
+    const rcpt = { code: 'EENVELOPE', command: 'RCPT TO' };
+    expect(hataKodu({ ...rcpt, response: '550 5.1.1 unknown recipient' })).toBe('INVALID_ADDRESS');
+    expect(hataKodu({ ...rcpt, response: '550 5.7.1 relay denied' })).toBe('SEND_FAILED');
+    expect(hataKodu({ ...rcpt, command: 'MAIL FROM', response: '550 5.1.1 sender' })).toBe('SEND_FAILED');
+    expect(hataKodu({ code: 'EENVELOPE' })).toBe('SEND_FAILED');
     expect(hataKodu(new Error('x'))).toBe('SEND_FAILED');
   });
 

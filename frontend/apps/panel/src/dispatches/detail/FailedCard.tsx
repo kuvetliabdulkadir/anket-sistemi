@@ -1,5 +1,5 @@
 // Başarısız mesajlar: kişi, kanal (SMS/WhatsApp'ta telefonun son 4 hanesi), neden; "Numarayı düzelt" (kişi kartı) / "Tekrar dene".
-// Yalnız operatör reddi tekrar denenebilir; geçersiz numara düzeltilmeli, izin yoksa gönderilemez.
+// Sağlayıcı hataları tekrar denenebilir; geçersiz numara düzeltilmeli, izin yoksa gönderilemez.
 // Adreste #basarisiz varsa sayfa buraya kayar (Genel Bakış'tan gelir).
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
@@ -12,6 +12,9 @@ import { DashCard } from '../../dashboard/DashCard';
 import { useToast } from '../../toast';
 import { wqk } from '../queries';
 
+const canRetry = (r: { channel: string; reason: string }) =>
+  r.channel === 'sms' && ['operator_rejected', 'temporary', 'sms_auth_failed', 'sms_no_balance'].includes(r.reason);
+
 export function FailedCard({ waveId, failed }: { waveId: string; failed: number }) {
   const { t } = useTranslation('panel');
   const qc = useQueryClient();
@@ -21,7 +24,7 @@ export function FailedCard({ waveId, failed }: { waveId: string; failed: number 
   const { data = [], isLoading, isError, refetch } = useQuery({ queryKey: [...wqk.failed(waveId), failed], queryFn: () => wavesApi.failed(waveId) });
   const rows = data.filter((r) => !r.retried);
   const emailOnly = rows.length > 0 && rows.every((r) => r.channel === 'email');
-  const retryable = rows.filter((r) => r.reason === 'operator_rejected').map((r) => r.personId);
+  const retryable = rows.filter(canRetry).map((r) => r.personId);
 
   const retry = useMutation({
     mutationFn: (ids: string[]) => wavesApi.retryFailed(waveId, ids),
@@ -66,7 +69,10 @@ export function FailedCard({ waveId, failed }: { waveId: string; failed: number 
                     {r.channel === 'email' ? (emailOnly ? r.email ?? '—' : r.email && ` · ${r.email}`)
                       : r.phoneLast4 && ` •• ${r.phoneLast4}`}
                   </td>
-                  <td className="muted">{t(`wave.reason.${r.reason}`)}</td>
+                  <td className="muted">
+                    <div>{t(`wave.reason.${r.reason}`)}</div>
+                    {r.emailSkipped && <div className="table__sub">{t(`wave.emailSkipped.${r.emailSkipped}`)}</div>}
+                  </td>
                   <td className="table__actions">
                     <div className="row-actions">
                       {admin && r.channel === 'email' && ['smtp_auth_failed', 'smtp_connection_failed', 'channel_off', 'smtp_rejected'].includes(r.reason) ? (
@@ -75,7 +81,7 @@ export function FailedCard({ waveId, failed }: { waveId: string; failed: number 
                         <Link className="link-btn" to={`/kisiler?kisi=${r.personId}`}>{t(r.reason === 'invalid_email' || r.reason === 'no_email' ? 'wave.failed.fixEmail'
                         : r.reason === 'invalid_number' || r.reason === 'no_phone' ? 'wave.failed.fix' : 'wave.failed.viewPerson')}</Link>
                       )}
-                      {r.reason === 'operator_rejected' && (
+                      {canRetry(r) && (
                         <Button size="sm" variant="ghost" disabled={retry.isPending} onClick={() => retry.mutate([r.personId])}>{t('wave.failed.retry')}</Button>
                       )}
                     </div>

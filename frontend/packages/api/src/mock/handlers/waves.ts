@@ -178,7 +178,7 @@ export const waveHandlers = [
     let queued = 0;
     w.failures.forEach((f) => {
       // Yalnız operatör reddi tekrar denenir (geçersiz numara düzeltilmeli, izin yoksa gönderilemez)
-      if (personIds.includes(f.personId) && !f.retried && f.reason === 'operator_rejected') {
+      if (personIds.includes(f.personId) && !f.retried && ['operator_rejected', 'temporary', 'sms_auth_failed', 'sms_no_balance'].includes(f.reason)) {
         f.retried = true;
         queued += 1;
       }

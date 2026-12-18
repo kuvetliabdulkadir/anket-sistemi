@@ -69,7 +69,12 @@ export function ortamSmtp(
 export function hataKodu(e: unknown): MailHataKodu {
   const k = (e as { code?: string; responseCode?: number })?.code ?? '';
   if (k === 'EAUTH') return 'AUTH_FAILED';
-  if (k === 'EENVELOPE') return 'INVALID_ADDRESS';
+  if (k === 'EENVELOPE') {
+    // Gönderen veya politika reddi alıcı adresini kalıcı olarak engellememeli.
+    const { command, response } = e as { command?: string; response?: string };
+    return command === 'RCPT TO' && /^5\d{2}[ -]5\.1\.[13]\b/.test(response ?? '')
+      ? 'INVALID_ADDRESS' : 'SEND_FAILED';
+  }
   if (
     [
       'ECONNECTION',

@@ -123,8 +123,8 @@ export function gunluk(
 
 const BILINEN_SEBEPLER = new Set([
   'invalid_number', 'operator_rejected', 'no_consent', 'no_phone', 'not_on_whatsapp', 'wa_blocked',
-  'template_rejected', 'no_email', 'invalid_email', 'smtp_rejected', 'channel_off',
-  'smtp_auth_failed', 'smtp_connection_failed', 'undelivered', 'temporary',
+  'template_rejected', 'no_email', 'invalid_email', 'email_suppressed', 'smtp_rejected', 'channel_off',
+  'smtp_auth_failed', 'smtp_connection_failed', 'undelivered', 'temporary', 'sms_auth_failed', 'sms_no_balance',
 ]);
 
 export function basarisizlikSebebi(reason: string | null, channel = 'sms'): string {

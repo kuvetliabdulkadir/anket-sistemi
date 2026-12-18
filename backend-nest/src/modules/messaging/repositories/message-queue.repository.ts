@@ -246,13 +246,20 @@ export class MessageQueueRepository {
   }
 
   /** Kalıcı hata. Geçersiz numara kara listeye alınır: bir daha denenmez. */
-  async markFailed(m: KuyrukMesaji, sebep: string): Promise<void> {
+  async markFailed(
+    m: KuyrukMesaji,
+    sebep: string,
+    { yedek, emailSkipped }: { yedek?: { kanal: Kanal; hedef: Buffer }; emailSkipped?: string | null } = {},
+  ): Promise<void> {
     await this.db.transaction().execute(async (trx) => {
       await sql`
-        UPDATE dist.messages SET state = 'failed', error_reason = ${sebep}
+        UPDATE dist.messages SET state = 'failed', error_reason = ${sebep},
+               error_code = coalesce(${emailSkipped ? 'email_skipped:' + emailSkipped : null}::text, error_code)
          WHERE id = ${m.id}::bigint
       `.execute(trx);
-      await sql`
+      // Yedek mesaj ve SMS sonucu birlikte kaydedilir. Davet yedek sonuçlanana kadar kuyrukta.
+      if (yedek) await this.queueFallback(m, yedek.kanal, yedek.hedef, trx);
+      else await sql`
         UPDATE dist.invitations SET delivery_state = 'failed'
          WHERE id = ${m.invitation_id}::bigint AND delivery_state = 'queued'
       `.execute(trx);
@@ -291,13 +298,14 @@ export class MessageQueueRepository {
     m: KuyrukMesaji,
     kanal: Kanal,
     toBidx: Buffer,
+    db: Database = this.db,
   ): Promise<void> {
     await sql`
       INSERT INTO dist.messages (invitation_id, kind, channel, to_bidx, idem_key, retry_of)
       VALUES (${m.invitation_id}::bigint, ${m.kind}, ${kanal}::dist.channel, ${toBidx},
               ${`${m.idem_key}:${kanal}`}, ${m.id}::bigint)
       ON CONFLICT DO NOTHING
-    `.execute(this.db);
+    `.execute(db);
   }
 
   /**

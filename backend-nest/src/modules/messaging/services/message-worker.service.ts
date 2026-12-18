@@ -6,7 +6,7 @@
 //   2. Mesajın kanalı o anki duruma göre uygun mu (lib/channel-choice.ts engelSebebi): değilse
 //      sequential modda aynı satır sıradaki uygun kanala çevrilir; yoksa / all modda başarısız.
 //   3. Link özeti yazılır, metin üretilir, sürücüye verilir.
-//   4. Geçici hata → artan aralıkla tekrar (en çok 3 deneme); kalıcı hata → başarısız.
+//   4. SMS’te sıradaki uygun kanal öncelikli. Diğer geçici hatalar → artan aralıkla tekrar (en çok 3 deneme); kalıcı hata → başarısız.
 //      WhatsApp'ta yok → numara 14 gün WhatsApp'a kapanır. Sequential modda kalıcı teslim hatası
 //      (gecisGerekir) sıradaki uygun kanala yeni mesaj olarak geçer (retry_of).
 import { Inject, Injectable, Logger } from '@nestjs/common';
@@ -25,6 +25,7 @@ import {
 import {
   WA_ENGEL_GUN,
   engelSebebi,
+  atlananEposta,
   gecisGerekir,
   siradakiKanal,
   waDegiskenleri,
@@ -134,7 +135,11 @@ export class MessageWorkerService {
           : null;
       const yeniAdres = sonraki ? adres(m, sonraki) : null;
       if (!sonraki || !yeniAdres) {
-        await this.repo.markFailed(m, engel);
+        const neden = m.channel === 'email' && engel === 'invalid_email' && d.epostaEngel
+          ? 'email_suppressed' : engel;
+        await this.repo.markFailed(m, neden, {
+          emailSkipped: m.send_mode === 'sequential' ? atlananEposta(m.channel_order, m.channel, d) : null,
+        });
         return 'failed';
       }
       await this.repo.switchChannel(m.id, sonraki, yeniAdres);
@@ -162,7 +167,7 @@ export class MessageWorkerService {
     // 4. Gönder.
     if (kanal === 'email') return this.postaGonder(m, alici, link);
     return kanal === 'sms'
-      ? this.smsGonder(m, alici, link)
+      ? this.smsGonder(m, alici, link, d)
       : this.waGonder(m, alici, link);
   }
 
@@ -217,6 +222,7 @@ export class MessageWorkerService {
     m: KuyrukMesaji,
     telefon: string,
     link: string,
+    durum: KanalDurumu,
   ): Promise<keyof KuyrukTuru> {
     const metin = smsMetni(smsSablonu(m.body, m.kind, m.builtin), {
       ad: m.first_name,
@@ -225,37 +231,49 @@ export class MessageWorkerService {
       link,
       ...ekDegiskenler(m),
     });
+    let sonuc;
     try {
-      const sonuc = await this.driver.send({
+      sonuc = await this.driver.send({
         to: telefon,
         text: metin,
         ref: m.idem_key,
         tenantId: m.tenant_id,
       });
-      await this.repo.markSent(
-        m.id,
-        m.invitation_id,
-        sonuc.providerMsgId,
-        sonuc.segments,
-        sonuc.accountId ?? null,
-      );
-      return 'sent';
     } catch (e) {
       // Beklenmeyen hata (ağ kopması vb.) geçici sayılır.
       const hata =
         e instanceof SmsSendError ? e : new SmsSendError('temporary', true);
       if (!(e instanceof SmsSendError))
         this.log.warn(`Mesaj ${m.id}: ${(e as Error).message}`);
-      if (hata.retryable && m.attempts < EN_COK_DENEME) {
-        await this.repo.postpone(m.id, bekleme(m.attempts), hata.reason);
+      // Aynı daveti iki kanalda birden kuyruğa almadan, ilk uygun yedeğe geç.
+      const sonraki = m.send_mode === 'sequential'
+        ? siradakiKanal(m.channel_order, 'sms', durum, hata.reason)
+        : null;
+      const hedef = sonraki && adres(m, sonraki);
+      const sebep = hata.code === 'AUTH_FAILED' ? 'sms_auth_failed'
+        : hata.code === 'NO_BALANCE' ? 'sms_no_balance' : hata.reason;
+      if (sonraki && hedef) {
+        await this.repo.markFailed(m, sebep, { yedek: { kanal: sonraki, hedef } });
+        return 'failed';
+      }
+      if (hata.retryable && sebep === 'temporary' && m.attempts < EN_COK_DENEME) {
+        await this.repo.postpone(m.id, bekleme(m.attempts), sebep);
         return 'retried';
       }
-      const sebep =
-        hata.reason === 'temporary' ? 'operator_rejected' : hata.reason;
-      await this.repo.markFailed(m, sebep);
-      await this.sonrakineGec(m, sebep);
+      await this.repo.markFailed(m, sebep, {
+        emailSkipped: m.send_mode === 'sequential' ? atlananEposta(m.channel_order, 'sms', durum) : null,
+      });
       return 'failed';
     }
+    // Kayıt hatası, sağlayıcının SMS'i reddettiği anlamına gelmez.
+    await this.repo.markSent(
+      m.id,
+      m.invitation_id,
+      sonuc.providerMsgId,
+      sonuc.segments,
+      sonuc.accountId ?? null,
+    );
+    return 'sent';
   }
 
   /** Sequential modda kalıcı teslim hatası: aynı davet sıradaki uygun kanaldan yeni mesajla denenir. */

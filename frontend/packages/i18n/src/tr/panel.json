@@ -1436,6 +1436,12 @@
       "retryAll": "Tümünü tekrar dene",
       "queued": "{count, plural, one {# mesaj} other {# mesaj}} yeniden kuyruğa alındı."
     },
+    "emailSkipped": {
+      "suppressed": "Adres engel listesinde olduğu için e-posta denenmedi.",
+      "channel_off": "E-posta kanalı kapalı veya ayarlanmamış.",
+      "no_consent": "Kişi pasif veya e-posta izni yok.",
+      "no_email": "Kişinin e-posta adresi yok."
+    },
     "reason": {
       "invalid_number": "Geçersiz numara",
       "operator_rejected": "Operatör reddetti",
@@ -1446,11 +1452,14 @@
       "template_rejected": "WhatsApp şablonu reddedildi",
       "no_email": "E-postası yok",
       "invalid_email": "Geçersiz e-posta",
+      "email_suppressed": "Adres daha önce engellendiği için gönderim yapılmadı",
       "smtp_rejected": "E-posta sunucusu reddetti",
       "smtp_auth_failed": "SMTP kimlik doğrulaması başarısız oldu",
       "smtp_connection_failed": "E-posta sunucusuna bağlanılamadı",
       "undelivered": "Mesaj teslim edilemedi",
       "wa_failed": "WhatsApp gönderimi başarısız oldu",
+      "sms_auth_failed": "SMS sağlayıcısı hesap bilgilerini kabul etmedi",
+      "sms_no_balance": "SMS bakiyesi yetersiz",
       "temporary": "Geçici gönderim hatası",
       "unknown": "Gönderim başarısız oldu, neden belirlenemedi",
       "channel_off": "Kanal kapalı ya da ayarlı değil"

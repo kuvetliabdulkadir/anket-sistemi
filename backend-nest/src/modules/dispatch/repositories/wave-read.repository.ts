@@ -153,6 +153,7 @@ export class WaveReadRepository {
       phone_last4: string | null;
       email_enc: Buffer | null;
       error_reason: string | null;
+      error_code: string | null;
       channel: string;
       retried: boolean;
     }[]
@@ -163,13 +164,14 @@ export class WaveReadRepository {
       phone_last4: string | null;
       email_enc: Buffer | null;
       error_reason: string | null;
+      error_code: string | null;
       channel: string;
       retried: boolean;
     }>`
       SELECT p.id::text AS person_id, p.first_name || ' ' || p.last_name AS name, p.phone_last4,
              CASE WHEN m.channel = 'email' AND ${scope ? kisiKapsamSql(scope) : sql`FALSE`}
                   THEN p.email_enc END AS email_enc,
-             m.error_reason, m.channel, EXISTS (SELECT 1 FROM dist.messages r WHERE r.retry_of = m.id) AS retried
+             m.error_reason, m.error_code, m.channel, EXISTS (SELECT 1 FROM dist.messages r WHERE r.retry_of = m.id) AS retried
         FROM dist.invitations i
         JOIN people.persons p ON p.id = i.person_id
         LEFT JOIN org.units cu ON cu.id = p.unit_id

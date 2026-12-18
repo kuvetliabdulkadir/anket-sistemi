@@ -62,8 +62,8 @@ export interface DeliveryStats {
 export type FailReason =
   | 'invalid_number' | 'operator_rejected' | 'no_consent' | 'no_phone'
   | 'not_on_whatsapp' | 'wa_blocked' | 'template_rejected'
-  | 'no_email' | 'invalid_email' | 'smtp_rejected' | 'channel_off'
-  | 'smtp_auth_failed' | 'smtp_connection_failed' | 'undelivered' | 'temporary' | 'wa_failed' | 'unknown';
+  | 'no_email' | 'invalid_email' | 'email_suppressed' | 'smtp_rejected' | 'channel_off'
+  | 'smtp_auth_failed' | 'smtp_connection_failed' | 'undelivered' | 'temporary' | 'sms_auth_failed' | 'sms_no_balance' | 'wa_failed' | 'unknown';
 
 export interface FailedMessage {
   personId: string;
@@ -72,6 +72,7 @@ export interface FailedMessage {
   email: string | null;
   channel: Channel; // başarısız son mesajın kanalı
   reason: FailReason;
+  emailSkipped?: 'suppressed' | 'channel_off' | 'no_consent' | 'no_email';
   retried: boolean; // "Tekrar dene" kuyruğa alındı
 }
 
