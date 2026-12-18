@@ -170,6 +170,9 @@ yukarıdaki 4. bölümde.
 | `087_reopen_rule_surveys.sql` | Etkin kuralı olan kapanmış anketlerin `live` durumuna açılması | Tek kişilik otomatik gönderim sonrası zamanlayıcının aktif kurallı anketi kapatma düzeltmesi. |
 | `088_rule_pause_reason.sql` | `dist.automation_rules.pause_reason`, `paused_by`, `paused_at` + eski duraklatmaların geriye dönük doldurulması | Kural neden, kim tarafından, ne zaman duraklatıldı ekranda görünür; anonim ankete otomatik gönderim açıldı. |
 | `089_intake_status.sql` | `event_intake_log.status` + `skipped`, `unauthorized`; eski tümü atlanan istekler `skipped` | Tamamı tekrar olan istek hata sayılmaz; iptal edilmiş anahtarla gelen olay isteği panelde görünür. |
+| `090_report_tag_key.sql` | `survey.report_tags.name_key` üretilmiş kolon + `report_tags_name_key_uq` | Rapor etiketlerinde Türkçe karakter ve büyük/küçük harf farkı aynı sayılır (`Bağımlılık` = `bagimlilik`). |
+| `091_photo_count_limit.sql` | `resp.answers.answers_photo_count_check` → `1..10` | Soru başına fotoğraf sınırı Ayarlar → Genel üzerinden 1–10 arası yapılandırılabilir. |
+| `092_photo_documents.sql` | `resp.photos` + `kind` (`photo`/`document`), `name`, `mime` + kısıtlar | Fotoğraf sorusuna PDF, Word (DOCX), Excel (XLSX) ve CSV belge yükleme desteği (RLS ve kota ortak). |
 | `090_report_tag_key.sql` | `report_tags.name_key` (üretilen: Türkçe karakter sadeleşmiş küçük harf); tekil indeks `(tenant_id, name_key)`, eski `lower(name)` indeksi kalkar; çakışan etiket varsa göç durur | "Bağımlılık", "bagimlilik" ve "BAĞIMLILIK" aynı etikettir; düzenleyicide yazılan aynı sayılan ad var olan etikete bağlanır. |
 
 ---

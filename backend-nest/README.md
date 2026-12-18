@@ -6,7 +6,7 @@ Uçların sözleşmesi frontend tarafında durur: `../frontend/packages/api/src/
 ## Gerçek uçlar
 
 Tüm ana modüller gerçek PostgreSQL veritabanı üzerinde (83 kurum tablosunda PostgreSQL RLS etkin) çalışır (`src/modules/` altında 27 klasör,
-`src/db/sql/` altında 90 göç dosyası `001` → `090`):
+`src/db/sql/` altında 92 göç dosyası `001` → `092`):
 
 | Alan | Ne var |
 | --- | --- |
@@ -14,7 +14,7 @@ Tüm ana modüller gerçek PostgreSQL veritabanı üzerinde (83 kurum tablosunda
 | Rehber ve kurum | Birimler (`/api/units`, ağaç, taşıma, Excel aktarımı), Kişiler (`/api/people`, şifreli telefon/e-posta, gerekçeli telefon açma, kanal engeli kaldırma `/api/people/:id/unblock`), Roller (`/api/person-roles`), Gruplar (`/api/groups`, sabit + kurallı), Excel içe aktarma (`/api/imports`) |
 | Yöneticiler ve ayarlar | Yönetici ve yetki paketleri (`/api/managers`, 26 izin / 8 hassas), genel/marka/logo/saklama/kanal ayarları, mesaj şablonları, yerleşik mesaj metinleri ve mesaj değişkenleri (`/api/settings/*`) |
 | Anket oluşturucu | Anketler, taslak/yayın/sürüm kilidi, şablonlar, soru bankası, kategoriler, rapor etiketleri, anket bazında rapor erişimi (Standart/Özel + raporu görebilecekler listesi, `/api/surveys/:id/report-access`) (`/api/surveys/*`, `/api/templates/*`, `/api/library/*`) |
-| Gönderim ve doldurma | Çok kanallı gönderim sihirbazı (SMS/WhatsApp/E-posta), tekrarlayan dönemler, otomatik gönderim kuralları (işlem keşfi/arşivi, kural duraklatma sebebi), girişsiz doldurma ve WebP fotoğraf yükleme (`/api/f/*`, cihaz kilidi, SMS koduyla devralma) |
+| Gönderim ve doldurma | Çok kanallı gönderim sihirbazı (SMS/WhatsApp/E-posta), tekrarlayan dönemler, otomatik gönderim kuralları (işlem keşfi/arşivi, kural duraklatma sebebi), girişsiz doldurma ve WebP fotoğraf + PDF/DOCX/XLSX/CSV belge yükleme (`/api/f/*`, cihaz kilidi, SMS koduyla devralma) |
 | Mesajlaşma ve webhook | İleti Merkezi SMS, Meta WhatsApp Cloud API, SMTP e-posta + abonelikten çık (`/api/abonelik/*`), Meta WhatsApp webhook'u (`/api/webhook/whatsapp`) |
 | Raporlar, pano, aksiyonlar | Raporlar (anonim eşik, adımlı görünürlük, maskeli/ham yorumlar, dışa aktarma, takip listesi), Genel Bakış panosu, aksiyon takibi ve girişsiz cihaz-kilitli/OTP paylaşım uçları (`/api/public/actions/*`), bildirimler, değiştirilemez denetim kaydı |
 | Otomatik aksiyon ve dış sistemler | Düşük cevapta kendiliğinden aksiyon (kural + yönlendirme ya da kuralsız otomatik mod, tek cevap ve toplu rapor tetikleyicisi), kurum portalında talep açma (`/api/webhook/portal/:id`, kalıcı hata eşikli yoklama), dış sistem API'si (`/api/external/events`, `/api/external/units`, `/api/external/actions`, olay kaynağı imza/hatalı istek listesi `/api/settings/event-source*`) |
@@ -67,9 +67,9 @@ hedeflerin izin listesine eklenmesi gerekir. Boş liste HTTP isteklerini engelle
 | `npm run db:cleanup-sessions` | Süresi geçmiş oturumları siler |
 | `npm run audit:verify` | Denetim kaydı zincirini doğrular (yalnız okur) |
 | `npm run db:types` | Veritabanından tür dosyasını yeniden üretir |
-| `npm run docs:api` | Swagger/OpenAPI uç ve açıklama kapsamını ölçer (286 uç) |
+| `npm run docs:api` | Swagger/OpenAPI uç ve açıklama kapsamını ölçer (292 uç) |
 
-Proje haritası, Swagger dışında kalan beş harici API ve üç webhook ucu dahil 294 HTTP ucu listeler.
+Proje haritası, Swagger dışında kalan beş harici API ve üç webhook ucu dahil 300 HTTP ucu listeler.
 
 ## Canlıya alırken
 
