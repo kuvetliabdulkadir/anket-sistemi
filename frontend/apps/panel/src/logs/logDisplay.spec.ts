@@ -55,3 +55,9 @@ it('işlem alanlarının teknik değerlerini Türkçeye çevirir', () => {
   const fields = logMeta({ ...record, action: 'event_field.create', meta }, t);
   expect(fields.map(x => x.value)).toEqual(['Tutar', 'Sayı', 'Hayır']);
 });
+
+it('kod biçimli değerler Türkçe gösterilir, serbest metin olduğu gibi kalır', () => {
+  const r = { ...record, action: 'person.bulk', meta: { op: 'deactivate', fields: 'phone,unit', locked: 'true', name: 'Lojistik', status: 'blocked' } };
+  expect(logMeta(r, t).map(x => x.value)).toEqual(['Pasife al', 'Telefon, Birim', 'Evet', 'Lojistik', 'Onay bekliyor']);
+  expect(logMeta(r, t).map(x => x.label)).toEqual(['İşlem türü', 'Değişen alanlar', 'Kilitli kayıt', 'Ad', 'Durum']);
+});

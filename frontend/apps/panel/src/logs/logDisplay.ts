@@ -32,6 +32,13 @@ export function logMeta(r: AuditDetail, t: Translate) {
       if (key === 'mode' && ['upsert', 'onlyNew'].includes(value)) value = t(`audit.import.${value}`, {});
       if (key === 'source' && ['excel', 'integration'].includes(value)) value = t(`audit.import.${value}`, {});
     }
+    // Kod biçimli değerler (deactivate, monthly, true…): alana özel, yoksa ortak çeviri; serbest metin olduğu gibi
+    if (/^[A-Za-z_]+(,[A-Za-z_]+)*$/.test(value)) {
+      value = value
+        .split(',')
+        .map((v) => t(`audit.values.${key}.${v}`, { defaultValue: '' }) || t(`audit.values._.${v}`, { defaultValue: '' }) || v)
+        .join(', ');
+    }
     return { key, label, value };
   });
 }

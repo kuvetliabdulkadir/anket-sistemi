@@ -394,6 +394,154 @@
       "skipped": "{n} satır atlandı",
       "deactivated": "{n} kişi pasife alındı"
     },
+    "values": {
+      "_": {
+        "true": "Evet",
+        "false": "Hayır"
+      },
+      "action": {
+        "create": "Eklendi",
+        "delete": "Silindi"
+      },
+      "block": {
+        "not_on_whatsapp": "WhatsApp'ta yok",
+        "invalid_number": "Geçersiz numara",
+        "invalid_email": "Geçersiz e-posta"
+      },
+      "cadence": {
+        "daily": "Günlük",
+        "weekly": "Haftalık",
+        "weeks": "Haftalık",
+        "monthly": "Aylık",
+        "quarterly": "Üç aylık",
+        "yearly": "Yıllık"
+      },
+      "category": {
+        "login": "Giriş kayıtları"
+      },
+      "channel": {
+        "email": "E-posta",
+        "sms": "SMS",
+        "whatsapp": "WhatsApp"
+      },
+      "driver": {
+        "http": "HTTP bağlantısı",
+        "sandbox": "Deneme sürücüsü"
+      },
+      "errorCode": {
+        "AUTH_FAILED": "Kimlik doğrulama başarısız",
+        "NO_BALANCE": "Bakiye yetersiz",
+        "NOT_CONFIGURED": "Ayarlanmamış",
+        "OPERATOR_REJECTED": "Operatör reddetti"
+      },
+      "fields": {
+        "phone": "Telefon",
+        "unit": "Birim",
+        "name": "Ad",
+        "email": "E-posta",
+        "type": "Tür",
+        "roles": "Roller",
+        "externalRef": "Sicil/cari kod",
+        "consent": "İletişim izinleri"
+      },
+      "format": {
+        "pdf": "PDF",
+        "xlsx": "Excel",
+        "zip": "ZIP",
+        "webp": "Görsel"
+      },
+      "kind": {
+        "choice": "Seçmeli",
+        "date": "Tarih",
+        "number": "Sayı",
+        "text": "Metin",
+        "dynamic": "Dinamik",
+        "static": "Statik",
+        "invite": "Davet",
+        "reminder": "Hatırlatma"
+      },
+      "mode": {
+        "deleted": "Silinenler",
+        "onlyNew": "Yalnızca yeni kişileri ekle",
+        "upsert": "Yeni kişileri ekle, değişen bilgileri güncelle"
+      },
+      "op": {
+        "addToGroup": "Gruba ekle",
+        "changeUnit": "Birim değiştir",
+        "deactivate": "Pasife al",
+        "reactivate": "Aktifleştir"
+      },
+      "pending": {
+        "totp": "İki adımlı doğrulama"
+      },
+      "privacy": {
+        "anonymous": "Anonim",
+        "named": "İsimli"
+      },
+      "reason": {
+        "bad_password": "Hatalı parola",
+        "disabled": "Hesap pasif",
+        "locked": "Hesap kilitli",
+        "no_permission": "Yetki yok",
+        "no_totp": "İki adımlı doğrulama kurulmamış",
+        "permission": "Yetki yetmiyor",
+        "manual": "Elle",
+        "anonymous": "Anonim anket",
+        "survey": "Anket yayında değil"
+      },
+      "reportAccess": {
+        "restricted": "Kısıtlı",
+        "standard": "Standart"
+      },
+      "result": {
+        "denied": "Reddedildi",
+        "ok": "Başarılı"
+      },
+      "source": {
+        "blank": "Boş",
+        "copy": "Kopya",
+        "duplicate": "Çoğaltma",
+        "excel": "Excel",
+        "integration": "Entegrasyon",
+        "template": "Şablon",
+        "manual": "Elle"
+      },
+      "status": {
+        "ok": "Başarılı",
+        "failed": "Başarısız",
+        "blocked": "Onay bekliyor",
+        "paused": "Duraklatıldı",
+        "active": "Etkin",
+        "draft": "Taslak",
+        "called": "Arandı",
+        "new": "Yeni",
+        "resolved": "Çözüldü"
+      },
+      "from": {
+        "planned": "Planlandı",
+        "in_progress": "Sürüyor",
+        "blocked": "Engellendi",
+        "done": "Tamamlandı",
+        "cancelled": "İptal edildi",
+        "restricted": "Kısıtlı",
+        "standard": "Standart",
+        "new": "Yeni",
+        "called": "Arandı",
+        "resolved": "Çözüldü"
+      },
+      "to": {
+        "planned": "Planlandı",
+        "in_progress": "Sürüyor",
+        "blocked": "Engellendi",
+        "done": "Tamamlandı",
+        "cancelled": "İptal edildi",
+        "restricted": "Kısıtlı",
+        "standard": "Standart",
+        "new": "Yeni",
+        "called": "Arandı",
+        "resolved": "Çözüldü"
+      }
+    },
     "meta": {
       "action": "İşlem",
       "active": "Etkin",
