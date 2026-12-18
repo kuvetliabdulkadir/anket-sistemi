@@ -55,9 +55,15 @@ jobs:
         run: |
           set -euo pipefail
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          # Yapıştırırken gelen Windows satır sonları (\r) anahtarı bozar
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          # Tanı: anahtar okunabiliyor mu, parmak izi ne (gizli değil; sunucudakiyle karşılaştırılır:
+          # ssh-keygen -lf /home/deploy/.ssh/authorized_keys)
+          ssh-keygen -y -f ~/.ssh/deploy_key > ~/.ssh/deploy_key.pub \
+            || { echo "::error::DEPLOY_SSH_KEY okunamadı: BEGIN/END satırları dahil tamamını yapıştırın."; exit 1; }
+          echo "Anahtar parmak izi: $(ssh-keygen -lf ~/.ssh/deploy_key.pub)"
           # Sunucunun parmak izi sabit: başka bir makineye bağlanılmaz
           printf '%s\n' "$KH" > ~/.ssh/known_hosts
           # Komut sunucuda zorunlu (guncelle.sh); burada gönderilen bir şey çalışmaz
           ssh -i ~/.ssh/deploy_key -p "${PORT:-22}" -o BatchMode=yes -o StrictHostKeyChecking=yes \
-            -o ServerAliveInterval=30 "deploy@${HOST}"
+            -o ServerAliveInterval=30 -o LogLevel=VERBOSE "deploy@${HOST}"
