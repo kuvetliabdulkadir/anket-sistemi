@@ -156,7 +156,7 @@ yukarıdaki 4. bölümde.
 | `076_integration_sources.sql` | `sys.integration_sources` ve `dist.event_intake_log` | ÇİP kişi/birim senkronu, olay kaynağı HMAC doğrulaması ve son 20 istek günlüğü. |
 | `077`–`078` | `act.share_links` ve atomik OTP gönderim kilidi (`otp_send_pending_until`) | Girişsiz, cihaz-kilitli aksiyon paylaşım bağlantısı ve eşzamanlı OTP koruması. |
 
-### `079`–`090` — Fotoğraf sorusu, PostgreSQL RLS, dış birim API, işlem keşfi/arşivi, otomasyon korumaları ve rapor etiketi anahtarı
+### `079`–`093` — Fotoğraf/belge sorusu, PostgreSQL RLS, dış birim API, işlem keşfi/arşivi, otomasyon korumaları ve rapor etiketi anahtarı
 
 | Dosya | Ne değişti | Neden |
 | --- | --- | --- |
