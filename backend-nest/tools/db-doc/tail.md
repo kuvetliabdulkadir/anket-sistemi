@@ -156,7 +156,7 @@ yukarıdaki 4. bölümde.
 | `076_integration_sources.sql` | `sys.integration_sources` ve `dist.event_intake_log` | ÇİP kişi/birim senkronu, olay kaynağı HMAC doğrulaması ve son 20 istek günlüğü. |
 | `077`–`078` | `act.share_links` ve atomik OTP gönderim kilidi (`otp_send_pending_until`) | Girişsiz, cihaz-kilitli aksiyon paylaşım bağlantısı ve eşzamanlı OTP koruması. |
 
-### `079`–`088` — Fotoğraf sorusu, PostgreSQL RLS, dış birim API, işlem keşfi/arşivi ve otomasyon korumaları
+### `079`–`089` — Fotoğraf sorusu, PostgreSQL RLS, dış birim API, işlem keşfi/arşivi ve otomasyon korumaları
 
 | Dosya | Ne değişti | Neden |
 | --- | --- | --- |
@@ -169,6 +169,7 @@ yukarıdaki 4. bölümde.
 | `086_answers_once_comment.sql` | `resp.answers_once_uq` indeksine `COALESCE(comment_id, 0)` eklendi | `repeat_list` ve `multi_text` sorularının tek yanıtta birden çok yorum satırı yazabilmesi. |
 | `087_reopen_rule_surveys.sql` | Etkin kuralı olan kapanmış anketlerin `live` durumuna açılması | Tek kişilik otomatik gönderim sonrası zamanlayıcının aktif kurallı anketi kapatma düzeltmesi. |
 | `088_rule_pause_reason.sql` | `dist.automation_rules.pause_reason`, `paused_by`, `paused_at` + eski duraklatmaların geriye dönük doldurulması | Kural neden, kim tarafından, ne zaman duraklatıldı ekranda görünür; anonim ankete otomatik gönderim açıldı. |
+| `089_intake_status.sql` | `event_intake_log.status` + `skipped`, `unauthorized`; eski tümü atlanan istekler `skipped` | Tamamı tekrar olan istek hata sayılmaz; iptal edilmiş anahtarla gelen olay isteği panelde görünür. |
 
 ---
 

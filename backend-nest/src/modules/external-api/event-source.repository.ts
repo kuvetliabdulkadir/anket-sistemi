@@ -7,7 +7,19 @@ import type { Database } from '../../db/kysely.js';
 import type { DB } from '../../db/types.generated.js';
 
 export type IstekDurumu =
-  'ok' | 'partial' | 'rejected' | 'bad_signature' | 'needs_confirm';
+  | 'ok'
+  | 'partial'
+  | 'rejected'
+  | 'bad_signature'
+  | 'needs_confirm'
+  | 'skipped' // bütün satırlar atlandı (hata değil)
+  | 'unauthorized'; // iptal edilmiş / süresi dolmuş anahtar
+
+/** Hatalı istek sayılan durumlar (atlanan satır hata değildir). */
+const HATALI = sql`('rejected', 'bad_signature', 'unauthorized')`;
+
+/** İstek listesi süzgeci: hatalı istekler ya da satır atlanan istekler. */
+export type IstekSuzgeci = 'failed' | 'skipped';
 
 type SkipDetail = { row: number; reason: string };
 
@@ -83,19 +95,46 @@ export class EventSourceRepository {
     `.execute(this.db);
   }
 
-  async recent(tenantId: string, limit: number): Promise<GunlukSatiri[]> {
+  /** Son istekler; süzgeç ve dönem (saat) verilirse yalnız o türden, o dönemdekiler. */
+  async recent(
+    tenantId: string,
+    limit: number,
+    suzgec?: { tur: IstekSuzgeci; saat: number },
+  ): Promise<GunlukSatiri[]> {
+    const kosul = !suzgec
+      ? sql``
+      : sql`AND l.received_at > now() - make_interval(hours => ${suzgec.saat})
+             AND ${suzgec.tur === 'failed' ? sql`l.status IN ${HATALI}` : sql`l.skipped_ct > 0`}`;
     const { rows } = await sql<GunlukSatiri>`
       SELECT l.id::text AS id, l.received_at::text AS at, k.name AS "keyName", l.event_type AS "eventType",
              l.row_ct AS rows, l.accepted_ct AS accepted, l.skipped_ct AS skipped, l.skip_details AS "skipDetails", l.status, l.error
         FROM dist.event_intake_log l
         LEFT JOIN sys.api_keys k ON k.id = l.api_key_id
-       WHERE l.tenant_id = ${tenantId}::bigint
+       WHERE l.tenant_id = ${tenantId}::bigint ${kosul}
        ORDER BY l.id DESC LIMIT ${limit}
     `.execute(this.db);
     return rows;
   }
 
-  /** Son `saat` saatin sayaçları. failed = reddedilen + imzası tutmayan istek. */
+  /**
+   * İptal edilmiş / süresi dolmuş anahtarla gelen olay isteğini yazar. Aynı anahtar için dakikada
+   * en çok bir satır (sürekli deneyen sistem günlüğü şişirmesin). Kurum bağlamı çağırandadır.
+   */
+  async logUnauthorized(
+    keyId: string,
+    tenantId: string,
+    error: string,
+  ): Promise<void> {
+    await sql`
+      INSERT INTO dist.event_intake_log (tenant_id, api_key_id, status, error)
+      SELECT ${tenantId}::bigint, ${keyId}::bigint, 'unauthorized', ${error}
+       WHERE NOT EXISTS (SELECT 1 FROM dist.event_intake_log
+                          WHERE api_key_id = ${keyId}::bigint AND status = 'unauthorized'
+                            AND received_at > now() - interval '1 minute')
+    `.execute(this.db);
+  }
+
+  /** Son `saat` saatin sayaçları. failed = reddedilen + imzası tutmayan + yetkisiz istek. */
   async stats(tenantId: string, saat: number): Promise<Sayaclar> {
     const { rows } = await sql<Sayaclar>`
       WITH period AS (
@@ -112,7 +151,7 @@ export class EventSourceRepository {
              count(*)::int AS requests,
              coalesce(sum(accepted_ct), 0)::int AS accepted,
              coalesce(sum(skipped_ct), 0)::int AS skipped,
-             count(*) FILTER (WHERE status IN ('rejected', 'bad_signature'))::int AS failed
+             count(*) FILTER (WHERE status IN ${HATALI})::int AS failed
         FROM period
     `.execute(this.db);
     return rows[0];

@@ -240,3 +240,18 @@ test("Entegrasyonlarda uzun yetkiler adı sıkıştırmaz, açıklamalar durumun
     }
   }
 });
+
+test("Hatalı istek kartından yetkisiz ve reddedilen istekler listelenir; kısmen kabulün açıklaması görünür", async ({ page }) => {
+  await setMockSession(page, { role: "admin" });
+  await page.goto(`${PANEL_URL}/ayarlar/entegrasyonlar`);
+  const stats = page.locator(".setstat");
+  await expect(page.getByText("Kısmen kabul").first()).toBeVisible();
+  await expect(page.locator('span[title="3 satır kabul edildi, 1 satır atlandı"]')).toBeVisible();
+  await stats.locator("div").filter({ hasText: "Hatalı istek" }).getByRole("button", { name: "Listele" }).click();
+  await expect(page.getByRole("heading", { name: /Hatalı istekler/ })).toBeVisible();
+  await expect(page.getByText("Yetkisiz anahtar")).toBeVisible();
+  await expect(page.getByText("Anahtar iptal edilmiş")).toBeVisible();
+  await expect(page.locator(".ev-requests").getByText("Kısmen kabul")).toHaveCount(0);
+  await page.getByRole("button", { name: "Son isteklere dön" }).first().click();
+  await expect(page.getByRole("heading", { name: /Son istekler/ })).toBeVisible();
+});

@@ -64,6 +64,20 @@ export class ApiKeysRepository {
     return rows[0] ?? null;
   }
 
+  /** Geçersiz anahtarın neden geçersiz olduğu (iptal / süre / sahibi yetkisiz); hiç yoksa null. */
+  async gecersizNeden(
+    hash: string,
+  ): Promise<{ id: string; tenantId: string; neden: string } | null> {
+    const { rows } = await sql<{ id: string; tenantId: string; neden: string }>`
+      SELECT k.id::text AS id, k.tenant_id::text AS "tenantId",
+             CASE WHEN k.revoked_at IS NOT NULL THEN 'Anahtar iptal edilmiş'
+                  WHEN k.expires_at IS NOT NULL AND k.expires_at <= now() THEN 'Anahtarın süresi dolmuş'
+                  ELSE 'Anahtarı açan kullanıcı artık yetkili değil' END AS neden
+        FROM sys.api_keys k WHERE k.key_hash = ${hash}
+    `.execute(this.db);
+    return rows[0] ?? null;
+  }
+
   /**
    * Kullanıcının açtığı tüm geçerli anahtarları kalıcı iptal eder (pasife alma, adminliğin
    * düşmesi). Yeniden yetki verilse de eski anahtarlar dönmez. İptal edilen sayı döner.

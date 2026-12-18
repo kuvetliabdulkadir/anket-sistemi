@@ -113,7 +113,8 @@ const ev: Omit<EventSourceView, 'signatureSet' | 'signatureLast4'> = {
     { id: 'e2', at: ago(95), keyName: 'ÇİP üretim', eventType: 'service', rows: 4, accepted: 3, skipped: 1, status: 'partial', error: null, skipDetails: [{ row: 3, reason: 'no_phone' }] },
     { id: 'e3', at: ago(240), keyName: null, eventType: null, rows: 0, accepted: 0, skipped: 0, status: 'bad_signature', error: 'İmza tutmadı' },
     { id: 'e4', at: ago(600), keyName: 'ÇİP üretim', eventType: 'sale', rows: 2, accepted: 0, skipped: 0, status: 'needs_confirm', error: 'Yeni işlem türü: kampanya' },
-    { id: 'e5', at: ago(900), keyName: 'ÇİP deneme', eventType: 'sale', rows: 1, accepted: 0, skipped: 1, status: 'rejected', error: null, skipDetails: [{ row: 2, reason: 'bad_date' }] },
+    { id: 'e5', at: ago(900), keyName: 'ÇİP deneme', eventType: 'sale', rows: 1, accepted: 0, skipped: 1, status: 'skipped', error: null, skipDetails: [{ row: 2, reason: 'bad_date' }] },
+    { id: 'e6', at: ago(1000), keyName: 'ÇİP eski', eventType: null, rows: 0, accepted: 0, skipped: 0, status: 'unauthorized', error: 'Anahtar iptal edilmiş' },
   ],
 };
 const evView = (): EventSourceView => ({ ...ev, signatureSet: !!signature, signatureLast4: signature ? signature.slice(-4) : null });
@@ -122,6 +123,13 @@ export const eventSourceHandlers = [
   http.get('/api/settings/event-source', async () => {
     await delay(200);
     return isAdmin() ? HttpResponse.json(evView()) : forbidden();
+  }),
+  http.get('/api/settings/event-source/requests', async ({ request }) => {
+    await delay(200);
+    if (!isAdmin()) return forbidden();
+    const type = new URL(request.url).searchParams.get('type');
+    const hatali = ['rejected', 'bad_signature', 'unauthorized'];
+    return HttpResponse.json(ev.recent.filter(r => (type === 'failed' ? hatali.includes(r.status) : r.skipped > 0)));
   }),
   http.post('/api/settings/event-source/signature', async () => {
     await delay(300);

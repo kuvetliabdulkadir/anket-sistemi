@@ -527,6 +527,52 @@ describe('olay kaynağı (/api/settings/event-source)', () => {
     expect(fields).toContainEqual(expect.objectContaining({ label: 'Tutar', kind: 'number', inMessages: false }));
   });
 
+  it('bütün satırları atlanan istek hata sayılmaz ("Atlandı"); süzgeçli liste yalnız o türü verir', async () => {
+    const body = JSON.parse(govde());
+    await gonder(JSON.stringify(body)).expect(200); // ilk kez kabul
+    const once = (await sunucu.get('/api/settings/event-source').set('Cookie', await giris(ADMIN)).expect(200)).body;
+    await gonder(JSON.stringify(body)).expect(200); // aynı gün tekrar: tamamı atlanır
+    const oturum = await giris(ADMIN);
+    const v = (await sunucu.get('/api/settings/event-source').set('Cookie', oturum).expect(200)).body;
+    expect(v.recent[0]).toMatchObject({ status: 'skipped', accepted: 0, skipped: 1 });
+    expect(v.stats24h.failed).toBe(once.stats24h.failed);
+    const atlanan = (
+      await sunucu.get('/api/settings/event-source/requests?type=skipped&hours=24').set('Cookie', oturum).expect(200)
+    ).body as { status: string; skipped: number }[];
+    expect(atlanan.length).toBeGreaterThan(0);
+    expect(atlanan.every((r) => r.skipped > 0)).toBe(true);
+    const hatali = (
+      await sunucu.get('/api/settings/event-source/requests?type=failed&hours=168').set('Cookie', oturum).expect(200)
+    ).body as { status: string }[];
+    expect(hatali.every((r) => ['rejected', 'bad_signature', 'unauthorized'].includes(r.status))).toBe(true);
+    await sunucu.get('/api/settings/event-source/requests?type=x&hours=24').set('Cookie', oturum).expect(422);
+    await sunucu.get('/api/settings/event-source/requests?type=failed&hours=24').set('Cookie', await giris(UYE)).expect(403);
+  });
+
+  it('iptal edilen anahtarla gelen istek 401 ve "Yetkisiz" olarak bir kez günlüğe düşer', async () => {
+    const iptal = `ank_${randomBytes(32).toString('base64url')}`;
+    await pool.query(
+      `INSERT INTO sys.api_keys (tenant_id, name, prefix, key_hash, scopes, created_by, revoked_at)
+       SELECT tenant_id, 'E2E iptal', $2, $3, $4, created_by, now() FROM sys.api_keys WHERE key_hash = $1`,
+      [ozetle(olayAnahtari), iptal.slice(0, 8), ozetle(iptal), ['events:write']],
+    );
+    for (let i = 0; i < 2; i++)
+      await sunucu
+        .post('/api/external/events')
+        .set('Authorization', `Bearer ${iptal}`)
+        .set('Content-Type', 'application/json')
+        .send(govde())
+        .expect(401);
+    const oturum = await giris(ADMIN);
+    const hatali = (
+      await sunucu.get('/api/settings/event-source/requests?type=failed&hours=24').set('Cookie', oturum).expect(200)
+    ).body as { status: string; keyName: string | null; error: string | null }[];
+    const yetkisiz = hatali.filter((r) => r.keyName === 'E2E iptal');
+    expect(yetkisiz).toEqual([
+      expect.objectContaining({ status: 'unauthorized', error: 'Anahtar iptal edilmiş' }),
+    ]);
+  });
+
   it('imza anahtarı varken imzasız ve yanlış imzalı istek 401, doğru imza 200', async () => {
     const oturum = await giris(ADMIN);
     const { secret } = (

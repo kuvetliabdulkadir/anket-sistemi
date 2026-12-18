@@ -66,7 +66,12 @@ export const peopleSourceApi = {
 };
 
 /* ---------- Olay kaynağı ---------- */
-export type EventRequestStatus = 'ok' | 'partial' | 'rejected' | 'bad_signature' | 'needs_confirm';
+export type EventRequestStatus = 'ok' | 'partial' | 'rejected' | 'bad_signature' | 'needs_confirm' | 'skipped' | 'unauthorized';
+export interface EventRequestRow {
+  id: string; at: string; keyName: string | null; eventType: string | null;
+  skipDetails?: { row: number; reason: string }[] | null;
+  rows: number; accepted: number; skipped: number; status: EventRequestStatus; error: string | null;
+}
 export interface EventSourceStats { reasons?: Record<string, number>; requests: number; accepted: number; skipped: number; failed: number }
 export interface EventSourceView {
   signatureSet: boolean;
@@ -75,15 +80,14 @@ export interface EventSourceView {
   lastEventAt: string | null;
   stats24h: EventSourceStats;
   stats7d: EventSourceStats;
-  recent: {
-    id: string; at: string; keyName: string | null; eventType: string | null;
-    skipDetails?: { row: number; reason: string }[] | null;
-    rows: number; accepted: number; skipped: number; status: EventRequestStatus; error: string | null;
-  }[];
+  recent: EventRequestRow[];
 }
 
 export const eventSourceApi = {
   get: () => apiFetch<EventSourceView>('/settings/event-source'),
+  /** Seçili dönemde hatalı (failed) ya da satırı atlanan (skipped) istekler; en çok 500 */
+  requests: (type: 'failed' | 'skipped', hours: 24 | 168) =>
+    apiFetch<EventRequestRow[]>(`/settings/event-source/requests?type=${type}&hours=${hours}`),
   /** İmza anahtarı yalnız bu yanıtta görünür */
   createSignature: () => apiFetch<{ secret: string }>('/settings/event-source/signature', { method: 'POST' }),
   removeSignature: () => apiFetch<void>('/settings/event-source/signature', { method: 'DELETE' }),

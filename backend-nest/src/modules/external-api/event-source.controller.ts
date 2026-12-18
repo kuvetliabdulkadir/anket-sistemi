@@ -1,5 +1,6 @@
 // Ayarlar → Olay kaynağı (süper yönetici; serviste denetlenir).
 //   GET    /settings/event-source             bağlantı durumu, anahtarlar, sayaçlar, son 20 istek
+//   GET    /settings/event-source/requests    ?type=failed|skipped&hours=24|168 → o türden istekler (en çok 500)
 //   POST   /settings/event-source/signature   yeni imza anahtarı (yalnız bu yanıtta döner)
 //   DELETE /settings/event-source/signature   imzayı kaldır (istekler yalnız API anahtarıyla kabul edilir)
 import {
@@ -9,6 +10,7 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -32,6 +34,16 @@ export class EventSourceController {
   @Get()
   view(@CurrentUser() user: SessionUser) {
     return this.service.view(user);
+  }
+
+  /** Seçili dönemdeki hatalı ya da satır atlanan istekler. */
+  @Get('requests')
+  requests(
+    @CurrentUser() user: SessionUser,
+    @Query('type') type: string,
+    @Query('hours') hours: string,
+  ) {
+    return this.service.requests(user, type, Number(hours));
   }
 
   /** Olay kaynağı için yeni imza anahtarı üretir (yalnız bu yanıtta döner). */

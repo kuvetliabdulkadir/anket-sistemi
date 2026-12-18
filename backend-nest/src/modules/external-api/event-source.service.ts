@@ -21,6 +21,8 @@ import {
 const hata = {
   forbidden: () => new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN'),
   badSignature: () => new ApiError(HttpStatus.UNAUTHORIZED, 'BAD_SIGNATURE'),
+  validation: (f: Record<string, string>) =>
+    new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', f),
 };
 
 @Injectable()
@@ -34,6 +36,15 @@ export class EventSourceService {
     scheduler: SchedulerService,
   ) {
     scheduler.adimEkle(() => this.repo.purge());
+  }
+
+  /** Seçili dönemde hatalı ya da satır atlanan istekler (en çok 500). */
+  async requests(user: SessionUser, tur: string, saat: number) {
+    if (!user.isSuperAdmin) throw hata.forbidden();
+    if (tur !== 'failed' && tur !== 'skipped')
+      throw hata.validation({ type: 'invalid' });
+    const s = saat === 168 ? 168 : 24;
+    return this.repo.recent(user.tenantId, 500, { tur, saat: s });
   }
 
   async view(user: SessionUser) {
@@ -132,7 +143,7 @@ export class EventSourceService {
         : atlanan > 0
           ? kabul > 0
             ? 'partial'
-            : 'rejected'
+            : 'skipped' // hepsi atlandı: hata değil (ör. aynı gün tekrar)
           : 'ok';
     await this.repo.log({
       tenantId,

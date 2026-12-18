@@ -1234,6 +1234,14 @@
         "accepted": "Kabul edilen olay",
         "skipped": "Atlanan satır",
         "failed": "Hatalı istek",
+        "show": "Listele",
+        "back": "Son isteklere dön",
+        "listFailed": "Hatalı istekler",
+        "listSkipped": "Satırı atlanan istekler",
+        "listEmpty": "Bu dönemde yok.",
+        "listCap": "En son 500 istek gösteriliyor.",
+        "failedHint": "Reddedilen, imzası tutmayan ve iptal edilmiş anahtarla gelen istekler. Aynı gün tekrar gibi atlanan satırlar hata sayılmaz.",
+        "partialTip": "{accepted} satır kabul edildi, {skipped} satır atlandı",
         "sigTitle": "İmza anahtarı",
         "sigDesc": "Açıkken her istek X-Signature: sha256=<HMAC-SHA256(anahtar, ham gövde)> başlığı taşımalı; tutmayan istek reddedilir.",
         "sigOn": "Açık ••••{last4}",
@@ -1261,10 +1269,12 @@
         "state": "Durum",
         "st": {
           "ok": "Başarılı",
-          "partial": "Kısmen",
+          "partial": "Kısmen kabul",
           "rejected": "Reddedildi",
           "bad_signature": "İmza hatalı",
-          "needs_confirm": "Onay bekliyor"
+          "needs_confirm": "Onay bekliyor",
+          "skipped": "Atlandı",
+          "unauthorized": "Yetkisiz anahtar"
         },
         "err": "İşlem yapılamadı. Tekrar deneyin."
       }

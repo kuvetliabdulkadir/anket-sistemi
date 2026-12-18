@@ -1,9 +1,10 @@
 // Olay kaynağı durumu: olay gönderen anahtarlar, son 24 saat / 7 gün sayaçları, imza anahtarı ve son istekler.
+// "Hatalı istek" / "Atlanan satır" kartından o dönemin o türden istekleri listelenir (en çok 500).
 // İmza anahtarı yalnız oluşturulduğu anda bir kez gösterilir (ApiKeys ile aynı kalıp). 30 sn'de bir yenilenir.
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, KeyRound } from 'lucide-react';
-import { eventSourceApi, type EventRequestStatus, type EventSourceStats } from '@anket/api';
+import { eventSourceApi, type EventRequestRow, type EventRequestStatus, type EventSourceStats } from '@anket/api';
 import { formatDate, formatDateTime, useTranslation } from '@anket/i18n';
 import { Badge, Button } from '@anket/ui';
 import { Note } from '../../components/formBits';
@@ -13,19 +14,27 @@ import { SettingsCard } from '../SettingsCard';
 const KEY = ['settings', 'event-source'] as const;
 const TONE: Record<EventRequestStatus, 'success' | 'warning' | 'error' | 'info'> = {
   ok: 'success', partial: 'warning', rejected: 'error', bad_signature: 'error', needs_confirm: 'info',
+  skipped: 'warning', unauthorized: 'error',
 };
+type Filter = 'failed' | 'skipped';
 const nf = new Intl.NumberFormat('tr-TR');
 
-function Stats({ s }: { s: EventSourceStats }) {
+function Stats({ s, filter, onPick }: { s: EventSourceStats; filter: Filter | null; onPick: (f: Filter | null) => void }) {
   const { t } = useTranslation('admin');
+  const pick = (f: Filter, n: number) => n > 0 && (
+    <button type="button" className="link-btn small" aria-pressed={filter === f} onClick={() => onPick(filter === f ? null : f)}>
+      {filter === f ? t('set.src.es.back') : t('set.src.es.show')}
+    </button>
+  );
   return (
     <div className="pform">
       <dl className="setstat">
         <div><dt>{t('set.src.es.requests')}</dt><dd>{nf.format(s.requests)}</dd></div>
         <div><dt>{t('set.src.es.accepted')}</dt><dd>{nf.format(s.accepted)}</dd></div>
-        <div><dt>{t('set.src.es.skipped')}</dt><dd className={s.skipped ? 'is-warn' : undefined}>{nf.format(s.skipped)}</dd></div>
-        <div><dt>{t('set.src.es.failed')}</dt><dd className={s.failed > 0 ? 'is-warn' : undefined}>{nf.format(s.failed)}</dd></div>
+        <div><dt>{t('set.src.es.skipped')}</dt><dd className={s.skipped ? 'is-warn' : undefined}>{nf.format(s.skipped)}</dd>{pick('skipped', s.skipped)}</div>
+        <div><dt>{t('set.src.es.failed')}</dt><dd className={s.failed > 0 ? 'is-warn' : undefined}>{nf.format(s.failed)}</dd>{pick('failed', s.failed)}</div>
       </dl>
+      <p className="muted small">{t('set.src.es.failedHint')}</p>
     </div>
   );
 }
@@ -39,6 +48,13 @@ export function EventSourceStatus() {
   const [copied, setCopied] = useState(false);
   const [ask, setAsk] = useState<'rotate' | 'remove' | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [filter, setFilter] = useState<Filter | null>(null);
+  const hours = week ? 168 : 24;
+  const list = useQuery({
+    queryKey: [...KEY, 'requests', filter, hours],
+    queryFn: () => eventSourceApi.requests(filter!, hours),
+    enabled: !!filter,
+  });
 
   const create = useMutation({
     mutationFn: eventSourceApi.createSignature,
@@ -52,7 +68,8 @@ export function EventSourceStatus() {
   });
 
   const s = q.data;
-  const hasLegacyRows = s?.recent.some(r => r.skipped > 0 && !r.skipDetails?.length && !r.error);
+  const rows: EventRequestRow[] = (filter ? list.data : s?.recent) ?? [];
+  const hasLegacyRows = rows.some(r => r.skipped > 0 && !r.skipDetails?.length && !r.error);
   const stats = week ? s?.stats7d : s?.stats24h;
   const reasons = Object.entries(stats?.reasons ?? {}).sort((a, b) => b[1] - a[1]);
   const missing = (stats?.skipped ?? 0) - reasons.reduce((sum, [, count]) => sum + count, 0);
@@ -71,7 +88,7 @@ export function EventSourceStatus() {
           <p className="muted small">{t('set.src.es.lastEvent')}: {s.lastEventAt ? formatDateTime(s.lastEventAt) : t('set.src.es.noEvent')}</p>
           {!s.keys.length ? <Note tone="warn">{t('set.src.es.noKeys')}</Note>
             : !s.stats24h.requests && <Note tone="info">{t('set.src.es.waiting')}</Note>}
-          <Stats s={stats} />
+          <Stats s={stats} filter={filter} onPick={setFilter} />
           {stats.skipped > 0 && (
             <div>
               <h3 className="setcard__title">{t('set.src.es.skipReasons')}</h3>
@@ -83,8 +100,13 @@ export function EventSourceStatus() {
               </ul>
             </div>
           )}
-          <h3 className="setcard__title">{t('set.src.es.recent')} ({s.recent.length})</h3>
-          {!s.recent.length ? <p className="muted small">{t('set.src.es.recentEmpty')}</p> : (
+          <h3 className="setcard__title">
+            {filter ? t(filter === 'failed' ? 'set.src.es.listFailed' : 'set.src.es.listSkipped') : t('set.src.es.recent')} ({rows.length})
+          </h3>
+          {filter && <p><Button variant="ghost" size="sm" onClick={() => setFilter(null)}>{t('set.src.es.back')}</Button></p>}
+          {filter && list.isError && <Note tone="error">{t('set.src.es.loadError')}</Note>}
+          {filter && list.isPending ? <p className="muted small">…</p>
+          : !rows.length ? <p className="muted small">{filter ? t('set.src.es.listEmpty') : t('set.src.es.recentEmpty')}</p> : (
             <div className="ev-requests table-wrap">
               <table className="table table--compact">
                 <thead>
@@ -94,7 +116,7 @@ export function EventSourceStatus() {
                   </tr>
                 </thead>
                 <tbody>
-                  {s.recent.map((r) => (
+                  {rows.map((r) => (
                     <tr key={r.id}>
                       <td><time dateTime={r.at}>
                         {formatDate(r.at, { day: 'numeric', month: 'short', year: 'numeric' })}
@@ -105,7 +127,9 @@ export function EventSourceStatus() {
                       <td className="num" data-label={t('set.src.es.ok')}>{r.accepted}</td>
                       <td className="num" data-label={t('set.src.es.skip')}>{r.skipped}</td>
                       <td><div className="ev-result">
-                        <Badge tone={TONE[r.status]}>{t(`set.src.es.st.${r.status}`)}</Badge>
+                        <span title={r.status === 'partial' ? t('set.src.es.partialTip', { accepted: r.accepted, skipped: r.skipped }) : undefined}>
+                          <Badge tone={TONE[r.status]}>{t(`set.src.es.st.${r.status}`)}</Badge>
+                        </span>
                         {!!r.skipDetails?.length && (
                           <div className="ev-skip-list">
                             {r.skipDetails.map(({ row, reason }) => (
@@ -122,6 +146,7 @@ export function EventSourceStatus() {
                 </tbody>
               </table>
               {hasLegacyRows && <p className="ev-legacy">{t('set.src.es.legacy')}</p>}
+              {filter && rows.length >= 500 && <p className="muted small">{t('set.src.es.listCap')}</p>}
             </div>
           )}
             {err && <Note tone="error">{err}</Note>}
