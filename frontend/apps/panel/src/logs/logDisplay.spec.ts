@@ -26,3 +26,17 @@ it('kaynak ve karma sonuç açıklanır, eksik veya reddedilen kayda sonuç uydu
   expect(importSummary({ ...record, meta: {} }, t)).toBe('');
   expect(importSummary({ ...record, result: 'denied' }, t)).toBe('');
 });
+
+it.each([
+  ['person#162', 'Kişi no. 162'],
+  ['importBatch#1458', 'Aktarım no. 1458'],
+  ['wave#22', 'Gönderim no. 22'],
+  ['survey#22', 'Anket no. 22'],
+  ['setting#actions.auto', 'Ayar · actions.auto'],
+  ['person#9007199254740993', 'Kişi no. 9007199254740993'],
+  ['Özel anket #3', 'Özel anket #3'],
+  ['unknown#7', 'unknown#7'],
+  ['', '—'],
+])('ilgili kayıt %s anlaşılır biçimde gösterilir', (raw, expected) => {
+  expect(logTarget(raw, t)).toBe(expected);
+});

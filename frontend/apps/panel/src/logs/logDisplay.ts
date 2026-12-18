@@ -3,8 +3,14 @@ import type { AuditDetail } from '@anket/api';
 type Translate = (key: string, options: Record<string, unknown>) => string;
 
 export function logTarget(target: string, t: Translate) {
-  const batch = /^import_batch#(\d+)$/.exec(target);
-  return batch ? t('audit.batch', { id: batch[1] }) : target || '—';
+  const match = /^([a-zA-Z][a-zA-Z_]*)(?:#(.+))?$/.exec(target);
+  if (!match) return target || '—';
+  const [, raw, id] = match;
+  const type = raw === 'importBatch' ? 'import_batch' : raw;
+  const label = t('audit.targets.' + type, { defaultValue: '' });
+  if (!label) return target;
+  if (!id) return label;
+  return /^\d+$/.test(id) ? t('audit.numberedTarget', { label, id }) : label + ' · ' + id;
 }
 
 export function logMeta(r: AuditDetail, t: Translate) {
