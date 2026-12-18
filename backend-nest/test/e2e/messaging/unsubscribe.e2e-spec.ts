@@ -1,4 +1,4 @@
-// Abonelikten çık (çok kanallı 4. adım): e-posta davetinin altındaki bağlantı. Girişsiz.
+// Abonelikten çık: e-posta davetinin altındaki bağlantı. Girişsiz.
 // GET hiçbir şey değiştirmez (e-posta tarayıcıları bağlantıyı kendiliğinden açar); POST izni kapatır.
 process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
 

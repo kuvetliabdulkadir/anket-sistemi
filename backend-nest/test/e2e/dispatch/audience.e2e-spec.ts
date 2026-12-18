@@ -1,4 +1,4 @@
-// Kitle uçlarının uçtan uca testleri (Faz 3 / Adım 3.4).
+// Kitle uçlarının uçtan uca testleri.
 // Sözleşme: frontend/packages/api/src/dispatchWizard.ts (scope, people, preview)
 //
 // Kurulum: KÖK birimi altında ALT ve BAYİ (bayi türü); kapsam dışında DIŞ. Yönetici yalnız KÖK alt ağacını görür.

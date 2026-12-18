@@ -1,4 +1,4 @@
-// E-posta (Faz 5 / 5.7, K8): Ayarlar → E-posta uçları ve parola bağlantısı e-postaları.
+// E-posta: Ayarlar → E-posta uçları ve parola bağlantısı e-postaları.
 // Gerçek SMTP'ye gidilmez: MailDriverBuilder yerine giden postaları kaydeden test kurucusu takılır.
 process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
 // .env'deki SMTP yedeği bu testleri etkilemesin (yedek kapalı = panel ayarı sınanır)
@@ -250,8 +250,16 @@ describe('Ayarlar → E-posta', () => {
 
   it('sunucu, port ya da kullanıcı değişince parola yeniden istenir; yalnız gönderen değişince istenmez', async () => {
     const o = await giris(ADMIN);
-    await sunucu.put('/api/settings/email').set('Cookie', o).send(govde()).expect(200);
-    for (const degisen of [{ host: 'smtp.kotu.ornek' }, { port: 2525 }, { username: 'baskasi' }]) {
+    await sunucu
+      .put('/api/settings/email')
+      .set('Cookie', o)
+      .send(govde())
+      .expect(200);
+    for (const degisen of [
+      { host: 'smtp.kotu.ornek' },
+      { port: 2525 },
+      { username: 'baskasi' },
+    ]) {
       const r = await sunucu
         .put('/api/settings/email')
         .set('Cookie', o)

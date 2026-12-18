@@ -29,7 +29,17 @@ let anahtarB: string;
 
 /** A kurumunun nesneleri. */
 const a = {} as Record<
-  'kurum' | 'admin' | 'birim' | 'kisi' | 'grup' | 'anket' | 'dalga' | 'aksiyon' | 'sablon' | 'anahtar' | 'parti',
+  | 'kurum'
+  | 'admin'
+  | 'birim'
+  | 'kisi'
+  | 'grup'
+  | 'anket'
+  | 'dalga'
+  | 'aksiyon'
+  | 'sablon'
+  | 'anahtar'
+  | 'parti',
   string
 >;
 
@@ -42,7 +52,11 @@ async function kurum(c: PoolClient, ad: string, slug: string): Promise<string> {
   return r.rows[0].id as string;
 }
 
-async function tek(c: PoolClient, sql: string, deger: unknown[]): Promise<string> {
+async function tek(
+  c: PoolClient,
+  sql: string,
+  deger: unknown[],
+): Promise<string> {
   return (await c.query(sql, deger)).rows[0].id as string;
 }
 
@@ -53,17 +67,41 @@ async function veriKur(): Promise<void> {
     await c.query('BEGIN');
     a.kurum = await kurum(c, 'E2E İzolasyon A', 'e2e-iso-a');
     const bKurum = await kurum(c, 'E2E İzolasyon B', 'e2e-iso-b');
-    a.admin = await kullaniciYaz(c, a.kurum, ozet, ADMIN_A, 'İzolasyon A', true);
-    const bAdmin = await kullaniciYaz(c, bKurum, ozet, ADMIN_B, 'İzolasyon B', true);
+    a.admin = await kullaniciYaz(
+      c,
+      a.kurum,
+      ozet,
+      ADMIN_A,
+      'İzolasyon A',
+      true,
+    );
+    const bAdmin = await kullaniciYaz(
+      c,
+      bKurum,
+      ozet,
+      ADMIN_B,
+      'İzolasyon B',
+      true,
+    );
 
     // Önceki çalıştırmanın nesneleri (kullanıcı ve denetim dışında) temizlenir
-    await c.query('DELETE FROM sys.api_keys WHERE tenant_id = ANY($1::bigint[])', [[a.kurum, bKurum]]);
+    await c.query(
+      'DELETE FROM sys.api_keys WHERE tenant_id = ANY($1::bigint[])',
+      [[a.kurum, bKurum]],
+    );
     await c.query('DELETE FROM act.actions WHERE tenant_id = $1', [a.kurum]);
     await c.query('DELETE FROM dist.waves WHERE tenant_id = $1', [a.kurum]);
-    await c.query('DELETE FROM dist.message_templates WHERE tenant_id = $1', [a.kurum]);
-    await c.query('DELETE FROM people.group_members WHERE group_id IN (SELECT id FROM people.groups WHERE tenant_id = $1)', [a.kurum]);
+    await c.query('DELETE FROM dist.message_templates WHERE tenant_id = $1', [
+      a.kurum,
+    ]);
+    await c.query(
+      'DELETE FROM people.group_members WHERE group_id IN (SELECT id FROM people.groups WHERE tenant_id = $1)',
+      [a.kurum],
+    );
     await c.query('DELETE FROM people.groups WHERE tenant_id = $1', [a.kurum]);
-    await c.query('DELETE FROM people.import_batches WHERE tenant_id = $1', [a.kurum]);
+    await c.query('DELETE FROM people.import_batches WHERE tenant_id = $1', [
+      a.kurum,
+    ]);
 
     const tur = await tek(
       c,
@@ -163,19 +201,35 @@ async function veriKur(): Promise<void> {
 
 /** A'nın nesnelerinin karşılaştırılacak hâli. */
 async function aDurumu(): Promise<unknown[]> {
-  const q = async (sql: string, id: string) => (await pool.query(sql, [id])).rows[0];
+  const q = async (sql: string, id: string) =>
+    (await pool.query(sql, [id])).rows[0];
   return [
-    await q(`SELECT name, code, status, path::text FROM org.units WHERE id = $1`, a.birim),
-    await q(`SELECT first_name, last_name, status, unit_id::text FROM people.persons WHERE id = $1`, a.kisi),
+    await q(
+      `SELECT name, code, status, path::text FROM org.units WHERE id = $1`,
+      a.birim,
+    ),
+    await q(
+      `SELECT first_name, last_name, status, unit_id::text FROM people.persons WHERE id = $1`,
+      a.kisi,
+    ),
     await q(
       `SELECT g.name, g.status, (SELECT count(*) FROM people.group_members m WHERE m.group_id = g.id) AS uye
          FROM people.groups g WHERE g.id = $1`,
       a.grup,
     ),
-    await q(`SELECT title, state, deleted_at, archived_at FROM survey.surveys WHERE id = $1`, a.anket),
+    await q(
+      `SELECT title, state, deleted_at, archived_at FROM survey.surveys WHERE id = $1`,
+      a.anket,
+    ),
     await q(`SELECT name, state FROM dist.waves WHERE id = $1`, a.dalga),
-    await q(`SELECT title, state, owner_id::text FROM act.actions WHERE id = $1`, a.aksiyon),
-    await q(`SELECT name, body, is_default, status FROM dist.message_templates WHERE id = $1`, a.sablon),
+    await q(
+      `SELECT title, state, owner_id::text FROM act.actions WHERE id = $1`,
+      a.aksiyon,
+    ),
+    await q(
+      `SELECT name, body, is_default, status FROM dist.message_templates WHERE id = $1`,
+      a.sablon,
+    ),
     await q(`SELECT revoked_at FROM sys.api_keys WHERE id = $1`, a.anahtar),
     await q(`SELECT state FROM people.import_batches WHERE id = $1`, a.parti),
   ];
@@ -190,7 +244,12 @@ beforeAll(async () => {
   pool = new Pool({ connectionString: process.env.DATABASE_URL });
   await veriKur();
   hizSiniri.sifirla();
-  oturumB = cerez(await sunucu.post('/api/auth/login').send({ email: ADMIN_B, password: PAROLA }).expect(200));
+  oturumB = cerez(
+    await sunucu
+      .post('/api/auth/login')
+      .send({ email: ADMIN_B, password: PAROLA })
+      .expect(200),
+  );
 });
 
 afterAll(async () => {
@@ -224,11 +283,19 @@ describe('B kurumunun süper yöneticisi A kurumunun nesnelerini OKUYAMAZ', () =
 
   // Yol yanlışsa 404 boşa geçerdi: aynı uçlar A'nın kendi oturumuyla açılabilmeli
   it('(denetim) aynı uçlar A kurumunun kendi yöneticisine açılır', async () => {
-    const oturumA = cerez(await sunucu.post('/api/auth/login').send({ email: ADMIN_A, password: PAROLA }).expect(200));
+    const oturumA = cerez(
+      await sunucu
+        .post('/api/auth/login')
+        .send({ email: ADMIN_A, password: PAROLA })
+        .expect(200),
+    );
     const kapali: string[] = [];
     for (const [ad, yol] of okumalar()) {
       const res = await sunucu.get(yol).set('Cookie', oturumA);
-      if (res.status === 404) kapali.push(`${ad} ${yol} → ${res.status} ${JSON.stringify(res.body).slice(0, 80)}`);
+      if (res.status === 404)
+        kapali.push(
+          `${ad} ${yol} → ${res.status} ${JSON.stringify(res.body).slice(0, 80)}`,
+        );
     }
     expect(kapali).toEqual([]);
   });
@@ -238,18 +305,32 @@ describe('B kurumunun süper yöneticisi A kurumunun nesnelerini OKUYAMAZ', () =
     for (const [ad, yol] of okumalar()) {
       const res = await sunucu.get(yol).set('Cookie', oturumB);
       const govde = JSON.stringify(res.body);
-      if (!REDDEDILEN.includes(res.status) || /Ayşe|A Anketi|A Merkez|A Grubu|A Aksiyonu|A Dalga/.test(govde))
+      if (
+        !REDDEDILEN.includes(res.status) ||
+        /Ayşe|A Anketi|A Merkez|A Grubu|A Aksiyonu|A Dalga/.test(govde)
+      )
         sizan.push(`${ad} ${yol} → ${res.status}`);
     }
     expect(sizan).toEqual([]);
   });
 
   it('listelerde A kurumunun nesneleri görünmez', async () => {
-    const listeler = ['/api/people', '/api/units', '/api/groups', '/api/surveys', '/api/actions', '/api/message-templates'];
+    const listeler = [
+      '/api/people',
+      '/api/units',
+      '/api/groups',
+      '/api/surveys',
+      '/api/actions',
+      '/api/message-templates',
+    ];
     const sizan: string[] = [];
     for (const yol of listeler) {
       const res = await sunucu.get(yol).set('Cookie', oturumB);
-      if (/Ayşe|A Anketi|A Merkez|A Grubu|A Aksiyonu|A Şablon/.test(JSON.stringify(res.body)))
+      if (
+        /Ayşe|A Anketi|A Merkez|A Grubu|A Aksiyonu|A Şablon/.test(
+          JSON.stringify(res.body),
+        )
+      )
         sizan.push(`${yol} → ${res.status}`);
     }
     expect(sizan).toEqual([]);
@@ -257,26 +338,89 @@ describe('B kurumunun süper yöneticisi A kurumunun nesnelerini OKUYAMAZ', () =
 });
 
 describe('B kurumunun süper yöneticisi A kurumunun nesnelerini DEĞİŞTİREMEZ', () => {
-  const yazmalar = (): [string, 'post' | 'put' | 'delete', string, object][] => [
-    ['birim güncelle', 'put', `/api/units/${a.birim}`, { name: 'B yazdı', typeId: '1', parentId: '', code: 'x', address: '', city: '', contact: '' }],
+  const yazmalar = (): [
+    string,
+    'post' | 'put' | 'delete',
+    string,
+    object,
+  ][] => [
+    [
+      'birim güncelle',
+      'put',
+      `/api/units/${a.birim}`,
+      {
+        name: 'B yazdı',
+        typeId: '1',
+        parentId: '',
+        code: 'x',
+        address: '',
+        city: '',
+        contact: '',
+      },
+    ],
     ['birim pasife al', 'post', `/api/units/${a.birim}/deactivate`, {}],
     ['kişi pasife al', 'post', `/api/people/${a.kisi}/deactivate`, {}],
-    ['kişi telefonu aç', 'post', `/api/people/${a.kisi}/reveal-phone`, { reason: 'izolasyon testi' }],
-    ['grup güncelle', 'put', `/api/groups/${a.grup}`, { name: 'B yazdı', kind: 'static', rules: [], memberIds: [] }],
-    ['gruba üye ekle', 'post', `/api/groups/${a.grup}/members`, { personIds: [a.kisi] }],
+    [
+      'kişi telefonu aç',
+      'post',
+      `/api/people/${a.kisi}/reveal-phone`,
+      { reason: 'izolasyon testi' },
+    ],
+    [
+      'grup güncelle',
+      'put',
+      `/api/groups/${a.grup}`,
+      { name: 'B yazdı', kind: 'static', rules: [], memberIds: [] },
+    ],
+    [
+      'gruba üye ekle',
+      'post',
+      `/api/groups/${a.grup}/members`,
+      { personIds: [a.kisi] },
+    ],
     ['grup pasife al', 'post', `/api/groups/${a.grup}/deactivate`, {}],
     ['anket sil', 'delete', `/api/surveys/${a.anket}`, {}],
     ['anket kopyala', 'post', `/api/surveys/${a.anket}/duplicate`, {}],
     ['anket kapat', 'post', `/api/surveys/${a.anket}/close`, {}],
     ['dalga durdur', 'post', `/api/waves/${a.dalga}/stop`, {}],
     ['dalga sil', 'delete', `/api/waves/${a.dalga}`, {}],
-    ['aksiyon durumu', 'post', `/api/actions/${a.aksiyon}/state`, { state: 'done' }],
-    ['aksiyon notu', 'post', `/api/actions/${a.aksiyon}/notes`, { text: 'B yazdı' }],
-    ['şablon güncelle', 'put', `/api/message-templates/${a.sablon}`, { name: 'B yazdı', body: 'B {link}' }],
-    ['şablon varsayılan', 'post', `/api/message-templates/${a.sablon}/default`, {}],
+    [
+      'aksiyon durumu',
+      'post',
+      `/api/actions/${a.aksiyon}/state`,
+      { state: 'done' },
+    ],
+    [
+      'aksiyon notu',
+      'post',
+      `/api/actions/${a.aksiyon}/notes`,
+      { text: 'B yazdı' },
+    ],
+    [
+      'şablon güncelle',
+      'put',
+      `/api/message-templates/${a.sablon}`,
+      { name: 'B yazdı', body: 'B {link}' },
+    ],
+    [
+      'şablon varsayılan',
+      'post',
+      `/api/message-templates/${a.sablon}/default`,
+      {},
+    ],
     ['şablon sil', 'delete', `/api/message-templates/${a.sablon}`, {}],
-    ['API anahtarını iptal et', 'delete', `/api/settings/api-keys/${a.anahtar}`, {}],
-    ['içe aktarmayı uygula', 'post', `/api/imports/${a.parti}/commit`, { mode: 'upsert', decisions: {}, deactivateMissing: null }],
+    [
+      'API anahtarını iptal et',
+      'delete',
+      `/api/settings/api-keys/${a.anahtar}`,
+      {},
+    ],
+    [
+      'içe aktarmayı uygula',
+      'post',
+      `/api/imports/${a.parti}/commit`,
+      { mode: 'upsert', decisions: {}, deactivateMissing: null },
+    ],
     ['yöneticiyi pasife al', 'post', `/api/managers/${a.admin}/deactivate`, {}],
     ['2FA sıfırla', 'post', `/api/users/${a.admin}/totp/reset`, {}],
   ];
@@ -289,7 +433,8 @@ describe('B kurumunun süper yöneticisi A kurumunun nesnelerini DEĞİŞTİREME
         .set('Cookie', oturumB)
         .set('Idempotency-Key', `iso-${randomBytes(6).toString('hex')}`)
         .send(govde);
-      if (!REDDEDILEN.includes(res.status)) gecen.push(`${ad} ${yontem.toUpperCase()} ${yol} → ${res.status}`);
+      if (!REDDEDILEN.includes(res.status))
+        gecen.push(`${ad} ${yontem.toUpperCase()} ${yol} → ${res.status}`);
     }
     expect(gecen).toEqual([]);
     expect(await aDurumu()).toEqual(once);
@@ -298,9 +443,14 @@ describe('B kurumunun süper yöneticisi A kurumunun nesnelerini DEĞİŞTİREME
 
 describe('B kurumunun API anahtarı A kurumunun verisine ulaşamaz', () => {
   it('A aksiyonu id ile 404, listede yok', async () => {
-    const tek = await sunucu.get(`/api/external/actions/${a.aksiyon}`).set('Authorization', `Bearer ${anahtarB}`);
+    const tek = await sunucu
+      .get(`/api/external/actions/${a.aksiyon}`)
+      .set('Authorization', `Bearer ${anahtarB}`);
     expect(tek.status).toBe(404);
-    const liste = await sunucu.get('/api/external/actions').set('Authorization', `Bearer ${anahtarB}`).expect(200);
+    const liste = await sunucu
+      .get('/api/external/actions')
+      .set('Authorization', `Bearer ${anahtarB}`)
+      .expect(200);
     expect(JSON.stringify(liste.body)).not.toContain('A Aksiyonu');
   });
 });

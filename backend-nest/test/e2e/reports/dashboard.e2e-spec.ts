@@ -1,4 +1,4 @@
-// Genel Bakış uçtan uca testleri (Faz 4 / 4.10, K13). Sözleşme: frontend/packages/api/src/dashboard.ts
+// Genel Bakış uçtan uca testleri. Sözleşme: frontend/packages/api/src/dashboard.ts
 // Kurulum (hepsi SAHIP'in): S1 anonim, 3 gün önce açıldı, 5 gün sonra kapanır; A'da 4, B'de 2 davet,
 // 3'ü tamamlandı, 2 görünür cevap → eşik 5 altında kilitli; 1 mesaj teslim, 1 başarısız.
 // S2 isimli, 10 gün önce açıldı; B'de 4 davet, 2 tamamlandı. S3 yalnız planlı gönderim (2 gün sonra).
@@ -266,7 +266,10 @@ async function veriKur(): Promise<void> {
         [s1Davetler[i], Buffer.from('x'), durum, `pano-${d1}-${i}`],
       );
       // Gerçek akışta teslim bildirimi davetin durumunu da günceller; Genel Bakış bu alanı sayar
-      await c.query(`UPDATE dist.invitations SET delivery_state = $2 WHERE id = $1`, [s1Davetler[i], durum]);
+      await c.query(
+        `UPDATE dist.invitations SET delivery_state = $2 WHERE id = $1`,
+        [s1Davetler[i], durum],
+      );
     }
     for (let i = 0; i < 2; i++) {
       await c.query(
@@ -329,7 +332,7 @@ const topla = (pts: { sent: number; completed: number }[]) =>
     },
   );
 
-describe('Genel Bakış (4.10)', () => {
+describe('Genel Bakış', () => {
   it('sahip: KPI kohort toplamı, kilitli anket, önceki dönem', async () => {
     // Aktif = yayındaki kendi anketleri (anket listesi gibi): yalnız planlı gönderimi olan S3 de sayılır
     expect(await govde(SAHIP, 'summary?period=30d')).toEqual({
@@ -424,12 +427,27 @@ describe('Genel Bakış (4.10)', () => {
   it('özel aralık denetimi: eksik, olmayan gün, ters sıra, 3 yıldan uzun → 400', async () => {
     await govde(SAHIP, 'summary?period=custom', 400);
     await govde(SAHIP, 'summary?period=custom&from=2026-01-01', 400);
-    await govde(SAHIP, 'summary?period=custom&from=2026-02-01&to=2026-02-31', 400);
-    await govde(SAHIP, 'summary?period=custom&from=2026-03-01&to=2026-02-01', 400);
-    await govde(SAHIP, 'trend?period=custom&from=2020-01-01&to=2026-01-01', 400);
+    await govde(
+      SAHIP,
+      'summary?period=custom&from=2026-02-01&to=2026-02-31',
+      400,
+    );
+    await govde(
+      SAHIP,
+      'summary?period=custom&from=2026-03-01&to=2026-02-01',
+      400,
+    );
+    await govde(
+      SAHIP,
+      'trend?period=custom&from=2020-01-01&to=2026-01-01',
+      400,
+    );
     // Tek gün ve tam 3 yıl geçer
     await govde(SAHIP, 'summary?period=custom&from=2026-02-01&to=2026-02-01');
-    await govde(SAHIP, 'recent-waves?period=custom&from=2023-12-01&to=2026-11-28');
+    await govde(
+      SAHIP,
+      'recent-waves?period=custom&from=2023-12-01&to=2026-11-28',
+    );
   });
 
   it('kapsamı A olan izleyici: yalnız A davetleri; S2 yok', async () => {
@@ -457,9 +475,24 @@ describe('Genel Bakış (4.10)', () => {
   it('"Aktif anketlerim" KPI, yanındaki liste kartıyla (/anketler?durum=aktif) aynı sayıyı verir', async () => {
     // Regresyon: KPI kapsamdaki başkasının anketlerini de sayıyordu, liste kartı yalnız kendi anketlerini
     for (const email of [SAHIP, IZLEYICI]) {
-      const oturum = cerez(await sunucu.post('/api/auth/login').send({ email, password: PAROLA }).expect(200));
-      const ozet = (await sunucu.get('/api/dashboard/summary').set('Cookie', oturum).expect(200)).body;
-      const liste = (await sunucu.get('/api/surveys/search?status=active').set('Cookie', oturum).expect(200)).body;
+      const oturum = cerez(
+        await sunucu
+          .post('/api/auth/login')
+          .send({ email, password: PAROLA })
+          .expect(200),
+      );
+      const ozet = (
+        await sunucu
+          .get('/api/dashboard/summary')
+          .set('Cookie', oturum)
+          .expect(200)
+      ).body;
+      const liste = (
+        await sunucu
+          .get('/api/surveys/search?status=active')
+          .set('Cookie', oturum)
+          .expect(200)
+      ).body;
       expect(ozet.activeSurveys.value, email).toBe(liste.counts.active);
       expect(ozet.activeSurveys.value, email).toBe(liste.items.length);
     }
@@ -536,7 +569,10 @@ describe('Genel Bakış — gönderim puanı rapor kilidini delmez', () => {
       const v = (
         await pool.query(
           `INSERT INTO survey.versions (survey_id, no, definition) VALUES ($1,1,$2) RETURNING id`,
-          [s, { settings: { privacy: 'anonymous', threshold: 5 }, sections: [] }],
+          [
+            s,
+            { settings: { privacy: 'anonymous', threshold: 5 }, sections: [] },
+          ],
         )
       ).rows[0].id;
       const soru = (

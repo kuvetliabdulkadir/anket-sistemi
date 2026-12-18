@@ -1,4 +1,4 @@
-// Müşteri takip listesi uçtan uca testleri (Faz 4 / 4.11, K14, sözleşmede K17-a).
+// Müşteri takip listesi uçtan uca testleri.
 // Akış gerçek doldurmadan geçer: otomatik gönderim (kural takibi açık) → anket sonunda
 // "İletişime geçelim mi?" → yalnız Evet diyen takip listesine düşer.
 // Kurulum: isimli anket (NPS + uzun metin), takip açık kural (npsMax 6). Üç müşteri:
@@ -322,7 +322,7 @@ const kayitlar = async () =>
     )
   ).rows as { action: string; meta: Record<string, unknown> }[];
 
-describe('Takip listesi (4.11)', () => {
+describe('müşteri takip listesi', () => {
   it('otomatik gönderimde anket izin sorusuyla açılır; yalnız Evet diyen listeye düşer', async () => {
     const anket = await doldur('Ayşe', {
       nps: 3,

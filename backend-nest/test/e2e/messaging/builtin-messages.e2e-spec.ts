@@ -1,4 +1,4 @@
-// Yerleşik davet / hatırlatma metinleri: uçlar + kuyruktaki SMS'in seçim sırası.
+// Yerleşik davet / hatırlatma metinleri: uçlar ve kuyruktaki SMS'in seçim sırası.
 // Sözleşme: frontend/packages/api/src/settings.ts (builtinMessagesApi)
 process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
 
@@ -13,7 +13,10 @@ import { AppModule } from '../../../src/app.module.js';
 import { ApiExceptionFilter } from '../../../src/common/http/api-exception.filter.js';
 import { LoginRateLimitGuard } from '../../../src/common/http/rate-limit.guard.js';
 import { hashPassword } from '../../../src/modules/auth/lib/password.js';
-import { SMS_DRIVER, type SmsGonderim } from '../../../src/modules/messaging/messaging.types.js';
+import {
+  SMS_DRIVER,
+  type SmsGonderim,
+} from '../../../src/modules/messaging/messaging.types.js';
 import { MessageWorkerService } from '../../../src/modules/messaging/services/message-worker.service.js';
 import { PeopleCryptoService } from '../../../src/modules/people/services/people-crypto.service.js';
 import { cerez, kullaniciYaz, rolYaz } from '../../helpers/e2e.js';
@@ -47,17 +50,30 @@ let surumId: string;
 let sayac = 0;
 
 const giris = async (email: string) =>
-  cerez(await sunucu.post('/api/auth/login').send({ email, password: PAROLA }).expect(200));
+  cerez(
+    await sunucu
+      .post('/api/auth/login')
+      .send({ email, password: PAROLA })
+      .expect(200),
+  );
 
 beforeAll(async () => {
   const modul = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(SMS_DRIVER)
     .useValue(surucu)
     .compile();
-  app = modul.createNestApplication<NestExpressApplication>({ logger: ['error'] });
+  app = modul.createNestApplication<NestExpressApplication>({
+    logger: ['error'],
+  });
   app.use(cookieParser());
   app.setGlobalPrefix('api');
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
   app.useGlobalFilters(new ApiExceptionFilter());
   await app.init();
   sunucu = request(app.getHttpServer());
@@ -81,11 +97,20 @@ beforeEach(async () => {
     `DELETE FROM dist.messages WHERE invitation_id IN (SELECT id FROM dist.invitations WHERE wave_id IN (${w}))`,
     [tenantId],
   );
-  await pool.query(`DELETE FROM dist.invitations WHERE wave_id IN (${w})`, [tenantId]);
+  await pool.query(`DELETE FROM dist.invitations WHERE wave_id IN (${w})`, [
+    tenantId,
+  ]);
   await pool.query(`DELETE FROM dist.waves WHERE tenant_id = $1`, [tenantId]);
-  await pool.query(`DELETE FROM people.persons WHERE tenant_id = $1`, [tenantId]);
-  await pool.query(`DELETE FROM dist.message_templates WHERE tenant_id = $1`, [tenantId]);
-  await pool.query(`DELETE FROM sys.settings WHERE tenant_id = $1 AND key = 'messages.builtin'`, [tenantId]);
+  await pool.query(`DELETE FROM people.persons WHERE tenant_id = $1`, [
+    tenantId,
+  ]);
+  await pool.query(`DELETE FROM dist.message_templates WHERE tenant_id = $1`, [
+    tenantId,
+  ]);
+  await pool.query(
+    `DELETE FROM sys.settings WHERE tenant_id = $1 AND key = 'messages.builtin'`,
+    [tenantId],
+  );
 });
 
 async function veriKur(): Promise<void> {
@@ -99,7 +124,8 @@ async function veriKur(): Promise<void> {
          ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
       )
     ).rows[0].id;
-    const { PERMISSION_CATALOG } = await import('../../../src/common/security/permissions.js');
+    const { PERMISSION_CATALOG } =
+      await import('../../../src/common/security/permissions.js');
     for (const izin of PERMISSION_CATALOG) {
       await c.query(
         `INSERT INTO iam.permissions (name, module, is_sensitive) VALUES ($1,$2,$3)
@@ -122,12 +148,40 @@ async function veriKur(): Promise<void> {
         [tenantId, turId, KOK_PATH],
       )
     ).rows[0].id;
-    adminId = await kullaniciYaz(c, tenantId, ozet, ADMIN, 'E2E Metin Admini', true);
-    const sabloncuId = await kullaniciYaz(c, tenantId, ozet, SABLONCU, 'E2E Metinci', false);
-    const okurId = await kullaniciYaz(c, tenantId, ozet, OKUR, 'E2E Metin Okuru', false);
-    const sablonRol = await rolYaz(c, tenantId, 'E2E Metin Yetkisi', ['messageTemplates.manage']);
-    const okurRol = await rolYaz(c, tenantId, 'E2E Metin Okuma', ['report.view']);
-    for (const [u, r] of [[sabloncuId, sablonRol], [okurId, okurRol]] as const) {
+    adminId = await kullaniciYaz(
+      c,
+      tenantId,
+      ozet,
+      ADMIN,
+      'E2E Metin Admini',
+      true,
+    );
+    const sabloncuId = await kullaniciYaz(
+      c,
+      tenantId,
+      ozet,
+      SABLONCU,
+      'E2E Metinci',
+      false,
+    );
+    const okurId = await kullaniciYaz(
+      c,
+      tenantId,
+      ozet,
+      OKUR,
+      'E2E Metin Okuru',
+      false,
+    );
+    const sablonRol = await rolYaz(c, tenantId, 'E2E Metin Yetkisi', [
+      'messageTemplates.manage',
+    ]);
+    const okurRol = await rolYaz(c, tenantId, 'E2E Metin Okuma', [
+      'report.view',
+    ]);
+    for (const [u, r] of [
+      [sabloncuId, sablonRol],
+      [okurId, okurRol],
+    ] as const) {
       await c.query('DELETE FROM iam.role_assignments WHERE user_id=$1', [u]);
       await c.query(
         `INSERT INTO iam.role_assignments (user_id, role_id, unit_id, unit_path, include_descendants, granted_by)
@@ -136,8 +190,12 @@ async function veriKur(): Promise<void> {
       );
     }
     anketId =
-      (await c.query(`SELECT id FROM survey.surveys WHERE tenant_id=$1 AND title='E2E Yerleşik Anket'`, [tenantId]))
-        .rows[0]?.id ??
+      (
+        await c.query(
+          `SELECT id FROM survey.surveys WHERE tenant_id=$1 AND title='E2E Yerleşik Anket'`,
+          [tenantId],
+        )
+      ).rows[0]?.id ??
       (
         await c.query(
           `INSERT INTO survey.surveys (tenant_id, title, owner_id) VALUES ($1,'E2E Yerleşik Anket',$2) RETURNING id`,
@@ -145,8 +203,17 @@ async function veriKur(): Promise<void> {
         )
       ).rows[0].id;
     surumId =
-      (await c.query(`SELECT id FROM survey.versions WHERE survey_id=$1`, [anketId])).rows[0]?.id ??
-      (await c.query(`INSERT INTO survey.versions (survey_id, no) VALUES ($1,1) RETURNING id`, [anketId])).rows[0].id;
+      (
+        await c.query(`SELECT id FROM survey.versions WHERE survey_id=$1`, [
+          anketId,
+        ])
+      ).rows[0]?.id ??
+      (
+        await c.query(
+          `INSERT INTO survey.versions (survey_id, no) VALUES ($1,1) RETURNING id`,
+          [anketId],
+        )
+      ).rows[0].id;
     await c.query('COMMIT');
   } catch (e) {
     await c.query('ROLLBACK');
@@ -170,14 +237,26 @@ async function kur(): Promise<void> {
     await pool.query(
       `INSERT INTO people.persons (tenant_id, first_name, last_name, unit_id, phone_enc, phone_bidx, phone_last4, sms_ok)
        VALUES ($1,'Ayşe','Kaya',$2,$3,$4,$5,true) RETURNING id`,
-      [tenantId, kokId, crypto.encryptPhone(telefon), crypto.phoneIndex(telefon), telefon.slice(-4)],
+      [
+        tenantId,
+        kokId,
+        crypto.encryptPhone(telefon),
+        crypto.phoneIndex(telefon),
+        telefon.slice(-4),
+      ],
     )
   ).rows[0].id;
   const davet = (
     await pool.query(
       `INSERT INTO dist.invitations (wave_id, person_id, token_hash, unit_id_snap, unit_path_snap, person_type_snap)
        VALUES ($1,$2,$3,$4,$5::ltree,'employee') RETURNING id`,
-      [dalga, kisi, Buffer.from(`bm-${++sayac}-${Date.now()}`), kokId, KOK_PATH],
+      [
+        dalga,
+        kisi,
+        Buffer.from(`bm-${++sayac}-${Date.now()}`),
+        kokId,
+        KOK_PATH,
+      ],
     )
   ).rows[0].id;
   await pool.query(
@@ -197,31 +276,71 @@ describe('yerleşik metinler — uçlar', () => {
   it('oturumsuz 401, izinsiz 403', async () => {
     await sunucu.get('/api/settings/builtin-messages').expect(401);
     const okur = await giris(OKUR);
-    const r = await sunucu.get('/api/settings/builtin-messages').set('Cookie', okur).expect(403);
+    const r = await sunucu
+      .get('/api/settings/builtin-messages')
+      .set('Cookie', okur)
+      .expect(403);
     expect(r.body.code).toBe('FORBIDDEN');
-    await sunucu.put('/api/settings/builtin-messages/sms/invite').set('Cookie', okur).send({ body: 'x {link}' }).expect(403);
+    await sunucu
+      .put('/api/settings/builtin-messages/sms/invite')
+      .set('Cookie', okur)
+      .send({ body: 'x {link}' })
+      .expect(403);
   });
 
   it('listede 4 kayıt var, özel metin yok; izinli (süper admin olmayan) kullanıcı da görür', async () => {
     const oturum = await giris(SABLONCU);
-    const r = await sunucu.get('/api/settings/builtin-messages').set('Cookie', oturum).expect(200);
+    const r = await sunucu
+      .get('/api/settings/builtin-messages')
+      .set('Cookie', oturum)
+      .expect(200);
     expect(r.body).toHaveLength(4);
-    expect(r.body.every((x: { custom: unknown }) => x.custom === null)).toBe(true);
-    const sms = r.body.find((x: { channel: string; kind: string }) => x.channel === 'sms' && x.kind === 'invite');
+    expect(r.body.every((x: { custom: unknown }) => x.custom === null)).toBe(
+      true,
+    );
+    const sms = r.body.find(
+      (x: { channel: string; kind: string }) =>
+        x.channel === 'sms' && x.kind === 'invite',
+    );
     expect(sms.default.body).toContain('{link}');
-    const posta = r.body.find((x: { channel: string; kind: string }) => x.channel === 'email' && x.kind === 'reminder');
+    const posta = r.body.find(
+      (x: { channel: string; kind: string }) =>
+        x.channel === 'email' && x.kind === 'reminder',
+    );
     expect(posta.default.subject).toContain('{anket_adi}');
   });
 
   it('doğrulama: {link}siz davet, tanımsız yer tutucu, konuda {link}, olay alanı, bilinmeyen kanal', async () => {
     const o = await giris(ADMIN);
-    const put = (yol: string, g: object) => sunucu.put(`/api/settings/builtin-messages/${yol}`).set('Cookie', o).send(g);
-    const f = (r: request.Response) => (r.body.details ?? r.body.fields) as Record<string, string>;
-    expect(f(await put('sms/invite', { body: 'Merhaba {ad}' }).expect(422)).body).toBe('linkRequired');
-    expect(f(await put('sms/reminder', { body: 'Merhaba {isim}' }).expect(422)).body).toBe('unknownPlaceholder:isim');
-    expect(f(await put('sms/reminder', { body: 'Alan {f_0123456789}' }).expect(422)).body).toContain('unknownPlaceholder');
-    expect(f(await put('email/invite', { subject: 'Konu {link}', body: 'Gövde {link}' }).expect(422)).subject).toContain('unknownPlaceholder');
-    expect(f(await put('email/invite', { body: 'Gövde {link}' }).expect(422)).subject).toBe('required');
+    const put = (yol: string, g: object) =>
+      sunucu
+        .put(`/api/settings/builtin-messages/${yol}`)
+        .set('Cookie', o)
+        .send(g);
+    const f = (r: request.Response) =>
+      (r.body.details ?? r.body.fields) as Record<string, string>;
+    expect(
+      f(await put('sms/invite', { body: 'Merhaba {ad}' }).expect(422)).body,
+    ).toBe('linkRequired');
+    expect(
+      f(await put('sms/reminder', { body: 'Merhaba {isim}' }).expect(422)).body,
+    ).toBe('unknownPlaceholder:isim');
+    expect(
+      f(await put('sms/reminder', { body: 'Alan {f_0123456789}' }).expect(422))
+        .body,
+    ).toContain('unknownPlaceholder');
+    expect(
+      f(
+        await put('email/invite', {
+          subject: 'Konu {link}',
+          body: 'Gövde {link}',
+        }).expect(422),
+      ).subject,
+    ).toContain('unknownPlaceholder');
+    expect(
+      f(await put('email/invite', { body: 'Gövde {link}' }).expect(422))
+        .subject,
+    ).toBe('required');
     await put('sms/reminder', { body: 'Hatırlatma' }).expect(200); // hatırlatmada {link} şart değil
     await put('push/invite', { body: 'x {link}' }).expect(404);
     await put('sms/takeover', { body: 'x {link}' }).expect(404);
@@ -231,15 +350,25 @@ describe('yerleşik metinler — uçlar', () => {
 describe('yerleşik metinler — kuyruktaki SMS', () => {
   it('seçim sırası: kod metni → düzenlenmiş metin → varsayılan şablon; DELETE kod metnini geri getirir', async () => {
     const o = await giris(ADMIN);
-    expect(await gonder()).toMatch(/^Merhaba Ayşe, "E2E Yerleşik Anket" anketine katılımınızı bekliyoruz\. Son gün 01\.12\.2099: http/);
+    expect(await gonder()).toMatch(
+      /^Merhaba Ayşe, "E2E Yerleşik Anket" anketine katılımınızı bekliyoruz\. Son gün 01\.12\.2099: http/,
+    );
 
     await sunucu
       .put('/api/settings/builtin-messages/sms/invite')
       .set('Cookie', o)
       .send({ body: 'KURUMUN METNİ {ad} {link}' })
       .expect(200);
-    const l = await sunucu.get('/api/settings/builtin-messages').set('Cookie', o).expect(200);
-    expect(l.body.find((x: { channel: string; kind: string }) => x.channel === 'sms' && x.kind === 'invite').custom).toEqual({
+    const l = await sunucu
+      .get('/api/settings/builtin-messages')
+      .set('Cookie', o)
+      .expect(200);
+    expect(
+      l.body.find(
+        (x: { channel: string; kind: string }) =>
+          x.channel === 'sms' && x.kind === 'invite',
+      ).custom,
+    ).toEqual({
       body: 'KURUMUN METNİ {ad} {link}',
     });
     surucu.giden = [];
@@ -255,23 +384,46 @@ describe('yerleşik metinler — kuyruktaki SMS', () => {
     expect(await gonder()).toMatch(/^ŞABLON Ayşe http/);
 
     // şablon kalkınca yine düzenlenmiş metin; sıfırlayınca kod metni
-    await pool.query(`DELETE FROM dist.message_templates WHERE tenant_id = $1`, [tenantId]);
-    await sunucu.delete('/api/settings/builtin-messages/sms/invite').set('Cookie', o).expect(204);
-    const l2 = await sunucu.get('/api/settings/builtin-messages').set('Cookie', o).expect(200);
-    expect(l2.body.every((x: { custom: unknown }) => x.custom === null)).toBe(true);
+    await pool.query(
+      `DELETE FROM dist.message_templates WHERE tenant_id = $1`,
+      [tenantId],
+    );
+    await sunucu
+      .delete('/api/settings/builtin-messages/sms/invite')
+      .set('Cookie', o)
+      .expect(204);
+    const l2 = await sunucu
+      .get('/api/settings/builtin-messages')
+      .set('Cookie', o)
+      .expect(200);
+    expect(l2.body.every((x: { custom: unknown }) => x.custom === null)).toBe(
+      true,
+    );
     surucu.giden = [];
-    expect(await gonder()).toMatch(/^Merhaba Ayşe, "E2E Yerleşik Anket" anketine katılımınızı/);
+    expect(await gonder()).toMatch(
+      /^Merhaba Ayşe, "E2E Yerleşik Anket" anketine katılımınızı/,
+    );
   });
 
   it('denetim kaydı yazılır (metin yazılmaz)', async () => {
     const o = await giris(ADMIN);
-    await sunucu.put('/api/settings/builtin-messages/sms/invite').set('Cookie', o).send({ body: 'GİZLİ-DEĞİL {link}' }).expect(200);
-    await sunucu.delete('/api/settings/builtin-messages/sms/invite').set('Cookie', o).expect(204);
+    await sunucu
+      .put('/api/settings/builtin-messages/sms/invite')
+      .set('Cookie', o)
+      .send({ body: 'GİZLİ-DEĞİL {link}' })
+      .expect(200);
+    await sunucu
+      .delete('/api/settings/builtin-messages/sms/invite')
+      .set('Cookie', o)
+      .expect(204);
     const r = await pool.query(
       `SELECT action, meta::text AS meta FROM audit.log WHERE tenant_id=$1 AND action LIKE 'setting.builtinMessage%' ORDER BY id DESC LIMIT 2`,
       [tenantId],
     );
-    expect(r.rows.map((x) => x.action)).toEqual(['setting.builtinMessageReset', 'setting.builtinMessage']);
+    expect(r.rows.map((x) => x.action)).toEqual([
+      'setting.builtinMessageReset',
+      'setting.builtinMessage',
+    ]);
     expect(r.rows[1].meta).not.toContain('GİZLİ');
   });
 });

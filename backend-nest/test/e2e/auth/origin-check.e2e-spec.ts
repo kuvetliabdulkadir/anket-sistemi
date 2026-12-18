@@ -1,4 +1,4 @@
-// CSRF ek katmanı (27 Kasım): değiştiren istek izinli olmayan kökenden gelirse 403 ORIGIN_FORBIDDEN.
+// CSRF ek katmanı: değiştiren istek izinli olmayan kökenden gelirse 403 ORIGIN_FORBIDDEN.
 // Uygulama main.ts'teki gibi kurulur (ara katman rotalardan önce).
 import { ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';

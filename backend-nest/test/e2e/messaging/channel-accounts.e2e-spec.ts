@@ -1,4 +1,4 @@
-// Kanal hesapları (Faz 5 / 5.1, K2, göç 045): şifreli sağlayıcı bilgileri.
+// Kanal hesapları: şifreli sağlayıcı bilgileri.
 process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
 
 import { Test } from '@nestjs/testing';
@@ -59,7 +59,7 @@ const kaydet = (
     ...o,
   });
 
-describe('kanal hesabı (K2)', () => {
+describe('kanal hesabı', () => {
   it('ilk kayıtta gizli değer zorunlu', async () => {
     await expect(kaydet({ secret: '  ' })).rejects.toMatchObject({
       response: { code: 'VALIDATION', fields: { secret: 'required' } },

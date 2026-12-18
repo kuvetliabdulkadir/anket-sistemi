@@ -22,7 +22,8 @@ let tenantId: string;
 let yoneticiId: string;
 let davetler: string[] = [];
 
-const q = async (s: string, p: unknown[] = []) => (await pool.query(s, p)).rows[0];
+const q = async (s: string, p: unknown[] = []) =>
+  (await pool.query(s, p)).rows[0];
 
 beforeAll(async () => {
   const e2e = await E2eUygulama.baslat({ logger: ['error'], pool: false });
@@ -45,8 +46,12 @@ beforeEach(() => hizSiniri.sifirla());
 async function temizle() {
   const w = `SELECT id FROM dist.waves WHERE tenant_id=$1`;
   await pool.query('DELETE FROM act.actions WHERE tenant_id=$1', [tenantId]);
-  await pool.query('DELETE FROM act.trigger_retries WHERE tenant_id=$1', [tenantId]);
-  await pool.query(`DELETE FROM dist.invitations WHERE wave_id IN (${w})`, [tenantId]);
+  await pool.query('DELETE FROM act.trigger_retries WHERE tenant_id=$1', [
+    tenantId,
+  ]);
+  await pool.query(`DELETE FROM dist.invitations WHERE wave_id IN (${w})`, [
+    tenantId,
+  ]);
   await pool.query('DELETE FROM dist.waves WHERE tenant_id=$1', [tenantId]);
   await pool.query('DELETE FROM people.persons WHERE tenant_id=$1', [tenantId]);
 }
@@ -62,7 +67,14 @@ async function kur() {
   const ozet = await hashPassword(PAROLA);
   const c = await pool.connect();
   try {
-    yoneticiId = await kullaniciYaz(c, tenantId, ozet, YONETICI, 'Yönetici', true);
+    yoneticiId = await kullaniciYaz(
+      c,
+      tenantId,
+      ozet,
+      YONETICI,
+      'Yönetici',
+      true,
+    );
     await kullaniciYaz(c, tenantId, ozet, NORMAL, 'Normal', false);
   } finally {
     c.release();
@@ -82,14 +94,22 @@ async function kur() {
       [tenantId, tur],
     )
   ).id;
-  await pool.query(`UPDATE survey.surveys SET deleted_at = now() WHERE tenant_id=$1 AND deleted_at IS NULL`, [tenantId]);
+  await pool.query(
+    `UPDATE survey.surveys SET deleted_at = now() WHERE tenant_id=$1 AND deleted_at IS NULL`,
+    [tenantId],
+  );
   const anket = (
-    await q(`INSERT INTO survey.surveys (tenant_id, title, owner_id, state) VALUES ($1,'Başarısız işler',$2,'live') RETURNING id`, [
-      tenantId,
-      yoneticiId,
-    ])
+    await q(
+      `INSERT INTO survey.surveys (tenant_id, title, owner_id, state) VALUES ($1,'Başarısız işler',$2,'live') RETURNING id`,
+      [tenantId, yoneticiId],
+    )
   ).id;
-  const surum = (await q(`INSERT INTO survey.versions (survey_id, no) VALUES ($1,1) RETURNING id`, [anket])).id;
+  const surum = (
+    await q(
+      `INSERT INTO survey.versions (survey_id, no) VALUES ($1,1) RETURNING id`,
+      [anket],
+    )
+  ).id;
   const dalga = (
     await q(
       `INSERT INTO dist.waves (tenant_id, survey_id, version_id, name, privacy_mode, min_group, state, opens_at, closes_at, created_by)
@@ -101,11 +121,10 @@ async function kur() {
   davetler = [];
   for (let i = 0; i < 3; i++) {
     const kisi = (
-      await q(`INSERT INTO people.persons (tenant_id, first_name, last_name, unit_id) VALUES ($1,$2,'Kişi',$3) RETURNING id`, [
-        tenantId,
-        `E2E${i}`,
-        birim,
-      ])
+      await q(
+        `INSERT INTO people.persons (tenant_id, first_name, last_name, unit_id) VALUES ($1,$2,'Kişi',$3) RETURNING id`,
+        [tenantId, `E2E${i}`, birim],
+      )
     ).id;
     davetler.push(
       (
@@ -129,16 +148,16 @@ const aksiyon = async (state: string) =>
     )
   ).id as string;
 const talep = (actionId: string, state: string, hata: string | null) =>
-  pool.query(`INSERT INTO act.portal_tickets (tenant_id, action_id, state, attempts, last_error) VALUES ($1,$2,$3,8,$4)`, [
-    tenantId,
-    actionId,
-    state,
-    hata,
-  ]);
+  pool.query(
+    `INSERT INTO act.portal_tickets (tenant_id, action_id, state, attempts, last_error) VALUES ($1,$2,$3,8,$4)`,
+    [tenantId, actionId, state, hata],
+  );
 
 async function veriKur() {
   await pool.query('DELETE FROM act.actions WHERE tenant_id=$1', [tenantId]);
-  await pool.query('DELETE FROM act.trigger_retries WHERE tenant_id=$1', [tenantId]);
+  await pool.query('DELETE FROM act.trigger_retries WHERE tenant_id=$1', [
+    tenantId,
+  ]);
   // Tetikleyici: biri tükenmiş (8), biri hâlâ deneniyor (3)
   await pool.query(
     `INSERT INTO act.trigger_retries (invitation_id, tenant_id, context, attempts, last_error) VALUES ($1,$3,'{}'::jsonb,8,'x'), ($2,$3,'{}'::jsonb,3,'y')`,
@@ -151,42 +170,70 @@ async function veriKur() {
 }
 
 async function oturum(email: string) {
-  return cerez(await sunucu.post('/api/auth/login').send({ email, password: PAROLA }).expect(200));
+  return cerez(
+    await sunucu
+      .post('/api/auth/login')
+      .send({ email, password: PAROLA })
+      .expect(200),
+  );
 }
 
 describe('başarısız otomatik işler', () => {
   it('sistem kartı yalnız hata sayar; yeniden dene kuyruğa alır, ACTION_CLOSED kalır', async () => {
     await veriKur();
     const c = await oturum(YONETICI);
-    const once = await sunucu.get('/api/dashboard/system').set('Cookie', c).expect(200);
+    const once = await sunucu
+      .get('/api/dashboard/system')
+      .set('Cookie', c)
+      .expect(200);
     expect(once.body.failedJobs).toEqual({ triggers: 1, portal: 1 });
 
-    const r = await sunucu.post('/api/dashboard/system/retry-failed').set('Cookie', c).expect(201);
+    const r = await sunucu
+      .post('/api/dashboard/system/retry-failed')
+      .set('Cookie', c)
+      .expect(201);
     expect(r.body).toEqual({ triggers: 1, portal: 1 });
 
-    const sonra = await sunucu.get('/api/dashboard/system').set('Cookie', c).expect(200);
+    const sonra = await sunucu
+      .get('/api/dashboard/system')
+      .set('Cookie', c)
+      .expect(200);
     expect(sonra.body.failedJobs).toEqual({ triggers: 0, portal: 0 });
 
     // tetikleyici sayacı sıfırlandı, hâlâ deneniyor olan satıra dokunulmadı
-    const sayaclar = (await pool.query('SELECT attempts FROM act.trigger_retries WHERE tenant_id=$1 ORDER BY attempts', [tenantId])).rows.map(
-      (x) => x.attempts,
-    );
+    const sayaclar = (
+      await pool.query(
+        'SELECT attempts FROM act.trigger_retries WHERE tenant_id=$1 ORDER BY attempts',
+        [tenantId],
+      )
+    ).rows.map((x) => x.attempts);
     expect(sayaclar).toEqual([0, 3]);
     // portal: ACTION_CLOSED ve kapanmış aksiyonun talebi failed kaldı, öteki pending
-    const durumlar = (await pool.query('SELECT state, last_error FROM act.portal_tickets WHERE tenant_id=$1 ORDER BY id', [tenantId])).rows;
+    const durumlar = (
+      await pool.query(
+        'SELECT state, last_error FROM act.portal_tickets WHERE tenant_id=$1 ORDER BY id',
+        [tenantId],
+      )
+    ).rows;
     expect(durumlar).toEqual([
       { state: 'pending', last_error: 'HTTP_500' },
       { state: 'failed', last_error: 'ACTION_CLOSED' },
       { state: 'failed', last_error: 'HTTP_500' },
     ]);
     // denetim kaydı
-    const kayit = await q(`SELECT meta FROM audit.log WHERE tenant_id=$1 AND action='system.retry_failed' ORDER BY id DESC LIMIT 1`, [tenantId]);
+    const kayit = await q(
+      `SELECT meta FROM audit.log WHERE tenant_id=$1 AND action='system.retry_failed' ORDER BY id DESC LIMIT 1`,
+      [tenantId],
+    );
     expect(kayit.meta).toEqual({ triggers: 1, portal: 1 });
   });
 
   it('süper yönetici olmayan 403 alır', async () => {
     const c = await oturum(NORMAL);
     await sunucu.get('/api/dashboard/system').set('Cookie', c).expect(403);
-    await sunucu.post('/api/dashboard/system/retry-failed').set('Cookie', c).expect(403);
+    await sunucu
+      .post('/api/dashboard/system/retry-failed')
+      .set('Cookie', c)
+      .expect(403);
   });
 });

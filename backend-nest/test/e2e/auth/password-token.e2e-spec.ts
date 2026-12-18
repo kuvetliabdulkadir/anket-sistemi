@@ -35,7 +35,10 @@ function tokenOf(link: string): string {
 }
 
 async function adminGiris(): Promise<string> {
-  const res = await sunucu.post('/api/auth/login').send({ email: ADMIN, password: PAROLA }).expect(200);
+  const res = await sunucu
+    .post('/api/auth/login')
+    .send({ email: ADMIN, password: PAROLA })
+    .expect(200);
   return cerez(res);
 }
 
@@ -74,7 +77,10 @@ async function veriKur(): Promise<void> {
       )
     ).rows[0].id;
 
-    const v = await c.query('SELECT id FROM iam.users WHERE tenant_id=$1 AND lower(email)=lower($2)', [tenantId, ADMIN]);
+    const v = await c.query(
+      'SELECT id FROM iam.users WHERE tenant_id=$1 AND lower(email)=lower($2)',
+      [tenantId, ADMIN],
+    );
     if (v.rows[0]) {
       adminId = v.rows[0].id;
       await c.query(
@@ -117,9 +123,10 @@ describe('yönetici daveti', () => {
     expect(kalan).toBeLessThanOrEqual(24 * 3600 * 1000);
 
     // Kullanıcı parolasız oluşmuş olmalı.
-    const u = await pool.query<{ password: string | null }>('SELECT password FROM iam.users WHERE id=$1', [
-      res.body.userId,
-    ]);
+    const u = await pool.query<{ password: string | null }>(
+      'SELECT password FROM iam.users WHERE id=$1',
+      [res.body.userId],
+    );
     expect(u.rows[0]!.password).toBeNull();
   });
 
@@ -135,7 +142,11 @@ describe('yönetici daveti', () => {
   it('aynı e-posta ikinci kez davet edilemez', async () => {
     const c = await adminGiris();
     const email = yeniEposta();
-    await sunucu.post('/api/users/invite').set('Cookie', c).send({ name: 'Biri', email }).expect(201);
+    await sunucu
+      .post('/api/users/invite')
+      .set('Cookie', c)
+      .send({ name: 'Biri', email })
+      .expect(201);
     const res = await sunucu
       .post('/api/users/invite')
       .set('Cookie', c)
@@ -145,7 +156,10 @@ describe('yönetici daveti', () => {
   });
 
   it('oturumsuz davet edilemez', async () => {
-    await sunucu.post('/api/users/invite').send({ name: 'Biri', email: yeniEposta() }).expect(401);
+    await sunucu
+      .post('/api/users/invite')
+      .send({ name: 'Biri', email: yeniEposta() })
+      .expect(401);
   });
 
   it('bağlantının kendisi veritabanında saklanmaz', async () => {
@@ -161,13 +175,19 @@ describe('yönetici daveti', () => {
       'SELECT token_hash FROM iam.password_tokens WHERE user_id=$1 AND used_at IS NULL',
       [res.body.userId],
     );
-    expect(satir.rows[0]!.token_hash.toString('base64url')).not.toContain(token);
+    expect(satir.rows[0]!.token_hash.toString('base64url')).not.toContain(
+      token,
+    );
   });
 });
 
 describe('parola kurma', () => {
   /** Yeni bir davetli ve bağlantısı. */
-  async function davetle(): Promise<{ email: string; token: string; userId: string }> {
+  async function davetle(): Promise<{
+    email: string;
+    token: string;
+    userId: string;
+  }> {
     const c = await adminGiris();
     const email = yeniEposta();
     const res = await sunucu
@@ -180,7 +200,9 @@ describe('parola kurma', () => {
 
   it('bağlantı kimin olduğunu söyler', async () => {
     const { token } = await davetle();
-    const res = await sunucu.get(`/api/auth/password-token/${token}`).expect(200);
+    const res = await sunucu
+      .get(`/api/auth/password-token/${token}`)
+      .expect(200);
     expect(res.body).toMatchObject({ name: 'Davetli Kişi', purpose: 'invite' });
   });
 
@@ -188,17 +210,29 @@ describe('parola kurma', () => {
     const { email, token } = await davetle();
 
     // Parola kurulmadan önce giriş yapılamaz.
-    await sunucu.post('/api/auth/login').send({ email, password: YENI_PAROLA }).expect(401);
+    await sunucu
+      .post('/api/auth/login')
+      .send({ email, password: YENI_PAROLA })
+      .expect(401);
 
-    await sunucu.post(`/api/auth/password-token/${token}`).send({ password: YENI_PAROLA }).expect(204);
+    await sunucu
+      .post(`/api/auth/password-token/${token}`)
+      .send({ password: YENI_PAROLA })
+      .expect(204);
 
-    const giris = await sunucu.post('/api/auth/login').send({ email, password: YENI_PAROLA }).expect(200);
+    const giris = await sunucu
+      .post('/api/auth/login')
+      .send({ email, password: YENI_PAROLA })
+      .expect(200);
     expect(giris.body.mustChangePassword).toBe(false);
   });
 
   it('aynı bağlantı ikinci kez kullanılamaz', async () => {
     const { token } = await davetle();
-    await sunucu.post(`/api/auth/password-token/${token}`).send({ password: YENI_PAROLA }).expect(204);
+    await sunucu
+      .post(`/api/auth/password-token/${token}`)
+      .send({ password: YENI_PAROLA })
+      .expect(204);
     const res = await sunucu
       .post(`/api/auth/password-token/${token}`)
       .send({ password: 'BaskaParola7' })
@@ -208,14 +242,19 @@ describe('parola kurma', () => {
 
   it('zayıf parola kabul edilmez ve bağlantı harcanmaz', async () => {
     const { token } = await davetle();
-    const res = await sunucu.post(`/api/auth/password-token/${token}`).send({ password: 'kisa1' }).expect(400);
+    const res = await sunucu
+      .post(`/api/auth/password-token/${token}`)
+      .send({ password: 'kisa1' })
+      .expect(400);
     expect(res.body.code).toBe('WEAK_PASSWORD');
     // Bağlantı hâlâ geçerli olmalı: kullanıcı daha güçlü parolayla tekrar denesin.
     await sunucu.get(`/api/auth/password-token/${token}`).expect(200);
   });
 
   it('uydurma bağlantı çalışmaz', async () => {
-    const res = await sunucu.get('/api/auth/password-token/uydurma-deger-123').expect(410);
+    const res = await sunucu
+      .get('/api/auth/password-token/uydurma-deger-123')
+      .expect(410);
     expect(res.body.code).toBe('TOKEN_INVALID');
   });
 
@@ -232,22 +271,33 @@ describe('parola kurma', () => {
     const { token: eski, userId } = await davetle();
     // Tek oturum kuralı: davetle() kendi girişini yapar, o yüzden oturum ondan SONRA alınır.
     const c = await adminGiris();
-    const yeni = await sunucu.post(`/api/users/${userId}/invite`).set('Cookie', c).expect(200);
+    const yeni = await sunucu
+      .post(`/api/users/${userId}/invite`)
+      .set('Cookie', c)
+      .expect(200);
 
     await sunucu.get(`/api/auth/password-token/${eski}`).expect(410);
-    await sunucu.get(`/api/auth/password-token/${tokenOf(yeni.body.link)}`).expect(200);
+    await sunucu
+      .get(`/api/auth/password-token/${tokenOf(yeni.body.link)}`)
+      .expect(200);
   });
 
   it('pasife alınmış kullanıcının bağlantısı çalışmaz', async () => {
     const { token, userId } = await davetle();
-    await pool.query("UPDATE iam.users SET status='passive', deactivated_at=now() WHERE id=$1", [userId]);
+    await pool.query(
+      "UPDATE iam.users SET status='passive', deactivated_at=now() WHERE id=$1",
+      [userId],
+    );
     await sunucu.get(`/api/auth/password-token/${token}`).expect(410);
   });
 });
 
 describe('parolamı unuttum', () => {
   it('kayıtlı olmayan e-posta için de 204 döner (hesap var mı sızmaz)', async () => {
-    await sunucu.post('/api/auth/forgot-password').send({ email: 'yok@ozbag.local' }).expect(204);
+    await sunucu
+      .post('/api/auth/forgot-password')
+      .send({ email: 'yok@ozbag.local' })
+      .expect(204);
   });
 
   it('sıfırlama bağlantısıyla parola değiştirilir ve eski parola geçmez', async () => {
@@ -287,12 +337,17 @@ describe('parolamı unuttum', () => {
       .expect(204);
 
     // Kullanıcı giriş yapsın, sonra parolasını sıfırlasın.
-    const giris = await sunucu.post('/api/auth/login').send({ email, password: YENI_PAROLA }).expect(200);
+    const giris = await sunucu
+      .post('/api/auth/login')
+      .send({ email, password: YENI_PAROLA })
+      .expect(200);
     const kullaniciCerez = cerez(giris);
     await sunucu.get('/api/me').set('Cookie', kullaniciCerez).expect(200);
 
     // Sıfırlama bağlantısı e-postayla gider; testte servisten alınır
-    const sifirla = await app.get(PasswordTokenService, { strict: false }).requestReset(email, null);
+    const sifirla = await app
+      .get(PasswordTokenService, { strict: false })
+      .requestReset(email, null);
     await sunucu
       .post(`/api/auth/password-token/${tokenOf(sifirla!.link)}`)
       .send({ password: 'UcuncuParola9' })
@@ -327,7 +382,7 @@ describe('denetim kaydı', () => {
   });
 });
 
-describe('güvenlik düzeltmeleri', () => {
+describe('yeniden davet güvenliği', () => {
   it('parolasını kurmuş hesaba yeniden davet üretilemez (hesabı ele geçirme yolu)', async () => {
     const c = await adminGiris();
     const davet = await sunucu
@@ -340,18 +395,33 @@ describe('güvenlik düzeltmeleri', () => {
       .post(`/api/auth/password-token/${tokenOf(davet.body.link)}`)
       .send({ password: YENI_PAROLA })
       .expect(204);
-    const once = await pool.query<{ n: string }>('SELECT count(*) AS n FROM iam.password_tokens WHERE user_id = $1', [userId]);
-    const res = await sunucu.post(`/api/users/${userId}/invite`).set('Cookie', c).expect(404);
+    const once = await pool.query<{ n: string }>(
+      'SELECT count(*) AS n FROM iam.password_tokens WHERE user_id = $1',
+      [userId],
+    );
+    const res = await sunucu
+      .post(`/api/users/${userId}/invite`)
+      .set('Cookie', c)
+      .expect(404);
     expect(res.body.code).toBe('USER_NOT_FOUND');
-    const sonra = await pool.query<{ n: string }>('SELECT count(*) AS n FROM iam.password_tokens WHERE user_id = $1', [userId]);
+    const sonra = await pool.query<{ n: string }>(
+      'SELECT count(*) AS n FROM iam.password_tokens WHERE user_id = $1',
+      [userId],
+    );
     expect(sonra.rows[0]!.n).toBe(once.rows[0]!.n);
   });
 
   it('olmayan kullanıcıya yeniden davet 404 USER_NOT_FOUND', async () => {
     const c = await adminGiris();
-    const res = await sunucu.post('/api/users/999999999/invite').set('Cookie', c).expect(404);
+    const res = await sunucu
+      .post('/api/users/999999999/invite')
+      .set('Cookie', c)
+      .expect(404);
     expect(res.body.code).toBe('USER_NOT_FOUND');
-    await sunucu.post('/api/users/sayi-degil/invite').set('Cookie', c).expect(404);
+    await sunucu
+      .post('/api/users/sayi-degil/invite')
+      .set('Cookie', c)
+      .expect(404);
   });
 
   it('başka kiracıdaki kullanıcıya bağlantı üretilemez', async () => {
@@ -371,7 +441,10 @@ describe('güvenlik düzeltmeleri', () => {
       'SELECT count(*) AS n FROM iam.password_tokens WHERE user_id = $1',
       [hedef],
     );
-    await sunucu.post(`/api/users/${hedef}/invite`).set('Cookie', c).expect(404);
+    await sunucu
+      .post(`/api/users/${hedef}/invite`)
+      .set('Cookie', c)
+      .expect(404);
     const sonra = await pool.query<{ n: string }>(
       'SELECT count(*) AS n FROM iam.password_tokens WHERE user_id = $1',
       [hedef],

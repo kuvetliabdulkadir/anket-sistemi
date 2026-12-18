@@ -5,9 +5,12 @@
 // Kendi kiracısını ('e2e-audit') kurar. audit.log SİLİNEMEZ (yalnız ekleme kabul eden
 // tablo), bu yüzden testler kendi yazdıkları kayıtları kimliklerinden bulur; "listede
 // şu kadar satır var" gibi kesin sayı beklentisi kurulamaz.
-process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');import type { NestExpressApplication } from '@nestjs/platform-express';import { Pool } from 'pg';
+process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Pool } from 'pg';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';import { LoginRateLimitGuard } from '../../../src/common/http/rate-limit.guard.js';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { LoginRateLimitGuard } from '../../../src/common/http/rate-limit.guard.js';
 import { hashPassword } from '../../../src/modules/auth/lib/password.js';
 import { cerez, kullaniciYaz } from '../../helpers/e2e.js';
 import { E2eUygulama } from '../../helpers/e2e-app.js';
@@ -26,7 +29,10 @@ let adminId: string;
 let yoneticiId: string;
 
 async function giris(email: string): Promise<string> {
-  const res = await sunucu.post('/api/auth/login').send({ email, password: PAROLA }).expect(200);
+  const res = await sunucu
+    .post('/api/auth/login')
+    .send({ email, password: PAROLA })
+    .expect(200);
   return cerez(res);
 }
 
@@ -130,7 +136,10 @@ describe('işlem günlüğü', () => {
       ip: '10.0.0.7',
     });
 
-    const res = await sunucu.get('/api/audit').set('Cookie', oturum).expect(200);
+    const res = await sunucu
+      .get('/api/audit')
+      .set('Cookie', oturum)
+      .expect(200);
     const satir = res.body.items.find((x: { id: string }) => x.id === id);
     expect(satir).toMatchObject({
       action: 'phoneRevealed',
@@ -156,38 +165,74 @@ describe('işlem günlüğü', () => {
       meta: { result: 'denied', reason: 'no_permission' },
     });
 
-    const red = await sunucu.get('/api/audit?result=denied').set('Cookie', oturum).expect(200);
-    expect(red.body.items.find((x: { id: string }) => x.id === id)?.result).toBe('denied');
+    const red = await sunucu
+      .get('/api/audit?result=denied')
+      .set('Cookie', oturum)
+      .expect(200);
+    expect(
+      red.body.items.find((x: { id: string }) => x.id === id)?.result,
+    ).toBe('denied');
 
-    const temiz = await sunucu.get('/api/audit?result=ok').set('Cookie', oturum).expect(200);
-    expect(temiz.body.items.some((x: { id: string }) => x.id === id)).toBe(false);
+    const temiz = await sunucu
+      .get('/api/audit?result=ok')
+      .set('Cookie', oturum)
+      .expect(200);
+    expect(temiz.body.items.some((x: { id: string }) => x.id === id)).toBe(
+      false,
+    );
   });
 
   it('kategori ve tarih süzgeçleri', async () => {
     const oturum = await giris(ADMIN);
-    const eski = await kayit({ actorId: adminId, action: 'person.create', gunOnce: 30 });
+    const eski = await kayit({
+      actorId: adminId,
+      action: 'person.create',
+      gunOnce: 30,
+    });
     const yeni = await kayit({ actorId: adminId, action: 'auth.login' });
 
-    const kimlik = await sunucu.get('/api/audit?category=login').set('Cookie', oturum).expect(200);
+    const kimlik = await sunucu
+      .get('/api/audit?category=login')
+      .set('Cookie', oturum)
+      .expect(200);
     const kimlikler = kimlik.body.items.map((x: { id: string }) => x.id);
     expect(kimlikler).toContain(yeni);
     expect(kimlikler).not.toContain(eski);
 
-    const rehber = await sunucu.get('/api/audit?category=people').set('Cookie', oturum).expect(200);
+    const rehber = await sunucu
+      .get('/api/audit?category=people')
+      .set('Cookie', oturum)
+      .expect(200);
     expect(rehber.body.items.map((x: { id: string }) => x.id)).toContain(eski);
 
     // Bugünden başlayan aralık 30 gün öncesini kapsamaz.
     const bugun = new Date().toISOString().slice(0, 10);
-    const aralik = await sunucu.get(`/api/audit?from=${bugun}`).set('Cookie', oturum).expect(200);
-    expect(aralik.body.items.map((x: { id: string }) => x.id)).not.toContain(eski);
+    const aralik = await sunucu
+      .get(`/api/audit?from=${bugun}`)
+      .set('Cookie', oturum)
+      .expect(200);
+    expect(aralik.body.items.map((x: { id: string }) => x.id)).not.toContain(
+      eski,
+    );
   });
 
   it('admin olmayan YALNIZ kendi işlemlerini görür, IP almaz', async () => {
     const oturum = await giris(YONETICI);
-    const baskasinin = await kayit({ actorId: adminId, action: 'person.update', ip: '10.0.0.9' });
-    const kendisinin = await kayit({ actorId: yoneticiId, action: 'person.update', ip: '10.0.0.9' });
+    const baskasinin = await kayit({
+      actorId: adminId,
+      action: 'person.update',
+      ip: '10.0.0.9',
+    });
+    const kendisinin = await kayit({
+      actorId: yoneticiId,
+      action: 'person.update',
+      ip: '10.0.0.9',
+    });
 
-    const res = await sunucu.get('/api/audit').set('Cookie', oturum).expect(200);
+    const res = await sunucu
+      .get('/api/audit')
+      .set('Cookie', oturum)
+      .expect(200);
     const kimlikler = res.body.items.map((x: { id: string }) => x.id);
     expect(kimlikler).toContain(kendisinin);
     expect(kimlikler).not.toContain(baskasinin);
@@ -201,14 +246,22 @@ describe('işlem günlüğü', () => {
       .get(`/api/audit?userId=${adminId}`)
       .set('Cookie', oturum)
       .expect(200);
-    expect(zorlama.body.items.map((x: { id: string }) => x.id)).not.toContain(baskasinin);
+    expect(zorlama.body.items.map((x: { id: string }) => x.id)).not.toContain(
+      baskasinin,
+    );
   });
 
   it('başkasının kaydının ayrıntısı admin olmayana 404', async () => {
     const oturum = await giris(YONETICI);
-    const baskasinin = await kayit({ actorId: adminId, action: 'person.update' });
+    const baskasinin = await kayit({
+      actorId: adminId,
+      action: 'person.update',
+    });
 
-    const res = await sunucu.get(`/api/audit/${baskasinin}`).set('Cookie', oturum).expect(404);
+    const res = await sunucu
+      .get(`/api/audit/${baskasinin}`)
+      .set('Cookie', oturum)
+      .expect(404);
     expect(res.body.code).toBe('AUDIT_NOT_FOUND');
   });
 
@@ -222,8 +275,14 @@ describe('işlem günlüğü', () => {
       meta: { fields: 'first_name,unit', locked: false },
     });
 
-    const res = await sunucu.get(`/api/audit/${id}`).set('Cookie', oturum).expect(200);
-    expect(res.body.meta).toMatchObject({ fields: 'first_name,unit', locked: 'false' });
+    const res = await sunucu
+      .get(`/api/audit/${id}`)
+      .set('Cookie', oturum)
+      .expect(200);
+    expect(res.body.meta).toMatchObject({
+      fields: 'first_name,unit',
+      locked: 'false',
+    });
     expect(res.body.diff).toEqual([
       { field: 'first_name', before: '', after: '' },
       { field: 'unit', before: '', after: '' },
@@ -252,15 +311,24 @@ describe('işlem günlüğü', () => {
 
   it('geçersiz tarih ve kategori reddedilir', async () => {
     const oturum = await giris(ADMIN);
-    await sunucu.get('/api/audit?from=13-11-2026').set('Cookie', oturum).expect(400);
-    await sunucu.get('/api/audit?category=uydurma').set('Cookie', oturum).expect(400);
+    await sunucu
+      .get('/api/audit?from=13-11-2026')
+      .set('Cookie', oturum)
+      .expect(400);
+    await sunucu
+      .get('/api/audit?category=uydurma')
+      .set('Cookie', oturum)
+      .expect(400);
   });
 
   it('sistem işleri kullanıcısız görünür', async () => {
     const oturum = await giris(ADMIN);
     const id = await kayit({ actorId: null, action: 'person.import' });
 
-    const res = await sunucu.get('/api/audit').set('Cookie', oturum).expect(200);
+    const res = await sunucu
+      .get('/api/audit')
+      .set('Cookie', oturum)
+      .expect(200);
     const satir = res.body.items.find((x: { id: string }) => x.id === id);
     expect(satir).toMatchObject({ userName: 'Sistem', userId: '' });
   });
@@ -295,24 +363,49 @@ describe('işlem günlüğü', () => {
     const id = await kayit({ actorId: adminId, action: 'person.update' });
 
     // "_" tek karakter jokeri olarak geçerse her satırı getirirdi; gerçek "_" aranıyor.
-    const res = await sunucu.get('/api/audit?q=_').set('Cookie', oturum).expect(200);
+    const res = await sunucu
+      .get('/api/audit?q=_')
+      .set('Cookie', oturum)
+      .expect(200);
     expect(res.body.items.map((x: { id: string }) => x.id)).not.toContain(id);
 
     // Gerçekten "_" içeren eylem kodu bulunuyor.
-    const altCizgili = await kayit({ actorId: adminId, action: 'auth.password_reset' });
-    const res2 = await sunucu.get('/api/audit?q=_').set('Cookie', oturum).expect(200);
-    expect(res2.body.items.map((x: { id: string }) => x.id)).toContain(altCizgili);
+    const altCizgili = await kayit({
+      actorId: adminId,
+      action: 'auth.password_reset',
+    });
+    const res2 = await sunucu
+      .get('/api/audit?q=_')
+      .set('Cookie', oturum)
+      .expect(200);
+    expect(res2.body.items.map((x: { id: string }) => x.id)).toContain(
+      altCizgili,
+    );
   });
 
   it('mine=1 adminde yalnız kendi işlemlerini bırakır', async () => {
     const oturum = await giris(ADMIN);
-    const baskasinin = await kayit({ actorId: yoneticiId, action: 'person.update' });
-    const kendisinin = await kayit({ actorId: adminId, action: 'person.update' });
+    const baskasinin = await kayit({
+      actorId: yoneticiId,
+      action: 'person.update',
+    });
+    const kendisinin = await kayit({
+      actorId: adminId,
+      action: 'person.update',
+    });
 
-    const hepsi = await sunucu.get('/api/audit').set('Cookie', oturum).expect(200);
-    expect(hepsi.body.items.map((x: { id: string }) => x.id)).toContain(baskasinin);
+    const hepsi = await sunucu
+      .get('/api/audit')
+      .set('Cookie', oturum)
+      .expect(200);
+    expect(hepsi.body.items.map((x: { id: string }) => x.id)).toContain(
+      baskasinin,
+    );
 
-    const res = await sunucu.get('/api/audit?mine=1').set('Cookie', oturum).expect(200);
+    const res = await sunucu
+      .get('/api/audit?mine=1')
+      .set('Cookie', oturum)
+      .expect(200);
     const kimlikler = res.body.items.map((x: { id: string }) => x.id);
     expect(kimlikler).toContain(kendisinin);
     expect(kimlikler).not.toContain(baskasinin);
@@ -322,16 +415,28 @@ describe('işlem günlüğü', () => {
     const oturum = await giris(ADMIN);
     // Sayfa boyu 50; iki sayfa dolsun diye en az 51 satır gerekiyor.
     for (let i = 0; i < 51; i++) {
-      await kayit({ actorId: adminId, action: 'person.update', subjectId: `sayfa-${i}` });
+      await kayit({
+        actorId: adminId,
+        action: 'person.update',
+        subjectId: `sayfa-${i}`,
+      });
     }
 
-    const birinci = await sunucu.get('/api/audit?page=1').set('Cookie', oturum).expect(200);
-    const ikinci = await sunucu.get('/api/audit?page=2').set('Cookie', oturum).expect(200);
+    const birinci = await sunucu
+      .get('/api/audit?page=1')
+      .set('Cookie', oturum)
+      .expect(200);
+    const ikinci = await sunucu
+      .get('/api/audit?page=2')
+      .set('Cookie', oturum)
+      .expect(200);
 
     expect(birinci.body.items).toHaveLength(50);
     expect(ikinci.body.items.length).toBeGreaterThan(0);
     expect(birinci.body.pageSize).toBe(50);
-    const ilkKimlikler = new Set(birinci.body.items.map((x: { id: string }) => x.id));
+    const ilkKimlikler = new Set(
+      birinci.body.items.map((x: { id: string }) => x.id),
+    );
     for (const satir of ikinci.body.items as { id: string }[]) {
       expect(ilkKimlikler.has(satir.id)).toBe(false);
     }
@@ -341,15 +446,31 @@ describe('işlem günlüğü', () => {
 
   it('report.accessChanged yalnız Yetki, report.accessDenied yalnız Hassas süzgecinde çıkar', async () => {
     const oturum = await giris(ADMIN);
-    const degisti = await kayit({ actorId: adminId, action: 'report.accessChanged', subjectType: 'survey', subjectId: '999' });
-    const red = await kayit({ actorId: adminId, action: 'report.accessDenied', subjectType: 'survey', subjectId: '999' });
+    const degisti = await kayit({
+      actorId: adminId,
+      action: 'report.accessChanged',
+      subjectType: 'survey',
+      subjectId: '999',
+    });
+    const red = await kayit({
+      actorId: adminId,
+      action: 'report.accessDenied',
+      subjectType: 'survey',
+      subjectId: '999',
+    });
 
-    const yetki = await sunucu.get('/api/audit?category=permission').set('Cookie', oturum).expect(200);
+    const yetki = await sunucu
+      .get('/api/audit?category=permission')
+      .set('Cookie', oturum)
+      .expect(200);
     const yetkiIds = yetki.body.items.map((x: { id: string }) => x.id);
     expect(yetkiIds).toContain(degisti);
     expect(yetkiIds).not.toContain(red);
 
-    const hassas = await sunucu.get('/api/audit?category=sensitive').set('Cookie', oturum).expect(200);
+    const hassas = await sunucu
+      .get('/api/audit?category=sensitive')
+      .set('Cookie', oturum)
+      .expect(200);
     const hassasIds = hassas.body.items.map((x: { id: string }) => x.id);
     expect(hassasIds).toContain(red);
     expect(hassasIds).not.toContain(degisti);
@@ -357,8 +478,15 @@ describe('işlem günlüğü', () => {
 
   it('portal.update kaydı Ayarlar süzgecinde görünür', async () => {
     const oturum = await giris(ADMIN);
-    const id = await kayit({ actorId: adminId, action: 'portal.update', subjectType: 'portal' });
-    const ayar = await sunucu.get('/api/audit?category=setting').set('Cookie', oturum).expect(200);
+    const id = await kayit({
+      actorId: adminId,
+      action: 'portal.update',
+      subjectType: 'portal',
+    });
+    const ayar = await sunucu
+      .get('/api/audit?category=setting')
+      .set('Cookie', oturum)
+      .expect(200);
     expect(ayar.body.items.map((x: { id: string }) => x.id)).toContain(id);
   });
 });

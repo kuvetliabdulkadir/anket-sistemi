@@ -1,4 +1,4 @@
-// Zamanlayıcının uçtan uca testleri (Faz 3 / Adım 3.3).
+// Zamanlayıcının uçtan uca testleri.
 // Saat dışarıdan verilir: tick(simdi, kurum). SMS sürücüsü yerine sayan test sürücüsü.
 process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
 
@@ -260,7 +260,7 @@ describe('zamanlayıcı', () => {
     expect((await zaman.tick(sonra(9), tenantId)).reminders).toBe(0); // 1 elle + 1 otomatik = en çok 2
   });
 
-  it('anonim gönderimde hatırlatma yok (K6)', async () => {
+  it('anonim gönderimde hatırlatma yok', async () => {
     await dalgaKur({ gizlilik: 'anonymous', kisi: 1 });
     await zaman.tick(T0, tenantId);
     expect((await zaman.tick(sonra(3), tenantId)).reminders).toBe(0);

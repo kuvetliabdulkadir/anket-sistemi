@@ -1,4 +1,4 @@
-// Mesaj kuyruğu işleyicisinin uçtan uca testleri (Faz 3 / Adım 3.2).
+// Mesaj kuyruğu işleyicisi (SMS).
 // Gerçek veritabanı; SMS sürücüsü yerine gelenleri kaydeden test sürücüsü takılır.
 process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
 

@@ -1,4 +1,4 @@
-// İletildi raporu (Faz 5 / 5.5, K3, göç 046): zamanlayıcı sağlayıcıya sorar, sonuç davete yazılır.
+// İletildi raporu: zamanlayıcı sağlayıcıya sorar, sonuç davete yazılır.
 // Gerçek sağlayıcıya gidilmez: SmsDriverBuilder yerine istenen raporu dönen test kurucusu takılır.
 process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
 
@@ -213,7 +213,7 @@ const durum = async (d: { davet: string; mesaj: string }) => ({
   ).rows.map((r) => r.state),
 });
 
-describe('iletildi raporu (5.5)', () => {
+describe('iletildi raporu', () => {
   it('iletildi: mesaj, olay kaydı ve davet "iletildi" olur', async () => {
     const d = await gonderilmis();
     kurucu.raporlar.set(d.msgId, 'delivered');

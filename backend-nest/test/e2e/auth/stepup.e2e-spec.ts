@@ -17,9 +17,15 @@ import { AppModule } from '../../../src/app.module.js';
 import { ApiExceptionFilter } from '../../../src/common/http/api-exception.filter.js';
 import { LoginRateLimitGuard } from '../../../src/common/http/rate-limit.guard.js';
 import { AuthModule } from '../../../src/modules/auth/auth.module.js';
-import { PermissionGuard, RequirePermission } from '../../../src/modules/auth/guards/permission.guard.js';
+import {
+  PermissionGuard,
+  RequirePermission,
+} from '../../../src/modules/auth/guards/permission.guard.js';
 import { SessionGuard } from '../../../src/modules/auth/guards/session.guard.js';
-import { RequireStepUp, StepUpGuard } from '../../../src/modules/auth/guards/stepup.guard.js';
+import {
+  RequireStepUp,
+  StepUpGuard,
+} from '../../../src/modules/auth/guards/stepup.guard.js';
 import { hashPassword } from '../../../src/modules/auth/lib/password.js';
 
 const ADMIN = 'e2e-stepup-admin@ozbag.local';
@@ -62,10 +68,16 @@ function cerez(res: request.Response): string {
 
 /** TOTP'yi kurar, çıkıp yeniden girer ve kodla girişi tamamlar: tam yetkili oturum. */
 async function totpliGiris(): Promise<{ c: string; secret: string }> {
-  const ilk = await sunucu.post('/api/auth/login').send({ email: ADMIN, password: PAROLA }).expect(200);
+  const ilk = await sunucu
+    .post('/api/auth/login')
+    .send({ email: ADMIN, password: PAROLA })
+    .expect(200);
   const c0 = cerez(ilk);
 
-  const kurulum = await sunucu.post('/api/auth/totp/setup').set('Cookie', c0).expect(200);
+  const kurulum = await sunucu
+    .post('/api/auth/totp/setup')
+    .set('Cookie', c0)
+    .expect(200);
   const secret = kurulum.body.secret as string;
   await sunucu
     .post('/api/auth/totp/confirm')
@@ -73,13 +85,23 @@ async function totpliGiris(): Promise<{ c: string; secret: string }> {
     .send({ code: generateSync({ secret }) })
     .expect(200);
   // Onay o 30 saniyelik adımı harcar; testte beklemek yerine sıfırlanıyor.
-  await pool.query('UPDATE iam.user_totp SET last_step = NULL WHERE user_id = $1', [adminId]);
+  await pool.query(
+    'UPDATE iam.user_totp SET last_step = NULL WHERE user_id = $1',
+    [adminId],
+  );
   await sunucu.post('/api/auth/logout').set('Cookie', c0).expect(204);
 
-  const ikinci = await sunucu.post('/api/auth/login').send({ email: ADMIN, password: PAROLA }).expect(200);
+  const ikinci = await sunucu
+    .post('/api/auth/login')
+    .send({ email: ADMIN, password: PAROLA })
+    .expect(200);
   expect(ikinci.body.needsTotp).toBe(true);
   const c = cerez(ikinci);
-  await sunucu.post('/api/auth/totp').set('Cookie', c).send({ code: generateSync({ secret }) }).expect(200);
+  await sunucu
+    .post('/api/auth/totp')
+    .set('Cookie', c)
+    .send({ code: generateSync({ secret }) })
+    .expect(200);
   return { c, secret };
 }
 
@@ -101,7 +123,13 @@ beforeAll(async () => {
   app = modul.createNestApplication<NestExpressApplication>({ logger: false });
   app.use(cookieParser());
   app.setGlobalPrefix('api');
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
   app.useGlobalFilters(new ApiExceptionFilter());
   await app.init();
 
@@ -123,7 +151,9 @@ beforeEach(async () => {
 });
 
 async function totpSil(): Promise<void> {
-  await pool.query('DELETE FROM iam.totp_recovery_codes WHERE user_id = $1', [adminId]);
+  await pool.query('DELETE FROM iam.totp_recovery_codes WHERE user_id = $1', [
+    adminId,
+  ]);
   await pool.query('DELETE FROM iam.user_totp WHERE user_id = $1', [adminId]);
 }
 
@@ -139,7 +169,8 @@ async function veriKur(): Promise<void> {
       )
     ).rows[0].id;
 
-    const { PERMISSION_CATALOG } = await import('../../../src/common/security/permissions.js');
+    const { PERMISSION_CATALOG } =
+      await import('../../../src/common/security/permissions.js');
     for (const izin of PERMISSION_CATALOG) {
       await c.query(
         `INSERT INTO iam.permissions (name, module, is_sensitive) VALUES ($1,$2,$3)
@@ -148,7 +179,10 @@ async function veriKur(): Promise<void> {
       );
     }
 
-    const v = await c.query('SELECT id FROM iam.users WHERE tenant_id=$1 AND lower(email)=lower($2)', [t, ADMIN]);
+    const v = await c.query(
+      'SELECT id FROM iam.users WHERE tenant_id=$1 AND lower(email)=lower($2)',
+      [t, ADMIN],
+    );
     if (v.rows[0]) {
       adminId = v.rows[0].id;
       await c.query(
@@ -185,8 +219,14 @@ describe('step-up gereken uç', () => {
   it('doğrulama eskidiyse STEPUP_REQUIRED', async () => {
     const { c } = await totpliGiris();
     await stepupEskit(c);
-    const res = await sunucu.get('/api/__stepup/telefon').set('Cookie', c).expect(403);
-    expect(res.body).toMatchObject({ code: 'STEPUP_REQUIRED', fields: { windowSeconds: '300' } });
+    const res = await sunucu
+      .get('/api/__stepup/telefon')
+      .set('Cookie', c)
+      .expect(403);
+    expect(res.body).toMatchObject({
+      code: 'STEPUP_REQUIRED',
+      fields: { windowSeconds: '300' },
+    });
   });
 
   it('step-up yapıldıktan sonra uç yeniden açılır', async () => {
@@ -195,7 +235,10 @@ describe('step-up gereken uç', () => {
     await sunucu.get('/api/__stepup/telefon').set('Cookie', c).expect(403);
 
     // Aynı kod ikinci kez geçmeyeceği için zaman adımı sıfırlanıyor (testte beklemek yerine).
-    await pool.query('UPDATE iam.user_totp SET last_step = NULL WHERE user_id = $1', [adminId]);
+    await pool.query(
+      'UPDATE iam.user_totp SET last_step = NULL WHERE user_id = $1',
+      [adminId],
+    );
     await sunucu
       .post('/api/auth/totp/stepup')
       .set('Cookie', c)
@@ -224,9 +267,15 @@ describe('step-up gereken uç', () => {
   });
 
   it('TOTP kurulu olmayan kullanıcıda TOTP_REQUIRED (izin kontrolünde yakalanır)', async () => {
-    const res = await sunucu.post('/api/auth/login').send({ email: ADMIN, password: PAROLA }).expect(200);
+    const res = await sunucu
+      .post('/api/auth/login')
+      .send({ email: ADMIN, password: PAROLA })
+      .expect(200);
     const c = cerez(res);
-    const hata = await sunucu.get('/api/__stepup/telefon').set('Cookie', c).expect(403);
+    const hata = await sunucu
+      .get('/api/__stepup/telefon')
+      .set('Cookie', c)
+      .expect(403);
     expect(hata.body.code).toBe('TOTP_REQUIRED');
   });
 
@@ -238,16 +287,29 @@ describe('step-up gereken uç', () => {
     const { c, secret } = await totpliGiris();
 
     // İkinci giriş: aynı kullanıcı, başka cihaz gibi. Parola doğru ama kod henüz girilmedi.
-    const ikinci = await sunucu.post('/api/auth/login').send({ email: ADMIN, password: PAROLA }).expect(200);
+    const ikinci = await sunucu
+      .post('/api/auth/login')
+      .send({ email: ADMIN, password: PAROLA })
+      .expect(200);
     const c2 = cerez(ikinci);
     // Kod girilene kadar ilk oturum YAŞAR: yalnız parolayı bilen biri asıl kullanıcıyı atamaz.
     await sunucu.get('/api/__stepup/telefon').set('Cookie', c).expect(200);
 
-    await pool.query('UPDATE iam.user_totp SET last_step = NULL WHERE user_id = $1', [adminId]);
-    await sunucu.post('/api/auth/totp').set('Cookie', c2).send({ code: generateSync({ secret }) }).expect(200);
+    await pool.query(
+      'UPDATE iam.user_totp SET last_step = NULL WHERE user_id = $1',
+      [adminId],
+    );
+    await sunucu
+      .post('/api/auth/totp')
+      .set('Cookie', c2)
+      .send({ code: generateSync({ secret }) })
+      .expect(200);
 
     // Giriş tamamlandı: eski oturum kapandı, yenisi çalışıyor.
-    const eski = await sunucu.get('/api/__stepup/telefon').set('Cookie', c).expect(401);
+    const eski = await sunucu
+      .get('/api/__stepup/telefon')
+      .set('Cookie', c)
+      .expect(401);
     expect(eski.body.code).toBe('UNAUTHENTICATED');
     await sunucu.get('/api/__stepup/telefon').set('Cookie', c2).expect(200);
   });
@@ -257,14 +319,23 @@ describe('denetim kaydı', () => {
   it('step-up gerekçesiyle birlikte yazılır', async () => {
     const { c, secret } = await totpliGiris();
     await stepupEskit(c);
-    await pool.query('UPDATE iam.user_totp SET last_step = NULL WHERE user_id = $1', [adminId]);
+    await pool.query(
+      'UPDATE iam.user_totp SET last_step = NULL WHERE user_id = $1',
+      [adminId],
+    );
     await sunucu
       .post('/api/auth/totp/stepup')
       .set('Cookie', c)
-      .send({ code: generateSync({ secret }), reason: 'Şikayet kaydı için arama' })
+      .send({
+        code: generateSync({ secret }),
+        reason: 'Şikayet kaydı için arama',
+      })
       .expect(204);
 
-    const satir = await pool.query<{ action: string; meta: { reason?: string } | null }>(
+    const satir = await pool.query<{
+      action: string;
+      meta: { reason?: string } | null;
+    }>(
       "SELECT action, meta FROM audit.log WHERE actor_id = $1 AND action = 'auth.stepup' ORDER BY id DESC LIMIT 1",
       [adminId],
     );

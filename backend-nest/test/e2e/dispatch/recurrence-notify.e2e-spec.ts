@@ -1,4 +1,4 @@
-// Tekrarlayan gönderim bildirimleri (göç 073): dönem atlanınca ya da tanım duraklatılınca
+// Tekrarlayan gönderim bildirimleri: dönem atlanınca ya da tanım duraklatılınca
 // tanımlayana panel zili + e-posta; aynı olay için ikinci tur yeni bildirim üretmez.
 process.env.APP_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
 
@@ -87,9 +87,10 @@ beforeEach(async () => {
   await pool.query(`DELETE FROM dist.recurrences WHERE tenant_id = $1`, [
     tenantId,
   ]);
-  await pool.query(`UPDATE survey.surveys SET state = 'scheduled' WHERE id = $1`, [
-    anketId,
-  ]);
+  await pool.query(
+    `UPDATE survey.surveys SET state = 'scheduled' WHERE id = $1`,
+    [anketId],
+  );
 });
 
 /** Vadesi gelmiş tanım; `gecikmeGun` > açık gün ise dönem süresi geçmiş sayılır. */

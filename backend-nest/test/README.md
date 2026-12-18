@@ -11,14 +11,19 @@
 | `test/helpers/` | Yardımcılar | `E2eUygulama` (ortak Nest/DB yaşam döngüsü), `e2e.ts`, `db-guard.ts` | — |
 
 ## `test/e2e/` Modül Dağılımı
-- `auth/` — Oturum, 2FA/TOTP, step-up, parola tokenı, köken denetimi, kiracı izolasyonu
-- `org/` — Birimler, kişiler, kişi rolleri, gruplar, Excel içe aktarma, yöneticiler
-- `surveys/` — Anket taslakları, kategoriler, şablonlar, kütüphane
-- `dispatch/` — Hedef kitle, gönderim dalgaları, sihirbaz, doldurma, takipler, zamanlayıcı
-- `automations/` — Otomatik gönderim, otomatik aksiyon, aksiyonlar, tetikleyici tekrarları, dış olaylar, entegrasyonlar
-- `messaging/` — SMS, WhatsApp, e-posta, şablonlar, teslimat raporu, abonelik iptali
-- `reports/` — Raporlar, kırılımlar, yorumlar, dışa aktarma, serbest bırakma, pano
+- `auth/` — `core/` (giriş, parola, izinler, denetim), `totp/` (2FA kurulumu, giriş, kaldırma, sıfırlama); step-up, parola tokenı, köken denetimi, kiracı izolasyonu
+- `org/` — `units/`, `people/`, `person-roles/`, `groups/`, `imports/` (kişi Excel aktarımı), `managers/`
+- `surveys/` — `draft/` (oluşturma, yayınlama, Anketlerim); kategoriler, şablonlar, kütüphane
+- `dispatch/` — `wizard/` (sihirbaz), `fill/` (doldurma ekranı), `waves/` (gönderimler); hedef kitle, takipler, zamanlayıcı
+- `automations/` — `rules/` (otomatik gönderim kuralları ve olaylar), `actions/` (aksiyonlar, otomatik aksiyon, tetikleyici tekrarları), `integrations/` (kaynaklar, dış olaylar, API anahtarı)
+- `messaging/` — `sms/`, `whatsapp/` (`queue/` dahil); e-posta, şablonlar, teslimat raporu, abonelik iptali
+- `reports/` — `breakdown/` (kırılımlar), `release/` (serbest bırakma); erişim, liste, yorumlar, dışa aktarma, pano
 - `portal/` — Portal ayarları, sandbox kapatma, kuyruk, yoklama, kalıcı yoklama hatası, webhook
 - `settings/` — Genel kurum ayarları, marka/logo, saklama, denetim logları
 
-`test/e2e/automations/actions.e2e-spec.ts`, cihaz kilidini ve ayrı hız sınırını, posta hatasından hemen sonra yeni OTP alınmasını, eşzamanlı isteklerde tek posta gönderimini ve bir OTP'nin yalnızca bir kez tüketilmesini sınar. PostgreSQL gerçektir. Posta sürücüsü test sahtesidir.
+## Yazım kuralları
+- Dosya adı konuyu söyler: `<modül>/<konu>.e2e-spec.ts` (kebab-case); büyük konu kendi alt klasörüne ayrılır.
+- Alt klasördeki dosyaların ortak kurulumu `ortam.ts` içindedir. Her dosya en üstte `ortamiKur('<anahtar>')` çağırır; anahtar kiracı slug'ına, e-postalara ve ltree kök yoluna eklenir, böylece paralel koşan dosyalar birbirinin verisine dokunmaz.
+- describe/it başlıkları davranışı ve beklenen sonucu söyler; faz, adım ya da tarih etiketi yazılmaz.
+
+`test/e2e/automations/actions/tracking.e2e-spec.ts`, cihaz kilidini ve ayrı hız sınırını, posta hatasından hemen sonra yeni OTP alınmasını, eşzamanlı isteklerde tek posta gönderimini ve bir OTP'nin yalnızca bir kez tüketilmesini sınar. PostgreSQL gerçektir. Posta sürücüsü test sahtesidir.

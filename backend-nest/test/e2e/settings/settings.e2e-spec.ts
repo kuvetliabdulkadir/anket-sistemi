@@ -1,4 +1,4 @@
-// Ayarlar uçlarının uçtan uca testleri (Faz 1 kapsamı: Genel ve Saklama).
+// Ayarlar uçları: genel ayarlar ve saklama süreleri.
 // Sözleşme: frontend/packages/api/src/settings.ts
 //
 // Çalıştırma: npm run test:e2e
@@ -158,7 +158,7 @@ async function veriKur(): Promise<void> {
   }
 }
 
-describe('ayarlar — genel', () => {
+describe('genel ayarlar', () => {
   it('oturumsuz 401, süper admin olmayan 403', async () => {
     await sunucu.get('/api/settings/general').expect(401);
     const oturum = await giris(YONETICI);
@@ -400,7 +400,8 @@ describe('ayarlar — genel', () => {
     for (const logo of [
       'data:text/html;base64,PGI+',
       'data:image/svg+xml,<svg onload=alert(1)>',
-      'data:image/svg+xml;base64,' + Buffer.from('<svg><script/></svg>').toString('base64'),
+      'data:image/svg+xml;base64,' +
+        Buffer.from('<svg><script/></svg>').toString('base64'),
       'https://x.com/a.png',
     ]) {
       await sunucu
@@ -562,7 +563,7 @@ describe('ayarlar — genel', () => {
   });
 });
 
-describe('ayarlar — saklama', () => {
+describe('saklama ayarları', () => {
   it('varsayılanlar gün olarak gelir (loglar 2 yıl)', async () => {
     const oturum = await giris(ADMIN);
     const res = await sunucu
@@ -608,23 +609,42 @@ describe('ayarlar — saklama', () => {
   it('süresiz seçim saklanır ve eski pasif kişiler temizleme dışında kalır', async () => {
     const oturum = await giris(ADMIN);
     const sureler = { people: 0, users: 0, responses: 0, surveys: 0, audit: 0 };
-    await sunucu.put('/api/settings/retention').set('Cookie', oturum).send(sureler).expect(200);
-    await sunucu.get('/api/settings/retention').set('Cookie', oturum).expect(200, sureler);
-    const logs = await sunucu.get('/api/audit').set('Cookie', oturum).expect(200);
+    await sunucu
+      .put('/api/settings/retention')
+      .set('Cookie', oturum)
+      .send(sureler)
+      .expect(200);
+    await sunucu
+      .get('/api/settings/retention')
+      .set('Cookie', oturum)
+      .expect(200, sureler);
+    const logs = await sunucu
+      .get('/api/audit')
+      .set('Cookie', oturum)
+      .expect(200);
     expect(logs.body.keptSince).toBeNull();
     await pool.query(
       `INSERT INTO people.persons (tenant_id, first_name, last_name, unit_id, status, deactivated_at)
        VALUES ($1,'Eski','Kayıt',$2,'passive', now() - interval '12 years')`,
       [tenantId, kokId],
     );
-    await sunucu.get('/api/settings/retention/upcoming').set('Cookie', oturum).expect(200, []);
+    await sunucu
+      .get('/api/settings/retention/upcoming')
+      .set('Cookie', oturum)
+      .expect(200, []);
     temizlik.sifirla();
     const simdi = new Date();
     simdi.setUTCHours(4);
     expect(await temizlik.tur(simdi, tenantId)).toBe(0);
-    await sunucu.put('/api/settings/retention').set('Cookie', oturum)
-      .send({ ...sureler, people: 365 }).expect(200);
-    const upcoming = await sunucu.get('/api/settings/retention/upcoming').set('Cookie', oturum).expect(200);
+    await sunucu
+      .put('/api/settings/retention')
+      .set('Cookie', oturum)
+      .send({ ...sureler, people: 365 })
+      .expect(200);
+    const upcoming = await sunucu
+      .get('/api/settings/retention/upcoming')
+      .set('Cookie', oturum)
+      .expect(200);
     expect(upcoming.body).toMatchObject([{ kind: 'people', count: 1 }]);
   });
 
