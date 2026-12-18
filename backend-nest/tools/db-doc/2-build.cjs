@@ -125,7 +125,7 @@ w('3. [Enum tipleri](#3-enum-tipleri)');
 w('4. [Şemalar ve tablolar](#4-şemalar-ve-tablolar)');
 w('5. [Fonksiyonlar ve tetikleyiciler](#5-fonksiyonlar-ve-tetikleyiciler)');
 w('6. [Veritabanının kendiliğinden engellediği şeyler](#6-veritabanının-kendiliğinden-engellediği-şeyler)');
-w('7. [Şema değişiklikleri (001–058)](#7-şema-değişiklikleri-faz-1--faz-6-ve-teslim-sertleştirmeleri)');
+w(`7. [Şema değişiklikleri (001–${sonGoc ? sonGoc.slice(0, 3) : '089'})](#7-şema-değişiklikleri-ve-teslim-sertleştirmeleri)`);
 w('8. [Migration düzeni ve komutlar](#8-migration-düzeni-ve-komutlar)');
 w();
 

@@ -55,8 +55,9 @@ server {
     # Nokta dosyaları (.env, .git …) hiçbir zaman servis edilmez; sertifika doğrulaması (.well-known) hariç
     location ~ /\.(?!well-known/) { return 404; }
 
-    # İstek gövdesi: backend her uçta en çok 2 MB, yalnız Excel içe aktarma uçlarında 10 MB kabul eder
-    # (main.ts). Nginx üst sınırı 10 MB; küçük sınırı backend uygular.
+    # İstek gövdesi: backend her uçta en çok 2 MB; içe aktarma, açık/koyu logo (/api/settings/general),
+    # dış birim aktarımı (/api/external/units) uçlarında 10 MB kabul eder. Fotoğraf yüklemesi (/api/f/.../photos)
+    # ayrı 2 MB dosya sınırına sahiptir. Nginx üst sınırı 10 MB; küçük sınırı backend uygular.
     client_max_body_size 10m;
 
     # Sıkıştırma: derlenmiş JS/CSS/SVG ~%70 küçülür (ana JS 700 KB → ~220 KB). Yalnız bu sitede.

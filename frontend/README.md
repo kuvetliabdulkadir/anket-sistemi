@@ -10,7 +10,7 @@ Güncel kurulum ve teslim belgeleri: `../docs/Teslim Belgesi/`.
 | `apps/panel` | Yönetim paneli (`/`) |
 | `apps/fill` | Anket doldurma uygulaması (`/f/`) |
 | `packages/api` | Uçların sözleşmesi (türler + çağrılar) ve geliştirme/tanıtım için sahte API (MSW) |
-| `packages/survey-renderer` | 16 soru tipi, doldurma bileşenleri, doğrulama ve koşullu mantık (doldurma + önizleme ortak kullanır) |
+| `packages/survey-renderer` | 17 soru tipi (`photo` dahil), doldurma bileşenleri, doğrulama ve koşullu mantık (doldurma + önizleme ortak kullanır) |
 | `packages/i18n` | Ekran metinleri ve hata kodu çevirileri (`i18next`) |
 | `packages/ui` | Renk token'ları, yazı tipi, marka bileşenleri, ortak arayüz bileşenleri |
 
@@ -48,7 +48,7 @@ durur (yerel deneme derlemesi için: `VITE_YEREL_DERLEME=1`).
 ```powershell
 npm run typecheck    # tür kontrolü (tüm workspace'ler)
 npm run build        # derleme (apps/panel/dist + apps/fill/dist)
-npm run test:unit    # Vitest, 6 dosyada 25 birim testi
+npm run test:unit    # Vitest, 8 dosyada 44 birim testi
 npm run test:e2e     # Playwright, sahte API ile (backend gerekmez)
 npm run test:e2e:live  # Playwright, gerçek backend + test veritabanı
 ```
