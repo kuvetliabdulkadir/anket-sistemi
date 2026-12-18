@@ -3,6 +3,8 @@ import type { AuditDetail } from '@anket/api';
 type Translate = (key: string, options: Record<string, unknown>) => string;
 
 export function logTarget(target: string, t: Translate) {
+  if (target === 'event') return t('audit.eventList', {});
+  if (target === 'setting#event_signature') return t('audit.signatureSetting', {});
   const match = /^([a-zA-Z][a-zA-Z_]*)(?:#(.+))?$/.exec(target);
   if (!match) return target || '—';
   const [, raw, id] = match;
@@ -15,7 +17,17 @@ export function logTarget(target: string, t: Translate) {
 
 export function logMeta(r: AuditDetail, t: Translate) {
   return Object.entries(r.meta ?? {}).map(([key, value]) => {
+    const eventField = r.action.startsWith('event_field.') || r.action.startsWith('event_type.');
     const label = t('audit.meta.' + key, { defaultValue: key });
+    if (r.action === 'event.import' && key === 'history' && ['true', 'false'].includes(value)) {
+      value = t(value === 'true' ? 'audit.eventDetails.history' : 'audit.eventDetails.current', {});
+    }
+    if (eventField && key === 'kind' && ['text', 'number', 'date', 'choice'].includes(value)) {
+      value = t('audit.eventDetails.' + value, {});
+    }
+    if (eventField && key === 'inMessages' && ['true', 'false'].includes(value)) {
+      value = t(value === 'true' ? 'audit.eventDetails.yes' : 'audit.eventDetails.no', {});
+    }
     if (r.action === 'person.import') {
       if (key === 'mode' && ['upsert', 'onlyNew'].includes(value)) value = t('audit.import.' + value, {});
       if (key === 'source' && ['excel', 'integration'].includes(value)) value = t('audit.import.' + value, {});

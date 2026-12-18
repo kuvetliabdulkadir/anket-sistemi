@@ -157,7 +157,7 @@
         "general": "Genel ayarlar değiştirildi",
         "peopleSource": "Kişi kaynağı bağlantısı değiştirildi",
         "peopleSourceRun": "Kişi kaynağı senkronu elle çalıştırıldı",
-        "eventSignature": "Olay imza anahtarı değiştirildi",
+        "eventSignature": "İşlem bildirimlerinin imza anahtarı değiştirildi",
         "retention": "Saklama süreleri değiştirildi",
         "sms": "SMS sağlayıcı ayarları değiştirildi",
         "smsTest": "Test SMS'i gönderildi",
@@ -298,12 +298,12 @@
         "test": "Otomatik gönderim test SMS'i gönderildi"
       },
       "event": {
-        "import": "Olaylar içe aktarıldı"
+        "import": "İşlem listesi içe aktarıldı"
       },
       "event_type": {
-        "create": "Özel olay türü açıldı",
-        "update": "Özel olay türü yeniden adlandırıldı",
-        "delete": "Özel olay türü silindi"
+        "create": "Özel işlem türü açıldı",
+        "update": "Özel işlem türü yeniden adlandırıldı",
+        "delete": "Özel işlem türü silindi"
       },
       "portal": {
         "update": "Portal bağlantısı ayarı değiştirildi",
@@ -322,9 +322,9 @@
         "delete": "Otomatik aksiyon kuralı silindi"
       },
       "event_field": {
-        "create": "Olay alanı eklendi",
-        "update": "Olay alanı değiştirildi",
-        "delete": "Olay alanı silindi"
+        "create": "İşlem alanı eklendi",
+        "update": "İşlem alanı değiştirildi",
+        "delete": "İşlem alanı silindi"
       }
     },
     "category": {
@@ -337,6 +337,18 @@
       "permission": "Yetki",
       "setting": "Ayar",
       "sensitive": "Hassas izin kullanımı"
+    },
+    "eventList": "İşlem listesi",
+    "signatureSetting": "İşlem bildirimlerinin imza anahtarı",
+    "eventDetails": {
+      "history": "Yalnızca geçmişe kaydet",
+      "current": "Kaydet ve otomatik gönderim kurallarını uygula",
+      "text": "Metin",
+      "number": "Sayı",
+      "choice": "Seçenek",
+      "date": "Tarih",
+      "yes": "Evet",
+      "no": "Hayır"
     },
     "numberedTarget": "{label} no. {id}",
     "targets": {
@@ -382,6 +394,16 @@
       "deactivated": "{n} kişi pasife alındı"
     },
     "meta": {
+      "event": "Aktarılan işlem türü",
+      "accepted": "Kabul edilen işlem",
+      "newDealers": "Yeni açılan bayi",
+      "history": "Aktarım yöntemi",
+      "code": "Kod",
+      "label": "Ad",
+      "kind": "Veri türü",
+      "inMessages": "Mesajlarda kullanılabilir",
+      "from": "Önceki değer",
+      "to": "Yeni değer",
       "created": "Oluşturulan",
       "moved": "Taşınan",
       "fileName": "Dosya adı",
@@ -1615,8 +1637,8 @@
       "to": "Bitiş",
       "user": "Kullanıcı",
       "userAll": "Tüm kullanıcılar",
-      "category": "İşlem türü",
-      "categoryAll": "Tüm işlemler",
+      "category": "Kategori",
+      "categoryAll": "Tüm kategoriler",
       "search": "İlgili kaydı ara",
       "searchPh": "Anket, kişi veya birim ara",
       "result": "Sonuç",
@@ -1664,7 +1686,7 @@
       "user": "Kullanıcı",
       "action": "İşlem",
       "target": "İlgili kayıt",
-      "category": "İşlem türü",
+      "category": "Kategori",
       "result": "Sonuç",
       "ip": "IP adresi",
       "device": "Cihaz",

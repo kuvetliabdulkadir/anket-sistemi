@@ -40,3 +40,18 @@ it.each([
 ])('ilgili kayıt %s anlaşılır biçimde gösterilir', (raw, expected) => {
   expect(logTarget(raw, t)).toBe(expected);
 });
+
+it('aktarım kaydında kategoriyi, işlem listesini ve gerçek işlem adını ayırır', () => {
+  expect(logTarget('event', t)).toBe('İşlem listesi');
+  expect(logTarget('event#25', t)).toBe('İşlem no. 25');
+  const meta = { event: 'Döviz Satış', accepted: '125', newDealers: '1', skipped: '0', history: 'true' };
+  const fields = logMeta({ ...record, action: 'event.import', meta }, t);
+  expect(fields.map(x => x.label)).toEqual(['Aktarılan işlem türü', 'Kabul edilen işlem', 'Yeni açılan bayi', 'Atlanan satır', 'Aktarım yöntemi']);
+  expect(fields.map(x => x.value)).toEqual(['Döviz Satış', '125', '1', '0', 'Yalnızca geçmişe kaydet']);
+});
+
+it('işlem alanlarının teknik değerlerini Türkçeye çevirir', () => {
+  const meta = { label: 'Tutar', kind: 'number', inMessages: 'false' };
+  const fields = logMeta({ ...record, action: 'event_field.create', meta }, t);
+  expect(fields.map(x => x.value)).toEqual(['Tutar', 'Sayı', 'Hayır']);
+});
