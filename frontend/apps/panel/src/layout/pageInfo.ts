@@ -115,6 +115,10 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
       summary: 'Seçili anketin özet bilgilerini, yaşam döngüsü eylemlerini ve bu ankete bağlı tüm gönderim dalgalarını yönetmenizi sağlar.',
       sections: [
         {
+          heading: 'Durumlar',
+          text: "• Taslak: henüz yayınlanmadı. Yalnız taslak (ve hiç gönderilmemiş planlı) anket silinebilir.\n• Planlı: yayınlandı, gönderimin başlama saati bekleniyor. Planlı gönderimi yoksa \"Yayında: henüz gönderim yapılmadı\" görünür.\n• Aktif: gönderim başladı, cevaplar son güne kadar alınır. Sistem başlama saatinde kendisi geçirir.\n• Bitti: son gün geçti, herkes doldurdu ya da elle bitirildi; yeni cevap alınmaz. Açık gönderimi, etkin tekrarlayan tanımı ya da etkin otomatik kuralı olan anket kapanmaz. Gönderimi uzatınca yeniden Aktif olur.\n• Arşiv: elle arşivlenir, listede gizlenir; rapor açık kalır. \"Arşivden çıkar\" ile Bitti'ye döner.",
+        },
+        {
           heading: 'Üst Başlık ve Hızlı Eylemler',
           text: 'Anketin durumunu (Taslak, Planlı, Aktif, Bitti, Arşiv), gizlilik rozetini ve hızlı işlem düğmelerini (Düzenle, Gönder, Rapor, Kopyala, Şablon Yap, Arşivle) barındırır.',
         },
@@ -135,6 +139,10 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
       title: 'Anketlerim',
       summary: 'Oluşturduğunuz veya yetkiniz dahilindeki tüm anketleri listelemenizi, filtrelemenizi ve toplu işlemler yapmanızı sağlar.',
       sections: [
+        {
+          heading: 'Durumlar',
+          text: "• Taslak: henüz yayınlanmadı. Yalnız taslak (ve hiç gönderilmemiş planlı) anket silinebilir.\n• Planlı: yayınlandı, gönderimin başlama saati bekleniyor. Planlı gönderimi yoksa \"Yayında: henüz gönderim yapılmadı\" görünür.\n• Aktif: gönderim başladı, cevaplar son güne kadar alınır. Sistem başlama saatinde kendisi geçirir.\n• Bitti: son gün geçti, herkes doldurdu ya da elle bitirildi; yeni cevap alınmaz. Açık gönderimi, etkin tekrarlayan tanımı ya da etkin otomatik kuralı olan anket kapanmaz. Gönderimi uzatınca yeniden Aktif olur.\n• Arşiv: elle arşivlenir, listede gizlenir; rapor açık kalır. \"Arşivden çıkar\" ile Bitti'ye döner.",
+        },
         {
           heading: 'Durum Sekmeleri',
           text: 'Tümü, Taslak, Planlı, Aktif, Bitti ve Arşiv sekmeleriyle anketleri yaşam döngüsüne göre ayırabilirsiniz.',
@@ -184,6 +192,10 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
       summary: 'Bir anketi hedef kitleye SMS, WhatsApp veya e-posta üzerinden göndermek için 5 adımlı yapılandırma sunar.',
       sections: [
         {
+          heading: 'Kanal seçimi ve yedek kanal',
+          text: "Sıralı gönderimde (ör. SMS → WhatsApp → E-posta) her kişiye tek davet gider: sıradaki ilk uygun kanal kullanılır.\nGöndermeden önce atlanır:\n• SMS: SMS izni yok, numara daha önce \"geçersiz\" çıktı ya da telefon yok.\n• WhatsApp: izin yok, WhatsApp kapalı ya da onaylı şablon yok, numara son 14 günde \"WhatsApp'ta yok\" çıktı.\n• E-posta: izin ya da adres yok, adres engel listesinde, e-posta hesabı kapalı.\n• Kişi pasifse hiçbir kanaldan gitmez.\nGönderdikten sonra hata gelirse:\n• SMS \"geçersiz numara\": WhatsApp da atlanır (aynı numara), e-postaya geçilir.\n• SMS operatör reddi / ulaşmadı: WhatsApp denenir.\n• WhatsApp'ta yok, şablon reddi, ulaşmadı: sıradakine geçilir (\"yok\" ise numara 14 gün WhatsApp'a kapanır).\n• Geçici hatalar aynı kanaldan artan aralıkla en çok 3 kez denenir.\n\"Hepsinden gönder\" modunda uygun her kanaldan aynı link gider; biri başarısız olursa geçiş yapılmaz.",
+        },
+        {
           heading: '1. Adım — Anket Seçimi',
           text: 'Gönderilecek anketi seçer ve gönderim dalgasına açıklayıcı bir ad verirsiniz.',
         },
@@ -214,6 +226,10 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
       summary: 'Düzenli periyotlarla çalışan tekrarlayan bir gönderim planının kurallarını ve ürettiği dalgaları incelemenizi sağlar.',
       sections: [
         {
+          heading: 'Durumlar',
+          text: "• Etkin: her dönem vakti gelince yeni gönderim açılır.\n• Duraklatıldı: elle duraklatıldı.\n• Duraklatıldı: yetki — tanımlayanın yetkisi ya da kapsamı yetmiyor veya hesabı pasif (sistem durdurur).\n• Duraklatıldı: anket — anket silindi, arşivlendi ya da yayında değil (sistem durdurur).\nSebep düzelince elle \"Sürdür\"; kaçan dönemler topluca açılmaz.\n• Bitti: elle bitirildi (geri alınamaz) ya da bitiş koşulu doldu; açılmış gönderimler sürer.\n\"Son dönem atlandı\" notu: kitle eşik altında ya da boştu, ayar geçersizdi (ör. WhatsApp kapalı) veya sunucu kapalıydı; tekrarlama devam eder.",
+        },
+        {
           heading: 'Plan Özeti ve Periyot',
           text: 'Gönderimin hangi aralıkla (haftalık, aylık, çeyreklik vb.) tekrarlandığını, bir sonraki çalışma zamanını ve hedef kitle tanımını gösterir.',
         },
@@ -234,6 +250,10 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
       title: 'Tekrarlayan Gönderimler',
       summary: 'Belirli aralıklarla (ör. her ayın ilk günü) otomatik olarak yeni gönderim dalgası başlatan planları yönetmenizi sağlar.',
       sections: [
+        {
+          heading: 'Durumlar',
+          text: "• Etkin: her dönem vakti gelince yeni gönderim açılır.\n• Duraklatıldı: elle duraklatıldı.\n• Duraklatıldı: yetki — tanımlayanın yetkisi ya da kapsamı yetmiyor veya hesabı pasif (sistem durdurur).\n• Duraklatıldı: anket — anket silindi, arşivlendi ya da yayında değil (sistem durdurur).\nSebep düzelince elle \"Sürdür\"; kaçan dönemler topluca açılmaz.\n• Bitti: elle bitirildi (geri alınamaz) ya da bitiş koşulu doldu; açılmış gönderimler sürer.\n\"Son dönem atlandı\" notu: kitle eşik altında ya da boştu, ayar geçersizdi (ör. WhatsApp kapalı) veya sunucu kapalıydı; tekrarlama devam eder.",
+        },
         {
           heading: 'Üst Sekmeler',
           text: 'Gönderimler, Tekrarlayan Gönderimler ve Otomatik Gönderimler ekranları arasında hızlıca geçiş yapabilirsiniz.',
@@ -290,6 +310,18 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
       summary: 'Seçili otomatik gönderim kuralının çalışmasını, olay günlüğünü, performansını ve müşteri takip kayıtlarını yönetmenizi sağlar.',
       sections: [
         {
+          heading: 'Durumlar',
+          text: "• Taslak: olay işlemez.\n• Aktif: kurala uyan her işlem için o kişiye tek kişilik gönderim planlanır. Anonim ankette gönderim anonimdir: hatırlatma ve iletişim onayı yoktur, kimin yanıtladığı gösterilmez.\n• Duraklatıldı: yeni işlem davet oluşturmaz, bekleyen davetler gönderilmez. Bantta sebep yazar: \"{ad} duraklattı\" (elle) ya da \"Sistem duraklattı\" (kural sahibi anketin sahibi değil ya da gönderim yetkisi yok). \"Devam ettir\" kuralı yeniden denetler.\nOlay günlüğü sonucu: Davet planlandı · Gönderildi · Dolduruldu (yalnız isimli ankette) · Atlandı.\nAtlama sebepleri: sıklık sınırı (bu kuraldan son N günde davet aldı) · yakın zamanda anket aldı · telefon yok · izin yok (kişi pasif ya da seçili kanalların hiçbirine izni/adresi yok) · süzgece uymadı (birim, işlem türü, kaçıncı işlem, kişi türü, kapsam ya da anket artık yayında değil) · kural duraklatılmış.",
+        },
+        {
+          heading: 'Takip listesi',
+          text: "Takip listesi: Yeni · Arandı · Çözüldü. Elle değişir, her değişiklik kaydedilir. Yalnız anket sonundaki \"İletişime geçelim mi?\" sorusuna Evet diyen müşteriler listelenir (anonim ankette bu soru sorulmaz).",
+        },
+        {
+          heading: 'Kanal seçimi ve yedek kanal',
+          text: "Sıralı gönderimde (ör. SMS → WhatsApp → E-posta) her kişiye tek davet gider: sıradaki ilk uygun kanal kullanılır.\nGöndermeden önce atlanır:\n• SMS: SMS izni yok, numara daha önce \"geçersiz\" çıktı ya da telefon yok.\n• WhatsApp: izin yok, WhatsApp kapalı ya da onaylı şablon yok, numara son 14 günde \"WhatsApp'ta yok\" çıktı.\n• E-posta: izin ya da adres yok, adres engel listesinde, e-posta hesabı kapalı.\n• Kişi pasifse hiçbir kanaldan gitmez.\nGönderdikten sonra hata gelirse:\n• SMS \"geçersiz numara\": WhatsApp da atlanır (aynı numara), e-postaya geçilir.\n• SMS operatör reddi / ulaşmadı: WhatsApp denenir.\n• WhatsApp'ta yok, şablon reddi, ulaşmadı: sıradakine geçilir (\"yok\" ise numara 14 gün WhatsApp'a kapanır).\n• Geçici hatalar aynı kanaldan artan aralıkla en çok 3 kez denenir.\n\"Hepsinden gönder\" modunda uygun her kanaldan aynı link gider; biri başarısız olursa geçiş yapılmaz.",
+        },
+        {
           heading: 'Üst Eylemler',
           text: 'Kuralı düzenleyebilir, geçici olarak duraklatıp yeniden başlatabilir ve gerçek veri etkilemeden Test Olayı göndererek akışı doğrulayabilirsiniz.',
         },
@@ -319,6 +351,10 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
       summary: 'Olay tabanlı otomatik anket gönderim kurallarını tek ekranda listeler ve yönetmenizi sağlar.',
       sections: [
         {
+          heading: 'Durumlar',
+          text: "• Taslak: olay işlemez.\n• Aktif: kurala uyan her işlem için o kişiye tek kişilik gönderim planlanır. Anonim ankette gönderim anonimdir: hatırlatma ve iletişim onayı yoktur, kimin yanıtladığı gösterilmez.\n• Duraklatıldı: yeni işlem davet oluşturmaz, bekleyen davetler gönderilmez. Bantta sebep yazar: \"{ad} duraklattı\" (elle) ya da \"Sistem duraklattı\" (kural sahibi anketin sahibi değil ya da gönderim yetkisi yok). \"Devam ettir\" kuralı yeniden denetler.\nOlay günlüğü sonucu: Davet planlandı · Gönderildi · Dolduruldu (yalnız isimli ankette) · Atlandı.\nAtlama sebepleri: sıklık sınırı (bu kuraldan son N günde davet aldı) · yakın zamanda anket aldı · telefon yok · izin yok (kişi pasif ya da seçili kanalların hiçbirine izni/adresi yok) · süzgece uymadı (birim, işlem türü, kaçıncı işlem, kişi türü, kapsam ya da anket artık yayında değil) · kural duraklatılmış.",
+        },
+        {
           heading: 'Kural Listesi',
           text: 'Her kuralın adını, bağlı olduğu olay türünü, durumunu (Aktif / Duraklatıldı / Taslak) ve toplam gönderim sayısını gösterir.',
         },
@@ -336,6 +372,18 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
       title: 'Gönderim Detayı',
       summary: 'Tek bir gönderim dalgasının teslimat hunisini, katılım oranını, başarısız mesajlarını ve hatırlatmalarını canlı olarak izlemenizi sağlar.',
       sections: [
+        {
+          heading: 'Durumlar',
+          text: "• Taslak: sihirbaz yarım kaldı ya da plan iptal edildi. Yalnız taslak silinebilir.\n• Planlandı: başlama saati bekleniyor. \"İptal\" taslağa döndürür, anket yayında kalır.\n• Gönderiliyor: davetler kuyruğa alındı; bitiş gününe kadar açık kalır (mesajların hepsi gitse de).\n• Tamamlandı: bitiş geçti ya da herkes doldurdu. Kuyrukta bekleyen mesajlar silinir. \"Uzat\" ile yeniden açılır.\n• Durduruldu: elle durduruldu; gönderilmemiş mesajlar silinir, link yeni cevap almaz.",
+        },
+        {
+          heading: 'Teslim ve katılım',
+          text: "Teslim (mesaj): Kuyrukta → Gönderildi (operatöre / Meta'ya iletildi) → İletildi (telefona ulaştı); WhatsApp'ta ayrıca Okundu. Başarısız: sebebiyle yazılır (geçersiz numara, operatör reddi, izin yok, WhatsApp'ta yok…); \"Tekrar dene\" yeniden kuyruğa alır.\nKatılım (isimli gönderimde): Doldurdu · Doldurmadı (açtı ya da başladı da buraya sayılır) · Süresi doldu. Anonim gönderimde kişi bazında katılım gösterilmez.",
+        },
+        {
+          heading: 'Kanal seçimi ve yedek kanal',
+          text: "Sıralı gönderimde (ör. SMS → WhatsApp → E-posta) her kişiye tek davet gider: sıradaki ilk uygun kanal kullanılır.\nGöndermeden önce atlanır:\n• SMS: SMS izni yok, numara daha önce \"geçersiz\" çıktı ya da telefon yok.\n• WhatsApp: izin yok, WhatsApp kapalı ya da onaylı şablon yok, numara son 14 günde \"WhatsApp'ta yok\" çıktı.\n• E-posta: izin ya da adres yok, adres engel listesinde, e-posta hesabı kapalı.\n• Kişi pasifse hiçbir kanaldan gitmez.\nGönderdikten sonra hata gelirse:\n• SMS \"geçersiz numara\": WhatsApp da atlanır (aynı numara), e-postaya geçilir.\n• SMS operatör reddi / ulaşmadı: WhatsApp denenir.\n• WhatsApp'ta yok, şablon reddi, ulaşmadı: sıradakine geçilir (\"yok\" ise numara 14 gün WhatsApp'a kapanır).\n• Geçici hatalar aynı kanaldan artan aralıkla en çok 3 kez denenir.\n\"Hepsinden gönder\" modunda uygun her kanaldan aynı link gider; biri başarısız olursa geçiş yapılmaz.",
+        },
         {
           heading: 'Üst Başlık ve Dalga Eylemleri',
           text: 'Dalganın durumunu, gizlilik türünü ve kullanılan kanalları gösterir. Duruma göre Hatırlat, Süreyi Uzat, Durdur, Düzenle veya İptal Et işlemlerini buradan yapabilirsiniz.',
@@ -365,6 +413,10 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
       title: 'Gönderimler',
       summary: 'Tüm anket gönderim dalgalarını takip etmenizi, filtrelemenizi ve yeni gönderim başlatmanızı sağlar.',
       sections: [
+        {
+          heading: 'Durumlar',
+          text: "• Taslak: sihirbaz yarım kaldı ya da plan iptal edildi. Yalnız taslak silinebilir.\n• Planlandı: başlama saati bekleniyor. \"İptal\" taslağa döndürür, anket yayında kalır.\n• Gönderiliyor: davetler kuyruğa alındı; bitiş gününe kadar açık kalır (mesajların hepsi gitse de).\n• Tamamlandı: bitiş geçti ya da herkes doldurdu. Kuyrukta bekleyen mesajlar silinir. \"Uzat\" ile yeniden açılır.\n• Durduruldu: elle durduruldu; gönderilmemiş mesajlar silinir, link yeni cevap almaz.",
+        },
         {
           heading: 'Gönderim Sekmeleri',
           text: 'Tek seferlik gönderimler, Tekrarlayan gönderimler ve Otomatik gönderimler arasında geçiş yapabilirsiniz.',
@@ -482,6 +534,10 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
       summary: 'Anketin genel katılım performansını, temel skorlarını, günlük yanıt grafiğini ve dönem karşılaştırmalarını tek ekranda sunar.',
       sections: [
         {
+          heading: 'Kilit ve partiler',
+          text: "Listedeki durum anketin durumudur: Aktif · Bitti · Arşiv.\n• Kilitli: anonim ankette cevap sayısı eşiğin (en az 5) altında; sayılar hiç gösterilmez. Eşik dolunca bildirim gelir.\n• Anonim ankette sonuçlar parti parti açılır (\"sonraki güncelleme N yeni cevapta\"); anket kapanınca hepsi görünür. İsimli ankette kilit yoktur.\nDışa aktarma: Hazırlanıyor (bitince bildirim gelir) · Çıktınız hazır · Çıktı oluşturulamadı.",
+        },
+        {
           heading: 'Rapor Başlığı, Dalga Seçici, Erişim ve Dışa Aktarma',
           text: 'Üst çubuktan tek bir gönderim dalgasını veya tüm dalgaları seçebilir; yetkiniz varsa raporu Excel (XLSX) veya yazdırılabilir PDF olarak dışa aktarabilirsiniz (fotoğraflar Excel’de dosya bağlantısı olmadan özetlenir, rapordaki galeriden tekil WebP olarak indirilir). Anket sahibi veya süper yönetici buradaki erişim düğmesiyle anketin rapor erişim ayarlarına ulaşabilir.',
         },
@@ -508,6 +564,10 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
       summary: 'Yetkiniz ve erişim izniniz dahilindeki tüm anketlerin rapor listesine ulaşmanızı sağlar.',
       sections: [
         {
+          heading: 'Durumlar',
+          text: "Listedeki durum anketin durumudur: Aktif · Bitti · Arşiv.\n• Kilitli: anonim ankette cevap sayısı eşiğin (en az 5) altında; sayılar hiç gösterilmez. Eşik dolunca bildirim gelir.\n• Anonim ankette sonuçlar parti parti açılır (\"sonraki güncelleme N yeni cevapta\"); anket kapanınca hepsi görünür. İsimli ankette kilit yoktur.\nDışa aktarma: Hazırlanıyor (bitince bildirim gelir) · Çıktınız hazır · Çıktı oluşturulamadı.",
+        },
+        {
           heading: 'Arama ve Filtreler',
           text: 'Anket adına, kategoriye, gizlilik türüne ve tarihe göre raporları filtreleyebilirsiniz.',
         },
@@ -526,6 +586,10 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
       title: 'Aksiyon Detayı',
       summary: 'Anket geri bildirimlerine dayalı olarak açılmış bir iyileştirme aksiyonunun tüm bilgilerini, puan etkisini ve kapanış sürecini yönetmenizi sağlar.',
       sections: [
+        {
+          heading: 'Durumlar',
+          text: "• Planlandı: açıldı (elle ya da otomatik aksiyon kuralıyla), henüz üzerinde çalışılmıyor. Yeni aksiyonlar böyle başlar.\n• Sürüyor: sorumlu işe başladı.\n• Engellendi: iş ilerleyemiyor (ör. müşteriye ulaşılamadı, başka birimi bekliyor).\n• Tamamlandı: iş bitti; gerekirse yeniden \"Sürüyor\"a açılabilir. Portal talebi portalda kapanınca aksiyon kendiliğinden tamamlanır.\n• İptal edildi: yalnız yönetici iptal eder, sebep zorunludur; son durumdur, geri açılmaz.\nİlk üçü birbirine ve Tamamlandı'ya serbestçe geçer. Durumu sorumlu ya da yönetici elle değiştirir.\nGecikmiş ayrı bir durum değildir: son tarihi geçmiş ve tamamlanmamış/iptal edilmemiş aksiyondur; sorumluya günde bir hatırlatma e-postası gider.\n\"Açık işler\" süzgeci Planlandı, Sürüyor ve Engellendi'yi birlikte gösterir.",
+        },
         {
           heading: 'Aksiyon Bilgileri ve Tekil Cevap Özeti',
           text: 'Başlık, açıklama, öncelik, sorumlu yönetici, takipçiler, ilgili birim, hedef tarih ve bağlı anket/soru kaydını gösterir. Otomatik açılan aksiyonlarda tetikleyici tekil cevabın özeti ve katılımcı iletişim izni verdiyse iletişim bilgileri görüntülenir.',
@@ -547,6 +611,10 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
       title: 'Aksiyonlar',
       summary: 'Anket sonuçlarından çıkan iyileştirme ihtiyaçlarını somut görevlere dönüştürmenizi, sorumlulara atamanızı ve takip etmenizi sağlar.',
       sections: [
+        {
+          heading: 'Durumlar',
+          text: "• Planlandı: açıldı (elle ya da otomatik aksiyon kuralıyla), henüz üzerinde çalışılmıyor. Yeni aksiyonlar böyle başlar.\n• Sürüyor: sorumlu işe başladı.\n• Engellendi: iş ilerleyemiyor (ör. müşteriye ulaşılamadı, başka birimi bekliyor).\n• Tamamlandı: iş bitti; gerekirse yeniden \"Sürüyor\"a açılabilir. Portal talebi portalda kapanınca aksiyon kendiliğinden tamamlanır.\n• İptal edildi: yalnız yönetici iptal eder, sebep zorunludur; son durumdur, geri açılmaz.\nİlk üçü birbirine ve Tamamlandı'ya serbestçe geçer. Durumu sorumlu ya da yönetici elle değiştirir.\nGecikmiş ayrı bir durum değildir: son tarihi geçmiş ve tamamlanmamış/iptal edilmemiş aksiyondur; sorumluya günde bir hatırlatma e-postası gider.\n\"Açık işler\" süzgeci Planlandı, Sürüyor ve Engellendi'yi birlikte gösterir.",
+        },
         {
           heading: 'Filtreler ve Durum Görünümü',
           text: 'Durum (Tümü, Planlandı, Sürüyor, Engellendi, Tamamlandı, İptal), sorumlu kişi, birim, öncelik ve gecikme durumuna göre aksiyonları filtreleyebilirsiniz.',
@@ -631,6 +699,10 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
       summary: 'Daha önce gerçekleştirilmiş toplu kişi yükleme ve pasife alma işlemlerinin geçmişini ve sonuç raporlarını listeler.',
       sections: [
         {
+          heading: 'Durumlar',
+          text: "• Tamamlandı: bütün satırlar işlendi.\n• Kısmen (atlananlar var): bazı satırlar hatalı ya da atlandı; atlananlar indirilebilir.\nÖnizlemede satırlar Yeni · Güncellenecek · Değişmeyecek · Hatalı · Olası tekrar olarak işaretlenir; onaylanmayan önizleme uygulanmaz.",
+        },
+        {
           heading: 'Aktarım Geçmişi',
           text: 'Her işlemin tarihini, yapan kullanıcıyı, eklenen/güncellenen/hatalı satır sayılarını görebilirsiniz.',
         },
@@ -647,6 +719,10 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
       title: 'Kişiler',
       summary: 'Anket gönderilebilecek çalışan, müşteri ve paydaş kayıtlarını yönettiğiniz ana rehber ekranıdır.',
       sections: [
+        {
+          heading: 'Durumlar',
+          text: "• Aktif: gönderim kitlelerine girer.\n• Pasif: hiçbir gönderime girmez (otomatik kuralda \"izin yok\" diye atlanır). Elle, Excel ile toplu pasife almayla ya da kişi kaynağı eşitlemesiyle pasife alınır; \"Aktifleştir\" ile döner (numara başka aktif kişide kayıtlıysa dönmez).\nKaynağı şirket sistemi (entegrasyon) olan kişinin kimlik alanları panelden düzenlenmez; değişiklik kaynak sistemde yapılmalıdır.",
+        },
         {
           heading: 'Üst Sekmeler',
           text: 'Kişiler, Gruplar ve İçe Aktarmalar sekmeleri arasında geçiş yapabilirsiniz.',
@@ -691,6 +767,10 @@ const PAGE_INFO_RULES: PageInfoRule[] = [
       title: 'Birim İçe Aktarmaları',
       summary: 'Geçmişte yapılmış toplu birim aktarma işlemlerinin tarihçesini ve özet sonuçlarını gösterir.',
       sections: [
+        {
+          heading: 'Durumlar',
+          text: "• Tamamlandı: bütün satırlar işlendi.\n• Kısmen (atlananlar var): bazı satırlar hatalı ya da atlandı; atlananlar indirilebilir.\nÖnizlemede satırlar Yeni · Güncellenecek · Değişmeyecek · Hatalı · Olası tekrar olarak işaretlenir; onaylanmayan önizleme uygulanmaz.",
+        },
         {
           heading: 'Geçmiş Kayıtları',
           text: 'Her yüklemede eklenen, güncellenen ve atlanan birim sayılarını kontrol edebilirsiniz.',
@@ -748,6 +828,10 @@ Content-Type: application/json
       title: 'Bekleyen Kullanıcılar',
       summary: 'Sisteme kaydı oluşmuş ancak henüz yetki paketi ve kapsamı atanmamış kullanıcıları değerlendirmenizi sağlar.',
       sections: [
+        {
+          heading: 'Durumlar',
+          text: "• Aktif: giriş yapabilir.\n• Onay bekliyor: davet edildi, parolasını henüz kurmadı (davet bağlantısı 24 saat geçerli). \"Yetki ver\" ya da \"Daveti iptal et\".\n• Pasif: elle ya da davet iptaliyle kapatıldı; giriş yapamaz. Açtığı API anahtarları da iptal olur.\nSistem rolleri pasife alınamaz.",
+        },
         {
           heading: 'Onay ve Yetkilendirme',
           text: 'Bekleyen bir kullanıcıyı açıp yetki paketi ve birim kapsamı tanımlayarak panele erişimini etkinleştirebilirsiniz.',
@@ -886,6 +970,10 @@ Content-Type: application/json
       summary: 'Panele erişen tüm yöneticileri, yetki paketlerini ve bekleyen kullanıcıları merkezi olarak yönetmenizi sağlar.',
       sections: [
         {
+          heading: 'Durumlar',
+          text: "• Aktif: giriş yapabilir.\n• Onay bekliyor: davet edildi, parolasını henüz kurmadı (davet bağlantısı 24 saat geçerli). \"Yetki ver\" ya da \"Daveti iptal et\".\n• Pasif: elle ya da davet iptaliyle kapatıldı; giriş yapamaz. Açtığı API anahtarları da iptal olur.\nSistem rolleri pasife alınamaz.",
+        },
+        {
           heading: 'Üst Sekmeler',
           text: 'Yöneticiler, Bekleyen Kullanıcılar ve Yetki Paketleri sekmeleri arasında geçiş yapabilirsiniz.',
         },
@@ -960,6 +1048,10 @@ Content-Type: application/json
       summary: 'SMS, WhatsApp ve e-posta gönderimlerinde kullanılacak davet, hatırlatma ve devralma kodu metinlerini standartlaştırmanızı sağlar.',
       sections: [
         {
+          heading: 'Durumlar',
+          text: "WhatsApp onayı Meta'dan okunur, elle seçilmez:\n• Onaylı: kullanılabilir.\n• Onay bekliyor: Meta inceliyor (Meta'ya ulaşılamazsa da böyle görünür).\n• Reddedildi: Meta reddetti, durdurdu ya da kapattı.\n• Meta'da bulunamadı: şablon adı ve dili kontrol edilmeli.\nYalnız onaylı şablonla WhatsApp gider; değilse sıradaki kanala geçilir.\nHer kanal ve tür için tek \"Varsayılan\" şablon olur, silinemez. Kullanılmış şablon silinmez, pasife alınır.",
+        },
+        {
           heading: 'Kanal Bazlı Şablon Listesi',
           text: 'SMS, WhatsApp (Meta onay durumuyla birlikte) ve e-posta için davet, hatırlatma ve cihaz devralma kodu şablonları oluşturabilir, düzenleyebilir ve her tür için bir şablonu varsayılan olarak işaretleyebilirsiniz.',
         },
@@ -1010,6 +1102,10 @@ Content-Type: application/json
       title: 'Ayarlar · Kişi Kaynağı',
       summary: 'Kişi ve birim/bayi listesini şirket sisteminden (ÇİP, İK, CRM) API ile otomatik çeker. Bu yönde anket sistemi şirket sistemini çağırır (çekme). Excel ile ekleme her zaman açık kalır.',
       sections: [
+        {
+          heading: 'Durumlar',
+          text: "Son eşitleme: Başarılı · Onay bekliyor (pasife düşecek kişi oranı %20'yi aşınca eşitleme durur; \"Onayla ve uygula\" gerekir) · Başarısız (sebep yazılır).\nSon eşitlemeler: Uygulandı · Onay bekliyor. Satır sonuçları: Hatalı · Atlandı · Pasife alındı.",
+        },
         {
           heading: '1. Nasıl çalışır',
           text: 'Anket sistemi seçtiğiniz sıklıkla şirket sistemine GET isteği atar, kişi (ve isterseniz birim) listesini okur, Excel aktarmasıyla aynı kurallarla farkı uygular: yeni kişiyi ekler, değişeni günceller, aynısını atlar.\nŞirket sisteminde yalnız okuma yapan bir iki uç yeterlidir; anket sistemi oraya hiçbir şey yazmaz.',
@@ -1087,6 +1183,10 @@ Eşleme: Birim kodu = kod · Birim adı = ad · Üst birim kodu = ust · Birim t
       title: 'Ayarlar · Entegrasyonlar',
       summary: 'Otomatik anket gönderimlerini tetikleyen olayları, olaya eklenecek ek veri alanlarını ve cevap geldiğinde otomatik aksiyon açacak kuralları tek yerden yönetir.',
       sections: [
+        {
+          heading: 'Olay kaynağı durumları',
+          text: "İstek durumu:\n• Başarılı: bütün satırlar kabul edildi.\n• Kısmen kabul: bazı satırlar kabul edildi, bazıları atlandı (üzerine gelince sayılar görünür).\n• Atlandı: bütün satırlar atlandı (ör. aynı gün tekrar); hata sayılmaz.\n• Onay bekliyor: yeni işlem türü geldi, onay bekleniyor.\n• Reddedildi: istek hatalıydı (ör. bozuk gövde).\n• İmza hatalı: imza açıkken X-Signature yok ya da tutmuyor.\n• Yetkisiz anahtar: iptal edilmiş ya da süresi dolmuş anahtarla geldi. İptal edilen anahtar hemen kesilir.\nSayaçlar: Hatalı istek yalnız Reddedildi, İmza hatalı ve Yetkisiz anahtarı sayar. Kart altındaki \"Listele\" o dönemin isteklerini sebepleriyle gösterir.\nSatır atlama sebepleri: telefon geçersiz · bayi bulunamadı · tarih anlaşılamadı · aynı kişiye ait işlem aynı gün tekrarlandı · işlem türü belli değil · işlem türü adı çok uzun · yeni bayi açılamadı.",
+        },
         {
           heading: '1. API bağlantısı nasıl kurulur (adım adım)',
           text: 'API ve portal bağlantıları altında Olay gönder yetkili bir anahtar oluşturun. Şirket sistemine tanımlayın. İlk olay geldiğinde İşlemler ve anketler ekranında ilgili işleme anket bağlayabilirsiniz.',

@@ -233,3 +233,13 @@ test('Duraklatılan kuralda kimin, ne zaman duraklattığı yazar ve aynı bantt
   await band.getByRole('button', { name: 'Devam ettir' }).click();
   await expect(band).toHaveCount(0);
 });
+
+test('Bilgi panelinde aksiyon durumları ve gönderim kanal kuralları açıklanır', async ({ page }) => {
+  await setMockSession(page, { role: 'admin' });
+  await page.goto(`${PANEL_URL}/aksiyonlar`);
+  await assertHealthyScreen(page, 'aksiyonlar');
+  await page.locator('.topbar').getByRole('button', { name: /Sayfa bilgisi|bilgi/i }).first().click();
+  const drawer = page.locator('.page-info__cards');
+  await expect(drawer).toContainText('Durumlar');
+  await expect(drawer).toContainText('Engellendi: iş ilerleyemiyor');
+});
