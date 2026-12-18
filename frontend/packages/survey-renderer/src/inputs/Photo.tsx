@@ -3,7 +3,8 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@anket/i18n';
 import { Camera, FileText, ImagePlus, ShieldAlert, X } from 'lucide-react';
-import { ApiError, discardPhoto, documentInfo, pendingPhotoUrl, uploadDocument, uploadPhoto } from '@anket/api';
+import { ApiError, discardPhoto, documentInfo, documentViewUrl, pendingPhotoUrl, uploadDocument, uploadPhoto } from '@anket/api';
+import { DocumentViewer, PDF_MIME } from '../viewer/DocumentViewer';
 import type { QuestionInputProps } from '../types';
 import { PhotoViewer } from './PhotoViewer';
 
@@ -27,6 +28,13 @@ const DOC_EXT = /\.(pdf|docx|xlsx|csv)$/i;
 const DOC_LIMIT = 5 * 1024 * 1024;
 const boyut = (n: number) =>
   n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} MB`;
+/** Uzantıdan tür (yalnız sunucusuz önizlemede; asıl tür sunucunun bayt denetiminden gelir) */
+const belgeTuru = (ad: string) => ({
+  pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  csv: 'text/csv',
+})[ad.split('.').pop()!.toLowerCase()] ?? 'application/octet-stream';
 
 // Önce createImageBitmap; olmazsa <img> ile çöz (bazı Safari sürümleri HEIC'i yalnız böyle açar)
 async function decode(file: File): Promise<{ source: CanvasImageSource; width: number; height: number; close: () => void }> {
@@ -97,7 +105,10 @@ export function Photo({
   const [hashes, setHashes] = useState<Record<string, string>>({});
   const [view, setView] = useState<number | null>(null);
   // Belgeler: ad + boyut; fotoğraf olduğu sunucuda doğrulanan kimlikler (taslak yeniden açılınca)
-  const [docs, setDocs] = useState<Record<string, { name: string; size: number }>>({});
+  const [docs, setDocs] = useState<Record<string, { name: string; size: number; mime: string }>>({});
+  // Bu oturumda seçilen belgeler: görüntülemede sunucuya gitmeden okunur
+  const yerel = useRef(new Map<string, File>());
+  const [acik, setAcik] = useState<string | null>(null);
   const [photoChecked, setPhotoChecked] = useState<Record<string, true>>({});
   const asked = useRef(new Set<string>());
   const max = question.maxItems ?? 3;
@@ -113,7 +124,7 @@ export function Photo({
       asked.current.add(id);
       if (!acceptsDoc) { setPhotoChecked((o) => ({ ...o, [id]: true })); continue; }
       documentInfo(token, question.id, id)
-        .then((d) => setDocs((o) => ({ ...o, [id]: { name: d.name, size: d.size } })))
+        .then((d) => setDocs((o) => ({ ...o, [id]: { name: d.name, size: d.size, mime: d.mime } })))
         .catch(() => setPhotoChecked((o) => ({ ...o, [id]: true })));
     }
   }, [ids.join(','), token, acceptsDoc]); // yalnız kimlik listesi değişince
@@ -154,9 +165,10 @@ export function Photo({
             if (file.size > DOC_LIMIT) { lastError = t('photo.docTooBig'); continue; }
             const doc = token
               ? await uploadDocument(token, question.id, file)
-              : { id: crypto.randomUUID(), name: file.name, size: file.size };
+              : { id: crypto.randomUUID(), name: file.name, size: file.size, mime: belgeTuru(file.name) };
             if (current.includes(doc.id)) { lastError = t('photo.duplicate'); continue; }
-            setDocs((old) => ({ ...old, [doc.id]: { name: doc.name, size: doc.size } }));
+            yerel.current.set(doc.id, file);
+            setDocs((old) => ({ ...old, [doc.id]: { name: doc.name, size: doc.size, mime: doc.mime } }));
             current = [...current, doc.id];
             onChange(current);
             continue;
@@ -206,6 +218,21 @@ export function Photo({
       setError(lastError);
     }
   }
+  // Belgeyi açar: PDF yeni sekmede tarayıcının görüntüleyicisinde, Word/Excel/CSV sistemin penceresinde
+  function belgeyiAc(id: string) {
+    if (docs[id]!.mime !== PDF_MIME) { setAcik(id); return; }
+    const dosya = yerel.current.get(id);
+    const url = token ? '/api' + documentViewUrl(token, question.id, id) : dosya ? URL.createObjectURL(dosya) : '';
+    if (url) window.open(url, '_blank', 'noopener');
+  }
+  async function belgeOku(id: string): Promise<ArrayBuffer> {
+    const dosya = yerel.current.get(id);
+    if (dosya) return dosya.arrayBuffer();
+    if (!token) throw new Error('belge yok');
+    const res = await fetch('/api' + documentViewUrl(token, question.id, id), { credentials: 'include', redirect: 'error' });
+    if (!res.ok) throw new Error(String(res.status));
+    return res.arrayBuffer();
+  }
   // Önizleme varsa o, yoksa (yenilenen taslak) sunucudaki bekleyen fotoğraf
   // (belge değilse ve fotoğraf olduğu biliniyorsa)
   const src = (id: string) =>
@@ -246,7 +273,8 @@ export function Photo({
           {docIds.map((id) => (
             <li key={id} className="sr-doclist__item">
               <FileText size={18} aria-hidden="true" />
-              <span className="sr-doclist__name">{docs[id]!.name}</span>
+              <button type="button" className="sr-doclist__name" aria-label={t('doc.open', { name: docs[id]!.name })}
+                onClick={() => belgeyiAc(id)}>{docs[id]!.name}</button>
               <span className="sr-doclist__size">{boyut(docs[id]!.size)}</span>
               <button type="button" className="sr-doclist__remove" aria-label={t('photo.removeDoc', { name: docs[id]!.name })}
                 title={t('photo.removeDoc', { name: docs[id]!.name })} onClick={() => void remove(id)}>
@@ -292,6 +320,9 @@ export function Photo({
     </fieldset>
     {view !== null && shown[view] && (
       <PhotoViewer srcs={shown.map(src)} index={view} onIndex={setView} onClose={() => setView(null)} />
+    )}
+    {acik && docs[acik] && (
+      <DocumentViewer name={docs[acik].name} mime={docs[acik].mime} load={() => belgeOku(acik)} onClose={() => setAcik(null)} />
     )}
     </>
   );

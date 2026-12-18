@@ -218,5 +218,16 @@
   "preview": {
     "band": "Önizleme — cevaplar kaydedilmez."
   },
-  "demoBand": "Tanıtım modu: sunucuya bağlı değil, gösterilen anket örnektir. Gerçek linkler için uygulamayı VITE_API_MODE=live ile başlatın."
+  "demoBand": "Tanıtım modu: sunucuya bağlı değil, gösterilen anket örnektir. Gerçek linkler için uygulamayı VITE_API_MODE=live ile başlatın.",
+  "doc": {
+    "loading": "Belge açılıyor…",
+    "error": "Belge görüntülenemedi.",
+    "preview": "Önizleme: biçim, Word ve Excel’deki görünümden farklı olabilir.",
+    "truncated": "Belgenin yalnız ilk bölümü gösteriliyor.",
+    "empty": "Belge boş.",
+    "sheets": "Sayfalar",
+    "download": "İndir",
+    "open": "{name} belgesini aç",
+    "downloadError": "İndirme başarısız. Tekrar deneyin."
+  }
 }

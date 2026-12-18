@@ -1,10 +1,11 @@
 // Fotoğraf sorusundaki belgeler (PDF, Word, Excel, CSV): ad + boyut.
-// PDF "Aç" ile yeni sekmede tarayıcının PDF görüntüleyicisinde açılır (oradan indirilebilir);
-// "İndir" dışa aktarma izni ister ve denetime yazılır. Word/Excel/CSV yalnız indirilir.
+// "Aç": PDF yeni sekmede tarayıcının PDF görüntüleyicisinde, Word/Excel/CSV sistemin görüntüleyicisinde açılır;
+// "İndir" dışa aktarma izni ister ve denetime yazılır.
 import { useEffect, useState } from 'react';
-import { Download, ExternalLink, FileText } from 'lucide-react';
+import { Download, ExternalLink, Eye, FileText } from 'lucide-react';
 import { reportDocumentUrl, reportsApi, type ReportDocument } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
+import { DocumentViewer, PDF_MIME } from '@anket/survey-renderer';
 import { downloadBlob } from '../../../lib/xlsx';
 
 const boyut = (n: number) =>
@@ -16,6 +17,7 @@ export function DocumentList({ survey, question, wave, canExport }: { survey: st
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [acik, setAcik] = useState<ReportDocument | null>(null);
 
   useEffect(() => {
     let iptal = false;
@@ -26,6 +28,13 @@ export function DocumentList({ survey, question, wave, canExport }: { survey: st
       .catch(() => { if (!iptal) setError(true); });
     return () => { iptal = true; };
   }, [survey, question, wave]);
+
+  // Word/Excel/CSV panelin görüntüleyicisinde açılır; içerik rapor görüntüleme izniyle okunur
+  async function oku(d: ReportDocument): Promise<ArrayBuffer> {
+    const res = await fetch(reportDocumentUrl(survey, question, d.id, 'view', wave), { credentials: 'include', redirect: 'error' });
+    if (!res.ok) throw new Error(String(res.status));
+    return res.arrayBuffer();
+  }
 
   async function indir(d: ReportDocument) {
     setBusy(d.id);
@@ -53,11 +62,16 @@ export function DocumentList({ survey, question, wave, canExport }: { survey: st
             <FileText size={16} aria-hidden="true" />
             <span className="qdocs__name">{d.name}</span>
             <span className="muted small table__num">{boyut(d.size)}</span>
-            {d.mime === 'application/pdf' && (
+            {d.mime === PDF_MIME ? (
               <a className="ui-btn ui-btn--secondary ui-btn--sm" href={reportDocumentUrl(survey, question, d.id, 'view', wave)}
                 target="_blank" rel="noopener noreferrer" aria-label={t('gallery.docOpenLabel', { name: d.name })}>
                 <ExternalLink size={14} aria-hidden="true" />{t('gallery.docOpen')}
               </a>
+            ) : (
+              <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm"
+                aria-label={t('gallery.docOpenLabel', { name: d.name })} onClick={() => setAcik(d)}>
+                <Eye size={14} aria-hidden="true" />{t('gallery.docOpen')}
+              </button>
             )}
             {canExport && (
               <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" disabled={busy !== null}
@@ -68,6 +82,10 @@ export function DocumentList({ survey, question, wave, canExport }: { survey: st
           </li>
         ))}
       </ul>
+      {acik && (
+        <DocumentViewer name={acik.name} mime={acik.mime} load={() => oku(acik)} onClose={() => setAcik(null)}
+          download={canExport ? { onClick: () => void indir(acik), busy: busy !== null, failed } : undefined} />
+      )}
     </div>
   );
 }

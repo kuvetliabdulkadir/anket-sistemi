@@ -16,7 +16,7 @@
     "docs": "Belgeler",
     "docsLoadError": "Belgeler yüklenemedi.",
     "docOpen": "Aç",
-    "docOpenLabel": "{name} belgesini tarayıcıda aç",
+    "docOpenLabel": "{name} belgesini aç",
     "docDownloadLabel": "{name} belgesini indir",
     "docDownloadError": "Belge indirilemedi.",
     "privacy": "Anonim anketlerde yüz, plaka veya konum ayrıntıları katılımcıyı tanıtabilir.",

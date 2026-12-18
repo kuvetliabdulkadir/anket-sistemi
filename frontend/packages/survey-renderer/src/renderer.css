@@ -831,6 +831,15 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  /* düğme: dokununca belge açılır */
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--primary);
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
 }
 .sr-doclist__size {
   flex-shrink: 0;
@@ -853,4 +862,98 @@
 }
 .sr-doclist__remove:hover {
   background: rgba(127, 127, 127, 0.18);
+}
+
+/* Belge önizlemesi (Word / Excel / CSV): koyu çerçevede beyaz sayfa */
+.sr-docview__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: 12px;
+}
+.sr-docview__actions {
+  display: inline-flex;
+  gap: 8px;
+  flex: none;
+}
+.sr-docview__body {
+  position: absolute;
+  inset: 60px 0 0;
+  overflow: auto;
+  padding: 0 16px 24px;
+}
+.sr-docview__note {
+  max-width: 900px;
+  margin: 8px auto;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.75);
+}
+.sr-docview__tabs {
+  max-width: 900px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sr-docview__tab {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  cursor: pointer;
+}
+.sr-docview__tab[aria-selected='true'] {
+  background: #fff;
+  color: #111;
+}
+.sr-docview__page,
+.sr-docview__scroll {
+  max-width: 900px;
+  margin: 0 auto;
+  background: #fff;
+  color: #111;
+  border-radius: 6px;
+}
+.sr-docview__page {
+  padding: 32px 40px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sr-docview__page p {
+  margin: 0 0 8px;
+}
+.sr-docview__page .sr-docview__li {
+  padding-left: 20px;
+  text-indent: -14px;
+}
+.sr-docview__page .sr-docview__li::before {
+  content: '•';
+  display: inline-block;
+  width: 14px;
+  text-indent: 0;
+}
+.sr-docview__page .sr-docview__scroll {
+  margin: 8px 0 12px;
+}
+.sr-docview__scroll {
+  overflow: auto;
+}
+.sr-docview__table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.sr-docview__table td {
+  border: 1px solid #ccc;
+  padding: 4px 8px;
+  vertical-align: top;
+  white-space: pre-wrap;
+  min-width: 48px;
+  max-width: 320px;
+}
+@media (max-width: 600px) {
+  .sr-docview__page {
+    padding: 16px;
+  }
 }

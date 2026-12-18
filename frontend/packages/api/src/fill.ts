@@ -80,3 +80,8 @@ export const fillApi = {
   submit: (token: string, body: { answers: Answers; other: OtherTexts }, idempotencyKey: string) =>
     apiFetch<void>(`/f/${token}/submit`, { method: 'POST', body, idempotencyKey }),
 };
+
+/** Bekleyen belgenin içeriği (PDF yeni sekmede açılır; diğerleri görüntüleyicide okunur) */
+export function documentViewUrl(token: string, key: string, id: string) {
+  return `/f/${encodeURIComponent(token)}/documents/${encodeURIComponent(key)}/${encodeURIComponent(id)}/view`;
+}
