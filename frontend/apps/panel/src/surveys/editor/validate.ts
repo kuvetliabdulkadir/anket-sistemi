@@ -9,7 +9,7 @@ export type IssueCode =
   | 'TEXT_EMPTY' | 'OPTIONS_FEW' | 'OPTION_EMPTY' | 'OPTION_DUPLICATE' | 'YES_NO_COUNT'
   | 'ROWS_EMPTY' | 'FIELDS_EMPTY' | 'SELECT_RANGE' | 'NUMBER_RANGE' | 'DATE_RANGE'
   | 'LOGIC_BROKEN' | 'LOGIC_INCOMPLETE' | 'ANON_CONTACT_FORMAT'
-  | 'THRESHOLD_RANGE' | 'REFRESH_LOW';
+  | 'THRESHOLD_RANGE' | 'REFRESH_LOW' | 'PHOTO_MAX';
 
 export interface Issue {
   level: 'error' | 'warning';
@@ -57,6 +57,8 @@ const WARNINGS = new Set<IssueCode>(['ANON_CONTACT_FORMAT', 'SECTION_EMPTY']);
 export interface Limits {
   thresholdFloor: number;
   thresholdMax: number;
+  /** Ayarlar → Genel: soru başına en çok fotoğraf; yoksa denetlenmez */
+  photoMax?: number;
 }
 
 export function findIssues(content: Pick<DraftContent, 'sections' | 'settings'>, limits?: Limits): Issue[] {
@@ -80,6 +82,10 @@ export function findIssues(content: Pick<DraftContent, 'sections' | 'settings'>,
       n++;
       for (const code of questionIssues(q, earlier, content.settings.privacy === 'anonymous')) {
         issues.push({ level: WARNINGS.has(code) ? 'warning' : 'error', code, questionId: q.id, number: n });
+      }
+      // Ayar sonradan düşürüldüyse sınırı aşan fotoğraf sorusu yayınlanmaz (sunucuyla aynı)
+      if (q.type === 'photo' && limits?.photoMax !== undefined && (q.maxItems ?? 3) > limits.photoMax) {
+        issues.push({ level: 'error', code: 'PHOTO_MAX', questionId: q.id, number: n });
       }
       earlier.push(q);
     }

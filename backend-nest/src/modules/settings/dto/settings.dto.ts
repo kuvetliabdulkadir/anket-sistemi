@@ -15,6 +15,7 @@ import {
 } from 'class-validator';
 import { logoCoz, LOGO_EN_UZUN } from '../lib/logo-image.js';
 import { LOGO_KONUMLARI, type LogoKonumu } from '../settings.types.js';
+import { FOTO_SORU_TAVANI } from '../photo-policy.js';
 import {
   ESIK_EN_AZ,
   ESIK_TAVANI,
@@ -65,6 +66,13 @@ export class GeneralDto {
   @IsOptional()
   @IsBoolean()
   actionsEnabled?: boolean;
+
+  /** Soru başına en çok fotoğraf, 1–10. Verilmezse eski değer kalır. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(FOTO_SORU_TAVANI)
+  photoMaxPerQuestion?: number;
 }
 
 /** Saklama süreleri GÜN olarak (0 = süresiz); en az 30, en çok 3650.

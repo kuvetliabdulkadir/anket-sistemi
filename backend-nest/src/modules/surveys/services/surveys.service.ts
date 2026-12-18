@@ -204,7 +204,8 @@ export class SurveysService {
     const bozukYer = yapiHatasi(doc.sections);
     if (bozukYer) throw surveyErrors.validation({ sections: bozukYer });
     const taban = Math.max(ESIK_EN_AZ, (await this.repo.esikTabani(user.tenantId)) ?? ESIK_EN_AZ);
-    const hatalar = sorunlar(doc, { thresholdFloor: taban, thresholdMax: ESIK_TAVANI }).filter((s) => s.level === 'error');
+    const photoMax = await this.repo.fotoSiniri(user.tenantId);
+    const hatalar = sorunlar(doc, { thresholdFloor: taban, thresholdMax: ESIK_TAVANI, photoMax }).filter((s) => s.level === 'error');
     if (hatalar.length) throw surveyErrors.invalid(hatalar[0]!.code, hatalar.length);
 
     const plan = yayinPlani(doc.sections);

@@ -182,6 +182,7 @@ export interface SurveyMeta {
   thresholdFloor: number; // eşik alt sınırı (Admin, Ayarlar → Genel; K3)
   thresholdMax: number;
   reportTags: string[]; // rapor etiketleri (boyut/tema)
+  photoMax?: number; // soru başına en çok fotoğraf (Ayarlar → Genel), 1–10
 }
 
 /* ---------- İstekler ---------- */

@@ -8,6 +8,7 @@ import type { Database } from '../../../db/kysely.js';
 import type { DB, SurveyQuestionType } from '../../../db/types.generated.js';
 import type { SurveyDoc } from '../lib/survey-doc.js';
 import type { YayinPlani } from '../lib/survey-publish.js';
+import { FOTO_SORU_ANAHTARI, fotoSoruSiniri } from '../../settings/photo-policy.js';
 
 export interface SurveyRow {
   id: string;
@@ -145,6 +146,13 @@ export class SurveysRepository {
       SELECT value FROM sys.settings WHERE tenant_id = ${tenantId} AND key = 'privacy.min_group_floor'`.execute(this.db);
     const n = Number(r.rows[0]?.value);
     return Number.isFinite(n) ? n : null;
+  }
+
+  /** Ayarlar → Genel: soru başına en çok fotoğraf (yoksa varsayılan 3). */
+  async fotoSiniri(tenantId: string): Promise<number> {
+    const r = await sql<{ value: unknown }>`
+      SELECT value FROM sys.settings WHERE tenant_id = ${tenantId} AND key = ${FOTO_SORU_ANAHTARI}`.execute(this.db);
+    return fotoSoruSiniri(r.rows[0]?.value);
   }
 
   /**

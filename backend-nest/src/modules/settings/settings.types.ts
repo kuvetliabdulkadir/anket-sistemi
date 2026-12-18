@@ -22,6 +22,8 @@ export interface GeneralSettings {
    * inemez. 3–10 arası, varsayılan 5.
    */
   thresholdFloor: number;
+  /** Fotoğraf sorusunda soru başına seçilebilecek en çok fotoğraf: 1–10, varsayılan 3. */
+  photoMaxPerQuestion: number;
   /** Doldurma ekranının yardım çekmecesinde görünür. */
   supportContact: string;
   /** Aksiyon takibi açık mı (kapalıyken action.* izinleri düşer; kayıtlar silinmez). */

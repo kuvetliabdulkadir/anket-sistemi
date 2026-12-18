@@ -1,6 +1,7 @@
 import { useTranslation } from '@anket/i18n';
 import { reportsApi } from '@anket/api';
-import { Modal } from '@anket/ui';
+import { Button, Modal } from '@anket/ui';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { downloadBlob } from '../../../lib/xlsx';
 import { useEffect, useState } from 'react';
 
@@ -74,6 +75,21 @@ export function PhotoGallery({
       });
     return () => controller.abort();
   }, [base, query]);
+  // Büyük görünümde önceki/sonraki (uçlarda başa/sona sarar); ← → tuşları da aynı işi yapar
+  const total = items.length;
+  const go = (step: number) => {
+    setImageError(false);
+    setSelected((i) => (i === null ? i : (i + step + total) % total));
+  };
+  useEffect(() => {
+    if (selected === null || total < 2) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [selected === null, total]); // yalnız pencere açılıp kapanınca bağlanır
   if (error) return <p role="alert">{t('gallery.loadError')}</p>;
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -108,7 +124,13 @@ export function PhotoGallery({
       ))}
       {selected !== null && items[selected] && (
         <Modal open title={t('gallery.title',{index:selected+1,total:items.length})} closeLabel={t('gallery.close')}
-          width={960} onClose={() => setSelected(null)}>
+          width={960} onClose={() => setSelected(null)}
+          footer={total > 1 ? (
+            <>
+              <Button variant="secondary" onClick={() => go(-1)}><ChevronLeft size={16} aria-hidden="true" />{t('gallery.prev')}</Button>
+              <Button variant="secondary" onClick={() => go(1)}>{t('gallery.next')}<ChevronRight size={16} aria-hidden="true" /></Button>
+            </>
+          ) : undefined}>
           {imageError ? <p role="alert">{t('gallery.error')}</p> : (
             <img src={base + '/' + items[selected] + '/full' + query}
               alt={t('gallery.alt')} onError={() => setImageError(true)}

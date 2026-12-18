@@ -35,6 +35,14 @@ export class ReportQuestionsRepository {
     }));
   }
 
+  /** Belge indirmesi denetime yazılır (ad değil kimlik: ad kişisel bilgi taşıyabilir). */
+  async recordDocumentDownload(tenantId:string, actorId:string, subjectId:string, question:string, documentId:string, ip:string|null) {
+    await this.db.transaction().execute(trx=>this.audit.append(trx,{
+      tenantId, actorId, subjectId, subjectType:'survey',action:'report.exported',ip,
+      meta:{format:'document',documentId,question,count:1},
+    }));
+  }
+
   /** Seçili gönderimlerin sürümlerindeki sorular; seçenek ve matris satırlarıyla. */
   async sorular(dalgalar: string[]): Promise<SoruSatiri[]> {
     const { rows } = await sql<SoruSatiri>`
@@ -113,8 +121,33 @@ export class ReportQuestionsRepository {
       )
       SELECT p.id, ${content} AS data FROM visible v JOIN resp.photos p ON p.id = v.id
       WHERE (SELECT count(DISTINCT response_id) FROM visible) >= ${threshold}
+        AND p.kind = 'photo'
         AND ${id ? sql`p.id::text = ${id}` : sql`TRUE`}
       ORDER BY p.id
+    `.execute(this.db);
+    return rows;
+  }
+
+  /**
+   * Sorudaki belgeler (fotoğrafla aynı görünürlük ve eşik kuralı). id + withData verilirse içerik de gelir.
+   * Eşik: dosya yükleyen (fotoğraf ya da belge) tekil cevaplayan sayısı.
+   */
+  async documents(dalgalar: string[], k: KapsamKosulu, key: string, threshold: number, id?: string, withData = false) {
+    const {rows} = await sql<{id:string; name:string; mime:string; size:number; data:Buffer|null}>`
+      WITH visible AS (
+        SELECT p.id, a.response_id FROM resp.photos p
+        JOIN resp.answers a USING(response_id,question_id)
+        JOIN resp.responses r ON r.id = a.response_id
+        JOIN survey.questions q ON q.id = a.question_id
+        WHERE ${SORU_KIMLIGI} = ${key} AND ${gorunurler(dalgalar,k)} AND ${cevapGorunurSql(k.cevap)}
+      )
+      SELECT p.id, p.name, p.mime, octet_length(p.image)::int AS size,
+        ${id && withData ? sql`p.image` : sql`NULL`} AS data
+      FROM visible v JOIN resp.photos p ON p.id = v.id
+      WHERE (SELECT count(DISTINCT response_id) FROM visible) >= ${threshold}
+        AND p.kind = 'document'
+        AND ${id ? sql`p.id::text = ${id}` : sql`TRUE`}
+      ORDER BY p.name, p.id
     `.execute(this.db);
     return rows;
   }

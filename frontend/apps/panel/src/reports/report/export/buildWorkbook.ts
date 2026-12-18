@@ -44,8 +44,10 @@ export async function buildWorkbook(job: ExportJob, t: TFunction, justification?
       if (q.insufficient) rows.push([t('reports.q.insufficient')]);
       else if (!q.data) rows.push([t('reports.q.noAnswer')]);
       else if (q.type === 'photo') {
+        // Fotoğraf + (belge de kabul ediliyorsa) belge sayısı
         const ids = await reportsApi.photos(id, q.id, w);
-        rows.push([t('qtype.photo'), ids.length]);
+        const docs = q.accept?.includes('document') ? await reportsApi.documents(id, q.id, w) : [];
+        rows.push([t('qtype.photo'), ids.length + docs.length]);
       }
       else {
         const tb = tableOf(q.data, t);

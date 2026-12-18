@@ -1,6 +1,7 @@
 // Soru kartının üst bilgisi (Faz 4 / 4.4). Saf, testli.
 // Seçili gönderimler farklı sürümlerde olabilir: aynı soru (lineage) tek kart olur, metin/seçenek/sıra
 // en yeni sürümden alınır. Seçenek ve matris satırı sürümler arasında editör kimliğiyle eşleşir.
+import { kabulTurleri, type KabulTuru } from '../../settings/photo-policy.js';
 
 export interface SoruSatiri {
   id: string; // editör kimliği (settings.id), yoksa lineage
@@ -29,6 +30,8 @@ export interface SoruMeta extends Omit<SoruSatiri, 'versionId' | 'settings'> {
   valueLabels: string[] | null;
   /** çoklu metin alanları */
   fields: { id: string; label: string }[];
+  /** yalnız fotoğraf sorusunda: kabul edilen türler (photo / document) */
+  accept?: KabulTuru[];
 }
 
 /** settings.fields → {id, label}; biçimi bozuk alanlar atlanır. */
@@ -97,6 +100,7 @@ export function soruBirlestir(satirlar: SoruSatiri[]): SoruMeta[] {
         labels: etiketler(settings, nokta),
         valueLabels: metinDizisi(settings.valueLabels),
         fields: alanlar(settings.fields),
+        ...(enYeni.type === 'photo' ? { accept: [...kabulTurleri(settings.accept)] } : {}),
       } satisfies SoruMeta,
       surum: BigInt(enYeni.versionId),
     };

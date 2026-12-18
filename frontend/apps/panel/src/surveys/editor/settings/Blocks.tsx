@@ -1,16 +1,18 @@
 // Sağ paneldeki tipe özel ayar blokları (tasarım 5.1 tablo). Hangi tipte hangileri çıkacağı TYPE_META[tip].settings'te.
 import { Select } from '../../../components/Select';
 import { Plus, X } from 'lucide-react';
-import type { PrivacyMode, Question } from '@anket/api';
+import type { PrivacyMode, Question, UploadKind } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Field, Switch } from '@anket/ui';
 import { choiceOptions, uid, type SettingBlock } from '../typeMeta';
 import { Group, Note, NumField, TextField } from './controls';
 import { SortableList } from './SortableList';
 import { DateInput } from '../../../components/DateInput';
+import { useSurveyMeta } from '../../queries';
 
 export function Block({ block, q, privacy, onChange, readOnly }: { block: SettingBlock; q: Question; privacy: PrivacyMode; onChange: (p: Partial<Question>) => void; readOnly: boolean }) {
   const { t } = useTranslation('panel');
+  const photoMax = useSurveyMeta().data?.photoMax ?? 3; // Ayarlar → Genel
   switch (block) {
     case 'options':
       return (
@@ -151,18 +153,35 @@ export function Block({ block, q, privacy, onChange, readOnly }: { block: Settin
       );
     }
     case 'listRange':
-      // Fotoğraf: en fazla 3; gizlilik uyarısı yalnız anonim ankette
-      if (q.type === 'photo')
+      // Fotoğraf: kabul edilen türler (Fotoğraf / Belge, en az biri) + 1 ile Ayarlar → Genel'deki sınır arası;
+      // gizlilik uyarısı yalnız anonim ankette
+      if (q.type === 'photo') {
+        const accept: UploadKind[] = q.accept?.length ? q.accept : ['photo'];
+        const toggle = (kind: 'photo' | 'document', on: boolean) => {
+          const next = (['photo', 'document'] as const).filter((k) => (k === kind ? on : accept.includes(k)));
+          if (next.length) onChange({ accept: next });
+        };
         return (
           <>
-            <Field label={t('gallery.max')} htmlFor="s-photo-max">
+            <Group title={t('editor.s.accept')} hint={t('editor.s.acceptHint')}>
+              {(['photo', 'document'] as const).map((k) => (
+                <label key={k} className="ed-check">
+                  <input type="checkbox" checked={accept.includes(k)} disabled={readOnly || (accept.length === 1 && accept.includes(k))}
+                    onChange={(e) => toggle(k, e.target.checked)} />
+                  {t(`editor.s.accept_${k}`)}
+                </label>
+              ))}
+            </Group>
+            <Field label={t('gallery.max')} htmlFor="s-photo-max" error={(q.maxItems ?? 3) > photoMax ? t('issue.PHOTO_MAX') : undefined}>
               <Select id="s-photo-max" className="ui-input" value={q.maxItems ?? 3} onChange={(e) => onChange({ maxItems: Number(e.target.value) })}>
-                {[1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}
+                {/* Sınır sonradan düştüyse mevcut değer de listede görünsün */}
+                {Array.from({ length: Math.max(photoMax, q.maxItems ?? 3) }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
               </Select>
             </Field>
             {privacy === 'anonymous' && <Note warn>{t('gallery.privacy')}</Note>}
           </>
         );
+      }
       return (
         <div className="ed-pair">
           <NumField label={t('editor.s.minItems')} value={q.minItems} min={0} max={q.maxItems ?? 50} onChange={(minItems) => onChange({ minItems })} />

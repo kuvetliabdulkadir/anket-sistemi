@@ -539,6 +539,7 @@ export const settingsCoreHandlers = [
     const b = (await request.json()) as GeneralSettings;
     const f: Record<string, string> = {};
     if (!Number.isInteger(b.thresholdFloor) || b.thresholdFloor < 5 || b.thresholdFloor > 1000) f.thresholdFloor = 'range';
+    if (b.photoMaxPerQuestion !== undefined && (!Number.isInteger(b.photoMaxPerQuestion) || b.photoMaxPerQuestion < 1 || b.photoMaxPerQuestion > 10)) f.photoMaxPerQuestion = 'range';
     if (b.logo && !/^data:image\/(png|svg\+xml);/.test(b.logo)) f.logo = 'type';
     if (b.logoDark && !/^data:image\/(png|svg\+xml);/.test(b.logoDark)) f.logoDark = 'type';
     if (Object.keys(f).length) return invalid(f);

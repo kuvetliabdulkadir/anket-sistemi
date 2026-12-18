@@ -266,13 +266,13 @@ describe('GET /meta/survey', () => {
 
     const okur = await giris(OKUR);
     const res = await sunucu.get('/api/meta/survey').set('Cookie', okur).expect(200);
-    expect(res.body).toEqual({ thresholdFloor: 7, thresholdMax: 1000, reportTags: ['Bağlılık'] });
+    expect(res.body).toEqual({ thresholdFloor: 7, thresholdMax: 1000, reportTags: ['Bağlılık'], photoMax: 3 });
   });
 
   it('ayar yoksa alt sınır 5; oturumsuz 401', async () => {
     await sunucu.get('/api/meta/survey').expect(401);
     const oturum = await giris(ANKETCI);
     const res = await sunucu.get('/api/meta/survey').set('Cookie', oturum).expect(200);
-    expect(res.body).toEqual({ thresholdFloor: 5, thresholdMax: 1000, reportTags: [] });
+    expect(res.body).toEqual({ thresholdFloor: 5, thresholdMax: 1000, reportTags: [], photoMax: 3 });
   });
 });

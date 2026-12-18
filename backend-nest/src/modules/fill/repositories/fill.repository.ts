@@ -289,6 +289,24 @@ export class FillRepository {
     return rows[0]?.thumb;
   }
 
+  /** Bekleyen belgenin adı ve boyutu (taslak yeniden açılınca listede göstermek için). */
+  async pendingDocument(invitation: string, question: string, id: string) {
+    const { rows } = await sql<{ name: string; mime: string; size: number }>`
+      SELECT name, mime, octet_length(image)::int AS size FROM resp.photos
+      WHERE invitation_id = ${invitation} AND question_id = ${question} AND id = ${id}::uuid
+        AND kind = 'document' AND expires_at > now() AND octet_length(image) > 0
+    `.execute(this.db);
+    return rows[0];
+  }
+
+  /** Sorunun kabul ettiği türler (questions.settings.accept; yoksa yalnız fotoğraf). */
+  async questionAccept(question: string): Promise<unknown> {
+    const { rows } = await sql<{ accept: unknown }>`
+      SELECT settings->'accept' AS accept FROM survey.questions WHERE id = ${question}
+    `.execute(this.db);
+    return rows[0]?.accept;
+  }
+
   /** Davetin hâlâ duran (süresi dolmamış, silinmemiş) bekleyen fotoğrafları */
   async livePhotoIds(invitation: string): Promise<Set<string>> {
     const { rows } = await sql<{id: string}>`
@@ -307,7 +325,9 @@ export class FillRepository {
     `.execute(this.db);
   }
 
-  async savePhoto(tenant: string, invitation: string, question: string, photo: {image: Buffer; thumb: Buffer}) {
+  /** Fotoğraf ya da belge (kind = 'document': name + mime dolu, thumb boş). */
+  async savePhoto(tenant: string, invitation: string, question: string,
+    photo: {image: Buffer; thumb: Buffer; kind?: 'photo' | 'document'; name?: string; mime?: string}) {
     const limitBytes = photoLimitBytes();
     return this.db.transaction().execute(async trx => {
       // Aynı soruda aynı fotoğraf varsa yeni satır açılmaz; var olanın kimliği döner.
@@ -328,8 +348,9 @@ export class FillRepository {
       }
       await sql`SELECT id FROM dist.invitations WHERE id = ${invitation} FOR UPDATE`.execute(trx);
       const {rows} = await sql<{id:string}>`
-        INSERT INTO resp.photos(invitation_id,question_id,image,thumb)
-        SELECT ${invitation}, ${question}, ${photo.image}, ${photo.thumb}
+        INSERT INTO resp.photos(invitation_id,question_id,image,thumb,kind,name,mime)
+        SELECT ${invitation}, ${question}, ${photo.image}, ${photo.thumb},
+          ${photo.kind ?? 'photo'}, ${photo.name ?? null}, ${photo.mime ?? null}
         FROM resp.photos WHERE invitation_id = ${invitation} AND expires_at > now()
         HAVING count(*) < 40 AND count(*) FILTER (WHERE expires_at > now()+interval '1439 minutes') < 10
         RETURNING id

@@ -287,6 +287,12 @@ async function veriKur(): Promise<void> {
       await c.query('INSERT INTO resp.answers(response_id,question_id,photo_count) VALUES ($1,$2,1)',[id,photo.id]);
       await c.query('INSERT INTO resp.photos(response_id,question_id,image,thumb,expires_at) VALUES ($1,$2,$3,$4,NULL)',
         [id,photo.id,Buffer.from('full'),Buffer.from('thumb')]);
+      // Belgeler galeriye karışmaz: ilk cevapta PDF, ikincide CSV
+      if (i < 2) {
+        await c.query(`INSERT INTO resp.photos(response_id,question_id,image,thumb,expires_at,kind,name,mime)
+          VALUES ($1,$2,$3,''::bytea,NULL,'document',$4,$5)`,
+          [id,photo.id,Buffer.from(i === 0 ? '%PDF-1.7 belge' : 'a;b'),i === 0 ? 'Çalışma.pdf' : 'liste.csv',i === 0 ? 'application/pdf' : 'text/csv']);
+      }
       await cevap(id, secim.id, {
         option: secim.secenek[secimler[i]!],
         text: digerler[i] ?? undefined,
@@ -337,6 +343,35 @@ describe('GET /reports/:id/questions (4.4)', () => {
     expect(await al('/questions/pic/photos/'+ids[0]+'/thumb')).toEqual(Buffer.from('thumb'));
     expect(await al('/questions/pic/photos/'+ids[0]+'/full')).toEqual(Buffer.from('full'));
     await al('/questions/az/photos/'+ids[0]+'/full',404);
+  });
+  it('belgeler: liste, PDF tarayıcıda açılır, indirme 2FA ister ve denetime yazılır',async()=>{
+    const docs = await al('/questions/pic/documents');
+    expect(docs.map((d:{name:string})=>d.name)).toEqual(['Çalışma.pdf','liste.csv']);
+    const pdf = docs[0], csv = docs[1];
+    const view = await sunucu.get(`/api/reports/${anketId}/questions/pic/documents/${pdf.id}/view`).set('Cookie',oturum)
+      .expect(200).expect('Content-Type',/application\/pdf/).expect('X-Content-Type-Options','nosniff');
+    expect(view.headers['content-disposition']).toMatch(/^inline;.*filename\*=UTF-8''%C3%87al%C4%B1%C5%9Fma\.pdf/);
+    // CSV tarayıcıda açılmaz, yalnız indirilir
+    await al(`/questions/pic/documents/${csv.id}/view`,404);
+    // Fotoğraf kimliği belge ucundan alınamaz
+    const [fotoId] = await al('/questions/pic/photos');
+    await al(`/questions/pic/documents/${fotoId}/view`,404);
+    const indir = (doc:string) => sunucu.post(`/api/reports/${anketId}/questions/pic/documents/${doc}/download`).set('Cookie',oturum);
+    expect((await indir(csv.id).expect(403)).body.code).toBe('TOTP_REQUIRED');
+    try {
+      const setup = await sunucu.post('/api/auth/totp/setup').set('Cookie',oturum).expect(200);
+      await sunucu.post('/api/auth/totp/confirm').set('Cookie',oturum)
+        .send({code:generateSync({secret:setup.body.secret})}).expect(200);
+      const res = await indir(csv.id).expect(200).expect('Content-Type',/text\/csv/);
+      expect(res.headers['content-disposition']).toMatch(/^attachment;/);
+      const kayit = await pool.query(`SELECT meta FROM audit.log WHERE tenant_id=$1 AND action='report.exported'
+        AND meta->>'format'='document' ORDER BY id DESC LIMIT 1`,[tenantId]);
+      expect(kayit.rows[0]?.meta).toMatchObject({documentId:csv.id,question:'pic',count:1});
+    } finally {
+      const owner = 'SELECT id FROM iam.users WHERE tenant_id=$1 AND lower(email)=lower($2)';
+      await pool.query('DELETE FROM iam.totp_recovery_codes WHERE user_id IN ('+owner+')',[tenantId,SAHIP]);
+      await pool.query('DELETE FROM iam.user_totp WHERE user_id IN ('+owner+')',[tenantId,SAHIP]);
+    }
   });
   it('her soru tipi sözleşmedeki biçimde, anket sırasıyla', async () => {
     const { items } = await al('/questions');

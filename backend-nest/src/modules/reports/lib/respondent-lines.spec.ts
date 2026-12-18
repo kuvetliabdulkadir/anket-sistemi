@@ -171,3 +171,7 @@ describe('cevapGruplari', () => {
 it('fotoğraf yanıtını adet olarak gösterir', () => {
   expect(satirlar(meta({type:'photo'}),[p({num:2})])).toEqual(['2 fotoğraf']);
 });
+
+it('belge de kabul eden soruda adet "dosya" olarak yazılır', () => {
+  expect(satirlar(meta({type:'photo', settings:{accept:['photo','document']}}),[p({num:3})])).toEqual(['3 dosya']);
+});

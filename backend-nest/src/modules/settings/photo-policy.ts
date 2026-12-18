@@ -3,6 +3,27 @@ import type { DB } from '../../db/types.generated.js';
 
 const BYTES_PER_GB = 1024 * 1024 * 1024;
 
+/** Soru başına fotoğraf: kurum ayarı (Ayarlar → Genel) 1..tavan arası, ayar yoksa varsayılan. */
+export const FOTO_SORU_TAVANI = 10;
+export const FOTO_SORU_VARSAYILAN = 3;
+export const FOTO_SORU_ANAHTARI = 'photo.max_per_question';
+
+/** Fotoğraf sorusunun kabul ettiği türler (questions.settings.accept). Belge = PDF, Word, Excel, CSV. */
+export const KABUL_TURLERI = ['photo', 'document'] as const;
+export type KabulTuru = (typeof KABUL_TURLERI)[number];
+
+/** Ayardaki listeyi çözer; yoksa/bozuksa yalnız fotoğraf (eski anketler değişmesin). */
+export function kabulTurleri(value: unknown): Set<KabulTuru> {
+  const liste = Array.isArray(value) ? value.filter((x): x is KabulTuru => (KABUL_TURLERI as readonly unknown[]).includes(x)) : [];
+  return new Set(liste.length ? liste : ['photo']);
+}
+
+/** Kayıtlı ayar değerini geçerli sınıra çevirir (yoksa/bozuksa varsayılan). */
+export function fotoSoruSiniri(value: unknown): number {
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 1 && n <= FOTO_SORU_TAVANI ? n : FOTO_SORU_VARSAYILAN;
+}
+
 /** PHOTO_SINIR_GB tanımlı ve > 0 ise bayt sınırı döner; boş veya geçersizse sınırsız (null). */
 export function photoLimitBytes(): number | null {
   const raw = process.env.PHOTO_SINIR_GB?.trim();

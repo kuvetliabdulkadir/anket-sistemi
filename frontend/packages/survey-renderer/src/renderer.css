@@ -659,6 +659,19 @@
   object-fit: cover;
   display: block;
 }
+.sr-photo__view {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.sr-photo__view:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
 .sr-photo__remove {
   position: absolute;
   top: 6px;
@@ -676,7 +689,7 @@
 }
 .sr-photo__picks {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 8px;
 }
 .sr-photo__pick {
@@ -698,8 +711,146 @@
   opacity: 0;
   pointer-events: none;
 }
+/* Tam ekran fotoğraf görüntüleyici (PhotoViewer) */
+.sr-viewer {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: rgba(0, 0, 0, 0.94);
+  color: #fff;
+}
+.sr-viewer::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+.sr-viewer__bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px 0 16px;
+  font-size: 15px;
+}
+.sr-viewer__stage {
+  position: absolute;
+  inset: 60px 0 0;
+  display: flex;
+  overflow: auto;
+}
+.sr-viewer__zoom {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  max-width: 100%;
+  max-height: 100%;
+  cursor: zoom-in;
+}
+.sr-viewer__zoom img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100dvh - 60px);
+  object-fit: contain;
+}
+.sr-viewer__stage.is-zoomed .sr-viewer__zoom {
+  max-width: none;
+  max-height: none;
+  cursor: zoom-out;
+}
+.sr-viewer__stage.is-zoomed .sr-viewer__zoom img {
+  max-width: none;
+  max-height: none;
+}
+.sr-viewer__btn {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  cursor: pointer;
+}
+.sr-viewer__btn:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+.sr-viewer__btn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.sr-viewer__nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.sr-viewer__nav--prev {
+  left: 12px;
+}
+.sr-viewer__nav--next {
+  right: 12px;
+}
 @media (max-width: 400px) {
   .sr-photo__picks {
     grid-template-columns: 1fr;
   }
+}
+
+/* Fotoğraf sorusunda yüklenen belgeler: ad + boyut + kaldır */
+.sr-doclist {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sr-doclist__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 6px 6px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--f-option);
+}
+.sr-doclist__item svg {
+  flex-shrink: 0;
+}
+.sr-doclist__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sr-doclist__size {
+  flex-shrink: 0;
+  font-size: 13px;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+.sr-doclist__remove {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.sr-doclist__remove:hover {
+  background: rgba(127, 127, 127, 0.18);
 }

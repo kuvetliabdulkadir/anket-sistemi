@@ -105,6 +105,23 @@ server {
         }
     }
 
+    # Raporda PDF belgesini tarayıcıda açma: genel CSP'deki object-src 'none' tarayıcının PDF
+    # görüntüleyicisini engeller. Burada betik yok, yalnız PDF gösterimine izin verilir; çerçevede açılmaz.
+    location ~ ^/api/reports/[^/]+/questions/[^/]+/documents/[^/]+/view$ {
+        limit_req zone=api burst=60 nodelay;
+        proxy_pass $api_adres;
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $istemci;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Content-Security-Policy "default-src 'none'; object-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" always;
+        add_header Referrer-Policy "no-referrer" always;
+    }
+
     # Giriş, parola sıfırlama, 2FA: daha sıkı sınır
     location ~ ^/api/auth/ {
         limit_req zone=giris burst=5 nodelay;

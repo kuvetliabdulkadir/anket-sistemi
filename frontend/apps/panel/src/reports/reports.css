@@ -181,3 +181,11 @@
 
 /* Gerekçe penceresi: açıklama ile alan arasında boşluk */
 .access-reason { display: flex; flex-direction: column; gap: 14px; }
+
+/* Fotoğraf sorusundaki belgeler (DocumentList) */
+.qdocs { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.qdocs__title { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.qdocs__list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.qdocs__item { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.qdocs__item > svg { flex-shrink: 0; color: var(--text-2); }
+.qdocs__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

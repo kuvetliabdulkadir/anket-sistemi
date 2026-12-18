@@ -52,6 +52,23 @@ export class ReportQuestionsService {
     return this.repo.photos(context.secili.flatMap(x=>x.dalgalar),context.k,key,context.gosterimEsigi,id,small);
   }
 
+  /** Sorudaki belgelerin listesi (ad, tür, boyut). */
+  async documents(user:SessionUser, survey:string, key:string, wave:string|null) {
+    const context = await this.ctx.acikBaglam(user,survey,wave);
+    const rows = await this.repo.documents(context.secili.flatMap(x=>x.dalgalar),context.k,key,context.gosterimEsigi);
+    return rows.map(({id,name,mime,size})=>({id,name,mime,size}));
+  }
+
+  /** Tek belgenin içeriği; download = true ise indirme denetime yazılır. */
+  async document(user:SessionUser, survey:string, key:string, wave:string|null, id:string, download:boolean, ip:string|null) {
+    const context = await this.ctx.acikBaglam(user,survey,wave);
+    if (download && !context.izin('report.view')) throw new ForbiddenException();
+    const [row] = await this.repo.documents(context.secili.flatMap(x=>x.dalgalar),context.k,key,context.gosterimEsigi,id,true);
+    if (!row?.data) return null;
+    if (download) await this.repo.recordDocumentDownload(user.tenantId,user.userId,context.anket.id,key,id,ip);
+    return row as {id:string; name:string; mime:string; size:number; data:Buffer};
+  }
+
   /** Maskeli ve alfabetik sıralanan “Diğer” metinleri. */
   async other(
     user: SessionUser,

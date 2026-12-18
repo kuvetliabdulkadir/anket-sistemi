@@ -12,6 +12,7 @@ export interface GeneralSettings {
   language: 'tr'; // yalnız Türkçe
   timezone: string;
   thresholdFloor: number; // eşik alt sınırı (K3): 3–10, varsayılan 5
+  photoMaxPerQuestion: number; // fotoğraf sorusunda soru başına en çok fotoğraf: 1–10, varsayılan 3
   supportContact: string; // doldurma ekranının yardım çekmecesinde görünür
   actionsEnabled: boolean; // aksiyon takibi açık mı; kapalıyken action.* izinleri düşer
 }

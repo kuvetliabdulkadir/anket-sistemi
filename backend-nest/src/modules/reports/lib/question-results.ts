@@ -212,6 +212,7 @@ export function soruSonuclari(
       skipped: q.conditional ? 0 : Math.max(0, gosterilen - answered),
       conditional: q.conditional,
       insufficient,
+      ...(q.accept ? { accept: q.accept } : {}), // fotoğraf sorusu: belge de kabul ediyor mu
       data: sayilan && !insufficient ? veri(q, ps, esik) : null,
     };
   });

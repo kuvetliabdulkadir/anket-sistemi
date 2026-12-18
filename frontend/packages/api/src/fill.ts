@@ -17,6 +17,27 @@ export function uploadPhoto(token:string, key:string, photo:Blob) {
   return apiFetch<{id:string; duplicate?:boolean}>(`/f/${encodeURIComponent(token)}/photos/${encodeURIComponent(key)}`,{method:'POST',body});
 }
 
+/** Yüklenen / bekleyen belgenin bilgisi */
+export interface UploadedDocument {
+  id: string;
+  name: string;
+  mime: string;
+  size: number;
+  duplicate?: boolean;
+}
+
+/** Fotoğraf sorusuna belge (PDF, Word, Excel, CSV) yükler; tür ve güvenlik sunucuda denetlenir. */
+export function uploadDocument(token: string, key: string, file: File) {
+  const body = new FormData();
+  body.append('document', file, file.name);
+  return apiFetch<UploadedDocument>(`/f/${encodeURIComponent(token)}/documents/${encodeURIComponent(key)}`, { method: 'POST', body });
+}
+
+/** Taslak yeniden açılınca bekleyen belgenin adı/boyutu */
+export function documentInfo(token: string, key: string, id: string) {
+  return apiFetch<Omit<UploadedDocument, 'id'>>(`/f/${encodeURIComponent(token)}/documents/${encodeURIComponent(key)}/${encodeURIComponent(id)}`);
+}
+
 export function isValidTokenFormat(token: string): boolean {
   return /^[A-Za-z0-9_-]{8,64}$/.test(token);
 }

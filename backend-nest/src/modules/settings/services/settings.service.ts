@@ -26,6 +26,7 @@ import type {
 } from '../dto/settings.dto.js';
 import { SettingsRepository } from '../repositories/settings.repository.js';
 import { logoCoz } from '../lib/logo-image.js';
+import { FOTO_SORU_ANAHTARI, FOTO_SORU_VARSAYILAN, fotoSoruSiniri } from '../photo-policy.js';
 import {
   DOLDURMA_ANAHTAR,
   DOLDURMA_METNI_EN_UZUN,
@@ -52,6 +53,7 @@ const GENEL_VARSAYILAN: GeneralSettings = {
   language: 'tr',
   timezone: 'Europe/Istanbul',
   thresholdFloor: 5,
+  photoMaxPerQuestion: FOTO_SORU_VARSAYILAN,
   supportContact: '',
   actionsEnabled: true,
 };
@@ -63,6 +65,7 @@ const GENEL_ANAHTAR: Record<keyof GeneralSettings, string> = {
   language: 'general.language',
   timezone: 'general.timezone',
   thresholdFloor: 'privacy.min_group_floor',
+  photoMaxPerQuestion: FOTO_SORU_ANAHTARI,
   supportContact: 'general.support_contact',
   actionsEnabled: AKSIYON_AYARI,
 };
@@ -100,6 +103,7 @@ export class SettingsService {
       language: dto.language,
       timezone: squash(dto.timezone) || GENEL_VARSAYILAN.timezone,
       thresholdFloor: dto.thresholdFloor,
+      photoMaxPerQuestion: dto.photoMaxPerQuestion ?? eski.photoMaxPerQuestion,
       supportContact: squash(dto.supportContact),
       actionsEnabled: dto.actionsEnabled ?? eski.actionsEnabled,
     };
@@ -117,6 +121,7 @@ export class SettingsService {
         [GENEL_ANAHTAR.language]: yeni.language,
         [GENEL_ANAHTAR.timezone]: yeni.timezone,
         [GENEL_ANAHTAR.thresholdFloor]: yeni.thresholdFloor,
+        [GENEL_ANAHTAR.photoMaxPerQuestion]: yeni.photoMaxPerQuestion,
         [GENEL_ANAHTAR.supportContact]: yeni.supportContact,
         [GENEL_ANAHTAR.actionsEnabled]: yeni.actionsEnabled,
       });
@@ -271,6 +276,7 @@ export class SettingsService {
       timezone: al('timezone'),
       thresholdFloor:
         Number(al('thresholdFloor')) || GENEL_VARSAYILAN.thresholdFloor,
+      photoMaxPerQuestion: fotoSoruSiniri(al('photoMaxPerQuestion')),
       supportContact: al('supportContact'),
       actionsEnabled: al('actionsEnabled') !== false,
     };

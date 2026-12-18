@@ -9,6 +9,7 @@
 //                    panel uyarıyı erken gösterir, son söz sunucuda. Biri değişirse öteki de.
 
 import { EVET_HAYIR } from './survey-publish.js';
+import { FOTO_SORU_TAVANI, KABUL_TURLERI } from '../../settings/photo-policy.js';
 
 /** 17 soru tipi ve her tipin mantık kuralında izin verilen işlemleri (panel typeMeta.ts). */
 export const TIP_ISLEMLERI = {
@@ -73,7 +74,8 @@ export function yapiHatasi(sections: unknown[]): string | null {
       soruKimlikleri.add(q.id);
       if (typeof q.type !== 'string' || !(q.type in TIP_ISLEMLERI)) return `${qy}.type`;
       if (!metin(q.text)) return `${qy}.text`;
-      if (q.type === 'photo' && q.maxItems !== undefined && (typeof q.maxItems !== 'number' || ![1, 2, 3].includes(q.maxItems))) return `${qy}.maxItems`;
+      if (q.type === 'photo' && q.maxItems !== undefined && (!Number.isInteger(q.maxItems) || (q.maxItems as number) < 1 || (q.maxItems as number) > FOTO_SORU_TAVANI)) return `${qy}.maxItems`;
+      if (q.type === 'photo' && q.accept !== undefined && (!Array.isArray(q.accept) || q.accept.length === 0 || new Set(q.accept).size !== q.accept.length || !q.accept.every((x) => (KABUL_TURLERI as readonly unknown[]).includes(x)))) return `${qy}.accept`;
       if (q.required !== undefined && typeof q.required !== 'boolean') return `${qy}.required`;
       if (q.options !== undefined && !etiketListesi(q.options, SINIR.secenek)) return `${qy}.options`;
       if (q.rows !== undefined && !etiketListesi(q.rows, SINIR.satir)) return `${qy}.rows`;
@@ -107,7 +109,7 @@ export type SorunKodu =
   | 'TEXT_EMPTY' | 'OPTIONS_FEW' | 'OPTION_EMPTY' | 'OPTION_DUPLICATE' | 'YES_NO_COUNT'
   | 'ROWS_EMPTY' | 'FIELDS_EMPTY' | 'SELECT_RANGE' | 'NUMBER_RANGE' | 'DATE_RANGE'
   | 'LOGIC_BROKEN' | 'LOGIC_INCOMPLETE' | 'ANON_CONTACT_FORMAT'
-  | 'THRESHOLD_RANGE' | 'REFRESH_LOW';
+  | 'THRESHOLD_RANGE' | 'REFRESH_LOW' | 'PHOTO_MAX';
 
 export interface Sorun {
   level: 'error' | 'warning';
@@ -121,6 +123,8 @@ export interface Sorun {
 export interface EsikSiniri {
   thresholdFloor: number;
   thresholdMax: number;
+  /** Ayarlar → Genel'deki soru başına fotoğraf sınırı; verilmezse denetlenmez. */
+  photoMax?: number;
 }
 
 /** Yapı kontrolünden geçmiş belgedeki soru (yalnız kullanılan alanlar). */
@@ -128,6 +132,7 @@ interface Soru {
   id: string;
   type: SoruTipi;
   text: string;
+  maxItems?: number;
   options?: { id: string; label: string }[];
   rows?: { id: string; label: string }[];
   fields?: { id: string; label: string }[];
@@ -242,6 +247,10 @@ export function sorunlar(
       n++;
       for (const code of soruSorunlari(q, onceki, anonim)) {
         out.push({ level: UYARILAR.has(code) ? 'warning' : 'error', code, questionId: q.id, number: n });
+      }
+      // Ayar sonradan düşürüldüyse eski taslak, yeni sınırı aşan sayıyla yayınlanmaz
+      if (q.type === 'photo' && sinir.photoMax !== undefined && (q.maxItems ?? 3) > sinir.photoMax) {
+        out.push({ level: 'error', code: 'PHOTO_MAX', questionId: q.id, number: n });
       }
       onceki.push(q);
     }

@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   Param,
+  ParseUUIDPipe,
   Post,
   Query,
   Req,
@@ -119,6 +120,40 @@ export class ReportsController {
     return new StreamableFile(row.data,{type:'image/webp'});
   }
 
+  /** Sorudaki belgeler: ad, tür, boyut. */
+  @Get(':id/questions/:qid/documents')
+  @RequirePermission('report.view')
+  @Header('Cache-Control','private, no-store')
+  documents(@CurrentUser() user:SessionUser, @Param('id') id:string, @Param('qid') key:string,
+    @Query() q:ReportWaveQueryDto) {
+    return this.sorular.documents(user,id,key,q.wave ?? null);
+  }
+
+  /** PDF'i tarayıcıda açar (yalnız PDF; Word/Excel/CSV yalnız indirilir). Nginx'te ayrı CSP kuralı var. */
+  @Get(':id/questions/:qid/documents/:doc/view')
+  @RequirePermission('report.view')
+  @Header('Cache-Control','private, no-store')
+  @Header('X-Content-Type-Options','nosniff')
+  async viewDocument(@CurrentUser() user:SessionUser, @Param('id') id:string, @Param('qid') key:string,
+    @Param('doc', ParseUUIDPipe) doc:string, @Query() q:ReportWaveQueryDto) {
+    const row = await this.sorular.document(user,id,key,q.wave ?? null,doc,false,null);
+    if (!row || row.mime !== 'application/pdf') throw new NotFoundException();
+    return new StreamableFile(row.data,{type:row.mime,disposition:icerikAdi('inline',row.name),length:row.size});
+  }
+
+  /** Belgeyi indirir (dışa aktarma izni; denetime yazılır). POST: başka siteden tetiklenemesin. */
+  @Post(':id/questions/:qid/documents/:doc/download')
+  @HttpCode(200)
+  @RequirePermission('report.export')
+  @Header('Cache-Control','private, no-store')
+  @Header('X-Content-Type-Options','nosniff')
+  async downloadDocument(@CurrentUser() user:SessionUser, @Param('id') id:string, @Param('qid') key:string,
+    @Param('doc', ParseUUIDPipe) doc:string, @Query() q:ReportWaveQueryDto, @Req() req:Request) {
+    const row = await this.sorular.document(user,id,key,q.wave ?? null,doc,true,istekIp(req));
+    if (!row) throw new NotFoundException();
+    return new StreamableFile(row.data,{type:row.mime,disposition:icerikAdi('attachment',row.name),length:row.size});
+  }
+
   /** Sorudaki "Diğer" yanıtlarını döner. */
   @Get(':id/questions/:qid/other')
   @RequirePermission('report.view')
@@ -231,4 +266,10 @@ export class ReportsController {
   ) {
     return this.ciktilar.create(user, id, body, istekIp(req));
   }
+}
+
+/** Content-Disposition: ASCII yedek ad + UTF-8 asıl ad (Türkçe karakterler için). */
+function icerikAdi(tur: 'inline' | 'attachment', ad: string): string {
+  const ascii = ad.normalize('NFKD').replace(/[^\x20-\x7E]/g, '').replace(/["\\]/g, '') || 'belge';
+  return `${tur}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(ad)}`;
 }

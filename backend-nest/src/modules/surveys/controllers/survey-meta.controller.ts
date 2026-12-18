@@ -20,6 +20,8 @@ export interface SurveyMeta {
   thresholdFloor: number;
   thresholdMax: number;
   reportTags: string[];
+  /** Ayarlar → Genel: soru başına en çok fotoğraf (1–10). */
+  photoMax: number;
 }
 
 @Controller('meta')
@@ -35,12 +37,13 @@ export class SurveyMetaController {
   /** Anket editörü için gizlilik eşik sınırlarını ve aktif rapor etiketlerini döner. */
   @Get('survey')
   async survey(@CurrentUser() user: SessionUser): Promise<SurveyMeta> {
-    const [taban, reportTags] = await Promise.all([
+    const [taban, reportTags, photoMax] = await Promise.all([
       this.surveys.esikTabani(user.tenantId),
       this.tags.activeNames(user.tenantId),
+      this.surveys.fotoSiniri(user.tenantId),
     ]);
     // Yayınla aynı kural (surveys.service publish): ayar 5'in altındaysa 5 sayılır.
-    return { thresholdFloor: Math.max(ESIK_EN_AZ, taban ?? ESIK_EN_AZ), thresholdMax: ESIK_TAVANI, reportTags };
+    return { thresholdFloor: Math.max(ESIK_EN_AZ, taban ?? ESIK_EN_AZ), thresholdMax: ESIK_TAVANI, reportTags, photoMax };
   }
 
   /** Düzenleyiciden rapor etiketi ekler; adı aynı sayılan etiket varsa onu döner (existed: true). */

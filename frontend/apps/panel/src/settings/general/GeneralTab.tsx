@@ -168,6 +168,29 @@ function ThresholdCard() {
   );
 }
 
+// Fotoğraf sorusunda anket sahibinin seçebileceği en yüksek sayı (1–10)
+function PhotoCard() {
+  const { t } = useTranslation('admin');
+  const f = useGeneral(['photoMaxPerQuestion']);
+  const d = f.draft;
+  return (
+    <SettingsCard title={t('set.gen.photo')} desc={t('set.gen.photoDesc')} loading={!d} form={f}>
+      {d && (
+        <div className="pform">
+          <Field label={t('set.gen.photoLabel')} htmlFor="sg-photo" hint={t('set.gen.photoHint')} error={f.errors.photoMaxPerQuestion ? t('set.gen.photoRange') : undefined}>
+            <div className="setnum">
+              <input id="sg-photo" className="ui-input" type="number" min={1} max={10} step={1} value={d.photoMaxPerQuestion ?? 3}
+                onChange={(e) => f.set({ photoMaxPerQuestion: Math.round(Number(e.target.value)) })} />
+              <span className="muted small">{t('set.gen.photoUnit')}</span>
+            </div>
+          </Field>
+          {f.dirty && <Note>{t('set.gen.photoNote')}</Note>}
+        </div>
+      )}
+    </SettingsCard>
+  );
+}
+
 function SupportCard() {
   const { t } = useTranslation('admin');
   const f = useGeneral(['supportContact']);
@@ -216,6 +239,7 @@ export function GeneralTab() {
       {errorState}
       <CompanyCard />
       <ThresholdCard />
+      <PhotoCard />
       <SupportCard />
       <ActionsCard />
     </>

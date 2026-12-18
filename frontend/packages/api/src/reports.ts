@@ -7,7 +7,7 @@
 //   - yorumlar maskeli gelir ([İSİM], [TELEFON]); ham hali özel izinle ve her açılış loglanır
 import { apiFetch } from './client';
 import type { SurveyStatus } from './surveys';
-import type { PrivacyMode, QuestionType } from './types';
+import type { PrivacyMode, QuestionType, UploadKind } from './types';
 
 /* ---------- Liste ---------- */
 
@@ -130,7 +130,22 @@ export interface QuestionResult {
   conditional: boolean; // koşullu soru (herkese gösterilmedi)
   /** Cevaplayan eşik altındaysa sonuç gizli (az kişide dağılım kişiye işaret eder) */
   insufficient: boolean;
+  /** fotoğraf sorusu: kabul edilen türler (belge de varsa raporda belge listesi gösterilir) */
+  accept?: UploadKind[];
   data: QuestionData | null; // cevap yoksa veya yetersizse null
+}
+
+/** Rapordaki belge (PDF, Word, Excel, CSV) */
+export interface ReportDocument {
+  id: string;
+  name: string;
+  mime: string;
+  size: number;
+}
+
+/** Belge adresleri: PDF tarayıcıda açılır (GET), indirme POST (izin + denetim kaydı) */
+export function reportDocumentUrl(id: string, key: string, docId: string, mode: 'view' | 'download', wave?: string | null) {
+  return `/api/reports/${encodeURIComponent(id)}/questions/${encodeURIComponent(key)}/documents/${encodeURIComponent(docId)}/${mode}${qs({ wave })}`;
 }
 
 /* ---------- Kırılımlar ---------- */
@@ -281,6 +296,8 @@ function qs(o: object): string {
 export const reportsApi = {
   photos: (id:string,key:string,wave?:string|null,archive=false,photoId?:string) =>
     apiFetch<string[]>(`/reports/${id}/questions/${encodeURIComponent(key)}/photos${archive?'/export':''}${qs({wave})}`, {method:archive?'POST':'GET',body:archive && photoId ? {photoId} : undefined}),
+  documents: (id: string, key: string, wave?: string | null) =>
+    apiFetch<ReportDocument[]>(`/reports/${id}/questions/${encodeURIComponent(key)}/documents${qs({ wave })}`),
   list: (q: ReportListQuery) => apiFetch<{ items: ReportListItem[] }>(`/reports${qs(q)}`),
   summary: (id: string, waveId?: string | null) => apiFetch<ReportSummary>(`/reports/${id}${qs({ wave: waveId })}`),
   questions: (id: string, waveId?: string | null) => apiFetch<{ items: QuestionResult[] }>(`/reports/${id}/questions${qs({ wave: waveId })}`),

@@ -78,6 +78,7 @@ const cerezi = (req: Request): unknown => req.cookies?.[FILL_COOKIE];
 import { FileInterceptor } from '@nestjs/platform-express';
 import { PhotoService } from '../services/photo.service.js';
 import { PHOTO_LIMIT } from '../lib/photo.js';
+import { DOCUMENT_LIMIT } from '../lib/document.js';
 
 @Controller('f')
 @ApiTags('Doldurma')
@@ -101,6 +102,24 @@ export class FillController {
     @UploadedFile() file?: {buffer:Buffer}) {
     guvenliBasliklar(res);
     return this.photos.upload(token,cerezi(req),qid,file?.buffer);
+  }
+
+  /** Fotoğraf sorusuna geçici belge yükler (PDF, Word, Excel, CSV; en çok 5 MB). */
+  @Post(':token/documents/:qid')
+  @UseInterceptors(FileInterceptor('document', {limits:{fileSize:DOCUMENT_LIMIT + 1, files:1, fields:0, parts:2}}))
+  uploadDocument(@Param('token') token:string, @Param('qid') qid:string, @Req() req:Request,
+    @Res({ passthrough: true }) res: Response,
+    @UploadedFile() file?: {buffer:Buffer; originalname:string}) {
+    guvenliBasliklar(res);
+    return this.photos.uploadDocument(token,cerezi(req),qid,file);
+  }
+
+  /** Bekleyen belgenin adı ve boyutu (taslak yeniden açılınca). */
+  @Get(':token/documents/:qid/:id')
+  documentInfo(@Param('token') token: string, @Param('qid') key: string,
+    @Param('id', ParseUUIDPipe) id: string, @Req() req: Request, @Res({passthrough:true}) res: Response) {
+    guvenliBasliklar(res);
+    return this.photos.documentInfo(token, cerezi(req), key, id);
   }
 
   /** Davetin geçici fotoğraf önizlemesini getirir. */

@@ -867,6 +867,46 @@ describe('gönder (3.9d) ve yorumda isim gizleme (3.9e)', () => {
     expect(await q('SELECT id FROM resp.photos WHERE id=$1',[body.id])).toBeUndefined();
   });
 
+  it('belge kabul eden soru: PDF yüklenir, güvensiz PDF ve fotoğraf reddedilir, gönderimde cevaba bağlanır',async()=>{
+    let version = await q('SELECT id FROM survey.versions WHERE survey_id=$1 AND no=3',[anket2]);
+    if (!version) {
+      version = await q('INSERT INTO survey.versions(survey_id,no) VALUES ($1,3) RETURNING id',[anket2]);
+      await q(`INSERT INTO survey.questions(version_id,key,type,text,settings,sort)
+        VALUES ($1,'Q1','photo','Belge','{"id":"doc","accept":["document"],"maxItems":4}',1)`,[version.id]);
+      await q(`UPDATE survey.versions SET state='published',published_at=now(),definition=$2 WHERE id=$1`,
+        [version.id,JSON.stringify({sections:[{id:'s',questions:[{id:'doc',type:'photo',required:true,accept:['document'],maxItems:4}]}]})]);
+    }
+    const a = await davet({anket:anket2,surum:version.id});
+    const cookie = cihazCerezi(await ac(a.token).expect(200))!;
+    const pdf = (govde:string) => Buffer.from(`%PDF-1.7\n1 0 obj\n<< ${govde} >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n`);
+    const yukle = (data:Buffer, ad:string) =>
+      sunucu.post(`/api/f/${a.token}/documents/doc`).set('Cookie',cookie).attach('document',data,ad);
+
+    // Yalnız belge kabul eden soruya fotoğraf yüklenemez
+    const png = await sharp({create:{width:20,height:20,channels:3,background:'blue'}}).png().toBuffer();
+    const foto = await sunucu.post(`/api/f/${a.token}/photos/doc`).set('Cookie',cookie).attach('photo',png,'p.png').expect(400);
+    expect(foto.body.code).toBe('PHOTO_KIND_NOT_ALLOWED');
+
+    expect((await yukle(pdf('/S /JavaScript /JS (app.alert(1))'),'kotu.pdf').expect(400)).body.code).toBe('DOCUMENT_UNSAFE');
+    expect((await yukle(Buffer.from('MZ program'),'a.pdf').expect(400)).body.code).toBe('DOCUMENT_INVALID');
+
+    // Türkçe ad korunur; uzantı içerikten
+    const ok = await yukle(pdf('/Type /Catalog'),'Çalışma Raporu.pdf').expect(201).expect('Cache-Control','no-store');
+    expect(ok.body).toMatchObject({name:'Çalışma Raporu.pdf',mime:'application/pdf',duplicate:false});
+    const bilgi = await sunucu.get(`/api/f/${a.token}/documents/doc/${ok.body.id}`).set('Cookie',cookie).expect(200);
+    expect(bilgi.body).toMatchObject({name:'Çalışma Raporu.pdf',mime:'application/pdf'});
+    // Aynı belge ikinci kez yeni satır açmaz
+    expect((await yukle(pdf('/Type /Catalog'),'kopya.pdf').expect(201)).body).toMatchObject({id:ok.body.id,duplicate:true});
+
+    await gonder(a.token,cookie,{answers:{doc:[ok.body.id]},other:{}}).expect(204);
+    const satir = await q('SELECT kind, name, mime, response_id, invitation_id FROM resp.photos WHERE id=$1',[ok.body.id]);
+    expect(satir).toMatchObject({kind:'document',name:'Çalışma Raporu.pdf',mime:'application/pdf',invitation_id:null});
+    expect(satir.response_id).toBeTruthy();
+    const cevap = await q('SELECT photo_count FROM resp.answers WHERE response_id=$1',[satir.response_id]);
+    expect(cevap.photo_count).toBe(1);
+    await q('DELETE FROM resp.responses WHERE id=$1',[satir.response_id]);
+  });
+
   const CEVAP = {
     answers: {
       k1: 4,

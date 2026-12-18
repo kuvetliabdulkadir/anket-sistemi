@@ -42,7 +42,7 @@ const secenekAdi = (q: SoruMeta, p: DokumParcasi) => {
 /** Tek değerin okunur hâli (ölçek, NPS, sayı, tarih). */
 function deger(q: SoruMeta, p: DokumParcasi): string {
   if (q.type === 'date' && p.date) return tarih(p.date);
-  if (q.type === 'photo') return String(p.num ?? 0) + ' fotoğraf';
+  if (q.type === 'photo') return String(p.num ?? 0) + (q.accept?.includes('document') ? ' dosya' : ' fotoğraf');
   const v = p.num ?? 0;
   if (q.type === 'number') return `${v}${q.unit ? ` ${q.unit}` : ''}`;
   const etiket = q.valueLabels?.[v - 1];

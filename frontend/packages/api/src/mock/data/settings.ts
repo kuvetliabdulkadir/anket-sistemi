@@ -12,7 +12,7 @@ import { DEFAULT_SMS } from './waves';
 const ago = (h: number) => new Date(Date.now() - h * 3600000).toISOString();
 
 export const general: GeneralSettings = {
-  companyName: 'Özbağ Kuyumculuk', logo: null, logoDark: null, language: 'tr', timezone: 'Europe/Istanbul', thresholdFloor: 5,
+  companyName: 'Özbağ Kuyumculuk', logo: null, logoDark: null, language: 'tr', timezone: 'Europe/Istanbul', thresholdFloor: 5, photoMaxPerQuestion: 3,
   supportContact: 'İnsan Kaynakları · dahili 1200',
   actionsEnabled: true,
 };
