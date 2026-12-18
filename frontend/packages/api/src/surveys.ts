@@ -242,6 +242,9 @@ export const libraryApi = {
 
 export const metaApi = {
   survey: () => apiFetch<SurveyMeta>('/meta/survey'),
+  /** Düzenleyicide "+ Yeni etiket": aynı sayılan (Türkçe karakter / harf büyüklüğü) varsa o döner (existed). */
+  addReportTag: (name: string) =>
+    apiFetch<{ name: string; existed: boolean }>('/meta/report-tags', { method: 'POST', body: { name } }),
 };
 
 /** Yalnız MSW denemesinde sunulan Excel soru şablonu */

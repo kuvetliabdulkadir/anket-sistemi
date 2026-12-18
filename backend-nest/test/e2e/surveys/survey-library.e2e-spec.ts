@@ -212,6 +212,45 @@ describe('rapor etiketleri', () => {
     expect(uzun.body.fields).toEqual({ name: 'required' });
     await sunucu.put('/api/report-tags/999999999').set('Cookie', admin).send({ name: 'X', active: true }).expect(404);
   });
+
+  it('Türkçe karakter ve harf büyüklüğü farkı aynı etiket; ilk harf büyük kaydedilir', async () => {
+    const admin = await giris(ADMIN);
+    const a = await sunucu.post('/api/report-tags').set('Cookie', admin).send({ name: '  bağımlılık ' }).expect(201);
+    expect(a.body.name).toBe('Bağımlılık');
+    for (const ad of ['bagımlılık', 'Bağimlilik', 'BAĞIMLILIK', 'bagimlilik']) {
+      const r = await sunucu.post('/api/report-tags').set('Cookie', admin).send({ name: ad }).expect(422);
+      expect(r.body.fields).toEqual({ name: 'taken' });
+    }
+    // Veritabanı da aynı kuralı uygular (aynı anda gelen iki isteğe karşı son engel)
+    await expect(
+      pool.query(`INSERT INTO survey.report_tags (tenant_id, name) VALUES ($1, 'BAGIMLILIK')`, [tenantId]),
+    ).rejects.toMatchObject({ code: '23505' });
+  });
+
+  it('düzenleyiciden ekleme: anket oluşturabilen ekler, aynı sayılan varsa o seçilir; pasif seçilemez', async () => {
+    const okur = await giris(OKUR);
+    await sunucu.post('/api/meta/report-tags').set('Cookie', okur).send({ name: 'Ücret' }).expect(403);
+
+    const anketci = await giris(ANKETCI);
+    const yeni = await sunucu.post('/api/meta/report-tags').set('Cookie', anketci).send({ name: 'ücret' }).expect(200);
+    expect(yeni.body).toEqual({ name: 'Ücret', existed: false });
+    const ayni = await sunucu.post('/api/meta/report-tags').set('Cookie', anketci).send({ name: 'UCRET' }).expect(200);
+    expect(ayni.body).toEqual({ name: 'Ücret', existed: true });
+    const meta = await sunucu.get('/api/meta/survey').set('Cookie', anketci).expect(200);
+    expect(meta.body.reportTags).toEqual(['Ücret']);
+
+    const admin = await giris(ADMIN);
+    const liste = (await sunucu.get('/api/report-tags').set('Cookie', admin).expect(200)).body as { id: string; name: string }[];
+    const ucret = liste.find((t) => t.name === 'Ücret')!;
+    await sunucu.put(`/api/report-tags/${ucret.id}`).set('Cookie', admin).send({ name: 'Ücret', active: false }).expect(200);
+    const pasif = await sunucu.post('/api/meta/report-tags').set('Cookie', anketci).send({ name: 'ucret' }).expect(422);
+    expect(pasif.body.fields).toEqual({ name: 'inactive' });
+    const log = await pool.query(
+      `SELECT count(*)::int AS n FROM audit.log WHERE tenant_id=$1 AND action='reportTag.create' AND subject_id=$2`,
+      [tenantId, ucret.id],
+    );
+    expect(log.rows[0].n).toBe(1); // iki istek, tek etiket
+  });
 });
 
 describe('GET /meta/survey', () => {

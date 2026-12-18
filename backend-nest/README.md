@@ -6,7 +6,7 @@ Uçların sözleşmesi frontend tarafında durur: `../frontend/packages/api/src/
 ## Gerçek uçlar
 
 Tüm ana modüller gerçek PostgreSQL veritabanı üzerinde (83 kurum tablosunda PostgreSQL RLS etkin) çalışır (`src/modules/` altında 27 klasör,
-`src/db/sql/` altında 89 göç dosyası `001` → `089`):
+`src/db/sql/` altında 90 göç dosyası `001` → `090`):
 
 | Alan | Ne var |
 | --- | --- |
@@ -67,9 +67,9 @@ hedeflerin izin listesine eklenmesi gerekir. Boş liste HTTP isteklerini engelle
 | `npm run db:cleanup-sessions` | Süresi geçmiş oturumları siler |
 | `npm run audit:verify` | Denetim kaydı zincirini doğrular (yalnız okur) |
 | `npm run db:types` | Veritabanından tür dosyasını yeniden üretir |
-| `npm run docs:api` | Swagger/OpenAPI uç ve açıklama kapsamını ölçer (285 uç) |
+| `npm run docs:api` | Swagger/OpenAPI uç ve açıklama kapsamını ölçer (286 uç) |
 
-Proje haritası, Swagger dışında kalan beş harici API ve üç webhook ucu dahil 293 HTTP ucu listeler.
+Proje haritası, Swagger dışında kalan beş harici API ve üç webhook ucu dahil 294 HTTP ucu listeler.
 
 ## Canlıya alırken
 

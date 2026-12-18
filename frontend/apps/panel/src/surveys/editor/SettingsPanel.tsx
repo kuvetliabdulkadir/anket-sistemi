@@ -6,6 +6,7 @@ import { useTranslation } from '@anket/i18n';
 import { Button, Field, Switch } from '@anket/ui';
 import { Block } from './settings/Blocks';
 import { LogicBuilder } from './settings/LogicBuilder';
+import { ReportTagField } from './settings/ReportTagField';
 import { TYPE_META, TYPES } from './typeMeta';
 import type { Issue } from './validate';
 
@@ -94,12 +95,7 @@ export function SettingsPanel({ question: q, number, allQuestions, privacy, repo
         {/* Rapor */}
         <section className="rp-sec">
           <h3 className="rp-sec__title">{t('editor.rp.report')}</h3>
-          <Field label={t('editor.s.reportTag')} htmlFor="s-tag" hint={t('editor.s.reportTagHint')}>
-            <Select id="s-tag" className="ui-input" value={q.reportTag ?? ''} onChange={(e) => onChange({ reportTag: e.target.value || undefined })}>
-              <option value="">{t('editor.s.noTag')}</option>
-              {reportTags.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
-            </Select>
-          </Field>
+          <ReportTagField value={q.reportTag} tags={reportTags} onChange={(reportTag) => onChange({ reportTag })} />
         </section>
 
         {/* Koşullu gösterim */}

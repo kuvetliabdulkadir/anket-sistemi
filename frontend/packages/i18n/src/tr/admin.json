@@ -1847,7 +1847,7 @@
       "used": "{count, plural, =0 {Kullanılmıyor} one {# soruda} other {# soruda}}",
       "rename": "Etiket adı",
       "renameN": "{name} etiketini yeniden adlandır",
-      "taken": "Bu adda bir etiket var.",
+      "taken": "Bu adda bir etiket var (Türkçe karakter ve büyük/küçük harf farkı aynı sayılır, pasifler dahil).",
       "added": "{name} etiketi eklendi.",
       "saved": "{name} kaydedildi."
     },

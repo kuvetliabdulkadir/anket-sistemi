@@ -1148,6 +1148,7 @@ export interface SurveyReportTags {
   created_by: Int8 | null;
   id: Generated<Int8>;
   name: string;
+  name_key: Generated<string | null>;
   tenant_id: Int8;
   updated_at: Generated<Timestamp>;
 }

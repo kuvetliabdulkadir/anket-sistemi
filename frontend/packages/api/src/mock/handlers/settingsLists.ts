@@ -94,7 +94,20 @@ export const reportTagHandlers = [
     Object.assign(tag, { name, active: b.active });
     return HttpResponse.json(tag);
   }),
-
+  // Düzenleyicide "+ Yeni etiket": anket oluşturabilen herkes; aynı sayılan varsa o seçilir, pasif seçilemez
+  http.post('/api/meta/report-tags', async ({ request }) => {
+    await delay(250);
+    const u = currentUser();
+    if (!u.isAdmin && !u.permissions.includes('survey.create')) return forbidden();
+    const ham = squash(((await request.json()) as { name: string }).name);
+    const name = ham.charAt(0).toLocaleUpperCase('tr') + ham.slice(1);
+    if (!name || name.length > 30) return invalid({ name: 'required' });
+    const varOlan = reportTags.find((x) => fold(x.name) === fold(name));
+    if (varOlan) return varOlan.active ? HttpResponse.json({ name: varOlan.name, existed: true }) : invalid({ name: 'inactive' });
+    reportTags.push({ id: `tag-${Date.now().toString(36)}`, name, active: true, questionCount: 0 });
+    record({ ...me(), category: 'setting', action: 'tagCreated', target: name });
+    return HttpResponse.json({ name, existed: false });
+  }),
 ];
 
 /**

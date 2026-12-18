@@ -55,3 +55,12 @@ export const titleCase = (s: string): string =>
 
 /** Kod/sicil gibi referanslar: boşluksuz ve büyük harf ("ab 12" → "AB12"). */
 export const normRef = (s: string): string => s.replace(/\s+/g, '').toLocaleUpperCase('tr');
+
+/**
+ * Etiket gibi kısa adlar: boşluklar toparlanır, ilk harf Türkçe kurala göre büyük ("işe alım" →
+ * "İşe alım"); kalan harflere dokunulmaz (kısaltmalar bozulmasın: "İK memnuniyeti").
+ */
+export const basHarfBuyuk = (s: string): string => {
+  const t = squash(s);
+  return t.charAt(0).toLocaleUpperCase('tr') + t.slice(1);
+};
