@@ -2,10 +2,11 @@
 // Satıra tıklayınca ayrıntı çekmecesi açılır; işlem adı aynı zamanda klavyeyle erişilen düğmedir.
 import { Lock } from 'lucide-react';
 import type { AuditRow } from '@anket/api';
-import { formatDate, useTranslation } from '@anket/i18n';
+import { formatUpdatedAt, useTranslation } from '@anket/i18n';
+import { logTarget } from './logDisplay';
 import { Badge } from '@anket/ui';
 
-export const logTime = (iso: string) => formatDate(iso, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+export const logTime = formatUpdatedAt;
 
 export function ResultBadge({ result }: { result: AuditRow['result'] }) {
   const { t } = useTranslation('admin');
@@ -55,7 +56,7 @@ export function LogTable({ items, showIp, showUser, onOpen }: Props) {
               <td className="wdate">{logTime(r.at)}</td>
               {showUser && <td>{r.userName || t('log.drawer.unknownUser')}</td>}
               <td><ActionCell r={r} onOpen={() => onOpen(r.id)} /></td>
-              <td className="logtable__target">{r.target}</td>
+              <td className="logtable__target">{logTarget(r.target, t)}</td>
               {showIp && (
                 <td>
                   <div className="table__main">
@@ -88,7 +89,7 @@ export function LogCards({ items, showUser, onOpen }: Omit<Props, 'showIp'>) {
               </strong>
               {r.result === 'denied' && <ResultBadge result={r.result} />}
             </span>
-            <span className="logcard__target">{r.target}</span>
+            <span className="logcard__target">{logTarget(r.target, t)}</span>
             <span className="muted small">{showUser ? `${r.userName || t('log.drawer.unknownUser')} · ` : ''}{logTime(r.at)}</span>
           </button>
         </li>

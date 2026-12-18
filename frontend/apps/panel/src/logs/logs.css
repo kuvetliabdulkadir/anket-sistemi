@@ -36,6 +36,7 @@
 .logdet__action { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 18px; font-weight: 600; }
 .logdet__action svg { color: var(--warning); }
 .logdet__sub { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
+.logdet__summary { margin: 0; padding: 12px 16px; background: var(--row-hover); border-left: 3px solid var(--primary); border-radius: 8px; line-height: 1.5; }
 .logdet__privacy { margin: 0; padding-top: 16px; border-top: 1px solid var(--border); line-height: 1.5; }
 .logkv { display: flex; flex-direction: column; margin: 0; }
 .logkv > div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }

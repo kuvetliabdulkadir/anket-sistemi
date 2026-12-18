@@ -331,6 +331,18 @@ const mesajOku = (id: string) =>
   q(`SELECT * FROM dist.messages WHERE id=$1`, [id]);
 
 describe('WhatsApp kuyruğu', () => {
+  it.each(['sms', 'email'])('yalnız %s seçildiyse hata diğer kanalı açmaz', async (politika) => {
+    const { davet } = await kur({ politika, eposta: 'uygun@ornek.com' });
+    if (politika === 'sms') sms.hata = new SmsSendError('operator_rejected', false);
+    else posta.hata = new MailSendError('SEND_FAILED');
+    await worker.processBatch(50, tenantId);
+    await worker.processBatch(50, tenantId);
+    const { rows } = await pool.query('SELECT channel, state FROM dist.messages WHERE invitation_id=$1', [davet]);
+    expect(rows).toEqual([{ channel: politika, state: 'failed' }]);
+    expect(posta.giden).toHaveLength(0);
+    expect(sms.giden).toHaveLength(0);
+  });
+
   it.each([
     [undefined, 'temporary'], ['AUTH_FAILED', 'sms_auth_failed'], ['NO_BALANCE', 'sms_no_balance'],
   ] as const)('SMS hatasında (%s) ilk denemeden sonra tek e-posta gönderilir', async (kod, sebep) => {

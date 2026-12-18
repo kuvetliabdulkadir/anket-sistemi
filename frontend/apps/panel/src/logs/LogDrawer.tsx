@@ -5,6 +5,7 @@ import { Lock } from 'lucide-react';
 import { auditApi } from '@anket/api';
 import { useTranslation } from '@anket/i18n';
 import { Button, Drawer, ErrorState, Skeleton } from '@anket/ui';
+import { importSummary, logMeta, logTarget } from './logDisplay';
 import { logTime, ResultBadge } from './LogTable';
 
 export function LogDrawer({ id, showIp, onClose }: { id: string | null; showIp: boolean; onClose: () => void }) {
@@ -12,6 +13,7 @@ export function LogDrawer({ id, showIp, onClose }: { id: string | null; showIp: 
   const d = (k: string) => t(`log.drawer.${k}`);
   const q = useQuery({ queryKey: ['audit', 'item', id], queryFn: () => auditApi.get(id!), enabled: !!id });
   const r = q.data;
+  const summary = r && importSummary(r, t);
 
   return (
     <Drawer open={!!id} width={560} title={d('title')} onClose={onClose} closeLabel={d('close')}
@@ -27,15 +29,16 @@ export function LogDrawer({ id, showIp, onClose }: { id: string | null; showIp: 
             </h3>
             <ResultBadge result={r.result} />
           </div>
+          {summary && <p className="logdet__summary">{summary}</p>}
           <dl className="logkv">
             <div><dt>{d('when')}</dt><dd>{logTime(r.at)}</dd></div>
             <div><dt>{d('user')}</dt><dd>{r.userName || d('unknownUser')}</dd></div>
             <div><dt>{d('category')}</dt><dd>{t(`audit.category.${r.category}`)}</dd></div>
-            <div><dt>{d('target')}</dt><dd>{r.target}</dd></div>
-            {showIp && <div><dt>{d('ip')}</dt><dd className="table__num">{r.ip}</dd></div>}
-            {showIp && <div><dt>{d('device')}</dt><dd>{r.device}</dd></div>}
-            {Object.entries(r.meta ?? {}).map(([k, v]) => (
-              <div key={k}><dt>{t(`audit.meta.${k}`, { defaultValue: k })}</dt><dd>{v}</dd></div>
+            <div><dt>{d('target')}</dt><dd>{logTarget(r.target, t)}</dd></div>
+            {showIp && <div><dt>{d('ip')}</dt><dd className="table__num">{r.ip || d('notRecorded')}</dd></div>}
+            {showIp && <div><dt>{d('device')}</dt><dd>{r.device || d('notRecorded')}</dd></div>}
+            {logMeta(r, t).map(({ key, label, value }) => (
+              <div key={key}><dt>{label}</dt><dd>{value}</dd></div>
             ))}
           </dl>
 

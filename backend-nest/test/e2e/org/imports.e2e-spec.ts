@@ -506,7 +506,7 @@ describe('uygulama', () => {
     const b = await parti(p.id);
     expect(b).toMatchObject({ state: 'applied', added_ct: 1 });
     expect((await partiSatirlari(p.id))[0]).toMatchObject({ outcome: 'add', person_id: id });
-    expect((await denetim('person.import'))[0]?.meta).toMatchObject({ added: 1 });
+    expect((await denetim('person.import'))[0]?.meta).toMatchObject({ added: 1, source: 'excel' });
   });
 
   it('aynı Idempotency-Key ikinci kez gelirse iş tekrarlanmaz', async () => {

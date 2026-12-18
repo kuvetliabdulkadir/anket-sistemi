@@ -274,6 +274,7 @@ export class SyncApplyService {
             skipped: sonuc.skipped,
             deactivated: sonuc.deactivated,
             mode: body.mode,
+            source: kaynak,
           },
           ip,
         });
