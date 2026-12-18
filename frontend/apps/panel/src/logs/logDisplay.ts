@@ -15,6 +15,29 @@ export function logTarget(target: string, t: Translate) {
   return /^\d+$/.test(id) ? t('audit.numberedTarget', { label, id }) : label + ' · ' + id;
 }
 
+const KOD = /^[A-Za-z_]+(:[A-Za-z_]+)?$/;
+
+/** Değer kod ya da kod listesi mi (virgüllü ya da JSON dizisi); değilse null */
+function kodListesi(value: string): string[] | null {
+  let parcalar = value.split(',');
+  if (value.startsWith('[')) {
+    try {
+      const dizi: unknown = JSON.parse(value);
+      if (!Array.isArray(dizi)) return null;
+      parcalar = dizi.map(String);
+    } catch {
+      return null;
+    }
+  }
+  return parcalar.length > 0 && parcalar.every((v) => KOD.test(v)) ? parcalar : null;
+}
+
+/** i18next ':' işaretini ad alanı ayracı sayar; anahtarda '_' kullanılır (events:write → events_write) */
+function cevir(t: Translate, key: string, v: string) {
+  const k = v.replace(':', '_');
+  return t(`audit.values.${key}.${k}`, { defaultValue: '' }) || t(`audit.values._.${k}`, { defaultValue: '' }) || v;
+}
+
 export function logMeta(r: AuditDetail, t: Translate) {
   return Object.entries(r.meta ?? {}).map(([key, value]) => {
     const eventField = r.action.startsWith('event_field.') || r.action.startsWith('event_type.');
@@ -32,13 +55,10 @@ export function logMeta(r: AuditDetail, t: Translate) {
       if (key === 'mode' && ['upsert', 'onlyNew'].includes(value)) value = t(`audit.import.${value}`, {});
       if (key === 'source' && ['excel', 'integration'].includes(value)) value = t(`audit.import.${value}`, {});
     }
-    // Kod biçimli değerler (deactivate, monthly, true…): alana özel, yoksa ortak çeviri; serbest metin olduğu gibi
-    if (/^[A-Za-z_]+(,[A-Za-z_]+)*$/.test(value)) {
-      value = value
-        .split(',')
-        .map((v) => t(`audit.values.${key}.${v}`, { defaultValue: '' }) || t(`audit.values._.${v}`, { defaultValue: '' }) || v)
-        .join(', ');
-    }
+    // Kod biçimli değerler (deactivate, monthly, true, ["summary"], events:write…): alana özel, yoksa ortak
+    // çeviri; bilinmeyen kod ve serbest metin olduğu gibi kalır
+    const kodlar = kodListesi(value);
+    if (kodlar) value = kodlar.map((v) => cevir(t, key, v)).join(', ');
     return { key, label, value };
   });
 }

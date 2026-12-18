@@ -414,10 +414,19 @@
         "weeks": "Haftalık",
         "monthly": "Aylık",
         "quarterly": "Üç aylık",
-        "yearly": "Yıllık"
+        "yearly": "Yıllık",
+        "semiannual": "Altı aylık"
       },
       "category": {
-        "login": "Giriş kayıtları"
+        "login": "Giriş",
+        "survey": "Anket",
+        "dispatch": "Gönderim",
+        "reportView": "Rapor görüntüleme",
+        "export": "Excel / PDF çıktısı",
+        "people": "Kişi",
+        "permission": "Yetki",
+        "setting": "Ayar",
+        "sensitive": "Hassas izin kullanımı"
       },
       "channel": {
         "email": "E-posta",
@@ -442,7 +451,28 @@
         "type": "Tür",
         "roles": "Roller",
         "externalRef": "Sicil/cari kod",
-        "consent": "İletişim izinleri"
+        "consent": "İletişim izinleri",
+        "title": "Başlık",
+        "owner": "Sorumlu",
+        "priority": "Öncelik",
+        "dueOn": "Son tarih",
+        "followUpWave": "Takip gönderimi",
+        "description": "Açıklama",
+        "followers": "Takipçiler",
+        "first_name": "Ad",
+        "last_name": "Soyad",
+        "firstName": "Ad",
+        "lastName": "Soyad",
+        "external_ref": "Sicil/cari kod",
+        "unit_id": "Birim",
+        "status": "Durum",
+        "groups": "Gruplar",
+        "sms_ok": "SMS izni",
+        "wa_ok": "WhatsApp izni",
+        "email_ok": "E-posta izni",
+        "smsOk": "SMS izni",
+        "whatsappOk": "WhatsApp izni",
+        "emailOk": "E-posta izni"
       },
       "format": {
         "pdf": "PDF",
@@ -458,12 +488,16 @@
         "dynamic": "Dinamik",
         "static": "Statik",
         "invite": "Davet",
-        "reminder": "Hatırlatma"
+        "reminder": "Hatırlatma",
+        "takeover": "Devralma"
       },
       "mode": {
         "deleted": "Silinenler",
         "onlyNew": "Yalnızca yeni kişileri ekle",
-        "upsert": "Yeni kişileri ekle, değişen bilgileri güncelle"
+        "upsert": "Yeni kişileri ekle, değişen bilgileri güncelle",
+        "standard": "Standart",
+        "restricted": "Kısıtlı",
+        "passive": "Pasife alındı"
       },
       "op": {
         "addToGroup": "Gruba ekle",
@@ -487,7 +521,8 @@
         "permission": "Yetki yetmiyor",
         "manual": "Elle",
         "anonymous": "Anonim anket",
-        "survey": "Anket yayında değil"
+        "survey": "Anket yayında değil",
+        "bad_signature": "İmza hatalı"
       },
       "reportAccess": {
         "restricted": "Kısıtlı",
@@ -504,7 +539,8 @@
         "excel": "Excel",
         "integration": "Entegrasyon",
         "template": "Şablon",
-        "manual": "Elle"
+        "manual": "Elle",
+        "import": "İçe aktarma"
       },
       "status": {
         "ok": "Başarılı",
@@ -540,6 +576,22 @@
         "new": "Yeni",
         "called": "Arandı",
         "resolved": "Çözüldü"
+      },
+      "parts": {
+        "summary": "Özet",
+        "questions": "Sorular",
+        "breakdowns": "Kırılımlar",
+        "comments": "Yorumlar",
+        "respondents": "Kişiler"
+      },
+      "via": {
+        "share_link": "Paylaşım bağlantısı"
+      },
+      "scopes": {
+        "events_write": "İşlem gönderme",
+        "actions_read": "Aksiyon okuma",
+        "actions_write": "Aksiyon güncelleme",
+        "units_write": "Birim gönderme"
       }
     },
     "meta": {

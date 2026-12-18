@@ -61,3 +61,8 @@ it('kod biçimli değerler Türkçe gösterilir, serbest metin olduğu gibi kal�
   expect(logMeta(r, t).map(x => x.value)).toEqual(['Pasife al', 'Telefon, Birim', 'Evet', 'Lojistik', 'Onay bekliyor']);
   expect(logMeta(r, t).map(x => x.label)).toEqual(['İşlem türü', 'Değişen alanlar', 'Kilitli kayıt', 'Ad', 'Durum']);
 });
+
+it('dizi ve kapsam biçimli değerler de çevrilir; bilinmeyen kod olduğu gibi kalır', () => {
+  const r = { ...record, action: 'report.exported', meta: { parts: '["summary","comments"]', scopes: '["events:write"]', cadence: 'biweekly', fields: '["dueOn","title"]' } };
+  expect(logMeta(r, t).map(x => x.value)).toEqual(['Özet, Yorumlar', 'İşlem gönderme', 'biweekly', 'Son tarih, Başlık']);
+});
